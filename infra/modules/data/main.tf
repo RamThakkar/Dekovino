@@ -54,7 +54,7 @@ resource "aws_db_instance" "sqlserver" {
   final_snapshot_identifier = var.skip_final_snapshot ? null : "${var.name_prefix}-sqlserver-final"
 
   # Point-in-time recovery is inherent to automated backups when retention > 0.
-  performance_insights_enabled = true
+  performance_insights_enabled    = true
   enabled_cloudwatch_logs_exports = ["error"]
 
   tags = merge(var.tags, { Name = "${var.name_prefix}-sqlserver" })
