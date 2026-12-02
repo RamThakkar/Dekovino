@@ -72,7 +72,7 @@ public sealed class AuditSaveChangesInterceptor : SaveChangesInterceptor
     {
         // Snapshot first: adding AuditEntry rows mutates the change tracker.
         var audited = context.ChangeTracker.Entries()
-            .Where(e => e.Entity is IAuditableEntity and not AuditEntry)
+            .Where(e => e.Entity is IAuditableEntity) // AuditEntry itself is not auditable
             .Where(e => e.State is EntityState.Added or EntityState.Modified or EntityState.Deleted)
             .ToList();
 

@@ -23,9 +23,9 @@ public static class ClientLogEndpoint
 {
     public const string Route = "/api/client-logs";
 
-    public static IEndpointRouteBuilder MapClientLogIngest(this IEndpointRouteBuilder app)
+    public static RouteHandlerBuilder MapClientLogIngest(this IEndpointRouteBuilder app)
     {
-        app.MapPost(Route, (ClientLogEntry entry, ILoggerFactory loggerFactory) =>
+        return app.MapPost(Route, (ClientLogEntry entry, ILoggerFactory loggerFactory) =>
         {
             var logger = loggerFactory.CreateLogger("ClientApp");
 
@@ -57,8 +57,6 @@ public static class ClientLogEndpoint
         .AllowAnonymous()
         .WithTags("Diagnostics")
         .WithSummary("Ingest client-side log entries and relay them to server logs.");
-
-        return app;
     }
 }
 

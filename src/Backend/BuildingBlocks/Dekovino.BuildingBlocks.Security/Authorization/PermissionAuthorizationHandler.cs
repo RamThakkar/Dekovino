@@ -17,7 +17,7 @@ public sealed class PermissionAuthorizationHandler
         PermissionRequirement requirement)
     {
         var hasPermission = context.User.Claims.Any(c =>
-            c.Type == Permissions.ClaimType &&
+            c.Type == Permissions.Permissions.ClaimType &&
             string.Equals(c.Value, requirement.Permission, StringComparison.Ordinal));
 
         if (hasPermission)

@@ -81,7 +81,7 @@ public class Repository<T, TId> : IRepository<T, TId>
         var total = await baseQuery.LongCountAsync(cancellationToken).ConfigureAwait(false);
 
         var projected = SpecificationEvaluator.GetQuery(Set.AsQueryable(), specification);
-        var paged = SpecificationEvaluator.ApplyPaging(projected, specification);
+        var paged = SpecificationEvaluator.ApplyPaging<T, TResult>(projected, specification);
 
         var items = await paged.ToListAsync(cancellationToken).ConfigureAwait(false);
         return new PagedResult<TResult>(items, total, pageNumber, pageSize);
@@ -139,7 +139,7 @@ public class Repository<T, TId> : IRepository<T, TId>
     private IQueryable<TResult> ApplySpecification<TResult>(ISpecification<T, TResult> specification)
     {
         var query = SpecificationEvaluator.GetQuery(Set.AsQueryable(), specification);
-        return SpecificationEvaluator.ApplyPaging(query, specification);
+        return SpecificationEvaluator.ApplyPaging<T, TResult>(query, specification);
     }
 }
 

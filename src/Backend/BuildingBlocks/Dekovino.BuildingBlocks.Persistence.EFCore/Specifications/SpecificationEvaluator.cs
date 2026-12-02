@@ -100,6 +100,25 @@ public static class SpecificationEvaluator
         return query;
     }
 
+    /// <summary>Applies Skip/Take from a projecting specification to the projected query.</summary>
+    public static IQueryable<TResult> ApplyPaging<T, TResult>(
+        IQueryable<TResult> query,
+        ISpecification<T, TResult> specification)
+        where T : class
+    {
+        if (specification.Skip is { } skip)
+        {
+            query = query.Skip(skip);
+        }
+
+        if (specification.Take is { } take)
+        {
+            query = query.Take(take);
+        }
+
+        return query;
+    }
+
     /// <summary>
     /// Builds the query and applies the projection selector for a projecting
     /// specification. Projection is applied last so EF Core can translate it to
