@@ -1,4 +1,5 @@
 using Dekovino.Catalogue.Domain;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace Dekovino.Catalogue.Infrastructure.Persistence.Configurations;
