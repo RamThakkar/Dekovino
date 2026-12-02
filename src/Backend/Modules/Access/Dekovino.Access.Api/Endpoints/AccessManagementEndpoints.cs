@@ -163,7 +163,7 @@ public static class AccessManagementEndpoints
         }
 
         // Last entry wins if a permission is listed twice.
-        var targetOverrides = new Dictionary<Guid, bool>();
+        var targetOverrides = new Dictionary<int, bool>();
         foreach (var o in request.Overrides)
         {
             targetOverrides[permByName[o.PermissionName]] = o.IsGranted;

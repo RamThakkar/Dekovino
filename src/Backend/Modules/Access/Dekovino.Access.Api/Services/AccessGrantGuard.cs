@@ -51,7 +51,7 @@ public sealed class AccessGrantGuard
     public async Task<Dictionary<string, string[]>> ValidateAsync(
         Guid userId,
         IReadOnlyCollection<Guid> targetRoleIds,
-        IReadOnlyDictionary<Guid, bool> targetOverrides,
+        IReadOnlyDictionary<int, bool> targetOverrides,
         CancellationToken cancellationToken)
     {
         var errors = new Dictionary<string, string[]>();
