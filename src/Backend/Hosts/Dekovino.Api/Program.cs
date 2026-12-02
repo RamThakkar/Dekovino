@@ -5,12 +5,16 @@ using Dekovino.BuildingBlocks.Auditing;
 using Dekovino.BuildingBlocks.Auditing.DependencyInjection;
 using Dekovino.BuildingBlocks.Caching.DependencyInjection;
 using Dekovino.BuildingBlocks.Observability.DependencyInjection;
+using Dekovino.BuildingBlocks.Persistence.EFCore.Configuration;
 using Dekovino.BuildingBlocks.Security.DependencyInjection;
 using Dekovino.BuildingBlocks.Storage.DependencyInjection;
 using Dekovino.Access.Api;
 using Dekovino.SuperAdmin.Api;
 
 var builder = WebApplication.CreateBuilder(args);
+
+// Deployed environments inject the DB password separately (Database__Password).
+builder.Configuration.AddDatabasePassword();
 
 const string ServiceName = "dekovino-api";
 

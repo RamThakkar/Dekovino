@@ -145,6 +145,21 @@ resource "aws_security_group" "ecs" {
   tags = merge(var.tags, { Name = "${var.name_prefix}-ecs-sg" })
 }
 
+# Worker tasks: no ingress at all (background jobs only).
+resource "aws_security_group" "worker" {
+  name        = "${var.name_prefix}-worker-sg"
+  description = "ECS worker tasks; no ingress"
+  vpc_id      = aws_vpc.this.id
+
+  egress {
+    from_port   = 0
+    to_port     = 0
+    protocol    = "-1"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+  tags = merge(var.tags, { Name = "${var.name_prefix}-worker-sg" })
+}
+
 # RDS: ingress only from ECS tasks, on SQL Server port.
 resource "aws_security_group" "rds" {
   name        = "${var.name_prefix}-rds-sg"
@@ -156,7 +171,7 @@ resource "aws_security_group" "rds" {
     from_port       = 1433
     to_port         = 1433
     protocol        = "tcp"
-    security_groups = [aws_security_group.ecs.id]
+    security_groups = [aws_security_group.ecs.id, aws_security_group.worker.id]
   }
   tags = merge(var.tags, { Name = "${var.name_prefix}-rds-sg" })
 }
@@ -172,7 +187,7 @@ resource "aws_security_group" "redis" {
     from_port       = 6379
     to_port         = 6379
     protocol        = "tcp"
-    security_groups = [aws_security_group.ecs.id]
+    security_groups = [aws_security_group.ecs.id, aws_security_group.worker.id]
   }
   tags = merge(var.tags, { Name = "${var.name_prefix}-redis-sg" })
 }

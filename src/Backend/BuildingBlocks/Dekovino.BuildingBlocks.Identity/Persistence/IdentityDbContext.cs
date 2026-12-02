@@ -82,6 +82,8 @@ public sealed class PlatformIdentityDbContext
             b.Property(t => t.TokenHash).HasMaxLength(128).IsRequired();
             b.HasIndex(t => t.TokenHash).IsUnique();
             b.HasIndex(t => t.UserId);
+            b.HasIndex(t => t.FamilyId);
+            b.Property(t => t.RevokedReason).HasMaxLength(32);
             b.HasOne(t => t.User).WithMany().HasForeignKey(t => t.UserId);
         });
     }

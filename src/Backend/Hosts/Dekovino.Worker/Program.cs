@@ -2,6 +2,7 @@ using Dekovino.BuildingBlocks.Abstractions.Security;
 using Dekovino.BuildingBlocks.Abstractions.Time;
 using Dekovino.BuildingBlocks.Auditing.DependencyInjection;
 using Dekovino.BuildingBlocks.Observability.DependencyInjection;
+using Dekovino.BuildingBlocks.Persistence.EFCore.Configuration;
 using Dekovino.BuildingBlocks.Storage.DependencyInjection;
 using Dekovino.SuperAdmin.Infrastructure.DependencyInjection;
 using Dekovino.Worker;
@@ -11,6 +12,9 @@ using Hangfire;
 using Hangfire.SqlServer;
 
 var builder = WebApplication.CreateBuilder(args);
+
+// Deployed environments inject the DB password separately (Database__Password).
+builder.Configuration.AddDatabasePassword();
 
 const string ServiceName = "dekovino-worker";
 
@@ -73,12 +77,15 @@ builder.Services.AddHealthChecks();
 
 var app = builder.Build();
 
-// Private dashboard (expose only on an internal port / behind auth in prod).
-app.UseHangfireDashboard("/hangfire", new DashboardOptions
+// Hangfire dashboard: local development only. Outside Development it is not
+// mapped at all (and the worker's security group has no ingress), so jobs can't
+// be triggered, deleted or inspected over the network. In Development the
+// localhost-only filter is relaxed so the dashboard works through Docker port
+// mapping (deploy/local/docker-compose.yml).
+if (app.Environment.IsDevelopment())
 {
-    // In prod, replace with an authorization filter; never expose publicly.
-    Authorization = [],
-});
+    app.UseHangfireDashboard("/hangfire", new DashboardOptions { Authorization = [] });
+}
 
 app.MapHealthChecks("/health/live");
 app.MapHealthChecks("/health/ready");

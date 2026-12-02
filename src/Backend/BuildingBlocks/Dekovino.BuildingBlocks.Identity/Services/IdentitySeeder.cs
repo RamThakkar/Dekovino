@@ -64,7 +64,7 @@ public sealed class IdentitySeeder
 
     private async Task<ApplicationRole> EnsureSuperAdminRoleAsync(CancellationToken cancellationToken)
     {
-        const string roleName = "Super Administrator";
+        const string roleName = SystemRoles.SuperAdministrator;
         var role = await _roleManager.FindByNameAsync(roleName).ConfigureAwait(false);
         if (role is null)
         {

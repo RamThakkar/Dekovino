@@ -31,10 +31,16 @@ public abstract class AuditableDbContext : DbContext
     }
 
     /// <summary>
-    /// The tenant the context is scoped to. Pulled from the current user by
-    /// default; overridable for background/system contexts.
+    /// The tenant the context is scoped to (from the current user). Read by the
+    /// tenant query filter at query time, so one model serves every request.
     /// </summary>
-    protected virtual Guid? CurrentTenantId => _currentUser.TenantId;
+    public Guid? CurrentTenantId => _currentUser.TenantId;
+
+    /// <summary>
+    /// True when the caller may see and change every tenant's rows (platform
+    /// staff, background worker). See <see cref="ICurrentUser.IsPlatformScope"/>.
+    /// </summary>
+    public bool IsPlatformScope => _currentUser.IsPlatformScope;
 
     public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
     {
@@ -78,9 +84,14 @@ public abstract class AuditableDbContext : DbContext
     }
 
     /// <summary>
-    /// Builds a combined query-filter lambda: (e) =&gt; !e.IsDeleted &amp;&amp; e.TenantId == currentTenant.
-    /// Tenant comparison reads the live property so changing scope invalidates the
-    /// compiled query appropriately (EF Core captures it as a parameter).
+    /// Builds the combined filter
+    /// <c>e =&gt; !e.IsDeleted &amp;&amp; (this.IsPlatformScope || e.TenantId == this.CurrentTenantId)</c>.
+    /// <para>
+    /// The filter references properties of this context instance; EF Core turns
+    /// them into query parameters evaluated per context, which is the documented
+    /// way to build tenant filters. A caller with no tenant and no platform scope
+    /// matches nothing (fail closed), because a non-null TenantId never equals null.
+    /// </para>
     /// </summary>
     private LambdaExpression? BuildQueryFilter(Type clrType, bool isSoftDeletable, bool isTenantOwned)
     {
@@ -96,20 +107,17 @@ public abstract class AuditableDbContext : DbContext
 
         if (isTenantOwned)
         {
-            // e.TenantId == this.CurrentTenantId  (null tenant => no tenant restriction)
+            var context = Expression.Constant(this);
+            var platformScope = Expression.Property(context, nameof(IsPlatformScope));
+            var currentTenant = Expression.Property(context, nameof(CurrentTenantId));
+
+            // e.TenantId == this.CurrentTenantId
             var tenantProperty = Expression.Property(parameter, nameof(ITenantOwned.TenantId));
-
-            // Capture 'this' so the filter reads CurrentTenantId at query time.
-            Expression<Func<AuditableDbContext, Guid?>> accessor = ctx => ctx.CurrentTenantId;
-            var currentTenant = Expression.Invoke(accessor, Expression.Constant(this));
-
-            // (currentTenant == null) || (e.TenantId == currentTenant)
-            var noTenantScope = Expression.Equal(currentTenant, Expression.Constant(null, typeof(Guid?)));
             var tenantMatches = Expression.Equal(
                 Expression.Convert(tenantProperty, typeof(Guid?)),
                 currentTenant);
-            var tenantFilter = Expression.OrElse(noTenantScope, tenantMatches);
 
+            var tenantFilter = Expression.OrElse(platformScope, tenantMatches);
             body = body is null ? tenantFilter : Expression.AndAlso(body, tenantFilter);
         }
 
@@ -129,13 +137,46 @@ public abstract class AuditableDbContext : DbContext
         }
     }
 
+    /// <summary>
+    /// Stamps new tenant-owned rows with the caller's tenant and rejects writes to
+    /// another tenant's rows. Platform-scope callers must set TenantId explicitly.
+    /// </summary>
     private void StampTenant(EntityEntry entry)
     {
-        if (entry is { State: EntityState.Added, Entity: ITenantOwned tenantOwned }
-            && tenantOwned.TenantId == Guid.Empty
-            && CurrentTenantId is { } tenantId)
+        if (entry.Entity is not ITenantOwned tenantOwned
+            || entry.State is not (EntityState.Added or EntityState.Modified or EntityState.Deleted))
+        {
+            return;
+        }
+
+        if (entry.State == EntityState.Added && tenantOwned.TenantId == Guid.Empty && CurrentTenantId is { } tenantId)
         {
             tenantOwned.TenantId = tenantId;
+        }
+
+        if (IsPlatformScope)
+        {
+            if (tenantOwned.TenantId == Guid.Empty)
+            {
+                throw new InvalidOperationException(
+                    $"{entry.Entity.GetType().Name} must have a TenantId; platform-scope callers set it explicitly.");
+            }
+
+            return;
+        }
+
+        if (CurrentTenantId is not { } current || tenantOwned.TenantId != current)
+        {
+            throw new UnauthorizedAccessException(
+                $"Write to {entry.Entity.GetType().Name} rejected: it belongs to a different tenant.");
+        }
+
+        if (entry.State == EntityState.Modified
+            && entry.Property(nameof(ITenantOwned.TenantId)) is { IsModified: true } tenantChange
+            && !Equals(tenantChange.OriginalValue, tenantChange.CurrentValue))
+        {
+            throw new UnauthorizedAccessException(
+                $"Write to {entry.Entity.GetType().Name} rejected: TenantId cannot be changed.");
         }
     }
 

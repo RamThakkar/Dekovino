@@ -8,10 +8,6 @@ variable "db_master_username" {
   type    = string
   default = "dkadmin"
 }
-variable "db_master_password" {
-  type      = string
-  sensitive = true
-}
 
 variable "sqlserver_engine_version" {
   type    = string

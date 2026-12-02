@@ -1,4 +1,5 @@
 using Dekovino.Access.Api.Contracts;
+using Dekovino.Access.Api.Services;
 using Dekovino.BuildingBlocks.Contracts.Paging;
 using Dekovino.BuildingBlocks.Identity.Entities;
 using Dekovino.BuildingBlocks.Identity.Persistence;
@@ -6,7 +7,6 @@ using Dekovino.BuildingBlocks.Security.Permissions;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
-using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.EntityFrameworkCore;
 
@@ -16,7 +16,8 @@ namespace Dekovino.Access.Api.Endpoints;
 /// Access-management API behind the super-admin "Access Management" screen.
 /// Lists users and roles, returns a user's permission matrix (grouped by module),
 /// and saves role assignments + per-user permission overrides. All endpoints
-/// require the SuperAdmin.Access.Manage permission (enforced server-side).
+/// require the SuperAdmin.Access.Manage permission (enforced server-side), and
+/// <see cref="AccessGrantGuard"/> limits which users and grants a caller can touch.
 /// </summary>
 public static class AccessManagementEndpoints
 {
@@ -36,6 +37,7 @@ public static class AccessManagementEndpoints
 
     private static async Task<Ok<PagedResponse<UserSummary>>> ListUsersAsync(
         PlatformIdentityDbContext db,
+        AccessGrantGuard guard,
         string? search,
         int pageNumber = 1,
         int pageSize = 20,
@@ -44,7 +46,7 @@ public static class AccessManagementEndpoints
         var size = Math.Clamp(pageSize, 1, 100);
         var page = Math.Max(pageNumber, 1);
 
-        var query = db.Users.AsNoTracking();
+        var query = guard.ManageableUsers().AsNoTracking();
         if (!string.IsNullOrWhiteSpace(search))
         {
             var term = search.Trim();
@@ -84,9 +86,10 @@ public static class AccessManagementEndpoints
     private static async Task<Results<Ok<UserAccessView>, NotFound>> GetUserAccessAsync(
         Guid id,
         PlatformIdentityDbContext db,
+        AccessGrantGuard guard,
         CancellationToken cancellationToken)
     {
-        if (!await db.Users.AnyAsync(u => u.Id == id, cancellationToken))
+        if (!await guard.ManageableUsers().AnyAsync(u => u.Id == id, cancellationToken))
         {
             return TypedResults.NotFound();
         }
@@ -118,24 +121,25 @@ public static class AccessManagementEndpoints
         return TypedResults.Ok(new UserAccessView(id, roleNames, view));
     }
 
-    private static async Task<Results<NoContent, NotFound, ValidationProblem>> UpdateUserAccessAsync(
+    private static async Task<Results<NoContent, NotFound, ForbidHttpResult, ValidationProblem>> UpdateUserAccessAsync(
         Guid id,
         UpdateUserAccessRequest request,
         PlatformIdentityDbContext db,
-        UserManager<ApplicationUser> userManager,
+        AccessGrantGuard guard,
         CancellationToken cancellationToken)
     {
-        var user = await db.Users.FirstOrDefaultAsync(u => u.Id == id, cancellationToken);
-        if (user is null)
+        if (!await guard.ManageableUsers().AnyAsync(u => u.Id == id, cancellationToken))
         {
             return TypedResults.NotFound();
         }
 
-        // --- Roles: replace the user's role set ---
-        var currentRoleIds = await db.UserRoles.Where(ur => ur.UserId == id)
-            .Select(ur => ur.RoleId).ToListAsync(cancellationToken);
-        var targetRoleIds = request.RoleIds.Distinct().ToHashSet();
+        if (guard.IsSelf(id))
+        {
+            // Nobody edits their own access; another administrator must do it.
+            return TypedResults.Forbid();
+        }
 
+        var targetRoleIds = request.RoleIds.Distinct().ToHashSet();
         var validRoleIds = await db.Roles.Where(r => targetRoleIds.Contains(r.Id))
             .Select(r => r.Id).ToListAsync(cancellationToken);
         if (validRoleIds.Count != targetRoleIds.Count)
@@ -146,14 +150,6 @@ public static class AccessManagementEndpoints
             });
         }
 
-        var toRemove = db.UserRoles.Where(ur => ur.UserId == id && !targetRoleIds.Contains(ur.RoleId));
-        db.UserRoles.RemoveRange(toRemove);
-        foreach (var rid in targetRoleIds.Where(r => !currentRoleIds.Contains(r)))
-        {
-            db.UserRoles.Add(new ApplicationUserRole { UserId = id, RoleId = rid });
-        }
-
-        // --- Per-user permission overrides: replace the set ---
         var permByName = await db.Permissions
             .ToDictionaryAsync(p => p.Name, p => p.Id, cancellationToken);
         var unknown = request.Overrides.Where(o => !permByName.ContainsKey(o.PermissionName))
@@ -166,27 +162,52 @@ public static class AccessManagementEndpoints
             });
         }
 
-        var existingOverrides = db.UserPermissions.Where(up => up.UserId == id);
-        db.UserPermissions.RemoveRange(existingOverrides);
+        // Last entry wins if a permission is listed twice.
+        var targetOverrides = new Dictionary<Guid, bool>();
         foreach (var o in request.Overrides)
+        {
+            targetOverrides[permByName[o.PermissionName]] = o.IsGranted;
+        }
+
+        var errors = await guard.ValidateAsync(id, targetRoleIds, targetOverrides, cancellationToken);
+        if (errors.Count > 0)
+        {
+            return TypedResults.ValidationProblem(errors);
+        }
+
+        // --- Roles: replace the user's role set ---
+        var currentRoleIds = await db.UserRoles.Where(ur => ur.UserId == id)
+            .Select(ur => ur.RoleId).ToListAsync(cancellationToken);
+        db.UserRoles.RemoveRange(db.UserRoles.Where(ur => ur.UserId == id && !targetRoleIds.Contains(ur.RoleId)));
+        foreach (var rid in targetRoleIds.Where(r => !currentRoleIds.Contains(r)))
+        {
+            db.UserRoles.Add(new ApplicationUserRole { UserId = id, RoleId = rid });
+        }
+
+        // --- Per-user permission overrides: replace the set ---
+        db.UserPermissions.RemoveRange(db.UserPermissions.Where(up => up.UserId == id));
+        foreach (var (permissionId, isGranted) in targetOverrides)
         {
             db.UserPermissions.Add(new UserPermission
             {
                 UserId = id,
-                PermissionId = permByName[o.PermissionName],
-                IsGranted = o.IsGranted,
+                PermissionId = permissionId,
+                IsGranted = isGranted,
             });
         }
 
         await db.SaveChangesAsync(cancellationToken);
 
-        // Revoke the user's refresh tokens so new permissions take effect on next login/refresh.
-        var tokens = db.RefreshTokens.Where(t => t.UserId == id && t.RevokedAtUtc == null);
-        await foreach (var t in tokens.AsAsyncEnumerable().WithCancellation(cancellationToken))
-        {
-            t.RevokedAtUtc = DateTimeOffset.UtcNow;
-        }
-        await db.SaveChangesAsync(cancellationToken);
+        // End the user's sessions so the new access applies on the next sign-in.
+        // (Access tokens already issued stay valid until they expire, at most
+        // IdentityTokens:AccessTokenMinutes.)
+        var now = DateTimeOffset.UtcNow;
+        await db.RefreshTokens
+            .Where(t => t.UserId == id && t.RevokedAtUtc == null)
+            .ExecuteUpdateAsync(
+                s => s.SetProperty(t => t.RevokedAtUtc, now)
+                      .SetProperty(t => t.RevokedReason, RefreshTokenRevocation.AccessChanged),
+                cancellationToken);
 
         return TypedResults.NoContent();
     }

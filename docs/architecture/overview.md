@@ -89,9 +89,15 @@ HTTP GET /api/super-admin/pincodes
 
 - One SQL Server database; per-module schemas + a shared `audit` schema. Clear table
   ownership per schema.
-- **Row-level multi-tenancy** keyed by `TenantId` (a "Client" is a tenant) via a global
-  query filter, so a tenant-scoped request can't read another tenant's rows through the
-  repository path.
+- **Row-level multi-tenancy** keyed by `TenantId` (a "Client" is a tenant), enforced
+  in `AuditableDbContext` for every entity that implements `ITenantOwned`:
+  - **Reads:** a global query filter returns only the caller's tenant. It **fails
+    closed**: a caller with no tenant sees no tenant-owned rows. Only callers with
+    platform scope (`ICurrentUser.IsPlatformScope`, i.e. the
+    `SuperAdmin.Tenants.AccessAll` permission, or the background worker) see all.
+  - **Writes:** new rows get the caller's tenant; saving a row of another tenant, or
+    changing a row's `TenantId`, throws. Platform-scope callers must set `TenantId`.
+  - `GetByIdAsync` queries (not `FindAsync`), so the filters apply even to tracked entities.
 - UTC timestamps, audit fields, optional soft delete, rowversion concurrency.
 - **Migrations run as a dedicated process**, never automatically at API startup.
 

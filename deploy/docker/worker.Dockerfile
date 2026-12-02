@@ -26,7 +26,7 @@ WORKDIR /app
 
 COPY --from=build /app/publish .
 
-# Private port for the Hangfire dashboard + health checks only (never public).
+# Port for health checks; the Hangfire dashboard is mapped only in Development.
 ENV ASPNETCORE_HTTP_PORTS=8080 \
     ASPNETCORE_ENVIRONMENT=Production \
     DOTNET_RUNNING_IN_CONTAINER=true

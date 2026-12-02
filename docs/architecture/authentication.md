@@ -6,20 +6,33 @@
   `name`, `email`, `role` (per role), `permission` (per effective permission),
   `tenant_id`. Validated by every API via the `Security` building block.
 - **Refresh token** — opaque random value, default 7-day lifetime, stored
-  **hashed** server-side, **rotated** on every use (old one revoked), and revoked
-  on logout or when a user's access changes.
+  **hashed** server-side and **rotated** on every use (the old one is revoked).
+  Each sign-in starts a **session** (token family); logout, an access change, or a
+  deactivated/locked-out user revokes the session.
 
 ## Endpoints (backend — implemented)
 
 | Endpoint | Auth | Purpose |
 |---|---|---|
-| `POST /api/auth/login` | anonymous | email + password → `{ accessToken, refreshToken, …expiry }` |
-| `POST /api/auth/refresh` | anonymous | `{ refreshToken }` → a NEW token pair (rotates the refresh token) |
-| `POST /api/auth/logout` | bearer | revokes the supplied refresh token |
+| `POST /api/auth/login` | anonymous, rate-limited per IP | email + password → `{ accessToken, refreshToken, …expiry }` |
+| `POST /api/auth/refresh` | anonymous, rate-limited per IP | `{ refreshToken }` → a NEW token pair (rotates the refresh token) |
+| `POST /api/auth/logout` | bearer | ends the session of the supplied refresh token, if it belongs to the caller |
 | `GET  /api/auth/me` | bearer | current user's id/email/roles/permissions |
 
 Rotation means a refresh token is single-use: calling `/refresh` revokes the one
-you sent and returns a new one. Reusing a revoked token fails (a theft signal).
+you sent and returns a new one.
+
+- **Reuse detection.** Presenting a token that was already rotated or revoked means
+  someone holds a copy: the whole session is revoked, a `Security:` warning is
+  logged, and the client must sign in again.
+- **Concurrent refresh.** Rotation is atomic. If two requests send the same token at
+  once, one gets the new pair and the other gets 401 without ending the session.
+  Clients should still refresh single-flight (see below).
+- **User status.** Refresh fails, and the session is revoked, if the user was
+  deactivated or is locked out.
+- **Rate limits.** `/login` and `/refresh` allow `Api:RateLimit:AuthPermitPerMinute`
+  requests per IP per minute (default 10); every endpoint also has the global
+  per-user/per-IP limit `Api:RateLimit:PermitPerMinute` (default 300).
 
 ## Web frontend — silent refresh (implemented, Option A)
 
@@ -43,10 +56,12 @@ a `refresh` function (a bare no-auth client calling `/api/auth/refresh`), and
 `onTokensRefreshed` (stores the rotated pair). A `useRef` mirror ensures the client
 always reads the latest refresh token after rotation.
 
-## Mobile app — the contract (separate repo)
+## Mobile apps — the contract
 
-The mobile app is maintained separately, but the API is ready for it. Implement
-the same pattern in the mobile HTTP client:
+The dealer and customer apps follow the same pattern. Mobile-specific sign-in
+(customer OTP, dealer mobile number, device sessions, push registration) is still
+to be built; see `docs/reports/backend-audit.md` (P1). Implement this in the mobile
+HTTP client:
 
 1. Store the refresh token in the **OS secure store** (iOS Keychain / Android
    Keystore) — never plain storage.
@@ -66,8 +81,10 @@ web apps:
   cookie; JavaScript can't read it (defeats XSS token theft) and it survives page
   reloads.
 - Keep the body-based `{ refreshToken }` path for **mobile** (no cookies).
-- Requires CORS `AllowCredentials` + the frontend `fetch` using `credentials:
-  'include'`.
+- Requires CORS `AllowCredentials` (currently off, because tokens travel in
+  headers) + the frontend `fetch` using `credentials: 'include'`. Because the
+  frontends are deployed on separate CloudFront domains, `SameSite=Strict` only
+  works if they share a registrable domain with the API (e.g. `*.dekovino.com`).
 
 This is a clean, additive change on top of the current implementation.
 
@@ -77,5 +94,9 @@ This is a clean, additive change on top of the current implementation.
   guards (`ProtectedRoute`, `RequirePermission`) are UX only.
 - Access tokens are short-lived so revoked permissions take effect quickly (on the
   next refresh). Saving a user's access in Access Management **revokes their
-  refresh tokens**, forcing a fresh login for the new permissions.
-- Never log tokens. The signing key comes from Secrets Manager in non-dev.
+  sessions**, forcing a fresh login for the new permissions.
+- Access management can't be used to gain privileges: no self-edits, tenant users
+  only (unless platform scope), only platform administrators change system roles,
+  others grant only permissions they hold, and the last Super Administrator stays.
+- Never log tokens. In AWS the signing key is a Secrets Manager secret injected as
+  `Jwt__SigningKey`.
