@@ -1,0 +1,72 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    name: Backend build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - run: dotnet restore Dekovino.sln
+      - run: dotnet build Dekovino.sln -c Release --no-restore
+      - name: Check for vulnerable packages
+        run: dotnet list Dekovino.sln package --vulnerable --include-transitive
+
+  frontend:
+    name: Frontend typecheck and build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: src/Frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: src/Frontend/package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+          cache-dependency-path: src/Frontend/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - run: pnpm build
+      - name: Lint (advisory until the first green run, then remove continue-on-error)
+        run: pnpm lint
+        continue-on-error: true
+
+  terraform:
+    name: Terraform format and validate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+      - run: terraform fmt -check -diff -recursive infra
+      - name: Validate each environment
+        run: |
+          for env in dev staging production; do
+            terraform -chdir=infra/environments/$env init -backend=false -input=false
+            terraform -chdir=infra/environments/$env validate
+          done
+
+  docker:
+    name: Docker images build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -f deploy/docker/api.Dockerfile -t dekovino-api:ci .
+      - run: docker build -f deploy/docker/worker.Dockerfile -t dekovino-worker:ci .

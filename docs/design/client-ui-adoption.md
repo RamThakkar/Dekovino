@@ -55,51 +55,43 @@ or five separate CloudFront domains, each app sees its own empty storage.
 ```bash
 cd src/Frontend
 pnpm install
-pnpm build:demo            # builds all apps, assembles dist-demo/
-npx serve dist-demo -l 8765
-# /            customer      /admin  /client  /dealer  /designer
+pnpm demo                  # builds all apps, assembles dist-demo/, serves :8765
+# /  customer site   /admin  /client  /dealer  /designer   /customer-preview
 ```
 
 Use that bundle for client reviews. Once the apps use the API, shared state comes from
 the backend and separate deployments work.
 
-## Known gaps in the delivered zip
+## Delivery contents and known gaps
 
-- **Catalogue seed and images are missing.** The shared catalogue loads
-  `/catalogue-seed.json` at startup. The generated seed, the 68 supplied sample images,
-  two catalogue PDFs and the artwork were not in the zip. They are produced by
-  [`scripts/catalogue-import`](../../scripts/catalogue-import) from the client's Google
-  Drive, and that script needs macOS `sips`. Each app ships a **placeholder seed**
-  (categories and brands only, no products) so the apps load. **Replace it with the real
-  `catalogue-seed.json` and `assets/supplied/*`** (put them in each app's `public/`).
-- **The legacy static customer site (`dist/index.html`, `customer.js`, the room
-  visualizer, My Space, brand discovery) is not in the zip.** `end-user-web` is the
-  small React customer preview only.
+- **The first zip uploaded to the repo lacked the client's `dist/` folder.** It was
+  added later from the original delivery (December 2026):
+  - the static customer site (`dist/index.html`, `customer.js`, room visualizer, My Space,
+    brand discovery, register / continue as guest) is now
+    [`apps/customer-web`](../../src/Frontend/apps/customer-web), kept verbatim and served at `/`;
+  - the real `catalogue-seed.json` replaced the placeholder seed in every portal;
+  - the 68 supplied samples and the catalogue PDFs are in `apps/customer-web/assets/`.
+  - The client's prebuilt portals in that `dist/` were not kept: their text matches our
+    source builds, so they are rebuilt from source.
+- **Catalogue images need the combined demo.** Seed image paths point at
+  `/assets/supplied/...`, which only `customer-web` provides. With a single portal's dev
+  server the catalogue loads but its images do not; use `pnpm demo`.
+- **`end-user-web`** is the client's separate React preview of the browse, product and
+  enquiry journey. It is served at `/customer-preview/` in the demo.
 - **Everything is demo behaviour:** fictional records, dummy OTP `123456`, simulated
   payment, no authentication or authorization (the client's README states this).
 
-## Recovering removed material
+## Original client delivery
 
-The original delivery was removed from the working tree once everything usable was
-ported. It is still in git history, in the commit that uploaded it (`c030853` on `main`):
-
-```bash
-git show c030853:docs/Dekovino-main.zip > Dekovino-main.zip
-unzip Dekovino-main.zip
-```
-
-That archive contains what was intentionally not carried over:
+The client's original archive (`Dekovino-main.zip`) is **not stored in this repository**.
+Keep the original zip in the team's shared storage. Anything that was intentionally not
+carried over is only in that archive:
 
 - `tests/*.cjs` and `tests/test_backend.py`, the client's Playwright acceptance scripts
   (written for their combined static layout and the missing legacy site, so they are not
   runnable here as they are);
 - `backend/server.py`, a Python/SQLite API sketch (the backend here is .NET);
 - the per-app `package-lock.json` files and `AGENTS.md`.
-
-The earlier app screens (Pincodes, real sign-in, Access Management, the
-placeholder shells) and the `@dekovino/ui` design-system package, which the client's design
-replaced, are in `main` before this change, e.g.
-`git checkout c030853 -- src/Frontend/packages/ui`.
 
 ## Phase 2 (not started)
 

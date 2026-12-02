@@ -46,3 +46,4 @@ dotnet_naming_style.underscore_prefix_style.capitalization = camel_case
 # Prefer meaningful analyzer severities
 dotnet_diagnostic.CA2007.severity = none      # ConfigureAwait not needed in ASP.NET Core
 dotnet_diagnostic.CA1848.severity = none      # LoggerMessage source-gen is optional
+dotnet_diagnostic.CA1000.severity = none      # static factory methods on generic result types are intended

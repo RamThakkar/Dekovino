@@ -16,6 +16,14 @@ restore, no Terraform, no AWS creds) — must be run in your environment.
 As a result, a full compile/build/test could not run here. What was verified is
 below, and what you must run is in "Commands to run in your environment".
 
+## Verified on a developer machine (Windows, .NET 10 SDK) [RUN]
+
+| Check | Result |
+|---|---|
+| `dotnet restore Dekovino.sln` | succeeds; NuGet vulnerability advisories reported as warnings (see "Known gaps") |
+| `dotnet build Dekovino.sln -c Release` | **0 errors**, all 17 projects. Code-analysis findings are warnings by design. |
+| `pnpm install`, `pnpm typecheck`, `pnpm build` (`src/Frontend`) | succeed; all 5 apps build |
+
 ## What was verified here [RUN]
 
 Measured on the current tree, with static checks and the one real compiler available
@@ -38,13 +46,16 @@ Measured on the current tree, with static checks and the one real compiler avail
 
 ## What is NOT verified here [NOT RUN HERE]
 
-- Compilation of the projects that need NuGet packages (EF Core, ASP.NET, Hangfire, AWS
-  SDK, FluentValidation, Identity) and the .NET 10 SDK itself.
+- Running the API or Worker, and anything at runtime.
+- Upgrading the packages with known advisories (`Microsoft.OpenApi` 2.0.0,
+  `System.Security.Cryptography.Pkcs`/`.Xml` 9.0.x, `OpenTelemetry` 1.11.x, `AWSSDK.Core` 4.0.0).
 - EF migration generation and SQL Server behaviour (query translation, global query
   filters, the audit interceptor, audit retention deletes, password and token flows).
-- Frontend `pnpm install`, type-check, `vite build`, lint, and every screen in a browser.
+- Frontend lint, and every screen in a browser.
   The apps use the client's versions (React 19.3.1, Vite 8, TypeScript 6, Tailwind 4).
 - `terraform init/validate/plan/apply`, Docker image builds, container runtime.
+- The development database bootstrap (`Database/DevelopmentDatabaseInitializer.cs`), `scripts/setup.sh`, `scripts/setup.ps1`
+  and the GitHub Actions workflow in `.github/workflows/ci.yml`. They have never run.
 
 ## Known gaps / deferred
 

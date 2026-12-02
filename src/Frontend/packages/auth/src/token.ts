@@ -5,13 +5,13 @@
  */
 
 export interface TokenClaims {
-  sub?: string;
-  name?: string;
+  sub?: string | undefined;
+  name?: string | undefined;
   roles: string[];
   permissions: string[];
-  tenantId?: string;
+  tenantId?: string | undefined;
   /** Expiry as epoch seconds, if present. */
-  exp?: number;
+  exp?: number | undefined;
 }
 
 function base64UrlDecode(segment: string): string {

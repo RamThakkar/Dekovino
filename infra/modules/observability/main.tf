@@ -135,11 +135,11 @@ resource "aws_cloudwatch_dashboard" "main" {
   dashboard_body = jsonencode({
     widgets = [
       {
-        type   = "metric"
-        x      = 0, y = 0, width = 12, height = 6
+        type = "metric"
+        x    = 0, y = 0, width = 12, height = 6
         properties = {
-          title   = "ALB requests & 5xx"
-          region  = data.aws_region.current.name
+          title  = "ALB requests & 5xx"
+          region = data.aws_region.current.name
           metrics = [
             ["AWS/ApplicationELB", "RequestCount", "LoadBalancer", var.alb_arn_suffix],
             ["AWS/ApplicationELB", "HTTPCode_Target_5XX_Count", "LoadBalancer", var.alb_arn_suffix]
@@ -149,11 +149,11 @@ resource "aws_cloudwatch_dashboard" "main" {
         }
       },
       {
-        type   = "metric"
-        x      = 12, y = 0, width = 12, height = 6
+        type = "metric"
+        x    = 12, y = 0, width = 12, height = 6
         properties = {
-          title   = "ALB latency (p50/p99)"
-          region  = data.aws_region.current.name
+          title  = "ALB latency (p50/p99)"
+          region = data.aws_region.current.name
           metrics = [
             ["AWS/ApplicationELB", "TargetResponseTime", "LoadBalancer", var.alb_arn_suffix, { stat = "p50" }],
             ["AWS/ApplicationELB", "TargetResponseTime", "LoadBalancer", var.alb_arn_suffix, { stat = "p99" }]
@@ -163,11 +163,11 @@ resource "aws_cloudwatch_dashboard" "main" {
         }
       },
       {
-        type   = "metric"
-        x      = 0, y = 6, width = 12, height = 6
+        type = "metric"
+        x    = 0, y = 6, width = 12, height = 6
         properties = {
-          title   = "RDS CPU & free storage"
-          region  = data.aws_region.current.name
+          title  = "RDS CPU & free storage"
+          region = data.aws_region.current.name
           metrics = [
             ["AWS/RDS", "CPUUtilization", "DBInstanceIdentifier", var.rds_instance_id],
             ["AWS/RDS", "FreeStorageSpace", "DBInstanceIdentifier", var.rds_instance_id, { yAxis = "right" }]
@@ -177,11 +177,11 @@ resource "aws_cloudwatch_dashboard" "main" {
         }
       },
       {
-        type   = "metric"
-        x      = 12, y = 6, width = 12, height = 6
+        type = "metric"
+        x    = 12, y = 6, width = 12, height = 6
         properties = {
-          title   = "Redis engine CPU"
-          region  = data.aws_region.current.name
+          title  = "Redis engine CPU"
+          region = data.aws_region.current.name
           metrics = [
             ["AWS/ElastiCache", "EngineCPUUtilization", "ReplicationGroupId", var.redis_replication_group_id]
           ]

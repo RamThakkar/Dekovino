@@ -14,7 +14,8 @@
     "typecheck": "turbo run typecheck",
     "format": "prettier --write \"**/*.{ts,tsx,json,md,css}\"",
     "format:check": "prettier --check \"**/*.{ts,tsx,json,md,css}\"",
-    "build:demo": "turbo run build && node scripts/build-demo-bundle.mjs"
+    "build:demo": "turbo run build && node scripts/build-demo-bundle.mjs",
+    "demo": "turbo run build && node scripts/build-demo-bundle.mjs && node scripts/serve-demo.mjs"
   },
   "devDependencies": {
     "@types/node": "22.9.0",

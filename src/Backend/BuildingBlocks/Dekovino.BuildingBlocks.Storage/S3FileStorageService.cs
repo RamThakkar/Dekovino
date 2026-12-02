@@ -60,7 +60,11 @@ public sealed class S3FileStorageService : IFileStorageService
         await transfer.UploadAsync(upload, cancellationToken).ConfigureAwait(false);
 
         var size = request.Content.CanSeek ? request.Content.Length : -1;
-        _logger.LogInformation("Uploaded object {Key} ({Size} bytes).", key, size);
+        if (_logger.IsEnabled(LogLevel.Information))
+        {
+            _logger.LogInformation("Uploaded object {Key} ({Size} bytes).", key, size);
+        }
+
         return new StoredObject(key, size, request.ContentType);
     }
 
@@ -153,7 +157,8 @@ public sealed class S3FileStorageService : IFileStorageService
             response = await _s3.ListObjectsV2Async(request, cancellationToken).ConfigureAwait(false);
             foreach (var obj in response.S3Objects)
             {
-                if (obj.LastModified.ToUniversalTime() < olderThanUtc.UtcDateTime)
+                if (obj.LastModified is { } lastModified
+                    && lastModified.ToUniversalTime() < olderThanUtc.UtcDateTime)
                 {
                     yield return obj.Key;
                 }
@@ -197,5 +202,5 @@ public sealed class S3FileStorageService : IFileStorageService
         return requested > max ? max : requested;
     }
 
-    private string Normalize(string key) => key.TrimStart('/');
+    private static string Normalize(string key) => key.TrimStart('/');
 }

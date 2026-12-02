@@ -20,5 +20,5 @@ Conventions:
   `@dekovino/testing`.
 
 The client's original Playwright acceptance scripts for the approved design are not kept in
-the tree (they target a layout that is not part of this repo). They remain in git history:
-see [`docs/design/client-ui-adoption.md`](../docs/design/client-ui-adoption.md#recovering-removed-material).
+the tree (they target a layout that is not part of this repo). They remain only in the client's original archive; see
+[`docs/design/client-ui-adoption.md`](../docs/design/client-ui-adoption.md#original-client-delivery).

@@ -45,6 +45,6 @@ public sealed class HttpContextCurrentUser : ICurrentUser
 
     public bool HasPermission(string permission) =>
         _principal?.Claims.Any(c =>
-            c.Type == Permissions.ClaimType &&
+            c.Type == Permissions.Permissions.ClaimType &&
             string.Equals(c.Value, permission, StringComparison.Ordinal)) ?? false;
 }

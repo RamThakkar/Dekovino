@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk.Web">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <!--
     SuperAdmin.Api: the HTTP composition root for the Super Admin module.
@@ -10,6 +10,11 @@
     <RootNamespace>Dekovino.SuperAdmin.Api</RootNamespace>
     <AssemblyName>Dekovino.SuperAdmin.Api</AssemblyName>
   </PropertyGroup>
+
+  <!-- Class library (no Main); the host is Dekovino.Api. -->
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="FluentValidation" />

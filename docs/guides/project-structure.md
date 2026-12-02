@@ -10,7 +10,7 @@ Where things live, and the rules that keep the repo manageable as it grows.
 | `src/Frontend` | the pnpm workspace: apps and shared packages | apps never import each other |
 | `infra/` | Terraform modules and per-environment compositions | no app code |
 | `deploy/` | Dockerfiles and the local compose stack | build/run only |
-| `scripts/` | developer scripts (currently the catalogue import) | each script in its own folder if it has more than one file |
+| `scripts/` | developer scripts (`setup.sh`, `setup.ps1`, the catalogue import) | each script in its own folder if it has more than one file |
 | `docs/` | documentation, grouped by purpose (see `docs/README.md`) | no source code, no binaries |
 | `tests/` | all .NET and end-to-end tests | see `tests/README.md` |
 
@@ -61,7 +61,7 @@ project, `Migrations/` folder).
 ```
 apps/       one app per persona, deployed independently
 packages/   shared code used by two or more apps
-scripts/    workspace scripts (build-demo-bundle.mjs)
+scripts/    workspace scripts (build-demo-bundle.mjs, serve-demo.mjs)
 ```
 
 | App | Persona |
@@ -70,7 +70,8 @@ scripts/    workspace scripts (build-demo-bundle.mjs)
 | `client-web` | Client |
 | `dealer-web` | Dealer |
 | `designer-web` | Designer & Visualizer |
-| `end-user-web` | End-user |
+| `end-user-web` | End-user (React journey preview) |
+| `customer-web` | Customer site: the client's static HTML/JS, no build step, not a pnpm package |
 
 | Package (`@dekovino/<name>`) | Purpose |
 |---|---|

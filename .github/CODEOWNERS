@@ -1,0 +1,8 @@
+# Every change needs a review from a code owner (enable "Require review from Code Owners"
+# in the branch protection rule for main). Add the two contributors' handles here.
+*                       @RamThakkar
+/infra/                 @RamThakkar
+/deploy/                @RamThakkar
+/.github/               @RamThakkar
+/src/Backend/BuildingBlocks/Dekovino.BuildingBlocks.Security/   @RamThakkar
+/src/Backend/BuildingBlocks/Dekovino.BuildingBlocks.Identity/   @RamThakkar

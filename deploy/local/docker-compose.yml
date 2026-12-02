@@ -43,6 +43,8 @@ services:
       Redis__ConnectionString: "redis:6379"
       Jwt__SigningKey: "dev-only-signing-key-change-me-please-32bytes-minimum!!"
       OpenApi__Enabled: "true"
+      Database__AutoInitialize: "true"
+      IdentityTokens__SeedAdminPassword: "ChangeMe!Dev12345"
     ports:
       - "8080:8080"
     depends_on:

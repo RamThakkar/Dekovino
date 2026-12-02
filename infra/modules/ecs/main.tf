@@ -237,12 +237,12 @@ resource "aws_ecs_task_definition" "api" {
 
   container_definitions = jsonencode([
     {
-      name      = "api"
-      image     = "${aws_ecr_repository.api.repository_url}:${var.image_tag}"
-      essential = true
+      name         = "api"
+      image        = "${aws_ecr_repository.api.repository_url}:${var.image_tag}"
+      essential    = true
       portMappings = [{ containerPort = 8080, protocol = "tcp" }]
-      environment = [for k, v in var.api_environment : { name = k, value = v }]
-      secrets     = local.secret_env
+      environment  = [for k, v in var.api_environment : { name = k, value = v }]
+      secrets      = local.secret_env
       logConfiguration = {
         logDriver = "awslogs"
         options = {

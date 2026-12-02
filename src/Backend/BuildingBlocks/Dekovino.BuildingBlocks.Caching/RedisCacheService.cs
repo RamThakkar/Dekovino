@@ -50,7 +50,7 @@ public sealed class RedisCacheService : ICacheService
             }
 
             _metrics.RecordHit();
-            return JsonSerializer.Deserialize<T>(value!, SerializerOptions);
+            return JsonSerializer.Deserialize<T>((string)value!, SerializerOptions);
         }
         catch (Exception ex) when (ShouldDegrade(ex))
         {
