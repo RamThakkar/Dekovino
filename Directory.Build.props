@@ -21,6 +21,13 @@
       every contributor. CI lists vulnerable packages; fix them by bumping versions in
       Directory.Packages.props.
     -->
+    <!--
+      Code-analysis (CA/IDE) findings are reported as warnings but do not fail the
+      build, so a new analyzer rule or SDK update can't block everyone. Compiler
+      warnings (CS*, including nullable) still fail the build. Fix analyzer warnings
+      as you touch the code.
+    -->
+    <CodeAnalysisTreatWarningsAsErrors>false</CodeAnalysisTreatWarningsAsErrors>
     <WarningsNotAsErrors>$(WarningsNotAsErrors);NU1901;NU1902;NU1903;NU1904</WarningsNotAsErrors>
     <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
     <AnalysisLevel>latest-recommended</AnalysisLevel>

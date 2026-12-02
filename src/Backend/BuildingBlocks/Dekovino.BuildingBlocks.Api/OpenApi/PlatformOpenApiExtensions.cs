@@ -1,10 +1,9 @@
-using System.Collections.Generic;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.OpenApi;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
-using Microsoft.OpenApi.Models;
+using Microsoft.OpenApi;
 
 namespace Dekovino.BuildingBlocks.Api.OpenApi;
 
@@ -32,29 +31,36 @@ public static class PlatformOpenApiExtensions
                     Description = $"{documentTitle} — OpenAPI 3.1 document.",
                 };
 
+                // Microsoft.OpenApi 2.x (used by ASP.NET Core 10) object model.
                 document.Components ??= new OpenApiComponents();
+                document.Components.SecuritySchemes ??= new Dictionary<string, IOpenApiSecurityScheme>();
                 document.Components.SecuritySchemes["Bearer"] = new OpenApiSecurityScheme
                 {
                     Type = SecuritySchemeType.Http,
                     Scheme = "bearer",
+                    In = ParameterLocation.Header,
                     BearerFormat = "JWT",
                     Description = "Paste a JWT access token (without the 'Bearer ' prefix).",
                 };
 
-                // Apply the Bearer requirement document-wide so the Authorize
-                // button in Swagger UI secures every operation.
-                var reference = new OpenApiSecurityScheme
+                // Require the Bearer scheme on every operation so the Authorize
+                // button in Swagger UI secures all calls.
+                foreach (var path in document.Paths.Values)
                 {
-                    Reference = new OpenApiReference
+                    if (path.Operations is null)
                     {
-                        Type = ReferenceType.SecurityScheme,
-                        Id = "Bearer",
-                    },
-                };
-                document.SecurityRequirements.Add(new OpenApiSecurityRequirement
-                {
-                    [reference] = new List<string>(),
-                });
+                        continue;
+                    }
+
+                    foreach (var operation in path.Operations.Values)
+                    {
+                        operation.Security ??= [];
+                        operation.Security.Add(new OpenApiSecurityRequirement
+                        {
+                            [new OpenApiSecuritySchemeReference("Bearer", document)] = [],
+                        });
+                    }
+                }
 
                 return Task.CompletedTask;
             });
