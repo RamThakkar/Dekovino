@@ -55,7 +55,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: hashicorp/setup-terraform@v3
-      - run: terraform fmt -check -recursive infra
+      - run: terraform fmt -check -diff -recursive infra
       - name: Validate each environment
         run: |
           for env in dev staging production; do
