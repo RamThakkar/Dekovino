@@ -45,7 +45,7 @@ Measured on the current tree, with static checks and the one real compiler avail
 - Frontend `pnpm install`, type-check, `vite build`, lint, and every screen in a browser.
   The apps use the client's versions (React 19.3.1, Vite 8, TypeScript 6, Tailwind 4).
 - `terraform init/validate/plan/apply`, Docker image builds, container runtime.
-- The development database bootstrap (`Database/DevelopmentDatabaseInitializer.cs`), `scripts/setup.sh`
+- The development database bootstrap (`Database/DevelopmentDatabaseInitializer.cs`), `scripts/setup.sh`, `scripts/setup.ps1`
   and the GitHub Actions workflow in `.github/workflows/ci.yml`. They have never run.
 
 ## Known gaps / deferred

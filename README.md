@@ -85,8 +85,12 @@ Requires **.NET 10 SDK**, **Node 22**, **Docker** and git.
 ```bash
 git clone https://github.com/RamThakkar/Dekovino.git
 cd Dekovino
-./scripts/setup.sh        # checks tools, starts SQL Server + Redis, builds, installs
+./scripts/setup.sh        # macOS, Linux, WSL
 ```
+
+On Windows, use PowerShell instead: `.\scripts\setup.ps1`. The script checks tools, starts
+SQL Server + Redis, builds and installs.
+
 
 Then run the API (`dotnet run --project src/Backend/Hosts/Dekovino.Api --launch-profile https`)
 and the apps (`cd src/Frontend && pnpm dev`). The first API start creates the local database

@@ -3,7 +3,7 @@
 ## Set up
 
 Follow [`docs/guides/getting-started.md`](docs/guides/getting-started.md). The short
-version is `./scripts/setup.sh`. Read [`docs/guides/project-structure.md`](docs/guides/project-structure.md)
+version is `./scripts/setup.sh` (macOS, Linux, WSL) or `.\scripts\setup.ps1` (Windows). Read [`docs/guides/project-structure.md`](docs/guides/project-structure.md)
 before adding code, so it lands in the right project.
 
 ## Workflow

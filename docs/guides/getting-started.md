@@ -12,15 +12,27 @@ Local setup for Dekovino. Plan for about 15 minutes on a clean machine.
 | Docker | recent | local SQL Server and Redis |
 | git | any | |
 
-Windows: use WSL or Git Bash to run `scripts/setup.sh`.
+Windows: use PowerShell and `scripts\setup.ps1`. Docker Desktop must be running in Linux
+containers mode. macOS, Linux and WSL use `scripts/setup.sh`.
 
 ## Quick start
 
 ```bash
 git clone https://github.com/RamThakkar/Dekovino.git
 cd Dekovino
-./scripts/setup.sh
+./scripts/setup.sh          # macOS, Linux, WSL
 ```
+
+```powershell
+# Windows PowerShell
+git clone https://github.com/RamThakkar/Dekovino.git
+cd Dekovino
+.\scripts\setup.ps1
+```
+
+If PowerShell refuses to run the script, run
+`Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once and try again. Windows shows a
+dialog when the HTTPS dev certificate is trusted; click Yes.
 
 The script checks your tools, starts SQL Server and Redis in Docker, trusts the HTTPS
 dev certificate, builds the backend and installs the frontend packages. It stops with a
@@ -130,5 +142,6 @@ CI runs the same checks. See [`CONTRIBUTING.md`](../../CONTRIBUTING.md).
 | SQL Server container unhealthy | Give it about 30 seconds on first start. `setup.sh` waits for it. |
 | `Login failed for user 'sa'` | The password must match `MSSQL_SA_PASSWORD` in `deploy/local/docker-compose.yml`. After changing it, run `down -v`. |
 | Browser warns about the HTTPS certificate | Run `dotnet dev-certs https --trust`. |
-| `pnpm: command not found` | Run `corepack enable`. |
+| `pnpm: command not found` | Run `corepack enable`. On Windows this needs an Administrator PowerShell, or run `npm install -g pnpm@9`. |
+| `docker compose` cannot connect | Start Docker Desktop and wait until it reports it is running. |
 | Port 5173-5177, 7443 or 1433 already in use | Stop the other process, or change the port in the app's `vite.config.ts` or `launchSettings.json`. |
