@@ -17,6 +17,9 @@ public static class Permissions
         public const string DealersManage = "SuperAdmin.Dealers.Manage";
         public const string BrandsManage = "SuperAdmin.Brands.Manage";
         public const string CategoriesManage = "SuperAdmin.Categories.Manage";
+        public const string ProductsManage = "SuperAdmin.Products.Manage";
+        public const string BannersManage = "SuperAdmin.Banners.Manage";
+        public const string CataloguesManage = "SuperAdmin.Catalogues.Manage";
         public const string PricingManage = "SuperAdmin.Pricing.Manage";
         public const string SettlementsManage = "SuperAdmin.Settlements.Manage";
 

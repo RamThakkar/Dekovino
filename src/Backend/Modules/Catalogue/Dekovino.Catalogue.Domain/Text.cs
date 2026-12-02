@@ -4,6 +4,9 @@ namespace Dekovino.Catalogue.Domain;
 
 internal static class Text
 {
+    public static string? Optional(string? value, int maxLength, string field) =>
+        string.IsNullOrWhiteSpace(value) ? null : Required(value, maxLength, field);
+
     public static string Required(string? value, int maxLength, string field)
     {
         if (string.IsNullOrWhiteSpace(value))

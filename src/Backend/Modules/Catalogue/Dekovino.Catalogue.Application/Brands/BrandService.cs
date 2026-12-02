@@ -5,11 +5,11 @@ using Dekovino.BuildingBlocks.Abstractions.Security;
 using Dekovino.BuildingBlocks.Abstractions.Storage;
 using Dekovino.BuildingBlocks.Abstractions.Time;
 using Dekovino.Catalogue.Application.Categories;
+using Dekovino.Catalogue.Application.Common;
 using Dekovino.Catalogue.Contracts;
 using Dekovino.Catalogue.Domain;
 using Dekovino.Catalogue.Domain.Brands;
 using Dekovino.Catalogue.Domain.Categories;
-using Dekovino.Partners.Contracts;
 using FluentValidation;
 using FluentValidation.Results;
 using Microsoft.Extensions.Options;
@@ -26,7 +26,7 @@ public sealed class BrandService : IBrandDirectory
     private readonly IRepository<Brand> _brands;
     private readonly IReadRepository<Category> _categories;
     private readonly ICatalogueUnitOfWork _unitOfWork;
-    private readonly IClientDirectory _clients;
+    private readonly CatalogueLookup _lookup;
     private readonly IFileStorageService _files;
     private readonly ICodeGenerator _codes;
     private readonly IBusinessCalendar _calendar;
@@ -37,7 +37,7 @@ public sealed class BrandService : IBrandDirectory
         IRepository<Brand> brands,
         IReadRepository<Category> categories,
         ICatalogueUnitOfWork unitOfWork,
-        IClientDirectory clients,
+        CatalogueLookup lookup,
         IFileStorageService files,
         ICodeGenerator codes,
         IBusinessCalendar calendar,
@@ -48,7 +48,7 @@ public sealed class BrandService : IBrandDirectory
         _brands = brands;
         _categories = categories;
         _unitOfWork = unitOfWork;
-        _clients = clients;
+        _lookup = lookup;
         _files = files;
         _codes = codes;
         _calendar = calendar;
@@ -171,27 +171,13 @@ public sealed class BrandService : IBrandDirectory
     private static List<CategoryDto> Categories(IEnumerable<Guid> ids, Dictionary<Guid, CategoryDto> map) =>
         ids.Where(map.ContainsKey).Select(id => map[id]).OrderBy(c => c.SortOrder).ThenBy(c => c.Name, StringComparer.OrdinalIgnoreCase).ToList();
 
-    private async Task<Dictionary<Guid, CategoryDto>> CategoryMapAsync(IEnumerable<Guid> ids, CancellationToken cancellationToken)
-    {
-        var distinct = ids.Distinct().ToList();
-        if (distinct.Count == 0)
-        {
-            return [];
-        }
-
-        var found = await _categories.ListAsync(new CategoriesSpec(includeInactive: true, distinct), cancellationToken).ConfigureAwait(false);
-        return found.ToDictionary(c => c.Id);
-    }
+    private Task<Dictionary<Guid, CategoryDto>> CategoryMapAsync(IEnumerable<Guid> ids, CancellationToken cancellationToken) =>
+        _lookup.CategoriesAsync(ids, cancellationToken);
 
     private async Task<Brand> LoadAsync(Guid id, CancellationToken cancellationToken) =>
         await _brands.GetByIdAsync(id, cancellationToken).ConfigureAwait(false)
         ?? throw new NotFoundException($"Brand {id} was not found.", CatalogueErrors.BrandNotFound);
 
-    private async Task EnsureClientAsync(Guid clientId, CancellationToken cancellationToken)
-    {
-        if (await _clients.FindAsync(clientId, cancellationToken).ConfigureAwait(false) is null)
-        {
-            throw new NotFoundException($"Client {clientId} was not found.", CatalogueErrors.ClientNotFound);
-        }
-    }
+    private Task EnsureClientAsync(Guid clientId, CancellationToken cancellationToken) =>
+        _lookup.EnsureClientAsync(clientId, cancellationToken);
 }

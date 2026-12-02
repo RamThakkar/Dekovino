@@ -54,7 +54,7 @@ public static class FileUploadEndpoints
         CancellationToken cancellationToken)
     {
         var policy = storage.GetPolicy(request.Purpose);
-        if (!string.IsNullOrWhiteSpace(policy.RequiredPermission) && !currentUser.HasPermission(policy.RequiredPermission))
+        if (policy.RequiredPermissions.Length > 0 && !policy.RequiredPermissions.Any(currentUser.HasPermission))
         {
             return TypedResults.Forbid();
         }

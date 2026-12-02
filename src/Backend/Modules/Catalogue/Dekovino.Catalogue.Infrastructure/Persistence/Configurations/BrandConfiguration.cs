@@ -9,20 +9,13 @@ internal sealed class BrandConfiguration : IEntityTypeConfiguration<Brand>
 {
     public void Configure(EntityTypeBuilder<Brand> builder)
     {
-        builder.ToTable("Brands");
-        builder.HasKey(b => b.Id);
-        builder.Property(b => b.Id).ValueGeneratedNever();
+        builder.MapCatalogueEntity("Brands");
         builder.Ignore(b => b.ClientId);
 
-        builder.Property(b => b.Code).HasMaxLength(Brand.CodeMaxLength).IsUnicode(false).IsRequired();
         builder.Property(b => b.Name).HasMaxLength(Brand.NameMaxLength).IsRequired();
         builder.Property(b => b.Status).HasConversion<string>().HasMaxLength(32).IsUnicode(false);
         builder.Property(b => b.ThumbnailKey).HasMaxLength(Brand.FileKeyMaxLength);
-        builder.Property(b => b.CreatedBy).HasMaxLength(256);
-        builder.Property(b => b.ModifiedBy).HasMaxLength(256);
-        builder.Property(b => b.DeletedBy).HasMaxLength(256);
 
-        builder.HasIndex(b => b.Code).IsUnique().HasDatabaseName("UX_Brands_Code");
         builder.HasIndex(b => new { b.TenantId, b.Name }).IsUnique().HasFilter("[IsDeleted] = 0")
             .HasDatabaseName("UX_Brands_Tenant_Name_Active");
 

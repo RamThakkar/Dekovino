@@ -1,0 +1,56 @@
+using Dekovino.BuildingBlocks.Api.Paging;
+using Dekovino.BuildingBlocks.Api.Routing;
+using Dekovino.BuildingBlocks.Api.Validation;
+using Dekovino.BuildingBlocks.Contracts.Paging;
+using Dekovino.BuildingBlocks.Security.Permissions;
+using Dekovino.Catalogue.Application.ECatalogues;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.AspNetCore.Routing;
+
+namespace Dekovino.Catalogue.Api.Endpoints;
+
+/// <summary>"Upload e-catalogue" and the catalog table under a brand in Brand Management.</summary>
+public static class ECatalogueEndpoints
+{
+    private const string Path = "catalogue/e-catalogues";
+
+    public static IEndpointRouteBuilder MapECatalogueEndpoints(this IEndpointRouteBuilder app)
+    {
+        var byClient = app.MapApiGroup("catalogue/clients/{clientId:guid}/e-catalogues", "E-catalogues")
+            .RequireAuthorization(Permissions.SuperAdmin.CataloguesManage);
+        byClient.MapGet("/", SearchAsync).WithName("SearchECatalogues");
+        byClient.MapPost("/", UploadAsync).WithValidation<UploadECatalogueRequest>().WithName("UploadECatalogue")
+            .WithSummary("Save an uploaded PDF (purpose e-catalogue) under a category and brand.");
+
+        app.MapApiGroup(Path, "E-catalogues").RequireAuthorization(Permissions.SuperAdmin.CataloguesManage)
+            .MapGet("/{id:guid}", GetAsync).WithName("GetECatalogue");
+
+        app.MapApiGroup("catalogue/brands", "Brands").RequireAuthorization(Permissions.SuperAdmin.BrandsManage)
+            .MapGet("/{brandId:guid}/catalogues", ListForBrandAsync).WithName("ListBrandCatalogues")
+            .WithSummary("Brand Management: the brand's catalogs with their design counts.");
+
+        return app;
+    }
+
+    private static async Task<Ok<PagedResponse<ECatalogueDto>>> SearchAsync(
+        ECatalogueService service, Guid clientId, [AsParameters] PageRequest page, Guid? categoryId, Guid? brandId, string? search,
+        CancellationToken cancellationToken) =>
+        TypedResults.Ok((await service.SearchAsync(
+            new SearchECataloguesQuery(clientId, categoryId, brandId, search, page.PageNumber, page.PageSize), cancellationToken)).ToResponse());
+
+    private static async Task<Created<ECatalogueDto>> UploadAsync(
+        ECatalogueService service, Guid clientId, UploadECatalogueRequest request, CancellationToken cancellationToken)
+    {
+        var catalogue = await service.UploadAsync(clientId, request, cancellationToken);
+        return TypedResults.Created(ApiRouteExtensions.ApiPath($"{Path}/{catalogue.Id}"), catalogue);
+    }
+
+    private static async Task<Ok<ECatalogueDto>> GetAsync(ECatalogueService service, Guid id, CancellationToken cancellationToken) =>
+        TypedResults.Ok(await service.GetAsync(id, cancellationToken));
+
+    private static async Task<Ok<IReadOnlyList<ECatalogueDto>>> ListForBrandAsync(
+        ECatalogueService service, Guid brandId, CancellationToken cancellationToken) =>
+        TypedResults.Ok(await service.ListForBrandAsync(brandId, cancellationToken));
+}
