@@ -23,8 +23,9 @@ Errors are ProblemDetails with `errorCode` (see [overview](overview.md#api-conve
 | Products | Catalogue | `GET/POST /catalogue/clients/{clientId}/products?categoryId&brandId&catalogueId&status&group&search&sort`, `GET .../products/groups`, `GET/PUT/DELETE /catalogue/products/{id}` | `SuperAdmin.Products.Manage` | **built** |
 | Banners | Catalogue | `GET/POST /catalogue/banners?status&search`, `GET/PUT/DELETE /catalogue/banners/{id}` | `SuperAdmin.Banners.Manage` | **built** |
 | Upload e-catalogue | Catalogue | `GET/POST /catalogue/clients/{clientId}/e-catalogues?categoryId&brandId`, `GET /catalogue/e-catalogues/{id}` | `SuperAdmin.Catalogues.Manage` | **built** |
-| Promo codes, Discounted range | Marketing | | | *slice 3* |
-| Package prices | Billing | | | *slice 3* |
+| Promo codes | Marketing | `GET/POST /marketing/promo-codes?clientId&status&search`, `GET/PUT/DELETE /marketing/promo-codes/{id}` | `SuperAdmin.PromoCodes.Manage` | **built** |
+| Discounted range | Marketing | `GET/POST /marketing/discounted-ranges?clientId&status&search`, `GET/PUT/DELETE /marketing/discounted-ranges/{id}` | `SuperAdmin.DiscountedRanges.Manage` | **built** |
+| Package prices | Billing | `GET/POST /billing/packages?search&isActive`, `GET/PUT/DELETE /billing/packages/{id}` | `SuperAdmin.Pricing.Manage` | **built** |
 | User Management, Designer access, Dashboard access | Access | | | *slice 4* |
 | Order console, Payments & subscriptions | Ordering, Billing | | | *slice 5* |
 | Custom designs, Enquiries, Notifications, Overview | Engagement, Notifications | | | *slice 6* |
@@ -85,7 +86,24 @@ Errors are ProblemDetails with `errorCode` (see [overview](overview.md#api-conve
 - Upload the PDF (purpose `e-catalogue`, 10 MB), then `POST { categoryId, brandId, uploadKey, name? }`.
   `downloadUrl` downloads the file under its name; `productCount` is the Designs column.
 
+**Promo codes and discounted ranges** (one model, `kind` differs)
+- Eligibility: `clientId`, `categoryId`, `brandId`, `productId` (required) and
+  `catalogueId` (optional for promo codes, required for ranges). The product and
+  e-catalogue must belong to the chosen client, category and brand (checked by
+  Catalogue through `ICataloguePlacements`). The client can't change on edit.
+- `discountType` `Percentage` (0–100) or `Amount`, `discountValue`, `validTill`
+  (today or later), optional `condition` text. `status` is `Active` or `Expired`
+  (derived from `validTill`). Names are unique per client and kind.
+- Responses include the names of client, category, brand, product and e-catalogue.
+- As in the portal: saving a promotion does not change checkout prices yet;
+  stacking and eligibility rules wait for the client's decision.
+
+**Packages**
+- `name` (unique), `price` (> 0, currency `Billing:Currency`), `validityDays`
+  (1 to `Billing:MaxPackageValidityDays`), `isActive`. The Payments screen's package
+  list uses the same endpoint.
+
 ## Codes
 
 Human codes come from database sequences, formatted by `Codes:<kind>`
-(`client` → `CLI-0001`, `dealer` → `DLR-0001`, `brand` → `BRD-0001`, `product` → `PRD-00001`, `banner` → `BAN-0001`, `e-catalogue` → `CAT-0001`). Primary keys are GUIDs.
+(`client` → `CLI-0001`, `dealer` → `DLR-0001`, `brand` → `BRD-0001`, `product` → `PRD-00001`, `banner` → `BAN-0001`, `e-catalogue` → `CAT-0001`, `promo-code` → `PRM-0001`, `discounted-range` → `RNG-0001`, `package` → `PKG-001`). Primary keys are GUIDs.
