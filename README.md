@@ -111,7 +111,7 @@ Contributing: [`CONTRIBUTING.md`](CONTRIBUTING.md). Security: [`SECURITY.md`](SE
 | **Client** | dashboard, product catalogue, categories, orders, invoices, dealer visibility | `client-web` |
 | **Dealer** | authorized catalogue, order intake/dispatch/tracking, invoices, serviceability | `dealer-web` |
 | **Designer & Visualizer** | room library, photo upload, hotspot engine, visualization, work queue, approvals | `designer-web` |
-| **End-user** | guest browsing, search/filters, wishlist, cart, checkout, payments, order tracking | `end-user-web` |
+| **End-user** | guest browsing, search/filters, wishlist, cart, checkout, payments, order tracking | `customer-web` (client's customer site), `end-user-web` (React preview) |
 
 Backend topology is a **modular monolith**: one `Dekovino.Api` host mounts each
 module (its own Application/Domain/Infrastructure boundary and schema). A module can be

@@ -1,4 +1,0 @@
-function e(e){let t=[],n=[],r=``,i=!1;for(let a=0;a<e.length;a++){let o=e[a];o===`"`&&i&&e[a+1]===`"`?(r+=`"`,a++):o===`"`?i=!i:o===`,`&&!i?(n.push(r),r=``):(o===`
-`||o===`\r`)&&!i?(o===`\r`&&e[a+1]===`
-`&&a++,n.push(r),n.some(e=>e.trim())&&t.push(n),n=[],r=``):r+=o}if(n.push(r),n.some(e=>e.trim())&&t.push(n),i)throw Error(`The CSV has an unclosed quoted value.`);return t.map((e,t)=>t===0?e.map(e=>e.trim().replace(/^\uFEFF/,``)):e)}function t(e,t,n){let r=[n,...t.map(e=>n.map(t=>e[t]||``))].map(e=>e.map(e=>`"`+e.replaceAll(`"`,`""`)+`"`).join(`,`)).join(`\r
-`),i=URL.createObjectURL(new Blob([r],{type:`text/csv`})),a=document.createElement(`a`);a.href=i,a.download=e,a.click(),setTimeout(()=>URL.revokeObjectURL(i),1e3)}export{t as downloadCSV,e as parseCSV};

@@ -63,6 +63,18 @@ The apps currently run on demo data in the browser. Real sign-in and API wiring 
 phase 2 (see `docs/design/client-ui-adoption.md`). In dev, Vite proxies `/api` to
 `https://localhost:7443`, so there is no CORS setup.
 
+## See the frontend exactly as the client delivered it (no backend needed)
+
+```bash
+cd src/Frontend && pnpm demo
+```
+
+This builds every app and serves them together on http://localhost:8765, the same layout
+as the client's site: the customer site at `/`, and the portals at `/admin/`, `/client/`,
+`/dealer/` and `/designer/`. The "View as" menu switches between them and records are
+shared, because everything runs on one origin. The per-app dev servers above run on
+separate ports, so they do not share records and the catalogue images are missing there.
+
 ## How the local database is created
 
 `appsettings.Development.json` sets `Database:AutoInitialize` to `true`. On startup in the

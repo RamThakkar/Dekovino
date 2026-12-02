@@ -61,7 +61,7 @@ project, `Migrations/` folder).
 ```
 apps/       one app per persona, deployed independently
 packages/   shared code used by two or more apps
-scripts/    workspace scripts (build-demo-bundle.mjs)
+scripts/    workspace scripts (build-demo-bundle.mjs, serve-demo.mjs)
 ```
 
 | App | Persona |
@@ -70,7 +70,8 @@ scripts/    workspace scripts (build-demo-bundle.mjs)
 | `client-web` | Client |
 | `dealer-web` | Dealer |
 | `designer-web` | Designer & Visualizer |
-| `end-user-web` | End-user |
+| `end-user-web` | End-user (React journey preview) |
+| `customer-web` | Customer site: the client's static HTML/JS, no build step, not a pnpm package |
 
 | Package (`@dekovino/<name>`) | Purpose |
 |---|---|
