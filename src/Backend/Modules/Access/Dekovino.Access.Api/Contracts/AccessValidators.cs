@@ -1,3 +1,4 @@
+using Dekovino.BuildingBlocks.Abstractions.Values;
 using FluentValidation;
 
 namespace Dekovino.Access.Api.Contracts;
@@ -10,7 +11,13 @@ public sealed class LoginRequestValidator : AbstractValidator<LoginRequest>
 {
     public LoginRequestValidator()
     {
-        RuleFor(x => x.Email).NotEmpty().MaximumLength(256).EmailAddress();
+        RuleFor(x => x)
+            .Must(x => string.IsNullOrWhiteSpace(x.Email) != string.IsNullOrWhiteSpace(x.Mobile))
+            .OverridePropertyName("email")
+            .WithMessage("Enter either an email or a mobile number.");
+        RuleFor(x => x.Email).MaximumLength(256).EmailAddress().When(x => !string.IsNullOrWhiteSpace(x.Email));
+        RuleFor(x => x.Mobile).Must(PhoneNumber.IsValid).WithMessage("Enter a valid mobile number.")
+            .When(x => !string.IsNullOrWhiteSpace(x.Mobile));
         RuleFor(x => x.Password).NotEmpty().MaximumLength(128);
     }
 }

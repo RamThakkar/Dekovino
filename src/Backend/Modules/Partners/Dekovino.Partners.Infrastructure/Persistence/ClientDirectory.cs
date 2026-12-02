@@ -1,0 +1,14 @@
+using Dekovino.Partners.Contracts;
+using Microsoft.EntityFrameworkCore;
+
+namespace Dekovino.Partners.Infrastructure.Persistence;
+
+/// <summary><see cref="IClientDirectory"/> over the Partners context (read-only, no tracking).</summary>
+internal sealed class ClientDirectory(PartnersDbContext db) : IClientDirectory
+{
+    public Task<ClientRef?> FindAsync(Guid clientId, CancellationToken cancellationToken = default) =>
+        db.Clients.AsNoTracking()
+            .Where(c => c.Id == clientId)
+            .Select(c => new ClientRef(c.Id, c.Code, c.Name))
+            .FirstOrDefaultAsync(cancellationToken);
+}

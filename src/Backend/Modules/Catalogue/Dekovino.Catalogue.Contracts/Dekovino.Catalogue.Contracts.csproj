@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Catalogue.Contracts: the only part of the Catalogue module other modules may reference.
+    Small read interfaces + records, implemented inside the Catalogue module. No dependencies.
+  -->
+  <PropertyGroup>
+    <RootNamespace>Dekovino.Catalogue.Contracts</RootNamespace>
+    <AssemblyName>Dekovino.Catalogue.Contracts</AssemblyName>
+  </PropertyGroup>
+
+</Project>

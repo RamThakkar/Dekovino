@@ -21,6 +21,13 @@ public sealed class IdentityPolicyOptions
 
     public bool PasswordRequireLowercase { get; set; } = true;
 
+    /// <summary>
+    /// Let Identity enforce one account per email. Off by default because dealers sign
+    /// in by mobile and may have no email; the account services check email
+    /// uniqueness themselves whenever an email is given.
+    /// </summary>
+    public bool RequireUniqueEmail { get; set; }
+
     /// <summary>Failed sign-ins before the account is locked.</summary>
     [Range(1, 50)]
     public int MaxFailedSignInAttempts { get; set; } = 5;

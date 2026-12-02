@@ -1,5 +1,7 @@
 using System.Security.Claims;
 using Dekovino.Access.Api.Contracts;
+using Dekovino.BuildingBlocks.Abstractions.Time;
+using Dekovino.BuildingBlocks.Abstractions.Values;
 using Dekovino.BuildingBlocks.Api.DependencyInjection;
 using Dekovino.BuildingBlocks.Api.Routing;
 using Dekovino.BuildingBlocks.Api.Validation;
@@ -44,13 +46,17 @@ public static class AuthEndpoints
         LoginRequest request,
         UserManager<ApplicationUser> userManager,
         ITokenService tokenService,
+        IBusinessCalendar calendar,
         ILoggerFactory loggerFactory,
         CancellationToken cancellationToken)
     {
         var logger = loggerFactory.CreateLogger(SecurityEvents.Category);
 
-        // Every failure returns the same 401 so callers can't probe which emails exist.
-        var user = await userManager.FindByEmailAsync(request.Email);
+        // Every failure returns the same 401 so callers can't probe which accounts exist.
+        // Dealers' user name is their normalised mobile number.
+        var user = string.IsNullOrWhiteSpace(request.Mobile)
+            ? await userManager.FindByEmailAsync(request.Email!)
+            : await userManager.FindByNameAsync(PhoneNumber.Normalize(request.Mobile));
         if (user is null)
         {
             SecurityEvents.SignInFailed(logger, SecurityEvents.SignInFailure.UnknownUser, null);
@@ -60,6 +66,12 @@ public static class AuthEndpoints
         if (!user.IsActive)
         {
             SecurityEvents.SignInFailed(logger, SecurityEvents.SignInFailure.Inactive, user.Id);
+            return TypedResults.Unauthorized();
+        }
+
+        if (!user.CanSignIn(calendar.Today))
+        {
+            SecurityEvents.SignInFailed(logger, SecurityEvents.SignInFailure.AccessExpired, user.Id);
             return TypedResults.Unauthorized();
         }
 

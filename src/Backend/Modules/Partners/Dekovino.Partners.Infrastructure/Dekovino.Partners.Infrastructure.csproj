@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Partners.Infrastructure: EF Core DbContext (schema "partners"), mappings and the
+    implementations of the Application ports and Partners.Contracts.
+  -->
+  <PropertyGroup>
+    <RootNamespace>Dekovino.Partners.Infrastructure</RootNamespace>
+    <AssemblyName>Dekovino.Partners.Infrastructure</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Dekovino.Partners.Application\Dekovino.Partners.Application.csproj" />
+    <ProjectReference Include="..\Dekovino.Partners.Domain\Dekovino.Partners.Domain.csproj" />
+    <ProjectReference Include="..\Dekovino.Partners.Contracts\Dekovino.Partners.Contracts.csproj" />
+    <ProjectReference Include="..\..\..\BuildingBlocks\Dekovino.BuildingBlocks.Persistence.EFCore\Dekovino.BuildingBlocks.Persistence.EFCore.csproj" />
+    <ProjectReference Include="..\..\..\BuildingBlocks\Dekovino.BuildingBlocks.Auditing\Dekovino.BuildingBlocks.Auditing.csproj" />
+    <ProjectReference Include="..\..\..\BuildingBlocks\Dekovino.BuildingBlocks.Identity\Dekovino.BuildingBlocks.Identity.csproj" />
+  </ItemGroup>
+
+</Project>

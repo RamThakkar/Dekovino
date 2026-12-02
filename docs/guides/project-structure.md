@@ -97,7 +97,7 @@ Copy an existing app folder, set its name (`dekovino-<name>-web`) and port, add 
 
 | Thing | Pattern | Example |
 |---|---|---|
-| .NET project | `Dekovino.<Area>.<Layer>` | `Dekovino.SuperAdmin.Application` |
+| .NET project | `Dekovino.<Area>.<Layer>` | `Dekovino.Serviceability.Application` |
 | Building block | `Dekovino.BuildingBlocks.<Name>` | `Dekovino.BuildingBlocks.Caching` |
 | npm package | `@dekovino/<name>` | `@dekovino/api-client` |
 | npm app | `dekovino-<name>-web` | `dekovino-dealer-web` |

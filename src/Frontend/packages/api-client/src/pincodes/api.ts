@@ -9,7 +9,7 @@ import {
   type ServiceablePincode,
 } from './schemas';
 
-const BASE = '/api/super-admin/pincodes';
+const BASE = '/api/serviceability/pincodes';
 
 /** Thin, typed wrappers over the pincode endpoints. Responses are schema-validated. */
 export function createPincodesApi(http: HttpClient) {

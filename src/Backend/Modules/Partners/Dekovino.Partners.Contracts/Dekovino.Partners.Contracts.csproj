@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Partners.Contracts: the only part of the Partners module other modules may reference.
+    Small read interfaces + records, implemented inside the Partners module. No dependencies.
+  -->
+  <PropertyGroup>
+    <RootNamespace>Dekovino.Partners.Contracts</RootNamespace>
+    <AssemblyName>Dekovino.Partners.Contracts</AssemblyName>
+  </PropertyGroup>
+
+</Project>

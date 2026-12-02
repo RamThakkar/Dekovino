@@ -27,7 +27,7 @@ public static partial class SecurityEvents
     public static partial void SignInSucceeded(ILogger logger, Guid userId);
 
     /// <param name="logger">Logger.</param>
-    /// <param name="reason">unknown_user, inactive, locked_out or bad_password.</param>
+    /// <param name="reason">unknown_user, inactive, access_expired, locked_out or bad_password.</param>
     /// <param name="userId">The user when the account exists.</param>
     [LoggerMessage(EventId = Ids.SignInFailed, Level = LogLevel.Warning,
         Message = "Sign-in failed ({Reason}) for user {UserId}.")]
@@ -54,6 +54,7 @@ public static partial class SecurityEvents
     {
         public const string UnknownUser = "unknown_user";
         public const string Inactive = "inactive";
+        public const string AccessExpired = "access_expired";
         public const string LockedOut = "locked_out";
         public const string BadPassword = "bad_password";
     }

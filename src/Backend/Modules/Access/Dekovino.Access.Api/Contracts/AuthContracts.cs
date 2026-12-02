@@ -1,7 +1,8 @@
 namespace Dekovino.Access.Api.Contracts;
 
 // ---- Authentication ----
-public sealed record LoginRequest(string Email, string Password);
+/// <summary>Sign in with an email (staff, clients) or a mobile number (dealers), plus the password.</summary>
+public sealed record LoginRequest(string? Email, string Password, string? Mobile = null);
 public sealed record RefreshRequest(string RefreshToken);
 
 public sealed record AuthResponse(

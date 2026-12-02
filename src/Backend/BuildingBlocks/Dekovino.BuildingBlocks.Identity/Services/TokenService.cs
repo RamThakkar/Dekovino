@@ -2,6 +2,7 @@ using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
+using Dekovino.BuildingBlocks.Abstractions.Time;
 using Dekovino.BuildingBlocks.Identity.Entities;
 using Dekovino.BuildingBlocks.Identity.Options;
 using Dekovino.BuildingBlocks.Identity.Persistence;
@@ -29,6 +30,7 @@ public sealed class TokenService : ITokenService
     private readonly IPermissionResolver _permissions;
     private readonly JwtOptions _jwt;
     private readonly IdentityTokenOptions _opts;
+    private readonly IBusinessCalendar _calendar;
     private readonly ILogger<TokenService> _logger;
 
     public TokenService(
@@ -37,6 +39,7 @@ public sealed class TokenService : ITokenService
         IPermissionResolver permissions,
         IOptions<JwtOptions> jwt,
         IOptions<IdentityTokenOptions> opts,
+        IBusinessCalendar calendar,
         ILogger<TokenService> logger)
     {
         _db = db;
@@ -44,6 +47,7 @@ public sealed class TokenService : ITokenService
         _permissions = permissions;
         _jwt = jwt.Value;
         _opts = opts.Value;
+        _calendar = calendar;
         _logger = logger;
     }
 
@@ -122,11 +126,11 @@ public sealed class TokenService : ITokenService
         }
 
         var user = stored.User;
-        if (!user.IsActive || await _userManager.IsLockedOutAsync(user).ConfigureAwait(false))
+        if (!user.CanSignIn(_calendar.Today) || await _userManager.IsLockedOutAsync(user).ConfigureAwait(false))
         {
             await RevokeFamilyAsync(stored.FamilyId, RefreshTokenRevocation.UserInactive, cancellationToken)
                 .ConfigureAwait(false);
-            throw new UnauthorizedAccessException("User is inactive or locked out.");
+            throw new UnauthorizedAccessException("User is inactive, expired or locked out.");
         }
 
         // Rotate atomically: only one concurrent request can revoke this token.

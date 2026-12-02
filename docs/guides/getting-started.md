@@ -98,9 +98,9 @@ others pull. Two people creating migrations in parallel produce conflicting snap
 ```bash
 dotnet tool restore            # installs dotnet-ef from .config/dotnet-tools.json
 dotnet ef migrations add Initial \
-  -p src/Backend/Modules/SuperAdmin/Dekovino.SuperAdmin.Infrastructure \
+  -p src/Backend/Modules/Serviceability/Dekovino.Serviceability.Infrastructure \
   -s src/Backend/Hosts/Dekovino.Api \
-  -c SuperAdminDbContext
+  -c ServiceabilityDbContext
 
 dotnet ef migrations add Initial \
   -p src/Backend/BuildingBlocks/Dekovino.BuildingBlocks.Identity \
@@ -109,7 +109,7 @@ dotnet ef migrations add Initial \
 ```
 
 Once migrations exist, delete your local database (see above) so the API applies them.
-The design-time factory reads `SUPERADMIN_DB_CONNECTION` if set.
+The design-time factory reads `SERVICEABILITY_DB_CONNECTION` if set.
 
 ## Configuration and secrets
 
@@ -125,7 +125,7 @@ Never commit real secrets. In AWS they come from Secrets Manager.
 
 | Key | Local default |
 |---|---|
-| `ConnectionStrings:SuperAdminDb` | SQL Server in Docker on `localhost,1433` |
+| `ConnectionStrings:Default` | SQL Server in Docker on `localhost,1433` |
 | `Redis:ConnectionString` | `localhost:6379` |
 | `Storage:S3:ServiceUrl` | RustFS in Docker on `http://localhost:9000` (bucket `dekovino-local`, created on first API start) |
 | `Jwt:SigningKey` | dev-only key in `appsettings.Development.json` |

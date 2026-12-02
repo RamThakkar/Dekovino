@@ -11,10 +11,29 @@ namespace Dekovino.BuildingBlocks.Auditing;
 public sealed class AuditEntryConfiguration : IEntityTypeConfiguration<AuditEntry>
 {
     public const string Schema = "audit";
+    public const string Table = "AuditEntries";
+
+    private readonly bool _ownsTable;
+
+    /// <param name="ownsTable">
+    /// True for the one module context whose migrations create the table. Every
+    /// other audited context maps the same table with migrations excluded, so the
+    /// audit interceptor can add rows to any module's SaveChanges.
+    /// </param>
+    public AuditEntryConfiguration(bool ownsTable = true) => _ownsTable = ownsTable;
 
     public void Configure(EntityTypeBuilder<AuditEntry> builder)
     {
-        builder.ToTable("AuditEntries", Schema);
+        ArgumentNullException.ThrowIfNull(builder);
+
+        if (_ownsTable)
+        {
+            builder.ToTable(Table, Schema);
+        }
+        else
+        {
+            builder.ToTable(Table, Schema, t => t.ExcludeFromMigrations());
+        }
 
         builder.HasKey(a => a.Id);
         builder.Property(a => a.Id).ValueGeneratedOnAdd();

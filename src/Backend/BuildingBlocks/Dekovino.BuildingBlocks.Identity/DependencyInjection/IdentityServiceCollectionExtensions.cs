@@ -17,7 +17,7 @@ namespace Dekovino.BuildingBlocks.Identity.DependencyInjection;
 /// </summary>
 public static class IdentityServiceCollectionExtensions
 {
-    public const string ConnectionStringName = "IdentityDb";
+    public const string ModuleName = "Identity";
 
     public static IServiceCollection AddPlatformIdentity(
         this IServiceCollection services,
@@ -25,9 +25,8 @@ public static class IdentityServiceCollectionExtensions
     {
         ArgumentNullException.ThrowIfNull(configuration);
 
-        var connectionString = configuration.GetConnectionString(ConnectionStringName)
-            ?? configuration.GetConnectionString("SuperAdminDb") // identity can share the DB (own schema)
-            ?? throw new InvalidOperationException("No connection string for Identity ('IdentityDb' or 'SuperAdminDb').");
+        // Identity has its own schema; it shares the Default database unless ConnectionStrings:Identity is set.
+        var connectionString = configuration.GetModuleConnectionString(ModuleName);
 
         services.AddDbContext<PlatformIdentityDbContext>(options =>
             options.UsePlatformSqlServer(connectionString, PlatformIdentityDbContext.Schema, configuration));
@@ -52,7 +51,7 @@ public static class IdentityServiceCollectionExtensions
                 options.Password.RequireDigit = policy.PasswordRequireDigit;
                 options.Password.RequireUppercase = policy.PasswordRequireUppercase;
                 options.Password.RequireLowercase = policy.PasswordRequireLowercase;
-                options.User.RequireUniqueEmail = true;
+                options.User.RequireUniqueEmail = policy.RequireUniqueEmail;
                 options.Lockout.AllowedForNewUsers = true;
                 options.Lockout.MaxFailedAccessAttempts = policy.MaxFailedSignInAttempts;
                 options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(policy.LockoutMinutes);

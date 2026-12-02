@@ -1,3 +1,4 @@
+using Dekovino.BuildingBlocks.Abstractions.Storage;
 using Microsoft.Extensions.Options;
 
 namespace Dekovino.BuildingBlocks.Storage;

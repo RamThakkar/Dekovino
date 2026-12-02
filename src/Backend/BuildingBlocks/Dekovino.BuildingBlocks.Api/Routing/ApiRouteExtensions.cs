@@ -18,7 +18,7 @@ public static class ApiRouteExtensions
     /// Maps <c>/api/{path}</c> as a route group tagged <paramref name="tag"/> in OpenAPI.
     /// </summary>
     /// <param name="app">The endpoint builder.</param>
-    /// <param name="path">Resource path below the prefix, e.g. <c>super-admin/pincodes</c>.</param>
+    /// <param name="path">Resource path below the prefix, e.g. <c>serviceability/pincodes</c>.</param>
     /// <param name="tag">OpenAPI tag (shown as the Swagger UI section).</param>
     public static RouteGroupBuilder MapApiGroup(this IEndpointRouteBuilder app, string path, string tag)
     {
@@ -28,6 +28,6 @@ public static class ApiRouteExtensions
         return app.MapGroup($"{Prefix}/{path.Trim('/')}").WithTags(tag);
     }
 
-    /// <summary>Builds an absolute API path (for Location headers), e.g. <c>/api/super-admin/pincodes/400001</c>.</summary>
+    /// <summary>Builds an absolute API path (for Location headers), e.g. <c>/api/serviceability/pincodes/400001</c>.</summary>
     public static string ApiPath(string path) => $"{Prefix}/{path.TrimStart('/')}";
 }

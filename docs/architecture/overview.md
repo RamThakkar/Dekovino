@@ -65,7 +65,7 @@ models directly in SQL.
 ## Request flow (example: list pincodes)
 
 ```
-HTTP GET /api/super-admin/pincodes?pageNumber=1&pageSize=20
+HTTP GET /api/serviceability/pincodes?pageNumber=1&pageSize=20
   → PincodeEndpoints (Api)                     permission policy; binds [AsParameters] PageRequest
   → IPincodeService.SearchAsync (Application)  builds SearchPincodesSpec
   → IRepository.PageAsync (Persistence.EFCore) evaluates spec → ordered, paged SQL

@@ -3,7 +3,7 @@
   <!--
     Dekovino.Api: the single composition-root host for the modular
     monolith. It wires the shared building blocks (API, Security, Observability)
-    and mounts each business module (SuperAdmin now; others to follow). A module
+    and mounts each business module (Access, Serviceability, Partners, Catalogue). A module
     can later be promoted to its own host by giving it its own thin Program.cs.
   -->
   <PropertyGroup>
@@ -19,8 +19,10 @@
     <ProjectReference Include="..\..\BuildingBlocks\Dekovino.BuildingBlocks.Caching\Dekovino.BuildingBlocks.Caching.csproj" />
     <ProjectReference Include="..\..\BuildingBlocks\Dekovino.BuildingBlocks.Storage\Dekovino.BuildingBlocks.Storage.csproj" />
     <ProjectReference Include="..\..\BuildingBlocks\Dekovino.BuildingBlocks.Auditing\Dekovino.BuildingBlocks.Auditing.csproj" />
-    <ProjectReference Include="..\..\Modules\SuperAdmin\Dekovino.SuperAdmin.Api\Dekovino.SuperAdmin.Api.csproj" />
+    <ProjectReference Include="..\..\Modules\Serviceability\Dekovino.Serviceability.Api\Dekovino.Serviceability.Api.csproj" />
     <ProjectReference Include="..\..\Modules\Access\Dekovino.Access.Api\Dekovino.Access.Api.csproj" />
+    <ProjectReference Include="..\..\Modules\Partners\Dekovino.Partners.Api\Dekovino.Partners.Api.csproj" />
+    <ProjectReference Include="..\..\Modules\Catalogue\Dekovino.Catalogue.Api\Dekovino.Catalogue.Api.csproj" />
   </ItemGroup>
 
 </Project>

@@ -158,7 +158,7 @@ Common code lives in **two shared locations**, so nothing is copy-pasted:
 
 - **Add a backend feature** — follow the Pincode slice in `SuperAdmin`: Domain entity →
   Application use case + `Specification` + validator → Infrastructure EF config → Api
-  endpoints. (`src/Backend/Modules/SuperAdmin/…/Pincodes`.)
+  endpoints. (`src/Backend/Modules/Serviceability/…/Pincodes`.)
 - **Add a shared DTO** — put it in `BuildingBlocks.Contracts`.
 - **Add a frontend feature** — add the endpoint function, Zod schema and TanStack Query hook
   to `@dekovino/api-client`, then build the screen in the owning app.
