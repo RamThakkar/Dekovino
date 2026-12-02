@@ -1,0 +1,1906 @@
+{
+  "version": 1,
+  "products": [
+    {
+      "id": "101",
+      "source": "101",
+      "name": "Sample 101",
+      "group": "Supplied samples",
+      "categoryId": "laminates",
+      "image": "assets/supplied/101.jpg",
+      "thumbnail": "assets/supplied/101-thumb.jpg",
+      "status": "Published",
+      "sourceFileId": "1covu1qSj4h03eqWORqVT-joyf04DO0Gk",
+      "description": "Original supplied surface sample. Confirm specifications and availability.",
+      "finishes": [
+        "To be confirmed"
+      ],
+      "brandId": "unassigned"
+    },
+    {
+      "id": "102",
+      "source": "102",
+      "name": "Sample 102",
+      "group": "Supplied samples",
+      "categoryId": "laminates",
+      "image": "assets/supplied/102.jpg",
+      "thumbnail": "assets/supplied/102-thumb.jpg",
+      "status": "Published",
+      "sourceFileId": "1jye9nAT7plqmSFRGDGDWfywkn4Av8GfC",
+      "description": "Original supplied surface sample. Confirm specifications and availability.",
+      "finishes": [
+        "To be confirmed"
+      ],
+      "brandId": "unassigned"
+    },
+    {
+      "id": "103",
+      "source": "103",
+      "name": "Sample 103",
+      "group": "Supplied samples",
+      "categoryId": "laminates",
+      "image": "assets/supplied/103.jpg",
+      "thumbnail": "assets/supplied/103-thumb.jpg",
+      "status": "Published",
+      "sourceFileId": "1CG1MOqztGKGU6sr69H2WxE_EnwZHhaJ8",
+      "description": "Original supplied surface sample. Confirm specifications and availability.",
+      "finishes": [
+        "To be confirmed"
+      ],
+      "brandId": "unassigned"
+    },
+    {
+      "id": "104",
+      "source": "104",
+      "name": "Pale neutral",
+      "group": "Solid colours",
+      "categoryId": "laminates",
+      "image": "assets/supplied/104.jpg",
+      "thumbnail": "assets/supplied/104-thumb.jpg",
+      "status": "Published",
+      "sourceFileId": "13o_TXS14s2K9twc714hAqNIOiyayzibY",
+      "description": "Original supplied surface sample. Confirm specifications and availability.",
+      "finishes": [
+        "To be confirmed"
+      ],
+      "brandId": "bravia"
+    },
+    {
+      "id": "106",
+      "source": "106",
+      "name": "Sample 106",
+      "group": "Supplied samples",
+      "categoryId": "laminates",
+      "image": "assets/supplied/106.jpg",
+      "thumbnail": "assets/supplied/106-thumb.jpg",
+      "status": "Published",
+      "sourceFileId": "1bnmLkFAwjT0MlDCPDVEzgUf1RvBSf3wG",
+      "description": "Original supplied surface sample. Confirm specifications and availability.",
+      "finishes": [
+        "To be confirmed"
+      ],
+      "brandId": "unassigned"
+    },
+    {
+      "id": "107",
+      "source": "107",
+      "name": "Sample 107",
+      "group": "Supplied samples",
+      "categoryId": "laminates",
+      "image": "assets/supplied/107.jpg",
+      "thumbnail": "assets/supplied/107-thumb.jpg",
+      "status": "Published",
+      "sourceFileId": "1VmLndqdOc51x8XOS56D7DhpRh4dR9C_g",
+      "description": "Original supplied surface sample. Confirm specifications and availability.",
+      "finishes": [
+        "To be confirmed"
+      ],
+      "brandId": "unassigned"
+    },
+    {
+      "id": "108",
+      "source": "108",
+      "name": "Sample 108",
+      "group": "Supplied samples",
+      "categoryId": "laminates",
+      "image": "assets/supplied/108.jpg",
+      "thumbnail": "assets/supplied/108-thumb.jpg",
+      "status": "Published",
+      "sourceFileId": "1XO7EeTwJnZVpSntSYodJPKszpy2sOjzb",
+      "description": "Original supplied surface sample. Confirm specifications and availability.",
+      "finishes": [
+        "To be confirmed"
+      ],
+      "brandId": "unassigned"
+    },
+    {
+      "id": "109",
+      "source": "109",
+      "name": "Sample 109",
+      "group": "Supplied samples",
+      "categoryId": "laminates",
+      "image": "assets/supplied/109.jpg",
+      "thumbnail": "assets/supplied/109-thumb.jpg",
+      "status": "Published",
+      "sourceFileId": "1lzdt3DnBr7_9y2XZf8KHPCvIwBJ2pHLs",
+      "description": "Original supplied surface sample. Confirm specifications and availability.",
+      "finishes": [
+        "To be confirmed"
+      ],
+      "brandId": "unassigned"
+    },
+    {
+      "id": "110",
+      "source": "110",
+      "name": "Sample 110",
+      "group": "Supplied samples",
+      "categoryId": "laminates",
+      "image": "assets/supplied/110.jpg",
+      "thumbnail": "assets/supplied/110-thumb.jpg",
+      "status": "Published",
+      "sourceFileId": "1fGL13wlBSGxupHX6NnB5UEukQb1JDbE0",
+      "description": "Original supplied surface sample. Confirm specifications and availability.",
+      "finishes": [
+        "To be confirmed"
+      ],
+      "brandId": "unassigned"
+    },
+    {
+      "id": "111",
+      "source": "111",
+      "name": "Sample 111",
+      "group": "Supplied samples",
+      "categoryId": "laminates",
+      "image": "assets/supplied/111.jpg",
+      "thumbnail": "assets/supplied/111-thumb.jpg",
+      "status": "Published",
+      "sourceFileId": "1PJXGdPNC9LNE35TqY-MRHl9rXwxWO57R",
+      "description": "Original supplied surface sample. Confirm specifications and availability.",
+      "finishes": [
+        "To be confirmed"
+      ],
+      "brandId": "unassigned"
+    },
+    {
+      "id": "114",
+      "source": "114",
+      "name": "Sample 114",
+      "group": "Supplied samples",
+      "categoryId": "laminates",
+      "image": "assets/supplied/114.jpg",
+      "thumbnail": "assets/supplied/114-thumb.jpg",
+      "status": "Published",
+      "sourceFileId": "1nrUBBRtlwHJ9tT_3vn5Ksxegp2SPxhSI",
+      "description": "Original supplied surface sample. Confirm specifications and availability.",
+      "finishes": [
+        "To be confirmed"
+      ],
+      "brandId": "unassigned"
+    },
+    {
+      "id": "115",
+      "source": "115",
+      "name": "Sample 115",
+      "group": "Supplied samples",
+      "categoryId": "laminates",
+      "image": "assets/supplied/115.jpg",
+      "thumbnail": "assets/supplied/115-thumb.jpg",
+      "status": "Published",
+      "sourceFileId": "1DFYDMm6QNqzXbN-FyhWrE8Pt0QR5nUg1",
+      "description": "Original supplied surface sample. Confirm specifications and availability.",
+      "finishes": [
+        "To be confirmed"
+      ],
+      "brandId": "unassigned"
+    },
+    {
+      "id": "116",
+      "source": "116",
+      "name": "Sample 116",
+      "group": "Supplied samples",
+      "categoryId": "laminates",
+      "image": "assets/supplied/116.jpg",
+      "thumbnail": "assets/supplied/116-thumb.jpg",
+      "status": "Published",
+      "sourceFileId": "1k8oj54aZPo0tz7hvJEHVpisORV3MGS5x",
+      "description": "Original supplied surface sample. Confirm specifications and availability.",
+      "finishes": [
+        "To be confirmed"
+      ],
+      "brandId": "unassigned"
+    },
+    {
+      "id": "117",
+      "source": "117",
+      "name": "Sample 117",
+      "group": "Supplied samples",
+      "categoryId": "laminates",
+      "image": "assets/supplied/117.jpg",
+      "thumbnail": "assets/supplied/117-thumb.jpg",
+      "status": "Published",
+      "sourceFileId": "1zHtL6vjC2jONr4EKhAfHaHa9Xf7ZvheC",
+      "description": "Original supplied surface sample. Confirm specifications and availability.",
+      "finishes": [
+        "To be confirmed"
+      ],
+      "brandId": "unassigned"
+    },
+    {
+      "id": "118",
+      "source": "118",
+      "name": "Sample 118",
+      "group": "Supplied samples",
+      "categoryId": "laminates",
+      "image": "assets/supplied/118.jpg",
+      "thumbnail": "assets/supplied/118-thumb.jpg",
+      "status": "Published",
+      "sourceFileId": "1VSfN4qrERcyJGAd0g4O8bR9qM0_6ZsLK",
+      "description": "Original supplied surface sample. Confirm specifications and availability.",
+      "finishes": [
+        "To be confirmed"
+      ],
+      "brandId": "unassigned"
+    },
+    {
+      "id": "119",
+      "source": "119",
+      "name": "Sample 119",
+      "group": "Supplied samples",
+      "categoryId": "laminates",
+      "image": "assets/supplied/119.jpg",
+      "thumbnail": "assets/supplied/119-thumb.jpg",
+      "status": "Published",
+      "sourceFileId": "1ujki-Hxm_zqjTQkG31kRuL5tIGsZERzv",
+      "description": "Original supplied surface sample. Confirm specifications and availability.",
+      "finishes": [
+        "To be confirmed"
+      ],
+      "brandId": "unassigned"
+    },
+    {
+      "id": "120",
+      "source": "120",
+      "name": "Sample 120",
+      "group": "Supplied samples",
+      "categoryId": "laminates",
+      "image": "assets/supplied/120.jpg",
+      "thumbnail": "assets/supplied/120-thumb.jpg",
+      "status": "Published",
+      "sourceFileId": "1-NgyKq34CQDqXkaNdjOAlADkeVGILvL2",
+      "description": "Original supplied surface sample. Confirm specifications and availability.",
+      "finishes": [
+        "To be confirmed"
+      ],
+      "brandId": "unassigned"
+    },
+    {
+      "id": "123",
+      "source": "123",
+      "name": "Sample 123",
+      "group": "Supplied samples",
+      "categoryId": "laminates",
+      "image": "assets/supplied/123.jpg",
+      "thumbnail": "assets/supplied/123-thumb.jpg",
+      "status": "Published",
+      "sourceFileId": "1EmXNKgpmtdtM2IESEGt8oWkSDg_ZPI_x",
+      "description": "Original supplied surface sample. Confirm specifications and availability.",
+      "finishes": [
+        "To be confirmed"
+      ],
+      "brandId": "unassigned"
+    },
+    {
+      "id": "124",
+      "source": "124",
+      "name": "Sample 124",
+      "group": "Supplied samples",
+      "categoryId": "laminates",
+      "image": "assets/supplied/124.jpg",
+      "thumbnail": "assets/supplied/124-thumb.jpg",
+      "status": "Published",
+      "sourceFileId": "1l3bNFmapLWEE68KbCzZFdZ5rPqMuHODB",
+      "description": "Original supplied surface sample. Confirm specifications and availability.",
+      "finishes": [
+        "To be confirmed"
+      ],
+      "brandId": "unassigned"
+    },
+    {
+      "id": "125",
+      "source": "125",
+      "name": "Sample 125",
+      "group": "Supplied samples",
+      "categoryId": "laminates",
+      "image": "assets/supplied/125.jpg",
+      "thumbnail": "assets/supplied/125-thumb.jpg",
+      "status": "Published",
+      "sourceFileId": "1wJUImJIEiCtvMFT9BReTTU0djv2kfRk_",
+      "description": "Original supplied surface sample. Confirm specifications and availability.",
+      "finishes": [
+        "To be confirmed"
+      ],
+      "brandId": "unassigned"
+    },
+    {
+      "id": "127",
+      "source": "127",
+      "name": "Sample 127",
+      "group": "Supplied samples",
+      "categoryId": "laminates",
+      "image": "assets/supplied/127.jpg",
+      "thumbnail": "assets/supplied/127-thumb.jpg",
+      "status": "Published",
+      "sourceFileId": "1cmVwTfDrz9WYpSVT1We9b1STnDY5up57",
+      "description": "Original supplied surface sample. Confirm specifications and availability.",
+      "finishes": [
+        "To be confirmed"
+      ],
+      "brandId": "unassigned"
+    },
+    {
+      "id": "128",
+      "source": "128",
+      "name": "Sample 128",
+      "group": "Supplied samples",
+      "categoryId": "laminates",
+      "image": "assets/supplied/128.jpg",
+      "thumbnail": "assets/supplied/128-thumb.jpg",
+      "status": "Published",
+      "sourceFileId": "1eJb4yloyD7jg21guO6sciANxtkTKVppf",
+      "description": "Original supplied surface sample. Confirm specifications and availability.",
+      "finishes": [
+        "To be confirmed"
+      ],
+      "brandId": "unassigned"
+    },
+    {
+      "id": "131",
+      "source": "131",
+      "name": "Sample 131",
+      "group": "Supplied samples",
+      "categoryId": "laminates",
+      "image": "assets/supplied/131.jpg",
+      "thumbnail": "assets/supplied/131-thumb.jpg",
+      "status": "Published",
+      "sourceFileId": "1OGU0QtHkOOBpC0uoT6GcT8hvUWjLBk8I",
+      "description": "Original supplied surface sample. Confirm specifications and availability.",
+      "finishes": [
+        "To be confirmed"
+      ],
+      "brandId": "unassigned"
+    },
+    {
+      "id": "132",
+      "source": "132",
+      "name": "Sample 132",
+      "group": "Supplied samples",
+      "categoryId": "laminates",
+      "image": "assets/supplied/132.jpg",
+      "thumbnail": "assets/supplied/132-thumb.jpg",
+      "status": "Published",
+      "sourceFileId": "1QNk4aPsZy1ZpSe8yPVSVilJdo6iQQ8Yc",
+      "description": "Original supplied surface sample. Confirm specifications and availability.",
+      "finishes": [
+        "To be confirmed"
+      ],
+      "brandId": "unassigned"
+    },
+    {
+      "id": "133",
+      "source": "133",
+      "name": "Sample 133",
+      "group": "Supplied samples",
+      "categoryId": "laminates",
+      "image": "assets/supplied/133.jpg",
+      "thumbnail": "assets/supplied/133-thumb.jpg",
+      "status": "Published",
+      "sourceFileId": "1Tk6et7wviJEIhxH5EHoMJNJn6NYUTPXp",
+      "description": "Original supplied surface sample. Confirm specifications and availability.",
+      "finishes": [
+        "To be confirmed"
+      ],
+      "brandId": "unassigned"
+    },
+    {
+      "id": "134",
+      "source": "134",
+      "name": "Sample 134",
+      "group": "Supplied samples",
+      "categoryId": "laminates",
+      "image": "assets/supplied/134.jpg",
+      "thumbnail": "assets/supplied/134-thumb.jpg",
+      "status": "Published",
+      "sourceFileId": "1l3Tgb178ftCXnyoqmA8uO_sE8b-1jz8G",
+      "description": "Original supplied surface sample. Confirm specifications and availability.",
+      "finishes": [
+        "To be confirmed"
+      ],
+      "brandId": "unassigned"
+    },
+    {
+      "id": "135",
+      "source": "135",
+      "name": "Sample 135",
+      "group": "Supplied samples",
+      "categoryId": "laminates",
+      "image": "assets/supplied/135.jpg",
+      "thumbnail": "assets/supplied/135-thumb.jpg",
+      "status": "Published",
+      "sourceFileId": "1gEjqf0y43ZVd1vsXOoQ2Eo4Mv0buwHKn",
+      "description": "Original supplied surface sample. Confirm specifications and availability.",
+      "finishes": [
+        "To be confirmed"
+      ],
+      "brandId": "unassigned"
+    },
+    {
+      "id": "136",
+      "source": "136",
+      "name": "Sample 136",
+      "group": "Supplied samples",
+      "categoryId": "laminates",
+      "image": "assets/supplied/136.jpg",
+      "thumbnail": "assets/supplied/136-thumb.jpg",
+      "status": "Published",
+      "sourceFileId": "1IckSm8egk9RyLg6utn8f3fUhFtZn6GCJ",
+      "description": "Original supplied surface sample. Confirm specifications and availability.",
+      "finishes": [
+        "To be confirmed"
+      ],
+      "brandId": "unassigned"
+    },
+    {
+      "id": "137",
+      "source": "137",
+      "name": "Sample 137",
+      "group": "Supplied samples",
+      "categoryId": "laminates",
+      "image": "assets/supplied/137.jpg",
+      "thumbnail": "assets/supplied/137-thumb.jpg",
+      "status": "Published",
+      "sourceFileId": "16hZIFIKm_ViVW4JJ66TkpEmddFYtuKtB",
+      "description": "Original supplied surface sample. Confirm specifications and availability.",
+      "finishes": [
+        "To be confirmed"
+      ],
+      "brandId": "unassigned"
+    },
+    {
+      "id": "138",
+      "source": "138",
+      "name": "Sample 138",
+      "group": "Supplied samples",
+      "categoryId": "laminates",
+      "image": "assets/supplied/138.jpg",
+      "thumbnail": "assets/supplied/138-thumb.jpg",
+      "status": "Published",
+      "sourceFileId": "1oASXuM3FhGmoarnGRTAPKf-qR3BTk0wI",
+      "description": "Original supplied surface sample. Confirm specifications and availability.",
+      "finishes": [
+        "To be confirmed"
+      ],
+      "brandId": "unassigned"
+    },
+    {
+      "id": "142",
+      "source": "142",
+      "name": "Sample 142",
+      "group": "Supplied samples",
+      "categoryId": "laminates",
+      "image": "assets/supplied/142.jpg",
+      "thumbnail": "assets/supplied/142-thumb.jpg",
+      "status": "Published",
+      "sourceFileId": "1Td-R5ZvYMQqOOPj14cFHFZForP_FI_Vl",
+      "description": "Original supplied surface sample. Confirm specifications and availability.",
+      "finishes": [
+        "To be confirmed"
+      ],
+      "brandId": "unassigned"
+    },
+    {
+      "id": "143",
+      "source": "143",
+      "name": "Sample 143",
+      "group": "Supplied samples",
+      "categoryId": "laminates",
+      "image": "assets/supplied/143.jpg",
+      "thumbnail": "assets/supplied/143-thumb.jpg",
+      "status": "Published",
+      "sourceFileId": "1fHtPzT1StU2EnQlHupiAXjJq2zMIZOWC",
+      "description": "Original supplied surface sample. Confirm specifications and availability.",
+      "finishes": [
+        "To be confirmed"
+      ],
+      "brandId": "unassigned"
+    },
+    {
+      "id": "144",
+      "source": "144",
+      "name": "Sample 144",
+      "group": "Supplied samples",
+      "categoryId": "laminates",
+      "image": "assets/supplied/144.jpg",
+      "thumbnail": "assets/supplied/144-thumb.jpg",
+      "status": "Published",
+      "sourceFileId": "1x23w_oTZ297gjrwSN0Wp-dp7BqlITZeM",
+      "description": "Original supplied surface sample. Confirm specifications and availability.",
+      "finishes": [
+        "To be confirmed"
+      ],
+      "brandId": "unassigned"
+    },
+    {
+      "id": "145",
+      "source": "145",
+      "name": "Sample 145",
+      "group": "Supplied samples",
+      "categoryId": "laminates",
+      "image": "assets/supplied/145.jpg",
+      "thumbnail": "assets/supplied/145-thumb.jpg",
+      "status": "Published",
+      "sourceFileId": "1zw2RQJJE1PSBA1fd4x4y65HtqOSjXRyY",
+      "description": "Original supplied surface sample. Confirm specifications and availability.",
+      "finishes": [
+        "To be confirmed"
+      ],
+      "brandId": "unassigned"
+    },
+    {
+      "id": "146",
+      "source": "146",
+      "name": "Sample 146",
+      "group": "Supplied samples",
+      "categoryId": "laminates",
+      "image": "assets/supplied/146.jpg",
+      "thumbnail": "assets/supplied/146-thumb.jpg",
+      "status": "Published",
+      "sourceFileId": "17OV1Hvf5lS3w81vQf7sOXd97Dyq8a-mR",
+      "description": "Original supplied surface sample. Confirm specifications and availability.",
+      "finishes": [
+        "To be confirmed"
+      ],
+      "brandId": "unassigned"
+    },
+    {
+      "id": "147",
+      "source": "147",
+      "name": "Sample 147",
+      "group": "Supplied samples",
+      "categoryId": "laminates",
+      "image": "assets/supplied/147.jpg",
+      "thumbnail": "assets/supplied/147-thumb.jpg",
+      "status": "Published",
+      "sourceFileId": "1jr25-f-07w8PgNIYG0lcsMgHP7B5lW74",
+      "description": "Original supplied surface sample. Confirm specifications and availability.",
+      "finishes": [
+        "To be confirmed"
+      ],
+      "brandId": "unassigned"
+    },
+    {
+      "id": "148",
+      "source": "148",
+      "name": "Sample 148",
+      "group": "Supplied samples",
+      "categoryId": "laminates",
+      "image": "assets/supplied/148.jpg",
+      "thumbnail": "assets/supplied/148-thumb.jpg",
+      "status": "Published",
+      "sourceFileId": "1ePAnc3sqNKWfl-fDT_KmAA8mgpiVTNB6",
+      "description": "Original supplied surface sample. Confirm specifications and availability.",
+      "finishes": [
+        "To be confirmed"
+      ],
+      "brandId": "unassigned"
+    },
+    {
+      "id": "149",
+      "source": "149",
+      "name": "Sample 149",
+      "group": "Supplied samples",
+      "categoryId": "laminates",
+      "image": "assets/supplied/149.jpg",
+      "thumbnail": "assets/supplied/149-thumb.jpg",
+      "status": "Published",
+      "sourceFileId": "1HdoqRO5OqtdlJna_LtWC5IooMSpDin0f",
+      "description": "Original supplied surface sample. Confirm specifications and availability.",
+      "finishes": [
+        "To be confirmed"
+      ],
+      "brandId": "unassigned"
+    },
+    {
+      "id": "201",
+      "source": "201",
+      "name": "Sample 201",
+      "group": "Supplied samples",
+      "categoryId": "laminates",
+      "image": "assets/supplied/201.jpg",
+      "thumbnail": "assets/supplied/201-thumb.jpg",
+      "status": "Published",
+      "sourceFileId": "1C7bfvBC7bQc-n-XFNp-IEXOYHECHHKx_",
+      "description": "Original supplied surface sample. Confirm specifications and availability.",
+      "finishes": [
+        "To be confirmed"
+      ],
+      "brandId": "unassigned"
+    },
+    {
+      "id": "202",
+      "source": "202",
+      "name": "Sample 202",
+      "group": "Supplied samples",
+      "categoryId": "laminates",
+      "image": "assets/supplied/202.jpg",
+      "thumbnail": "assets/supplied/202-thumb.jpg",
+      "status": "Published",
+      "sourceFileId": "1vRUpKm6x23Ld1jSEU9MCgEwgcYJQ7aNU",
+      "description": "Original supplied surface sample. Confirm specifications and availability.",
+      "finishes": [
+        "To be confirmed"
+      ],
+      "brandId": "unassigned"
+    },
+    {
+      "id": "203",
+      "source": "203",
+      "name": "Sample 203",
+      "group": "Supplied samples",
+      "categoryId": "laminates",
+      "image": "assets/supplied/203.jpg",
+      "thumbnail": "assets/supplied/203-thumb.jpg",
+      "status": "Published",
+      "sourceFileId": "1pnXC1MNPaCkwN99Mwn9nsiMCzi9B24Wy",
+      "description": "Original supplied surface sample. Confirm specifications and availability.",
+      "finishes": [
+        "To be confirmed"
+      ],
+      "brandId": "unassigned"
+    },
+    {
+      "id": "206",
+      "source": "206",
+      "name": "Sample 206",
+      "group": "Supplied samples",
+      "categoryId": "laminates",
+      "image": "assets/supplied/206.jpg",
+      "thumbnail": "assets/supplied/206-thumb.jpg",
+      "status": "Published",
+      "sourceFileId": "1tQapvUc9_U866UEGVjO-qoX0TTxJV9pw",
+      "description": "Original supplied surface sample. Confirm specifications and availability.",
+      "finishes": [
+        "To be confirmed"
+      ],
+      "brandId": "unassigned"
+    },
+    {
+      "id": "208",
+      "source": "208",
+      "name": "Sample 208",
+      "group": "Supplied samples",
+      "categoryId": "laminates",
+      "image": "assets/supplied/208.jpg",
+      "thumbnail": "assets/supplied/208-thumb.jpg",
+      "status": "Published",
+      "sourceFileId": "1tKYT2JaBarBQ709-5lqobRb1LcXejmpx",
+      "description": "Original supplied surface sample. Confirm specifications and availability.",
+      "finishes": [
+        "To be confirmed"
+      ],
+      "brandId": "unassigned"
+    },
+    {
+      "id": "214",
+      "source": "214",
+      "name": "Sample 214",
+      "group": "Supplied samples",
+      "categoryId": "laminates",
+      "image": "assets/supplied/214.jpg",
+      "thumbnail": "assets/supplied/214-thumb.jpg",
+      "status": "Published",
+      "sourceFileId": "1sY_mccvvvsDuh7Y-wkqvb5LRG3xJL_JA",
+      "description": "Original supplied surface sample. Confirm specifications and availability.",
+      "finishes": [
+        "To be confirmed"
+      ],
+      "brandId": "unassigned"
+    },
+    {
+      "id": "215",
+      "source": "215",
+      "name": "Sample 215",
+      "group": "Supplied samples",
+      "categoryId": "laminates",
+      "image": "assets/supplied/215.jpg",
+      "thumbnail": "assets/supplied/215-thumb.jpg",
+      "status": "Published",
+      "sourceFileId": "10AAQi9TPQSaaRbxjsYgLQMbBDy9pjmur",
+      "description": "Original supplied surface sample. Confirm specifications and availability.",
+      "finishes": [
+        "To be confirmed"
+      ],
+      "brandId": "unassigned"
+    },
+    {
+      "id": "216",
+      "source": "216",
+      "name": "Woven neutral",
+      "group": "Abstract & fabric",
+      "categoryId": "laminates",
+      "image": "assets/supplied/216.jpg",
+      "thumbnail": "assets/supplied/216-thumb.jpg",
+      "status": "Published",
+      "sourceFileId": "1eL560F3jxBb87YjdiIuWBXRCwJIQpHAR",
+      "description": "Original supplied surface sample. Confirm specifications and availability.",
+      "finishes": [
+        "To be confirmed"
+      ],
+      "brandId": "bravia"
+    },
+    {
+      "id": "219",
+      "source": "219",
+      "name": "Sample 219",
+      "group": "Supplied samples",
+      "categoryId": "laminates",
+      "image": "assets/supplied/219.jpg",
+      "thumbnail": "assets/supplied/219-thumb.jpg",
+      "status": "Published",
+      "sourceFileId": "12gYAYQ4foelN9eEE1rSISFRu7lLRFgmZ",
+      "description": "Original supplied surface sample. Confirm specifications and availability.",
+      "finishes": [
+        "To be confirmed"
+      ],
+      "brandId": "unassigned"
+    },
+    {
+      "id": "220",
+      "source": "220",
+      "name": "Sample 220",
+      "group": "Supplied samples",
+      "categoryId": "laminates",
+      "image": "assets/supplied/220.jpg",
+      "thumbnail": "assets/supplied/220-thumb.jpg",
+      "status": "Published",
+      "sourceFileId": "1oTxEQQ1xPV3tgUDZD_-cQbwjI5_bgQu5",
+      "description": "Original supplied surface sample. Confirm specifications and availability.",
+      "finishes": [
+        "To be confirmed"
+      ],
+      "brandId": "unassigned"
+    },
+    {
+      "id": "221",
+      "source": "221",
+      "name": "Sample 221",
+      "group": "Supplied samples",
+      "categoryId": "laminates",
+      "image": "assets/supplied/221.jpg",
+      "thumbnail": "assets/supplied/221-thumb.jpg",
+      "status": "Published",
+      "sourceFileId": "1rcR32zus1cIn0s-FaJFuwfSOWncdBwTU",
+      "description": "Original supplied surface sample. Confirm specifications and availability.",
+      "finishes": [
+        "To be confirmed"
+      ],
+      "brandId": "unassigned"
+    },
+    {
+      "id": "222",
+      "source": "222",
+      "name": "Sample 222",
+      "group": "Supplied samples",
+      "categoryId": "laminates",
+      "image": "assets/supplied/222.jpg",
+      "thumbnail": "assets/supplied/222-thumb.jpg",
+      "status": "Published",
+      "sourceFileId": "10vaFx_o_OeR_q-2LZNlvTR-CswHh5B_o",
+      "description": "Original supplied surface sample. Confirm specifications and availability.",
+      "finishes": [
+        "To be confirmed"
+      ],
+      "brandId": "unassigned"
+    },
+    {
+      "id": "224",
+      "source": "224",
+      "name": "Sample 224",
+      "group": "Supplied samples",
+      "categoryId": "laminates",
+      "image": "assets/supplied/224.jpg",
+      "thumbnail": "assets/supplied/224-thumb.jpg",
+      "status": "Published",
+      "sourceFileId": "1hEfzoESA-JSxm-xeG1pwgnTU08D-r75k",
+      "description": "Original supplied surface sample. Confirm specifications and availability.",
+      "finishes": [
+        "To be confirmed"
+      ],
+      "brandId": "unassigned"
+    },
+    {
+      "id": "225",
+      "source": "225",
+      "name": "Sample 225",
+      "group": "Supplied samples",
+      "categoryId": "laminates",
+      "image": "assets/supplied/225.jpg",
+      "thumbnail": "assets/supplied/225-thumb.jpg",
+      "status": "Published",
+      "sourceFileId": "1_60vyO3gile6NEie6XpCD7eI9o29lHHI",
+      "description": "Original supplied surface sample. Confirm specifications and availability.",
+      "finishes": [
+        "To be confirmed"
+      ],
+      "brandId": "unassigned"
+    },
+    {
+      "id": "226",
+      "source": "226",
+      "name": "Sample 226",
+      "group": "Supplied samples",
+      "categoryId": "laminates",
+      "image": "assets/supplied/226.jpg",
+      "thumbnail": "assets/supplied/226-thumb.jpg",
+      "status": "Published",
+      "sourceFileId": "1gub1htYGh6Hzbu39DV4kS5Y0rGTPVAFB",
+      "description": "Original supplied surface sample. Confirm specifications and availability.",
+      "finishes": [
+        "To be confirmed"
+      ],
+      "brandId": "unassigned"
+    },
+    {
+      "id": "227",
+      "source": "227",
+      "name": "Sample 227",
+      "group": "Supplied samples",
+      "categoryId": "laminates",
+      "image": "assets/supplied/227.jpg",
+      "thumbnail": "assets/supplied/227-thumb.jpg",
+      "status": "Published",
+      "sourceFileId": "1M380DJzEtMvye3kD89tWrKqKfj87uTjL",
+      "description": "Original supplied surface sample. Confirm specifications and availability.",
+      "finishes": [
+        "To be confirmed"
+      ],
+      "brandId": "unassigned"
+    },
+    {
+      "id": "231",
+      "source": "231",
+      "name": "Sample 231",
+      "group": "Supplied samples",
+      "categoryId": "laminates",
+      "image": "assets/supplied/231.jpg",
+      "thumbnail": "assets/supplied/231-thumb.jpg",
+      "status": "Published",
+      "sourceFileId": "1FtEXqXZE7C32ulYA5Yhj7wJ6dK8h7Qw9",
+      "description": "Original supplied surface sample. Confirm specifications and availability.",
+      "finishes": [
+        "To be confirmed"
+      ],
+      "brandId": "unassigned"
+    },
+    {
+      "id": "507",
+      "source": "507",
+      "name": "Sample 507",
+      "group": "Supplied samples",
+      "categoryId": "laminates",
+      "image": "assets/supplied/507.jpg",
+      "thumbnail": "assets/supplied/507-thumb.jpg",
+      "status": "Published",
+      "sourceFileId": "1uvVtrSupaNLT0jwb373t6V6OSXUGZkkZ",
+      "description": "Original supplied surface sample. Confirm specifications and availability.",
+      "finishes": [
+        "To be confirmed"
+      ],
+      "brandId": "unassigned"
+    },
+    {
+      "id": "607",
+      "source": "607",
+      "name": "Warm woodgrain",
+      "group": "Woodgrains",
+      "categoryId": "laminates",
+      "image": "assets/supplied/607.jpg",
+      "thumbnail": "assets/supplied/607-thumb.jpg",
+      "status": "Published",
+      "sourceFileId": "1a82JdiRPdO1HUUSPuOIhIbFhi7c_vtmK",
+      "description": "Original supplied surface sample. Confirm specifications and availability.",
+      "finishes": [
+        "To be confirmed"
+      ],
+      "brandId": "bravia"
+    },
+    {
+      "id": "b-303",
+      "source": "B 303",
+      "name": "Sample B 303",
+      "group": "Supplied samples",
+      "categoryId": "laminates",
+      "image": "assets/supplied/b-303.jpg",
+      "thumbnail": "assets/supplied/b-303-thumb.jpg",
+      "status": "Published",
+      "sourceFileId": "1n9XYYDtjGWoa9ITWqXrfI4sRNUYAROHK",
+      "description": "Original supplied surface sample. Confirm specifications and availability.",
+      "finishes": [
+        "To be confirmed"
+      ],
+      "brandId": "unassigned"
+    },
+    {
+      "id": "b-309",
+      "source": "B 309",
+      "name": "Sample B 309",
+      "group": "Supplied samples",
+      "categoryId": "laminates",
+      "image": "assets/supplied/b-309.jpg",
+      "thumbnail": "assets/supplied/b-309-thumb.jpg",
+      "status": "Published",
+      "sourceFileId": "1raVgKSN2MP4a3g1ECJ3Rkqnq57eOsAIT",
+      "description": "Original supplied surface sample. Confirm specifications and availability.",
+      "finishes": [
+        "To be confirmed"
+      ],
+      "brandId": "unassigned"
+    },
+    {
+      "id": "b-310",
+      "source": "B 310",
+      "name": "Sample B 310",
+      "group": "Supplied samples",
+      "categoryId": "laminates",
+      "image": "assets/supplied/b-310.jpg",
+      "thumbnail": "assets/supplied/b-310-thumb.jpg",
+      "status": "Published",
+      "sourceFileId": "1CS9aZqCbabkmGSwSd5ypfvSENhyaAL7r",
+      "description": "Original supplied surface sample. Confirm specifications and availability.",
+      "finishes": [
+        "To be confirmed"
+      ],
+      "brandId": "unassigned"
+    },
+    {
+      "id": "b-311",
+      "source": "B 311",
+      "name": "Sample B 311",
+      "group": "Supplied samples",
+      "categoryId": "laminates",
+      "image": "assets/supplied/b-311.jpg",
+      "thumbnail": "assets/supplied/b-311-thumb.jpg",
+      "status": "Published",
+      "sourceFileId": "1FvxOEyl4Z28RJz0pTFcNiPU3WQm9CfPZ",
+      "description": "Original supplied surface sample. Confirm specifications and availability.",
+      "finishes": [
+        "To be confirmed"
+      ],
+      "brandId": "unassigned"
+    },
+    {
+      "id": "b-312",
+      "source": "B 312",
+      "name": "Sample B 312",
+      "group": "Supplied samples",
+      "categoryId": "laminates",
+      "image": "assets/supplied/b-312.jpg",
+      "thumbnail": "assets/supplied/b-312-thumb.jpg",
+      "status": "Published",
+      "sourceFileId": "1czxAG6WGJF7y2z6XTO-uxmQcW_sr7O9_",
+      "description": "Original supplied surface sample. Confirm specifications and availability.",
+      "finishes": [
+        "To be confirmed"
+      ],
+      "brandId": "unassigned"
+    },
+    {
+      "id": "b-501",
+      "source": "B 501",
+      "name": "Sample B 501",
+      "group": "Supplied samples",
+      "categoryId": "laminates",
+      "image": "assets/supplied/b-501.jpg",
+      "thumbnail": "assets/supplied/b-501-thumb.jpg",
+      "status": "Published",
+      "sourceFileId": "1nKKDF9355Yb6bB3xKafYZ3CC61koRLEb",
+      "description": "Original supplied surface sample. Confirm specifications and availability.",
+      "finishes": [
+        "To be confirmed"
+      ],
+      "brandId": "unassigned"
+    },
+    {
+      "id": "b-502",
+      "source": "B 502",
+      "name": "Sample B 502",
+      "group": "Supplied samples",
+      "categoryId": "laminates",
+      "image": "assets/supplied/b-502.jpg",
+      "thumbnail": "assets/supplied/b-502-thumb.jpg",
+      "status": "Published",
+      "sourceFileId": "1UGbDjHNU-0lFrcvF-1Qe7YW7cvX5TLJg",
+      "description": "Original supplied surface sample. Confirm specifications and availability.",
+      "finishes": [
+        "To be confirmed"
+      ],
+      "brandId": "unassigned"
+    },
+    {
+      "id": "b-504",
+      "source": "B 504",
+      "name": "Sample B 504",
+      "group": "Supplied samples",
+      "categoryId": "laminates",
+      "image": "assets/supplied/b-504.jpg",
+      "thumbnail": "assets/supplied/b-504-thumb.jpg",
+      "status": "Published",
+      "sourceFileId": "1DdKVq9gxAvZDBHdPGz0kxd4TF5SNVb7s",
+      "description": "Original supplied surface sample. Confirm specifications and availability.",
+      "finishes": [
+        "To be confirmed"
+      ],
+      "brandId": "unassigned"
+    },
+    {
+      "id": "b-506",
+      "source": "B 506",
+      "name": "Blue mineral",
+      "group": "Stone & marble",
+      "categoryId": "laminates",
+      "image": "assets/supplied/b-506.jpg",
+      "thumbnail": "assets/supplied/b-506-thumb.jpg",
+      "status": "Published",
+      "sourceFileId": "1HM_IsGazpwo9BoxEpC583_VN2ZkBnr6B",
+      "description": "Original supplied surface sample. Confirm specifications and availability.",
+      "finishes": [
+        "To be confirmed"
+      ],
+      "brandId": "bravia"
+    },
+    {
+      "id": "b-606",
+      "source": "B 606",
+      "name": "Sample B 606",
+      "group": "Supplied samples",
+      "categoryId": "laminates",
+      "image": "assets/supplied/b-606.jpg",
+      "thumbnail": "assets/supplied/b-606-thumb.jpg",
+      "status": "Published",
+      "sourceFileId": "1A4z1Mw4iE4CHiPz3csMmR3sRORwQuA8B",
+      "description": "Original supplied surface sample. Confirm specifications and availability.",
+      "finishes": [
+        "To be confirmed"
+      ],
+      "brandId": "unassigned"
+    },
+    {
+      "id": "b-607",
+      "source": "B 607",
+      "name": "Sample B 607",
+      "group": "Supplied samples",
+      "categoryId": "laminates",
+      "image": "assets/supplied/b-607.jpg",
+      "thumbnail": "assets/supplied/b-607-thumb.jpg",
+      "status": "Published",
+      "sourceFileId": "16w88_eZRdxp5hldUoXHDcOk4Z3ptLvVs",
+      "description": "Original supplied surface sample. Confirm specifications and availability.",
+      "finishes": [
+        "To be confirmed"
+      ],
+      "brandId": "unassigned"
+    }
+  ],
+  "catalogues": [
+    {
+      "id": "acralico-marble-and-stone-collection-full-sheet",
+      "name": "Acralico marble and stone collection Full Sheet",
+      "brand": "Supplied catalogue",
+      "brandId": "unassigned",
+      "categoryId": "laminates",
+      "file": "assets/supplied/acralico-marble-and-stone-collection-full-sheet.pdf",
+      "cover": "assets/supplied/acralico-marble-and-stone-collection-full-sheet-cover.jpg",
+      "productIds": [],
+      "download": true
+    },
+    {
+      "id": "acralico-wooden-collction-full-sheet",
+      "name": "Acralico wooden collction Full Sheet",
+      "brand": "Supplied catalogue",
+      "brandId": "unassigned",
+      "categoryId": "laminates",
+      "file": "assets/supplied/acralico-wooden-collction-full-sheet.pdf",
+      "cover": "assets/supplied/acralico-wooden-collction-full-sheet-cover.jpg",
+      "productIds": [],
+      "download": true
+    }
+  ],
+  "files": [
+    {
+      "id": "1covu1qSj4h03eqWORqVT-joyf04DO0Gk",
+      "name": "101.jpg",
+      "path": "assets/supplied/101.jpg",
+      "slug": "101",
+      "kind": "sample"
+    },
+    {
+      "id": "1jye9nAT7plqmSFRGDGDWfywkn4Av8GfC",
+      "name": "102.jpg",
+      "path": "assets/supplied/102.jpg",
+      "slug": "102",
+      "kind": "sample"
+    },
+    {
+      "id": "1CG1MOqztGKGU6sr69H2WxE_EnwZHhaJ8",
+      "name": "103.jpg",
+      "path": "assets/supplied/103.jpg",
+      "slug": "103",
+      "kind": "sample"
+    },
+    {
+      "id": "13o_TXS14s2K9twc714hAqNIOiyayzibY",
+      "name": "104.jpg",
+      "path": "assets/supplied/104.jpg",
+      "slug": "104",
+      "kind": "sample"
+    },
+    {
+      "id": "1bnmLkFAwjT0MlDCPDVEzgUf1RvBSf3wG",
+      "name": "106.jpg",
+      "path": "assets/supplied/106.jpg",
+      "slug": "106",
+      "kind": "sample"
+    },
+    {
+      "id": "1VmLndqdOc51x8XOS56D7DhpRh4dR9C_g",
+      "name": "107.jpg",
+      "path": "assets/supplied/107.jpg",
+      "slug": "107",
+      "kind": "sample"
+    },
+    {
+      "id": "1XO7EeTwJnZVpSntSYodJPKszpy2sOjzb",
+      "name": "108.jpg",
+      "path": "assets/supplied/108.jpg",
+      "slug": "108",
+      "kind": "sample"
+    },
+    {
+      "id": "1lzdt3DnBr7_9y2XZf8KHPCvIwBJ2pHLs",
+      "name": "109.jpg",
+      "path": "assets/supplied/109.jpg",
+      "slug": "109",
+      "kind": "sample"
+    },
+    {
+      "id": "1fGL13wlBSGxupHX6NnB5UEukQb1JDbE0",
+      "name": "110.jpg",
+      "path": "assets/supplied/110.jpg",
+      "slug": "110",
+      "kind": "sample"
+    },
+    {
+      "id": "1PJXGdPNC9LNE35TqY-MRHl9rXwxWO57R",
+      "name": "111.jpg",
+      "path": "assets/supplied/111.jpg",
+      "slug": "111",
+      "kind": "sample"
+    },
+    {
+      "id": "1nrUBBRtlwHJ9tT_3vn5Ksxegp2SPxhSI",
+      "name": "114.jpg",
+      "path": "assets/supplied/114.jpg",
+      "slug": "114",
+      "kind": "sample"
+    },
+    {
+      "id": "1DFYDMm6QNqzXbN-FyhWrE8Pt0QR5nUg1",
+      "name": "115.jpg",
+      "path": "assets/supplied/115.jpg",
+      "slug": "115",
+      "kind": "sample"
+    },
+    {
+      "id": "1k8oj54aZPo0tz7hvJEHVpisORV3MGS5x",
+      "name": "116.jpg",
+      "path": "assets/supplied/116.jpg",
+      "slug": "116",
+      "kind": "sample"
+    },
+    {
+      "id": "1zHtL6vjC2jONr4EKhAfHaHa9Xf7ZvheC",
+      "name": "117.jpg",
+      "path": "assets/supplied/117.jpg",
+      "slug": "117",
+      "kind": "sample"
+    },
+    {
+      "id": "1VSfN4qrERcyJGAd0g4O8bR9qM0_6ZsLK",
+      "name": "118.jpg",
+      "path": "assets/supplied/118.jpg",
+      "slug": "118",
+      "kind": "sample"
+    },
+    {
+      "id": "1ujki-Hxm_zqjTQkG31kRuL5tIGsZERzv",
+      "name": "119.jpg",
+      "path": "assets/supplied/119.jpg",
+      "slug": "119",
+      "kind": "sample"
+    },
+    {
+      "id": "1-NgyKq34CQDqXkaNdjOAlADkeVGILvL2",
+      "name": "120.jpg",
+      "path": "assets/supplied/120.jpg",
+      "slug": "120",
+      "kind": "sample"
+    },
+    {
+      "id": "1EmXNKgpmtdtM2IESEGt8oWkSDg_ZPI_x",
+      "name": "123.jpg",
+      "path": "assets/supplied/123.jpg",
+      "slug": "123",
+      "kind": "sample"
+    },
+    {
+      "id": "1l3bNFmapLWEE68KbCzZFdZ5rPqMuHODB",
+      "name": "124.jpg",
+      "path": "assets/supplied/124.jpg",
+      "slug": "124",
+      "kind": "sample"
+    },
+    {
+      "id": "1wJUImJIEiCtvMFT9BReTTU0djv2kfRk_",
+      "name": "125.jpg",
+      "path": "assets/supplied/125.jpg",
+      "slug": "125",
+      "kind": "sample"
+    },
+    {
+      "id": "1cmVwTfDrz9WYpSVT1We9b1STnDY5up57",
+      "name": "127.jpg",
+      "path": "assets/supplied/127.jpg",
+      "slug": "127",
+      "kind": "sample"
+    },
+    {
+      "id": "1eJb4yloyD7jg21guO6sciANxtkTKVppf",
+      "name": "128.jpg",
+      "path": "assets/supplied/128.jpg",
+      "slug": "128",
+      "kind": "sample"
+    },
+    {
+      "id": "1OGU0QtHkOOBpC0uoT6GcT8hvUWjLBk8I",
+      "name": "131.jpg",
+      "path": "assets/supplied/131.jpg",
+      "slug": "131",
+      "kind": "sample"
+    },
+    {
+      "id": "1QNk4aPsZy1ZpSe8yPVSVilJdo6iQQ8Yc",
+      "name": "132.jpg",
+      "path": "assets/supplied/132.jpg",
+      "slug": "132",
+      "kind": "sample"
+    },
+    {
+      "id": "1Tk6et7wviJEIhxH5EHoMJNJn6NYUTPXp",
+      "name": "133.jpg",
+      "path": "assets/supplied/133.jpg",
+      "slug": "133",
+      "kind": "sample"
+    },
+    {
+      "id": "1l3Tgb178ftCXnyoqmA8uO_sE8b-1jz8G",
+      "name": "134.jpg",
+      "path": "assets/supplied/134.jpg",
+      "slug": "134",
+      "kind": "sample"
+    },
+    {
+      "id": "1gEjqf0y43ZVd1vsXOoQ2Eo4Mv0buwHKn",
+      "name": "135.jpg",
+      "path": "assets/supplied/135.jpg",
+      "slug": "135",
+      "kind": "sample"
+    },
+    {
+      "id": "1IckSm8egk9RyLg6utn8f3fUhFtZn6GCJ",
+      "name": "136.jpg",
+      "path": "assets/supplied/136.jpg",
+      "slug": "136",
+      "kind": "sample"
+    },
+    {
+      "id": "16hZIFIKm_ViVW4JJ66TkpEmddFYtuKtB",
+      "name": "137.jpg",
+      "path": "assets/supplied/137.jpg",
+      "slug": "137",
+      "kind": "sample"
+    },
+    {
+      "id": "1oASXuM3FhGmoarnGRTAPKf-qR3BTk0wI",
+      "name": "138.jpg",
+      "path": "assets/supplied/138.jpg",
+      "slug": "138",
+      "kind": "sample"
+    },
+    {
+      "id": "1Td-R5ZvYMQqOOPj14cFHFZForP_FI_Vl",
+      "name": "142.jpg",
+      "path": "assets/supplied/142.jpg",
+      "slug": "142",
+      "kind": "sample"
+    },
+    {
+      "id": "1fHtPzT1StU2EnQlHupiAXjJq2zMIZOWC",
+      "name": "143.jpg",
+      "path": "assets/supplied/143.jpg",
+      "slug": "143",
+      "kind": "sample"
+    },
+    {
+      "id": "1x23w_oTZ297gjrwSN0Wp-dp7BqlITZeM",
+      "name": "144.jpg",
+      "path": "assets/supplied/144.jpg",
+      "slug": "144",
+      "kind": "sample"
+    },
+    {
+      "id": "1zw2RQJJE1PSBA1fd4x4y65HtqOSjXRyY",
+      "name": "145.jpg",
+      "path": "assets/supplied/145.jpg",
+      "slug": "145",
+      "kind": "sample"
+    },
+    {
+      "id": "17OV1Hvf5lS3w81vQf7sOXd97Dyq8a-mR",
+      "name": "146.jpg",
+      "path": "assets/supplied/146.jpg",
+      "slug": "146",
+      "kind": "sample"
+    },
+    {
+      "id": "1jr25-f-07w8PgNIYG0lcsMgHP7B5lW74",
+      "name": "147.jpg",
+      "path": "assets/supplied/147.jpg",
+      "slug": "147",
+      "kind": "sample"
+    },
+    {
+      "id": "1ePAnc3sqNKWfl-fDT_KmAA8mgpiVTNB6",
+      "name": "148.jpg",
+      "path": "assets/supplied/148.jpg",
+      "slug": "148",
+      "kind": "sample"
+    },
+    {
+      "id": "1HdoqRO5OqtdlJna_LtWC5IooMSpDin0f",
+      "name": "149.jpg",
+      "path": "assets/supplied/149.jpg",
+      "slug": "149",
+      "kind": "sample"
+    },
+    {
+      "id": "1C7bfvBC7bQc-n-XFNp-IEXOYHECHHKx_",
+      "name": "201.jpg",
+      "path": "assets/supplied/201.jpg",
+      "slug": "201",
+      "kind": "sample"
+    },
+    {
+      "id": "1vRUpKm6x23Ld1jSEU9MCgEwgcYJQ7aNU",
+      "name": "202.jpg",
+      "path": "assets/supplied/202.jpg",
+      "slug": "202",
+      "kind": "sample"
+    },
+    {
+      "id": "1pnXC1MNPaCkwN99Mwn9nsiMCzi9B24Wy",
+      "name": "203.jpg",
+      "path": "assets/supplied/203.jpg",
+      "slug": "203",
+      "kind": "sample"
+    },
+    {
+      "id": "1tQapvUc9_U866UEGVjO-qoX0TTxJV9pw",
+      "name": "206.jpg",
+      "path": "assets/supplied/206.jpg",
+      "slug": "206",
+      "kind": "sample"
+    },
+    {
+      "id": "1tKYT2JaBarBQ709-5lqobRb1LcXejmpx",
+      "name": "208.jpg",
+      "path": "assets/supplied/208.jpg",
+      "slug": "208",
+      "kind": "sample"
+    },
+    {
+      "id": "1sY_mccvvvsDuh7Y-wkqvb5LRG3xJL_JA",
+      "name": "214.jpg",
+      "path": "assets/supplied/214.jpg",
+      "slug": "214",
+      "kind": "sample"
+    },
+    {
+      "id": "10AAQi9TPQSaaRbxjsYgLQMbBDy9pjmur",
+      "name": "215.jpg",
+      "path": "assets/supplied/215.jpg",
+      "slug": "215",
+      "kind": "sample"
+    },
+    {
+      "id": "1eL560F3jxBb87YjdiIuWBXRCwJIQpHAR",
+      "name": "216.jpg",
+      "path": "assets/supplied/216.jpg",
+      "slug": "216",
+      "kind": "sample"
+    },
+    {
+      "id": "12gYAYQ4foelN9eEE1rSISFRu7lLRFgmZ",
+      "name": "219.jpg",
+      "path": "assets/supplied/219.jpg",
+      "slug": "219",
+      "kind": "sample"
+    },
+    {
+      "id": "1oTxEQQ1xPV3tgUDZD_-cQbwjI5_bgQu5",
+      "name": "220.jpg",
+      "path": "assets/supplied/220.jpg",
+      "slug": "220",
+      "kind": "sample"
+    },
+    {
+      "id": "1rcR32zus1cIn0s-FaJFuwfSOWncdBwTU",
+      "name": "221.jpg",
+      "path": "assets/supplied/221.jpg",
+      "slug": "221",
+      "kind": "sample"
+    },
+    {
+      "id": "10vaFx_o_OeR_q-2LZNlvTR-CswHh5B_o",
+      "name": "222.jpg",
+      "path": "assets/supplied/222.jpg",
+      "slug": "222",
+      "kind": "sample"
+    },
+    {
+      "id": "1hEfzoESA-JSxm-xeG1pwgnTU08D-r75k",
+      "name": "224.jpg",
+      "path": "assets/supplied/224.jpg",
+      "slug": "224",
+      "kind": "sample"
+    },
+    {
+      "id": "1_60vyO3gile6NEie6XpCD7eI9o29lHHI",
+      "name": "225.jpg",
+      "path": "assets/supplied/225.jpg",
+      "slug": "225",
+      "kind": "sample"
+    },
+    {
+      "id": "1gub1htYGh6Hzbu39DV4kS5Y0rGTPVAFB",
+      "name": "226.jpg",
+      "path": "assets/supplied/226.jpg",
+      "slug": "226",
+      "kind": "sample"
+    },
+    {
+      "id": "1M380DJzEtMvye3kD89tWrKqKfj87uTjL",
+      "name": "227.jpg",
+      "path": "assets/supplied/227.jpg",
+      "slug": "227",
+      "kind": "sample"
+    },
+    {
+      "id": "1FtEXqXZE7C32ulYA5Yhj7wJ6dK8h7Qw9",
+      "name": "231.jpg",
+      "path": "assets/supplied/231.jpg",
+      "slug": "231",
+      "kind": "sample"
+    },
+    {
+      "id": "1uvVtrSupaNLT0jwb373t6V6OSXUGZkkZ",
+      "name": "507.tif",
+      "path": "assets/supplied/507.jpg",
+      "slug": "507",
+      "kind": "sample"
+    },
+    {
+      "id": "1a82JdiRPdO1HUUSPuOIhIbFhi7c_vtmK",
+      "name": "607.jpg",
+      "path": "assets/supplied/607.jpg",
+      "slug": "607",
+      "kind": "sample"
+    },
+    {
+      "id": "1YVqNpsFc8E_wo_ZDVxHbm8rNH74dOjNx",
+      "name": "Acralico marble and stone collection Full Sheet.pdf",
+      "path": "assets/supplied/acralico-marble-and-stone-collection-full-sheet.pdf",
+      "slug": "acralico-marble-and-stone-collection-full-sheet",
+      "kind": "catalogue"
+    },
+    {
+      "id": "1tuOsDCQVMxFfn46JRm4tE6bOod6iw99a",
+      "name": "Acralico wooden collction Full Sheet.pdf",
+      "path": "assets/supplied/acralico-wooden-collction-full-sheet.pdf",
+      "slug": "acralico-wooden-collction-full-sheet",
+      "kind": "catalogue"
+    },
+    {
+      "id": "1n9XYYDtjGWoa9ITWqXrfI4sRNUYAROHK",
+      "name": "B 303.jpg",
+      "path": "assets/supplied/b-303.jpg",
+      "slug": "b-303",
+      "kind": "sample"
+    },
+    {
+      "id": "1raVgKSN2MP4a3g1ECJ3Rkqnq57eOsAIT",
+      "name": "B 309.jpg",
+      "path": "assets/supplied/b-309.jpg",
+      "slug": "b-309",
+      "kind": "sample"
+    },
+    {
+      "id": "1CS9aZqCbabkmGSwSd5ypfvSENhyaAL7r",
+      "name": "B 310.jpg",
+      "path": "assets/supplied/b-310.jpg",
+      "slug": "b-310",
+      "kind": "sample"
+    },
+    {
+      "id": "1FvxOEyl4Z28RJz0pTFcNiPU3WQm9CfPZ",
+      "name": "B 311.jpg",
+      "path": "assets/supplied/b-311.jpg",
+      "slug": "b-311",
+      "kind": "sample"
+    },
+    {
+      "id": "1czxAG6WGJF7y2z6XTO-uxmQcW_sr7O9_",
+      "name": "B 312.jpg",
+      "path": "assets/supplied/b-312.jpg",
+      "slug": "b-312",
+      "kind": "sample"
+    },
+    {
+      "id": "1nKKDF9355Yb6bB3xKafYZ3CC61koRLEb",
+      "name": "B 501.jpg",
+      "path": "assets/supplied/b-501.jpg",
+      "slug": "b-501",
+      "kind": "sample"
+    },
+    {
+      "id": "1UGbDjHNU-0lFrcvF-1Qe7YW7cvX5TLJg",
+      "name": "B 502.jpg",
+      "path": "assets/supplied/b-502.jpg",
+      "slug": "b-502",
+      "kind": "sample"
+    },
+    {
+      "id": "1DdKVq9gxAvZDBHdPGz0kxd4TF5SNVb7s",
+      "name": "B 504.jpg",
+      "path": "assets/supplied/b-504.jpg",
+      "slug": "b-504",
+      "kind": "sample"
+    },
+    {
+      "id": "1HM_IsGazpwo9BoxEpC583_VN2ZkBnr6B",
+      "name": "B 506.jpg",
+      "path": "assets/supplied/b-506.jpg",
+      "slug": "b-506",
+      "kind": "sample"
+    },
+    {
+      "id": "1A4z1Mw4iE4CHiPz3csMmR3sRORwQuA8B",
+      "name": "B 606.jpg",
+      "path": "assets/supplied/b-606.jpg",
+      "slug": "b-606",
+      "kind": "sample"
+    },
+    {
+      "id": "16w88_eZRdxp5hldUoXHDcOk4Z3ptLvVs",
+      "name": "B 607.tif",
+      "path": "assets/supplied/b-607.jpg",
+      "slug": "b-607",
+      "kind": "sample"
+    },
+    {
+      "id": "1f_ALHGF6lrx1-gnjIspDpnSratgzy_o1",
+      "name": "BRAVIA Acrylite 2024.jpg",
+      "path": "assets/supplied/bravia-acrylite-2024.jpg",
+      "slug": "bravia-acrylite-2024",
+      "kind": "artwork"
+    }
+  ],
+  "categories": [
+    {
+      "id": "laminates",
+      "name": "Laminates"
+    },
+    {
+      "id": "pvc-doors",
+      "name": "PVC Doors"
+    },
+    {
+      "id": "door-skins",
+      "name": "Door Skins"
+    },
+    {
+      "id": "wpc-doors",
+      "name": "WPC Doors"
+    },
+    {
+      "id": "door-frames",
+      "name": "Door Frames"
+    },
+    {
+      "id": "plywood-mdf-boards",
+      "name": "Plywood & MDF Boards"
+    },
+    {
+      "id": "decorative-veneers",
+      "name": "Decorative Veneers"
+    },
+    {
+      "id": "pvc-wpc-wall-panels",
+      "name": "PVC/WPC Wall Panels"
+    },
+    {
+      "id": "acrylic-sheets",
+      "name": "Acrylic Sheets"
+    },
+    {
+      "id": "edge-banding",
+      "name": "Edge Banding"
+    }
+  ],
+  "brands": [
+    {
+      "id": "bravia",
+      "name": "Bravia",
+      "categoryIds": [
+        "laminates"
+      ]
+    },
+    {
+      "id": "greenlam",
+      "name": "Greenlam",
+      "categoryIds": [
+        "laminates",
+        "decorative-veneers"
+      ]
+    },
+    {
+      "id": "royale-touche",
+      "name": "Royale Touche",
+      "categoryIds": [
+        "acrylic-sheets",
+        "decorative-veneers"
+      ]
+    },
+    {
+      "id": "merino",
+      "name": "Merino",
+      "categoryIds": [
+        "laminates"
+      ]
+    },
+    {
+      "id": "virgo",
+      "name": "Virgo",
+      "categoryIds": [
+        "laminates",
+        "door-skins"
+      ]
+    },
+    {
+      "id": "centuryply",
+      "name": "CenturyPly",
+      "categoryIds": [
+        "laminates",
+        "plywood-mdf-boards",
+        "decorative-veneers"
+      ]
+    },
+    {
+      "id": "ogaan",
+      "name": "Ogaan",
+      "categoryIds": [
+        "laminates",
+        "door-skins",
+        "acrylic-sheets"
+      ]
+    },
+    {
+      "id": "polywood",
+      "name": "Polywood",
+      "categoryIds": [
+        "pvc-doors",
+        "pvc-wpc-wall-panels"
+      ]
+    },
+    {
+      "id": "action-tesa",
+      "name": "Action TESA",
+      "categoryIds": [
+        "door-skins",
+        "plywood-mdf-boards"
+      ]
+    },
+    {
+      "id": "alstone",
+      "name": "Alstone",
+      "categoryIds": [
+        "wpc-doors",
+        "door-frames",
+        "pvc-wpc-wall-panels"
+      ]
+    },
+    {
+      "id": "ecoste",
+      "name": "Ecoste",
+      "categoryIds": [
+        "wpc-doors",
+        "door-frames",
+        "pvc-wpc-wall-panels"
+      ]
+    },
+    {
+      "id": "silken",
+      "name": "Silken",
+      "categoryIds": [
+        "door-frames",
+        "wpc-doors"
+      ]
+    },
+    {
+      "id": "greenply",
+      "name": "Greenply",
+      "categoryIds": [
+        "pvc-doors",
+        "plywood-mdf-boards",
+        "decorative-veneers",
+        "wpc-doors",
+        "door-frames"
+      ]
+    },
+    {
+      "id": "greenpanel",
+      "name": "Greenpanel",
+      "categoryIds": [
+        "plywood-mdf-boards"
+      ]
+    },
+    {
+      "id": "astariglas",
+      "name": "ASTARIGLAS",
+      "categoryIds": [
+        "acrylic-sheets"
+      ]
+    },
+    {
+      "id": "dorby",
+      "name": "Dorby",
+      "categoryIds": [
+        "acrylic-sheets",
+        "edge-banding"
+      ]
+    },
+    {
+      "id": "rehau",
+      "name": "REHAU",
+      "categoryIds": [
+        "edge-banding"
+      ]
+    },
+    {
+      "id": "pegasus",
+      "name": "Pegasus",
+      "categoryIds": [
+        "edge-banding"
+      ]
+    },
+    {
+      "id": "veenuspvc",
+      "name": "Veenus",
+      "categoryIds": [
+        "pvc-doors",
+        "pvc-wpc-wall-panels"
+      ]
+    },
+    {
+      "id": "eureka",
+      "name": "Eureka Doors",
+      "categoryIds": [
+        "pvc-doors"
+      ]
+    },
+    {
+      "id": "hitech",
+      "name": "HiTech",
+      "categoryIds": [
+        "pvc-doors"
+      ]
+    },
+    {
+      "id": "plasopan",
+      "name": "Plasopan",
+      "categoryIds": [
+        "pvc-doors"
+      ]
+    },
+    {
+      "id": "dyna",
+      "name": "Dyna",
+      "categoryIds": [
+        "door-skins"
+      ]
+    },
+    {
+      "id": "manilam",
+      "name": "Manilam",
+      "categoryIds": [
+        "door-skins"
+      ]
+    },
+    {
+      "id": "maruti",
+      "name": "Maruti PVC",
+      "categoryIds": [
+        "wpc-doors"
+      ]
+    },
+    {
+      "id": "terra",
+      "name": "Terra Plastwood",
+      "categoryIds": [
+        "door-frames",
+        "pvc-wpc-wall-panels"
+      ]
+    },
+    {
+      "id": "e3",
+      "name": "E3 Group",
+      "categoryIds": [
+        "plywood-mdf-boards",
+        "edge-banding"
+      ]
+    },
+    {
+      "id": "durian",
+      "name": "Durian",
+      "categoryIds": [
+        "decorative-veneers"
+      ]
+    },
+    {
+      "id": "duroply",
+      "name": "Duroply",
+      "categoryIds": [
+        "decorative-veneers"
+      ]
+    },
+    {
+      "id": "surajwood",
+      "name": "SurajWood",
+      "categoryIds": [
+        "acrylic-sheets"
+      ]
+    },
+    {
+      "id": "orient-4or",
+      "name": "4OR by Orient",
+      "categoryIds": [
+        "edge-banding"
+      ]
+    },
+    {
+      "id": "unassigned",
+      "name": "Supplied samples",
+      "categoryIds": [
+        "laminates"
+      ]
+    }
+  ]
+}

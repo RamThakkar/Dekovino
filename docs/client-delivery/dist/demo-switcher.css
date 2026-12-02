@@ -1,0 +1,19 @@
+/* Shared, presentation-only persona control for the two existing demo pages. */
+.demo-switcher-host{position:relative;flex:none;z-index:35}
+.demo-switcher{position:relative;font:600 13px/1.3 'Nunito Sans','Arial',sans-serif;color:var(--text-primary,var(--ink))}
+.demo-switcher summary{display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:8px 12px;border:1px solid var(--control-border,var(--line));border-radius:999px;background:var(--bg-surface,var(--paper));cursor:pointer;list-style:none;white-space:nowrap}
+.demo-switcher summary::-webkit-details-marker{display:none}
+.demo-switcher summary:hover,.demo-switcher[open] summary{background:var(--bg-elevated,var(--soft))}
+.demo-switcher summary:focus-visible,.demo-switcher-menu a:focus-visible{outline:3px solid var(--focus,#a47027);outline-offset:2px}
+.demo-switcher-prefix{color:var(--text-secondary,var(--muted));font-weight:400}
+.demo-switcher .ui-icon{width:16px;height:16px;stroke-width:2;flex:none}
+.demo-switcher-menu{position:absolute;top:calc(100% + 7px);right:0;display:grid;gap:2px;width:180px;padding:6px;border:1px solid var(--control-border,var(--line));border-radius:12px;background:var(--bg-surface,var(--paper));box-shadow:0 12px 28px #0002}
+.demo-switcher-menu a{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;padding:8px 10px;border-radius:8px;color:var(--text-primary,var(--ink));text-decoration:none;font-size:14px;font-weight:400;white-space:nowrap}
+.demo-switcher-menu a:hover,.demo-switcher-menu a[aria-current=page]{background:var(--bg-elevated,var(--soft));color:var(--brand-primary,var(--green));font-weight:600}
+.site-header .demo-switcher-host{margin-left:2px}
+.legacy-demo-header .demo-switcher-host{margin-left:8px}
+.legacy-demo-header .demo-switcher-menu{display:grid;flex-direction:column;gap:2px}
+.legacy-demo-header .demo-switcher-menu a{padding:8px 10px;min-height:44px}
+@media(max-width:1100px){.legacy-demo-header{flex-wrap:wrap;height:auto;min-height:96px;padding-block:8px}.legacy-demo-header .demo-switcher-host{margin-left:auto}}
+@media(max-width:820px){.site-header .header-main{flex-wrap:wrap;padding-block:8px}.site-header .demo-switcher-host{flex-basis:100%;display:flex;justify-content:flex-end;margin-left:0}.legacy-demo-header .demo-switcher-host{flex-basis:100%;display:flex;justify-content:flex-end;margin-left:0}}
+@media(max-width:600px){.demo-switcher summary{min-height:44px}.legacy-demo-header .demo-switcher-host{justify-content:flex-start}.legacy-demo-header .demo-switcher-menu{left:0;right:auto}}
