@@ -1,3 +1,4 @@
+using Dekovino.BuildingBlocks.Abstractions.Entities;
 using Dekovino.BuildingBlocks.Abstractions.Errors;
 using Dekovino.BuildingBlocks.Abstractions.Persistence;
 using Dekovino.BuildingBlocks.Abstractions.Specifications;
@@ -90,48 +91,116 @@ public sealed class CatalogueLookup
     }
 
     /// <summary>
-    /// Checks a product or e-catalogue placement: an active category, a brand of the
-    /// client that covers it, and (when given) an e-catalogue of the same client,
-    /// category and brand. Failures are field errors on the request.
+    /// Checks a placement (see <see cref="ICataloguePlacements.CheckAsync"/>) and throws a
+    /// validation error listing every broken rule.
     /// </summary>
     public async Task EnsurePlacementAsync(Guid clientId, Guid categoryId, Guid brandId, Guid? catalogueId, CancellationToken cancellationToken)
     {
-        var failures = new List<ValidationFailure>();
+        var problems = await PlacementProblemsAsync(new CataloguePlacement(clientId, categoryId, brandId, null, catalogueId), cancellationToken)
+            .ConfigureAwait(false);
+        if (problems.Count > 0)
+        {
+            throw new ValidationException(problems.Select(p => Failure(p.Field, p.Message, p.ErrorCode)));
+        }
+    }
+
+    public async Task<IReadOnlyList<PlacementProblem>> PlacementProblemsAsync(CataloguePlacement placement, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(placement);
+        var (clientId, categoryId, brandId, productId, catalogueId) = placement;
+        var problems = new List<PlacementProblem>();
 
         var category = await _categories.GetByIdAsync(categoryId, cancellationToken).ConfigureAwait(false);
         if (category is not { IsActive: true })
         {
-            failures.Add(Failure("CategoryId", "The category does not exist or is inactive.", CatalogueErrors.UnknownCategory));
+            problems.Add(new("CategoryId", "The category does not exist or is inactive.", CatalogueErrors.UnknownCategory));
         }
 
         var brand = await _brands.FirstOrDefaultAsync(new BrandOfClientSpec(clientId, brandId), cancellationToken).ConfigureAwait(false);
         if (brand is null)
         {
-            failures.Add(Failure("BrandId", "The brand does not exist for this client.", CatalogueErrors.BrandNotFound));
+            problems.Add(new("BrandId", "The brand does not exist for this client.", CatalogueErrors.BrandNotFound));
         }
         else if (brand.Categories.All(c => c.CategoryId != categoryId))
         {
-            failures.Add(Failure("BrandId", "This brand is not in the chosen category.", CatalogueErrors.BrandNotInCategory));
+            problems.Add(new("BrandId", "This brand is not in the chosen category.", CatalogueErrors.BrandNotInCategory));
         }
 
-        if (catalogueId is { } id)
+        if (productId is { } pid)
         {
-            var catalogue = await _catalogues.GetByIdAsync(id, cancellationToken).ConfigureAwait(false);
-            if (catalogue is null || catalogue.ClientId != clientId || catalogue.CategoryId != categoryId || catalogue.BrandId != brandId)
+            var product = await _products.GetByIdAsync(pid, cancellationToken).ConfigureAwait(false);
+            if (product is null || product.ClientId != clientId || product.CategoryId != categoryId || product.BrandId != brandId)
             {
-                failures.Add(Failure("CatalogueId", "The e-catalogue must belong to the same client, category and brand.", CatalogueErrors.CatalogueMismatch));
+                problems.Add(new("ProductId", "The product must belong to the same client, category and brand.", CatalogueErrors.ProductMismatch));
             }
         }
 
-        if (failures.Count > 0)
+        if (catalogueId is { } cid)
         {
-            throw new ValidationException(failures);
+            var catalogue = await _catalogues.GetByIdAsync(cid, cancellationToken).ConfigureAwait(false);
+            if (catalogue is null || catalogue.ClientId != clientId || catalogue.CategoryId != categoryId || catalogue.BrandId != brandId)
+            {
+                problems.Add(new("CatalogueId", "The e-catalogue must belong to the same client, category and brand.", CatalogueErrors.CatalogueMismatch));
+            }
         }
+
+        return problems;
+    }
+
+    /// <summary>Names of any categories, brands, products and e-catalogues among the ids (all clients).</summary>
+    public async Task<IReadOnlyDictionary<Guid, string>> NamesAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken)
+    {
+        var names = new Dictionary<Guid, string>();
+        if (ids.Count == 0)
+        {
+            return names;
+        }
+
+        foreach (var c in await _categories.ListAsync(new CategoriesSpec(includeInactive: true, ids), cancellationToken).ConfigureAwait(false))
+        {
+            names[c.Id] = c.Name;
+        }
+
+        foreach (var (id, name) in await _brands.ListAsync(new NamesSpec<Brand>(ids, b => b.Name), cancellationToken).ConfigureAwait(false))
+        {
+            names[id] = name;
+        }
+
+        foreach (var (id, name) in await _products.ListAsync(new NamesSpec<Product>(ids, p => p.Name), cancellationToken).ConfigureAwait(false))
+        {
+            names[id] = name;
+        }
+
+        foreach (var (id, name) in await _catalogues.ListAsync(new NamesSpec<ECatalogue>(ids, c => c.Name), cancellationToken).ConfigureAwait(false))
+        {
+            names[id] = name;
+        }
+
+        return names;
     }
 
     private static ValidationFailure Failure(string field, string message, string code) =>
         new(field, message) { ErrorCode = code };
 }
+
+/// <summary>(Id, display name) of the entities among <paramref name="ids"/>.</summary>
+internal sealed class NamesSpec<T> : Specification<T, IdName>
+    where T : Entity
+{
+    public NamesSpec(IReadOnlyCollection<Guid> ids, System.Linq.Expressions.Expression<Func<T, string>> name)
+    {
+        AddCriteria(e => ids.Contains(e.Id));
+        var parameter = name.Parameters[0];
+        var body = System.Linq.Expressions.Expression.New(
+            typeof(IdName).GetConstructor([typeof(Guid), typeof(string)])!,
+            System.Linq.Expressions.Expression.Property(parameter, nameof(Entity.Id)),
+            name.Body);
+        ApplySelector(System.Linq.Expressions.Expression.Lambda<Func<T, IdName>>(body, parameter));
+        ApplyNoTracking();
+    }
+}
+
+internal sealed record IdName(Guid Id, string Name);
 
 internal sealed class BrandOfClientSpec : Specification<Brand>
 {

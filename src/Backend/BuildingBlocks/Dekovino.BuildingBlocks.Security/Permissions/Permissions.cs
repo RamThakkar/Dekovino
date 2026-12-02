@@ -20,6 +20,8 @@ public static class Permissions
         public const string ProductsManage = "SuperAdmin.Products.Manage";
         public const string BannersManage = "SuperAdmin.Banners.Manage";
         public const string CataloguesManage = "SuperAdmin.Catalogues.Manage";
+        public const string PromoCodesManage = "SuperAdmin.PromoCodes.Manage";
+        public const string DiscountedRangesManage = "SuperAdmin.DiscountedRanges.Manage";
         public const string PricingManage = "SuperAdmin.Pricing.Manage";
         public const string SettlementsManage = "SuperAdmin.Settlements.Manage";
 

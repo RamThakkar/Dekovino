@@ -12,7 +12,9 @@ using Dekovino.BuildingBlocks.Security.DependencyInjection;
 using Dekovino.BuildingBlocks.Storage.DependencyInjection;
 using Dekovino.BuildingBlocks.Storage.Http;
 using Dekovino.Access.Api;
+using Dekovino.Billing.Api;
 using Dekovino.Catalogue.Api;
+using Dekovino.Marketing.Api;
 using Dekovino.Partners.Api;
 using Dekovino.Serviceability.Api;
 
@@ -49,7 +51,9 @@ builder.Services.AddScoped<IAuditContext, HttpAuditContext>();
 builder.Services.AddAccessModule(builder.Configuration);  // auth + access management
 builder.Services.AddServiceabilityModule(builder.Configuration);
 builder.Services.AddPartnersModule(builder.Configuration);   // clients, dealers
-builder.Services.AddCatalogueModule(builder.Configuration);  // categories, brands
+builder.Services.AddCatalogueModule(builder.Configuration);  // categories, brands, products, banners, e-catalogues
+builder.Services.AddMarketingModule(builder.Configuration);  // promo codes, discounted ranges
+builder.Services.AddBillingModule(builder.Configuration);    // package prices
 
 var app = builder.Build();
 
@@ -67,6 +71,8 @@ app.MapAccessModule();
 app.MapServiceabilityModule();
 app.MapPartnersModule();
 app.MapCatalogueModule();
+app.MapMarketingModule();
+app.MapBillingModule();
 app.MapFileUploadEndpoints();
 
 await app.RunAsync();

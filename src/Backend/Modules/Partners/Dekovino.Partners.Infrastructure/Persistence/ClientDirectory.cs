@@ -11,4 +11,13 @@ internal sealed class ClientDirectory(PartnersDbContext db) : IClientDirectory
             .Where(c => c.Id == clientId)
             .Select(c => new ClientRef(c.Id, c.Code, c.Name))
             .FirstOrDefaultAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<ClientRef>> FindManyAsync(IReadOnlyCollection<Guid> clientIds, CancellationToken cancellationToken = default) =>
+        clientIds.Count == 0
+            ? []
+            : await db.Clients.AsNoTracking()
+                .Where(c => clientIds.Contains(c.Id))
+                .Select(c => new ClientRef(c.Id, c.Code, c.Name))
+                .ToListAsync(cancellationToken)
+                .ConfigureAwait(false);
 }
