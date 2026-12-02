@@ -72,10 +72,11 @@ module "network" {
 }
 
 module "storage" {
-  source      = "../../modules/storage"
-  name_prefix = local.name_prefix
-  kms_key_arn = aws_kms_key.main.arn
-  tags        = local.tags
+  source               = "../../modules/storage"
+  name_prefix          = local.name_prefix
+  kms_key_arn          = aws_kms_key.main.arn
+  cors_allowed_origins = local.allowed_origins
+  tags                 = local.tags
 }
 
 module "data" {
@@ -128,6 +129,7 @@ module "ecs" {
     ConnectionStrings__SuperAdminDb         = "Server=${module.data.rds_address},1433;Database=Dekovino;User Id=${module.data.db_master_username};TrustServerCertificate=True;"
     Redis__ConnectionString                 = "${module.data.redis_primary_endpoint}:6379,ssl=true"
     Storage__S3__BucketName                 = module.storage.assets_bucket_name
+    Storage__S3__PublicBaseUrl              = "https://${module.cdn.assets_domain_name}"
     OpenApi__Enabled                        = "false"
     Api__ForwardedHeaders__KnownNetworks__0 = var.vpc_cidr
   })
@@ -151,6 +153,7 @@ module "cdn" {
   source           = "../../modules/cdn"
   name_prefix      = local.name_prefix
   frontend_buckets = module.storage.frontend_buckets
+  assets_bucket    = module.storage.assets_bucket
   price_class      = "PriceClass_All"
   tags             = local.tags
 }

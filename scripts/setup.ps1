@@ -62,8 +62,8 @@ if (-not (Get-Command pnpm -ErrorAction SilentlyContinue)) {
 }
 
 if (-not $NoData) {
-    Invoke-Step 'Starting SQL Server and Redis (Docker)' {
-        docker compose -f deploy/local/docker-compose.yml up -d --wait sqlserver redis
+    Invoke-Step 'Starting SQL Server, Redis and RustFS (Docker)' {
+        docker compose -f deploy/local/docker-compose.yml up -d --wait sqlserver redis rustfs
     }
 }
 

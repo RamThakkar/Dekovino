@@ -24,3 +24,12 @@ output "frontend_buckets" {
     }
   }
 }
+
+output "assets_bucket" {
+  description = "{ bucket_name, bucket_arn, domain_name } of the assets bucket for the CDN module."
+  value = {
+    bucket_name = aws_s3_bucket.assets.bucket
+    bucket_arn  = aws_s3_bucket.assets.arn
+    domain_name = aws_s3_bucket.assets.bucket_regional_domain_name
+  }
+}

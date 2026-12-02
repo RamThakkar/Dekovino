@@ -49,15 +49,25 @@ resource "aws_s3_bucket_versioning" "assets" {
 resource "aws_s3_bucket_lifecycle_configuration" "assets" {
   bucket = aws_s3_bucket.assets.id
 
-  # Expire temporary objects (matches the worker's temp-file cleanup prefix).
+  # Uploads that were never committed (Storage:S3:TempPrefix).
   rule {
     id     = "expire-temp"
     status = "Enabled"
     filter {
-      prefix = "tmp/"
+      prefix = "${var.temp_prefix}/"
     }
     expiration {
-      days = 1
+      days = var.temp_expiration_days
+    }
+  }
+
+  # Multipart uploads abandoned half-way still cost storage until aborted.
+  rule {
+    id     = "abort-incomplete-multipart"
+    status = "Enabled"
+    filter {}
+    abort_incomplete_multipart_upload {
+      days_after_initiation = 1
     }
   }
 
@@ -69,6 +79,21 @@ resource "aws_s3_bucket_lifecycle_configuration" "assets" {
     noncurrent_version_expiration {
       noncurrent_days = 30
     }
+  }
+}
+
+# Browsers upload straight to S3 with presigned PUTs and download with presigned
+# GETs, so the frontend origins need CORS. Uploads must send the signed headers.
+resource "aws_s3_bucket_cors_configuration" "assets" {
+  count  = length(var.cors_allowed_origins) > 0 ? 1 : 0
+  bucket = aws_s3_bucket.assets.id
+
+  cors_rule {
+    allowed_methods = ["PUT", "GET", "HEAD"]
+    allowed_origins = var.cors_allowed_origins
+    allowed_headers = ["content-type", "x-amz-meta-original-name"]
+    expose_headers  = ["ETag"]
+    max_age_seconds = var.cors_max_age_seconds
   }
 }
 

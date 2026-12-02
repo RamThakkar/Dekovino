@@ -1,9 +1,12 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!--
-    Storage building block: a provider-agnostic file-storage abstraction plus an
-    Amazon S3 implementation (private buckets, presigned URLs, SSE, content-type
-    and size validation, optional multipart).
+    Storage building block: provider-agnostic file storage (IFileStorageService)
+    with an Amazon S3 implementation (also S3-compatible RustFS locally):
+    per-purpose upload policies from configuration, presigned direct uploads
+    with server-side verification (size, type, file signature), CDN URLs for
+    public files and presigned downloads for private ones. Also maps the
+    POST /api/files/uploads endpoint.
   -->
   <PropertyGroup>
     <RootNamespace>Dekovino.BuildingBlocks.Storage</RootNamespace>
@@ -11,16 +14,18 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
     <PackageReference Include="AWSSDK.S3" />
     <PackageReference Include="AWSSDK.Extensions.NETCore.Setup" />
-    <PackageReference Include="Microsoft.Extensions.Options.DataAnnotations" />
-    <PackageReference Include="Microsoft.Extensions.Options.ConfigurationExtensions" />
-    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
-    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
+    <PackageReference Include="FluentValidation" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\Dekovino.BuildingBlocks.Abstractions\Dekovino.BuildingBlocks.Abstractions.csproj" />
+    <ProjectReference Include="..\Dekovino.BuildingBlocks.Api\Dekovino.BuildingBlocks.Api.csproj" />
   </ItemGroup>
 
 </Project>

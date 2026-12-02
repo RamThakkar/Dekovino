@@ -47,7 +47,7 @@ libraries, background processing, and Docker and Terraform/AWS infrastructure.
 | Database | SQL Server (Amazon RDS); EF Core migrations run as a dedicated step (not at API startup) |
 | Patterns | Generic Repository, Unit of Work, Specification; Clean Architecture (Api / Application / Domain / Infrastructure) |
 | Caching | Amazon ElastiCache (Redis/Valkey) via a swappable `ICacheService` |
-| Storage | Amazon S3 via `IFileStorageService` (private buckets, presigned URLs, SSE) |
+| Storage | Amazon S3 via `IFileStorageService` (private bucket, presigned uploads/downloads, CloudFront for public files; RustFS locally) |
 | Background | Hangfire (SQL Server storage) in a dedicated worker |
 | Observability | OpenTelemetry → CloudWatch; structured logs; correlation IDs; health checks |
 | Frontend | React 19, TypeScript, Vite 8, Tailwind v4 + shadcn/Radix (client design); API client with TanStack Query + Zod |
