@@ -1,5 +1,5 @@
 using Dekovino.BuildingBlocks.Abstractions.Entities;
-using Dekovino.SuperAdmin.Domain.Common;
+using Dekovino.BuildingBlocks.Abstractions.Errors;
 
 namespace Dekovino.SuperAdmin.Domain.Pincodes;
 

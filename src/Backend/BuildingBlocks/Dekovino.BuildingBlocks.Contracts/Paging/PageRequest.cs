@@ -1,34 +1,30 @@
 namespace Dekovino.BuildingBlocks.Contracts.Paging;
 
 /// <summary>
-/// Common paging + sorting request shape accepted by list endpoints. Clamps to
-/// sane bounds so a caller cannot request an unbounded page.
+/// Paging query parameters accepted by every list endpoint
+/// (<c>?pageNumber=2&amp;pageSize=50</c>). Bind with <c>[AsParameters] PageRequest page</c>.
+/// Both values are optional and clamped, so a caller can never request page 0 or
+/// an unbounded page.
 /// </summary>
 public sealed record PageRequest
 {
+    public const int DefaultPageSize = 20;
     public const int MaxPageSize = 100;
 
-    private readonly int _pageNumber = 1;
-    private readonly int _pageSize = 20;
-
-    public int PageNumber
+    // Parameter names and types must match the properties: minimal APIs bind
+    // [AsParameters] types through this constructor (defaults make both optional).
+    public PageRequest(int pageNumber = 1, int pageSize = DefaultPageSize)
     {
-        get => _pageNumber;
-        init => _pageNumber = value < 1 ? 1 : value;
+        PageNumber = Math.Max(pageNumber, 1);
+        PageSize = Math.Clamp(pageSize, 1, MaxPageSize);
     }
 
-    public int PageSize
-    {
-        get => _pageSize;
-        init => _pageSize = value is < 1 or > MaxPageSize ? Math.Clamp(value, 1, MaxPageSize) : value;
-    }
+    /// <summary>1-based page number.</summary>
+    public int PageNumber { get; }
 
-    /// <summary>Optional free-text search term.</summary>
-    public string? Search { get; init; }
+    /// <summary>Rows per page, 1 to <see cref="MaxPageSize"/>.</summary>
+    public int PageSize { get; }
 
-    /// <summary>Optional sort field name (validated per-endpoint).</summary>
-    public string? SortBy { get; init; }
-
-    /// <summary>Sort direction; defaults to ascending.</summary>
-    public bool SortDescending { get; init; }
+    /// <summary>Rows to skip for this page.</summary>
+    public int Skip => (PageNumber - 1) * PageSize;
 }

@@ -3,14 +3,21 @@
  * IDs, error normalization and base-URL handling live in exactly one place.
  */
 
-/** Shape of the backend RFC 7807 ProblemDetails response. */
+/**
+ * Shape of every backend error response (RFC 9457 ProblemDetails).
+ * Mirrors ProblemDetailsDefaults in BuildingBlocks.Api.
+ */
 export interface ProblemDetails {
   type?: string;
   title?: string;
   status?: number;
   detail?: string;
   instance?: string;
+  /** Stable machine-readable code, e.g. `not_found` or `pincode.already_registered`. */
+  errorCode?: string;
+  /** Validation failures keyed by camelCase field path (400 only). */
   errors?: Record<string, string[]>;
+  /** 32-hex trace id; search backend logs by it. */
   traceId?: string;
 }
 
@@ -41,6 +48,11 @@ export class ApiError extends Error {
   /** Field-level validation errors, if the backend returned any. */
   get validationErrors(): Record<string, string[]> | undefined {
     return this.problem?.errors;
+  }
+
+  /** The backend's machine-readable error code, if present. */
+  get errorCode(): string | undefined {
+    return this.problem?.errorCode;
   }
 
   /** The backend trace id (from ProblemDetails), if present. */
@@ -274,7 +286,9 @@ export class HttpClient {
     } catch {
       problem = undefined;
     }
-    const message = problem?.title ?? problem?.detail ?? `Request failed (${response.status}).`;
+    // detail is the specific message ("Pincode 400001 is already registered.");
+    // title is the generic status text ("Conflict").
+    const message = problem?.detail ?? problem?.title ?? `Request failed (${response.status}).`;
     return new ApiError({
       status: response.status,
       message,

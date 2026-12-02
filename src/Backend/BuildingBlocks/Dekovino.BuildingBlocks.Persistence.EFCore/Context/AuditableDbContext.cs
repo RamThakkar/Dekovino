@@ -54,18 +54,34 @@ public abstract class AuditableDbContext : DbContext
         return base.SaveChanges();
     }
 
+    /// <summary>Name of the optimistic-concurrency column added to every aggregate root.</summary>
+    public const string RowVersionProperty = "RowVersion";
+
     /// <summary>
-    /// Call from a derived context's OnModelCreating AFTER entity configuration
-    /// to wire soft-delete and tenant global query filters onto every mapped
-    /// entity that implements the corresponding marker interface.
+    /// Call from a derived context's OnModelCreating AFTER entity configuration.
+    /// For every mapped entity it wires:
+    /// <list type="bullet">
+    ///   <item>soft-delete and tenant global query filters (by marker interface);</item>
+    ///   <item>a <c>RowVersion</c> concurrency token on each <see cref="IAggregateRoot"/>,
+    ///   unless the configuration already mapped one.</item>
+    /// </list>
     /// </summary>
     protected void ApplyGlobalConventions(ModelBuilder modelBuilder)
     {
         ArgumentNullException.ThrowIfNull(modelBuilder);
 
-        foreach (var entityType in modelBuilder.Model.GetEntityTypes())
+        foreach (var entityType in modelBuilder.Model.GetEntityTypes().ToList())
         {
             var clrType = entityType.ClrType;
+
+            // Optimistic concurrency: a stale update fails instead of silently
+            // overwriting someone else's change (surfaced as HTTP 409).
+            if (typeof(IAggregateRoot).IsAssignableFrom(clrType)
+                && !entityType.IsOwned()
+                && entityType.FindProperty(RowVersionProperty) is null)
+            {
+                modelBuilder.Entity(clrType).Property<byte[]>(RowVersionProperty).IsRowVersion();
+            }
 
             var isSoftDeletable = typeof(ISoftDeletable).IsAssignableFrom(clrType);
             var isTenantOwned = typeof(ITenantOwned).IsAssignableFrom(clrType);

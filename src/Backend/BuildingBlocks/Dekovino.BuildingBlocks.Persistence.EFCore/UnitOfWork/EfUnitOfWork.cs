@@ -1,3 +1,4 @@
+using Dekovino.BuildingBlocks.Abstractions.Errors;
 using Dekovino.BuildingBlocks.Abstractions.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
@@ -19,8 +20,18 @@ public sealed class EfUnitOfWork<TContext> : IUnitOfWork
         _context = context ?? throw new ArgumentNullException(nameof(context));
     }
 
-    public Task<int> SaveChangesAsync(CancellationToken cancellationToken = default) =>
-        _context.SaveChangesAsync(cancellationToken);
+    public async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            return await _context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch (DbUpdateConcurrencyException ex)
+        {
+            throw new ConcurrencyException(
+                "The record was changed by someone else. Reload it and try again.", ex);
+        }
+    }
 
     public async Task ExecuteInTransactionAsync(
         Func<CancellationToken, Task> operation,
@@ -40,7 +51,7 @@ public sealed class EfUnitOfWork<TContext> : IUnitOfWork
             try
             {
                 await operation(cancellationToken).ConfigureAwait(false);
-                await _context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+                await SaveChangesAsync(cancellationToken).ConfigureAwait(false);
                 await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
             }
             catch
@@ -67,7 +78,7 @@ public sealed class EfUnitOfWork<TContext> : IUnitOfWork
             try
             {
                 var result = await operation(cancellationToken).ConfigureAwait(false);
-                await _context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+                await SaveChangesAsync(cancellationToken).ConfigureAwait(false);
                 await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
                 return result;
             }

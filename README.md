@@ -141,11 +141,11 @@ Common code lives in **two shared locations**, so nothing is copy-pasted:
 
 | Project | Purpose |
 |---|---|
-| `*.Abstractions` | entity/repository/UoW/specification contracts, `IClock`, `ICurrentUser` |
-| `*.Contracts` | **cross-cutting API DTOs/models** — `PagedResponse<T>`, `PageRequest`, `ApiErrorResponse`, common enums. **Drop any shared DTO here** |
+| `*.Abstractions` | entity/repository/UoW/specification contracts, shared exceptions (`NotFoundException`, `ConflictException`, `DomainException`), `IClock`, `ICurrentUser` |
+| `*.Contracts` | **cross-cutting API DTOs/models** — `PagedResponse<T>`, `PageRequest`, common enums. **Drop any shared DTO here** |
 | `*.Persistence.EFCore` | generic repository, unit of work, specification evaluator, auditable DbContext |
 | `*.Security` | JWT, permission catalogue + policy provider, current-user |
-| `*.Api` | Swagger, exception handler, rate limiting, CORS, health, correlation IDs |
+| `*.Api` | Swagger, exception handler + ProblemDetails, validation filter, paging, route groups, rate limiting, CORS, health, correlation IDs |
 | `*.Caching` / `*.Storage` / `*.Auditing` / `*.Observability` | Redis / S3 / audit trail / telemetry |
 
 **Frontend — `src/Frontend/packages/`**: `portal-kit` (shared portal components and demo state from the client design), `api-client`, `auth`, `config`, `testing`.

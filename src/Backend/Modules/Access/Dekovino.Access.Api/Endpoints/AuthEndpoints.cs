@@ -1,6 +1,8 @@
 using System.Security.Claims;
 using Dekovino.Access.Api.Contracts;
 using Dekovino.BuildingBlocks.Api.DependencyInjection;
+using Dekovino.BuildingBlocks.Api.Routing;
+using Dekovino.BuildingBlocks.Api.Validation;
 using Dekovino.BuildingBlocks.Identity.Entities;
 using Dekovino.BuildingBlocks.Identity.Services;
 using Dekovino.BuildingBlocks.Security.Permissions;
@@ -21,14 +23,17 @@ public static class AuthEndpoints
 {
     public static IEndpointRouteBuilder MapAuthEndpoints(this IEndpointRouteBuilder app)
     {
-        var group = app.MapGroup("/api/auth").WithTags("Auth");
+        var group = app.MapApiGroup("auth", "Auth");
 
         // Sign-in and refresh are anonymous, so they get the strict per-IP limit.
         group.MapPost("/login", LoginAsync).AllowAnonymous()
-            .RequireRateLimiting(RateLimitPolicies.Auth).WithName("Login");
+            .RequireRateLimiting(RateLimitPolicies.Auth)
+            .WithValidation<LoginRequest>().WithName("Login");
         group.MapPost("/refresh", RefreshAsync).AllowAnonymous()
-            .RequireRateLimiting(RateLimitPolicies.Auth).WithName("Refresh");
-        group.MapPost("/logout", LogoutAsync).RequireAuthorization().WithName("Logout");
+            .RequireRateLimiting(RateLimitPolicies.Auth)
+            .WithValidation<RefreshRequest>().WithName("Refresh");
+        group.MapPost("/logout", LogoutAsync).RequireAuthorization()
+            .WithValidation<RefreshRequest>().WithName("Logout");
         group.MapGet("/me", MeAsync).RequireAuthorization().WithName("Me");
 
         return app;

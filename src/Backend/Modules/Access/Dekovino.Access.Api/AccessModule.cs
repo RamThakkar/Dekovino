@@ -1,6 +1,7 @@
 using Dekovino.Access.Api.Endpoints;
 using Dekovino.Access.Api.Services;
 using Dekovino.BuildingBlocks.Identity.DependencyInjection;
+using FluentValidation;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Configuration;
@@ -20,6 +21,7 @@ public static class AccessModule
     {
         services.AddPlatformIdentity(configuration);
         services.AddScoped<AccessGrantGuard>();
+        services.AddValidatorsFromAssembly(typeof(AccessModule).Assembly, ServiceLifetime.Scoped);
         return services;
     }
 

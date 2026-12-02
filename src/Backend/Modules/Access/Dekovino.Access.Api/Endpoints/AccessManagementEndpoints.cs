@@ -1,5 +1,7 @@
 using Dekovino.Access.Api.Contracts;
 using Dekovino.Access.Api.Services;
+using Dekovino.BuildingBlocks.Api.Routing;
+using Dekovino.BuildingBlocks.Api.Validation;
 using Dekovino.BuildingBlocks.Contracts.Paging;
 using Dekovino.BuildingBlocks.Identity.Entities;
 using Dekovino.BuildingBlocks.Identity.Persistence;
@@ -23,14 +25,14 @@ public static class AccessManagementEndpoints
 {
     public static IEndpointRouteBuilder MapAccessManagementEndpoints(this IEndpointRouteBuilder app)
     {
-        var group = app.MapGroup("/api/access")
-            .WithTags("Access Management")
+        var group = app.MapApiGroup("access", "Access Management")
             .RequireAuthorization(Permissions.SuperAdmin.AccessManage);
 
         group.MapGet("/users", ListUsersAsync).WithName("ListUsers");
         group.MapGet("/roles", ListRolesAsync).WithName("ListRoles");
         group.MapGet("/users/{id:guid}/access", GetUserAccessAsync).WithName("GetUserAccess");
-        group.MapPut("/users/{id:guid}/access", UpdateUserAccessAsync).WithName("UpdateUserAccess");
+        group.MapPut("/users/{id:guid}/access", UpdateUserAccessAsync)
+            .WithValidation<UpdateUserAccessRequest>().WithName("UpdateUserAccess");
 
         return app;
     }
@@ -38,14 +40,10 @@ public static class AccessManagementEndpoints
     private static async Task<Ok<PagedResponse<UserSummary>>> ListUsersAsync(
         PlatformIdentityDbContext db,
         AccessGrantGuard guard,
+        [AsParameters] PageRequest page,
         string? search,
-        int pageNumber = 1,
-        int pageSize = 20,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken)
     {
-        var size = Math.Clamp(pageSize, 1, 100);
-        var page = Math.Max(pageNumber, 1);
-
         var query = guard.ManageableUsers().AsNoTracking();
         if (!string.IsNullOrWhiteSpace(search))
         {
@@ -56,7 +54,8 @@ public static class AccessManagementEndpoints
         var total = await query.LongCountAsync(cancellationToken);
         var users = await query
             .OrderBy(u => u.Email)
-            .Skip((page - 1) * size).Take(size)
+            .ThenBy(u => u.Id)
+            .Skip(page.Skip).Take(page.PageSize)
             .Select(u => new { u.Id, u.Email, u.FullName, u.TenantId, u.IsActive })
             .ToListAsync(cancellationToken);
 
@@ -70,7 +69,7 @@ public static class AccessManagementEndpoints
             u.Id, u.Email, u.FullName, u.TenantId, u.IsActive,
             rolesByUser.Where(r => r.UserId == u.Id).Select(r => r.Name!).ToList())).ToList();
 
-        return TypedResults.Ok(PagedResponse<UserSummary>.Create(items, total, page, size));
+        return TypedResults.Ok(PagedResponse<UserSummary>.Create(items, total, page.PageNumber, page.PageSize));
     }
 
     private static async Task<Ok<List<RoleSummary>>> ListRolesAsync(
