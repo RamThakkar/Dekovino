@@ -183,7 +183,7 @@ public sealed class CatalogueLookup
         new(field, message) { ErrorCode = code };
 }
 
-/// <summary>(Id, display name) of the entities among <paramref name="ids"/>.</summary>
+/// <summary>(Id, display name) of the entities with the given ids.</summary>
 internal sealed class NamesSpec<T> : Specification<T, IdName>
     where T : Entity
 {
