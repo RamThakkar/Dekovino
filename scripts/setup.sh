@@ -17,7 +17,7 @@ need() { # name, command, hint
 echo "== Checking tools =="
 need ".NET SDK"  dotnet "install .NET 10 SDK from https://dotnet.microsoft.com/download (version is pinned in global.json)"
 need "Node.js"   node   "install Node 22 (see .nvmrc), e.g. with nvm or fnm"
-need "Docker"    docker "install Docker Desktop or Docker Engine"
+if (( START_DATA )); then need "Docker" docker "install Docker Desktop or Docker Engine (or re-run with --no-data)"; fi
 need "git"       git    "install git"
 
 if command -v dotnet >/dev/null 2>&1; then
@@ -28,7 +28,7 @@ if command -v dotnet >/dev/null 2>&1; then
   fi
 fi
 if command -v node >/dev/null 2>&1; then
-  major=$(node -p 'process.versions.node.split(".")[0]')
+  major=$(node --version | sed 's/^v//; s/\..*//')
   if (( major < 22 )); then echo "WRONG    Node $major found, need 22+"; fail=1; fi
 fi
 if (( fail )); then echo; echo "Fix the items above and run this script again."; exit 1; fi

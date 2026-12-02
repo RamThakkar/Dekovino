@@ -25,7 +25,9 @@ function Invoke-Step($label, [scriptblock]$block) {
 Write-Host "== Checking tools =="
 Test-Tool '.NET SDK' 'dotnet' 'install the .NET 10 SDK from https://dotnet.microsoft.com/download (version pinned in global.json)'
 Test-Tool 'Node.js'  'node'   'install Node 22 (see .nvmrc), e.g. from https://nodejs.org or with fnm / nvm-windows'
-Test-Tool 'Docker'   'docker' 'install Docker Desktop and start it'
+if (-not $NoData) {
+    Test-Tool 'Docker' 'docker' 'install Docker Desktop and start it (or re-run with -NoData if you provide SQL Server and Redis yourself)'
+}
 Test-Tool 'git'      'git'    'install Git for Windows'
 
 if (Get-Command dotnet -ErrorAction SilentlyContinue) {
@@ -37,7 +39,7 @@ if (Get-Command dotnet -ErrorAction SilentlyContinue) {
     }
 }
 if (Get-Command node -ErrorAction SilentlyContinue) {
-    $major = [int]((& node -p 'process.versions.node.split(".")[0]'))
+    $major = [int](((& node --version) -replace '^v', '') -split '\.')[0]
     if ($major -lt 22) {
         Write-Host "WRONG    Node $major found, need 22+"
         $script:failed = $true
