@@ -1,0 +1,104 @@
+using System.Security.Claims;
+using Dekovino.Access.Api.Contracts;
+using Dekovino.BuildingBlocks.Identity.Entities;
+using Dekovino.BuildingBlocks.Identity.Services;
+using Dekovino.BuildingBlocks.Security.Permissions;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Routing;
+
+namespace Dekovino.Access.Api.Endpoints;
+
+/// <summary>
+/// Authentication endpoints. Login/refresh are anonymous; me/logout require a
+/// valid token. Login issues the JWT (with the user's effective permissions) that
+/// every other API validates.
+/// </summary>
+public static class AuthEndpoints
+{
+    public static IEndpointRouteBuilder MapAuthEndpoints(this IEndpointRouteBuilder app)
+    {
+        var group = app.MapGroup("/api/auth").WithTags("Auth");
+
+        group.MapPost("/login", LoginAsync).AllowAnonymous().WithName("Login");
+        group.MapPost("/refresh", RefreshAsync).AllowAnonymous().WithName("Refresh");
+        group.MapPost("/logout", LogoutAsync).RequireAuthorization().WithName("Logout");
+        group.MapGet("/me", MeAsync).RequireAuthorization().WithName("Me");
+
+        return app;
+    }
+
+    private static async Task<Results<Ok<AuthResponse>, UnauthorizedHttpResult>> LoginAsync(
+        LoginRequest request,
+        UserManager<ApplicationUser> userManager,
+        ITokenService tokenService,
+        CancellationToken cancellationToken)
+    {
+        var user = await userManager.FindByEmailAsync(request.Email);
+        if (user is null || !user.IsActive)
+        {
+            return TypedResults.Unauthorized();
+        }
+
+        // CheckPasswordAsync respects lockout via the UserManager when configured.
+        if (await userManager.IsLockedOutAsync(user) ||
+            !await userManager.CheckPasswordAsync(user, request.Password))
+        {
+            await userManager.AccessFailedAsync(user);
+            return TypedResults.Unauthorized();
+        }
+
+        await userManager.ResetAccessFailedCountAsync(user);
+        user.LastLoginAtUtc = DateTimeOffset.UtcNow;
+        await userManager.UpdateAsync(user);
+
+        var pair = await tokenService.IssueAsync(user, cancellationToken);
+        return TypedResults.Ok(ToResponse(pair));
+    }
+
+    private static async Task<Results<Ok<AuthResponse>, UnauthorizedHttpResult>> RefreshAsync(
+        RefreshRequest request,
+        ITokenService tokenService,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            var pair = await tokenService.RefreshAsync(request.RefreshToken, cancellationToken);
+            return TypedResults.Ok(ToResponse(pair));
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return TypedResults.Unauthorized();
+        }
+    }
+
+    private static async Task<NoContent> LogoutAsync(
+        RefreshRequest request,
+        ITokenService tokenService,
+        CancellationToken cancellationToken)
+    {
+        await tokenService.RevokeAsync(request.RefreshToken, cancellationToken);
+        return TypedResults.NoContent();
+    }
+
+    private static Ok<CurrentUserResponse> MeAsync(ClaimsPrincipal principal)
+    {
+        var id = principal.FindFirstValue(ClaimTypes.NameIdentifier) ?? principal.FindFirstValue("sub");
+        var roles = principal.FindAll("role").Select(c => c.Value).ToList();
+        var perms = principal.FindAll(Permissions.ClaimType).Select(c => c.Value).ToList();
+        var tenant = principal.FindFirstValue("tenant_id");
+
+        return TypedResults.Ok(new CurrentUserResponse(
+            Id: Guid.TryParse(id, out var g) ? g : Guid.Empty,
+            Email: principal.FindFirstValue(ClaimTypes.Email),
+            FullName: principal.FindFirstValue("name"),
+            TenantId: Guid.TryParse(tenant, out var t) ? t : null,
+            Roles: roles,
+            Permissions: perms));
+    }
+
+    private static AuthResponse ToResponse(TokenPair p) =>
+        new(p.AccessToken, p.AccessTokenExpiresAtUtc, p.RefreshToken, p.RefreshTokenExpiresAtUtc);
+}

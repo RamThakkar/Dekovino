@@ -1,0 +1,35 @@
+# Build output
+**/bin
+**/obj
+**/dist
+**/node_modules
+**/.turbo
+**/.vite
+
+# VCS / editor
+.git
+.gitignore
+.vs
+.idea
+**/*.user
+
+# Tests & reports
+**/TestResults
+**/coverage
+**/playwright-report
+**/test-results
+
+# Secrets & local config
+**/.env
+**/.env.*
+**/appsettings.*.local.json
+**/*.pfx
+**/*.pem
+
+# IaC
+infra/**/.terraform
+**/*.tfstate*
+
+# Docs
+docs/
+*.md

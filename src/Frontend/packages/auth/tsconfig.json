@@ -1,0 +1,8 @@
+{
+  "extends": "@dekovino/config/tsconfig.base.json",
+  "compilerOptions": {
+    "baseUrl": ".",
+    "noEmit": true
+  },
+  "include": ["src"]
+}

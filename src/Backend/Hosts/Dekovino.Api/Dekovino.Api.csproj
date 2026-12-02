@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <!--
+    Dekovino.Api: the single composition-root host for the modular
+    monolith. It wires the shared building blocks (API, Security, Observability)
+    and mounts each business module (SuperAdmin now; others to follow). A module
+    can later be promoted to its own host by giving it its own thin Program.cs.
+  -->
+  <PropertyGroup>
+    <RootNamespace>Dekovino.Api</RootNamespace>
+    <AssemblyName>Dekovino.Api</AssemblyName>
+    <UserSecretsId>dekovino-api</UserSecretsId>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\BuildingBlocks\Dekovino.BuildingBlocks.Api\Dekovino.BuildingBlocks.Api.csproj" />
+    <ProjectReference Include="..\..\BuildingBlocks\Dekovino.BuildingBlocks.Security\Dekovino.BuildingBlocks.Security.csproj" />
+    <ProjectReference Include="..\..\BuildingBlocks\Dekovino.BuildingBlocks.Observability\Dekovino.BuildingBlocks.Observability.csproj" />
+    <ProjectReference Include="..\..\BuildingBlocks\Dekovino.BuildingBlocks.Caching\Dekovino.BuildingBlocks.Caching.csproj" />
+    <ProjectReference Include="..\..\BuildingBlocks\Dekovino.BuildingBlocks.Storage\Dekovino.BuildingBlocks.Storage.csproj" />
+    <ProjectReference Include="..\..\BuildingBlocks\Dekovino.BuildingBlocks.Auditing\Dekovino.BuildingBlocks.Auditing.csproj" />
+    <ProjectReference Include="..\..\Modules\SuperAdmin\Dekovino.SuperAdmin.Api\Dekovino.SuperAdmin.Api.csproj" />
+    <ProjectReference Include="..\..\Modules\Access\Dekovino.Access.Api\Dekovino.Access.Api.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,6 @@
+# Copy to dev.tfvars and fill in. dev.tfvars is gitignored.
+product            = "dekovino"
+environment        = "dev"
+region             = "ap-south-1"
+certificate_arn    = "arn:aws:acm:ap-south-1:000000000000:certificate/REPLACE-ME"
+image_tag          = "latest"

@@ -1,0 +1,88 @@
+{
+  "name": "@dekovino/portal-kit",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Shared portal UI kit from the approved client design: tables, uploads, proof viewer, account menu, catalogue/partner/commercial consoles, demo state.",
+  "sideEffects": [
+    "**/*.css"
+  ],
+  "exports": {
+    "./AccountMenu": "./src/AccountMenu.tsx",
+    "./CatalogueConsole": "./src/CatalogueConsole.tsx",
+    "./CommercialConsole": "./src/CommercialConsole.tsx",
+    "./FeedbackTable": "./src/FeedbackTable.tsx",
+    "./FileUpload": "./src/FileUpload.tsx",
+    "./ModuleTitle": "./src/ModuleTitle.tsx",
+    "./PartnerConsole": "./src/PartnerConsole.tsx",
+    "./PasswordInput": "./src/PasswordInput.tsx",
+    "./ProofViewer": "./src/ProofViewer.tsx",
+    "./RecordActions": "./src/RecordActions.tsx",
+    "./RecordToolbar": "./src/RecordToolbar.tsx",
+    "./SelectControl": "./src/SelectControl.tsx",
+    "./account-menu.css": {
+      "style": "./src/account-menu.css",
+      "default": "./src/account-menu.css"
+    },
+    "./app-links": "./src/app-links.ts",
+    "./catalogue-console.css": {
+      "style": "./src/catalogue-console.css",
+      "default": "./src/catalogue-console.css"
+    },
+    "./catalogue-store.js": "./src/catalogue-store.js",
+    "./commercial-options": "./src/commercial-options.ts",
+    "./csv": "./src/csv.ts",
+    "./demo-attachments": "./src/demo-attachments.ts",
+    "./demo-records": "./src/demo-records.ts",
+    "./feedback-state": "./src/feedback-state.ts",
+    "./feedback-table.css": {
+      "style": "./src/feedback-table.css",
+      "default": "./src/feedback-table.css"
+    },
+    "./feedback.css": {
+      "style": "./src/feedback.css",
+      "default": "./src/feedback.css"
+    },
+    "./file-upload.css": {
+      "style": "./src/file-upload.css",
+      "default": "./src/file-upload.css"
+    },
+    "./partner-brands": "./src/partner-brands.ts",
+    "./persona-foundations.css": {
+      "style": "./src/persona-foundations.css",
+      "default": "./src/persona-foundations.css"
+    },
+    "./primary-buttons.css": {
+      "style": "./src/primary-buttons.css",
+      "default": "./src/primary-buttons.css"
+    },
+    "./proof-viewer.css": {
+      "style": "./src/proof-viewer.css",
+      "default": "./src/proof-viewer.css"
+    },
+    "./record-actions.css": {
+      "style": "./src/record-actions.css",
+      "default": "./src/record-actions.css"
+    },
+    "./record-toolbar.css": {
+      "style": "./src/record-toolbar.css",
+      "default": "./src/record-toolbar.css"
+    },
+    "./select-control.css": {
+      "style": "./src/select-control.css",
+      "default": "./src/select-control.css"
+    },
+    "./demo-data/admin-data": "./src/demo-data/admin-data.ts",
+    "./demo-data/designer-data": "./src/demo-data/designer-data.ts"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  }
+}

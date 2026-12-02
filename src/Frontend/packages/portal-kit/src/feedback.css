@@ -1,0 +1,214 @@
+.feedback-password {
+  display: block;
+  position: relative;
+  width: 100%;
+  min-width: 0;
+}
+.feedback-password input {
+  width: 100%;
+  padding-right: 54px !important;
+}
+.feedback-password > button {
+  position: absolute !important;
+  right: 2px;
+  top: 2px;
+  width: 44px !important;
+  min-height: 40px !important;
+  height: calc(100% - 4px) !important;
+  padding: 0 !important;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent !important;
+  color: inherit !important;
+  border: 0 !important;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.feedback-console {
+  min-width: 0;
+}
+.feedback-console .feedback-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+.feedback-console .feedback-grid label {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+.feedback-console .feedback-grid > .full {
+  grid-column: 1/-1;
+}
+.feedback-console .feedback-panel {
+  border: 1px solid var(--line, var(--border));
+  border-radius: 12px;
+  padding: 24px;
+  background: var(--surface, var(--card));
+  margin-bottom: 24px;
+}
+.feedback-console h2 {
+  font: 600 24px/1.3 var(--ds-font-display, "Lora", serif);
+  margin: 0 0 20px;
+}
+.feedback-console .feedback-grid select,
+.feedback-console .feedback-grid input,
+.feedback-console .feedback-grid textarea {
+  width: 100%;
+  min-height: 48px;
+}
+.feedback-console .feedback-grid small {
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+.feedback-console .feedback-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 24px;
+}
+.feedback-console .feedback-tabs {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 24px;
+}
+.feedback-console .feedback-tabs [aria-pressed="true"] {
+  background: var(--green-soft, var(--accent));
+  border-color: var(--green, var(--primary));
+}
+.feedback-console .feedback-records {
+  display: grid;
+  gap: 12px;
+}
+.feedback-console .feedback-records > button {
+  justify-content: space-between;
+  text-align: left;
+  padding: 20px;
+  background: var(--surface, var(--card));
+}
+.feedback-console .feedback-records span {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.feedback-console .feedback-records small {
+  font-size: 12px;
+  color: var(--muted, var(--muted-foreground));
+}
+.feedback-console .feedback-facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 24px;
+}
+.feedback-console .feedback-facts dt {
+  font-size: 12px;
+  color: var(--muted, var(--muted-foreground));
+  margin-bottom: 4px;
+}
+.feedback-console .feedback-facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.feedback-console .feedback-proof {
+  max-height: 280px;
+  max-width: 100%;
+  object-fit: contain;
+  border-radius: 8px;
+}
+.feedback-console .feedback-grid :is(input, textarea)[readonly] {
+  background: var(--green-soft, var(--accent));
+}
+.feedback-console .feedback-confirm {
+  margin-top: 24px;
+  padding: 20px;
+  border: 1px solid var(--line, var(--border));
+  border-radius: 8px;
+}
+.feedback-permissions {
+  display: grid;
+  gap: 12px;
+  margin-top: 16px;
+}
+.feedback-permissions fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  border: 1px solid var(--line, var(--border));
+  border-radius: 8px;
+  padding: 12px;
+}
+.feedback-permissions legend {
+  padding: 0 4px;
+  font-size: 13px;
+}
+.feedback-permissions label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+.feedback-permissions input {
+  width: 16px !important;
+  height: 16px !important;
+  min-height: 16px !important;
+}
+@media (max-width: 640px) {
+  .feedback-console .feedback-grid,
+  .feedback-console .feedback-facts {
+    grid-template-columns: 1fr;
+  }
+  .feedback-console .feedback-panel {
+    padding: 16px;
+  }
+  .feedback-console .feedback-records > button {
+    padding: 14px;
+  }
+  .feedback-console .catalogue-heading {
+    flex-wrap: wrap;
+  }
+}
+/* Admin's --muted token is a surface colour; shared text uses the design-system text token. */
+.shared-catalogue {
+  --muted: var(--ds-color-muted, #53665c);
+}
+.shared-catalogue :is(strong, label) {
+  font-weight: 600;
+}
+.shared-catalogue .catalogue-heading > div > p:last-child {
+  color: var(--ds-color-muted, #53665c);
+}
+
+/* Help text may add height to a field, but must not stretch its neighbours. */
+.feedback-console .feedback-grid { align-items: start; }
+.feedback-console .feedback-grid label { align-content: start; }
+
+.partner-directory-search { display:grid; gap:8px; margin:0 0 24px; font-weight:600; font-size:13px; }
+.partner-directory-search input { width:100%; min-height:48px; }
+.feedback-password-setup { margin:0; padding:20px; border:1px solid var(--line, var(--border)); border-radius:12px; }
+.feedback-password-setup legend { padding:0 8px; font-weight:600; }
+.feedback-password-setup p { margin:0; font-size:13px; }
+.feedback-console .catalogue-directory small { white-space:normal; overflow-wrap:anywhere; }
+
+.feedback-permissions .permission-dropdown { width:100%; }
+.feedback-permissions .permission-dropdown summary { display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:48px; padding:10px 12px; list-style:none; cursor:pointer; }
+.permission-dropdown summary::-webkit-details-marker { display:none; }
+.feedback-permissions .permission-dropdown .user-module-options { display:grid; position:static; padding:8px 12px; border-top:1px solid var(--line, var(--border)); }
+.feedback-permissions .permission-dropdown label { min-height:44px; display:flex; align-items:center; gap:10px; }
+
+.feedback-console .eligibility-group { margin:0; padding:20px; border:1px solid var(--line, var(--border)); border-radius:12px; }
+.eligibility-group legend { padding:0 8px; font-weight:600; }
+
+/* Shared forms must not stretch actions to the height of adjacent upload labels. */
+.feedback-console .feedback-actions { align-items:center; }
+.feedback-console .feedback-actions > button { min-height:48px; align-self:center; }
+
+.feedback-console .promotion-scope-note { font-size:12px; color:var(--ds-color-muted); line-height:20px; margin:0; }
+.feedback-console .eligibility-group { padding:var(--ds-space-card); }
+
+.client-demo-password { font-family:var(--ds-font-ui); font-size:inherit; font-weight:600; letter-spacing:.02em; user-select:all; }

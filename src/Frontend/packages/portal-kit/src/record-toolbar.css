@@ -1,0 +1,161 @@
+.record-toolbar {
+  padding: var(--ds-space-card);
+  border: 1px solid var(--ds-color-border);
+  border-radius: var(--ds-radius-card);
+  background: var(--ds-color-surface);
+  margin-bottom: var(--ds-space-section);
+}
+.record-toolbar-main {
+  display: grid;
+  grid-template-columns: minmax(220px, 1fr) 200px auto;
+  align-items: end;
+  gap: 16px;
+}
+.record-toolbar-main label {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+.record-toolbar-main :is(input, select) {
+  height: var(--ds-field-height);
+  min-height: var(--ds-field-height);
+  margin: 0;
+}
+.record-toolbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.shared-catalogue .record-toolbar-actions > button {
+  height: var(--ds-field-height);
+  min-height: var(--ds-field-height);
+  flex: none;
+  padding: 12px 16px;
+  font-size: 14px;
+  font-weight: 600;
+  background: var(--ds-color-surface);
+  border-color: var(--ds-color-border);
+  white-space: nowrap;
+}
+.record-toolbar .upload-control-compact {
+  width: 1var(--ds-field-height);
+  flex: none;
+}
+.record-toolbar .upload-copy strong {
+  font-size: 14px;
+}
+.record-search-control {
+  position: relative;
+  display: block;
+}
+.record-search-control > .local-icon {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--ds-color-muted);
+  pointer-events: none;
+}
+.shared-catalogue .record-search-control input {
+  padding-left: 42px;
+}
+.record-import-help {
+  position: relative;
+  flex: none;
+}
+.record-import-help summary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  list-style: none;
+  width: 44px;
+  height: var(--ds-field-height);
+  border: 1px solid var(--ds-color-border);
+  border-radius: var(--ds-radius-control);
+  color: var(--ds-color-muted);
+  cursor: pointer;
+}
+.record-import-help summary::-webkit-details-marker {
+  display: none;
+}
+.record-import-help[open] summary {
+  background: var(--ds-color-surface-secondary);
+}
+.record-import-help p {
+  position: absolute;
+  z-index: 5;
+  top: 100%;
+  right: 0;
+  width: min(360px, calc(100vw - 80px));
+  padding: 16px;
+  margin: 8px 0 0;
+  border: 1px solid var(--ds-color-border);
+  border-radius: var(--ds-radius-control);
+  background: var(--ds-color-surface);
+  color: var(--ds-color-muted);
+  box-shadow: var(--ds-shadow-card);
+  font-size: 12px;
+  line-height: 20px;
+}
+.record-toolbar summary:focus-visible {
+  outline: 2px solid var(--ds-focus-ring);
+  outline-offset: 4px;
+}
+@media (max-width: 1200px) {
+  .record-toolbar-main {
+    grid-template-columns: minmax(0, 1fr) 200px;
+  }
+  .record-toolbar-actions {
+    grid-column: 1/-1;
+    justify-content: flex-end;
+  }
+}
+@media (max-width: 600px) {
+  .record-toolbar-main {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .record-toolbar-actions {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 44px;
+  }
+  .record-toolbar .upload-control-compact {
+    width: 100%;
+  }
+  .record-toolbar-actions > button {
+    width: 100%;
+  }
+  .record-import-help {
+    grid-column: auto;
+    justify-self: end;
+  }
+  .record-toolbar .upload-control-compact,
+  .shared-catalogue .record-toolbar-actions > button {
+    padding-inline: 12px;
+  }
+  .record-toolbar-main {
+    gap: 16px;
+  }
+}
+/* Override legacy persona upload styles so CSV actions use the field-size token. */
+.shared-catalogue .record-toolbar .upload-control.upload-control-compact {
+  height: var(--ds-field-height);
+  min-height: var(--ds-field-height);
+  max-height: var(--ds-field-height);
+  gap: 8px;
+  border-style: solid;
+  padding-block: 12px;
+  border-radius: var(--ds-radius-control);
+}
+
+@media (max-width: 360px) {
+  .record-toolbar-actions > .upload-control > .local-icon,
+  .record-toolbar-actions > button > .local-icon {
+    display: none;
+  }
+  .record-toolbar .upload-control-compact,
+  .shared-catalogue .record-toolbar-actions > button {
+    padding-inline: 8px;
+  }
+}

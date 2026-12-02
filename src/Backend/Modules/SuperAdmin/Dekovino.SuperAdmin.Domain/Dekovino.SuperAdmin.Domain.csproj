@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    SuperAdmin.Domain: entities, value objects and domain rules for the Super
+    Admin bounded context. Depends ONLY on Abstractions. No EF Core, no ASP.NET.
+  -->
+  <PropertyGroup>
+    <RootNamespace>Dekovino.SuperAdmin.Domain</RootNamespace>
+    <AssemblyName>Dekovino.SuperAdmin.Domain</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\BuildingBlocks\Dekovino.BuildingBlocks.Abstractions\Dekovino.BuildingBlocks.Abstractions.csproj" />
+  </ItemGroup>
+
+</Project>

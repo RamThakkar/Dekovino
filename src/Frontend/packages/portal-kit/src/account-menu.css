@@ -1,0 +1,17 @@
+.account-menu{position:relative;flex:none;color:inherit}
+.account-menu>summary{display:flex;align-items:center;justify-content:center;box-sizing:border-box;width:44px;height:44px;min-height:44px;margin:0;padding:0;border:1px solid var(--line,var(--border,#cdd8ce));border-radius:50%;background:var(--surface,var(--card,#fff));color:inherit;cursor:pointer;list-style:none}
+.account-menu>summary::-webkit-details-marker{display:none}
+.account-menu>summary:hover,.account-menu[open]>summary{background:var(--green-soft,var(--ds-color-brand-subtle,#e5f2eb))}
+.account-menu>summary:focus-visible{outline:2px solid var(--ds-focus-ring,#1b6b4a);outline-offset:3px}
+.account-menu>.account-menu-panel{position:absolute;z-index:80;top:calc(100% + 8px);right:0;width:min(280px,calc(100vw - 32px));padding:16px;border:1px solid var(--line,var(--border,#cdd8ce));border-radius:12px;background:var(--surface,var(--card,#fff));color:inherit;box-shadow:0 12px 32px #0002;text-align:left}
+.account-menu-identity{display:flex;align-items:center;gap:12px;padding:4px 0 12px}
+.account-menu-identity>span{display:grid;place-items:center;flex:none;width:40px;height:40px;border-radius:50%;background:var(--green-soft,var(--ds-color-brand-subtle,#e5f2eb))}
+.account-menu-identity>div{display:grid;gap:4px;min-width:0}
+.account-menu-identity strong{font:inherit;font-size:14px;font-weight:700;overflow-wrap:anywhere}
+.account-menu-identity small,.account-menu-note{color:var(--muted,var(--muted-foreground,#52665a));font-size:12px;line-height:1.5}
+.account-menu-note{margin:0 0 12px}
+.account-menu-panel>.account-signout,.account-menu-panel>a{display:flex;align-items:center;gap:8px;min-height:44px;width:100%;margin:0;padding:10px 8px;border:0;border-top:1px solid var(--line,var(--border,#cdd8ce));border-radius:0;background:transparent;color:inherit;font:inherit;font-size:14px;text-align:left;text-decoration:none;cursor:pointer}
+.account-menu-panel>.account-signout:hover,.account-menu-panel>a:hover{background:var(--green-soft,var(--ds-color-brand-subtle,#e5f2eb));border-radius:6px}
+.account-menu-panel>.account-signout:focus-visible,.account-menu-panel>a:focus-visible{outline:2px solid var(--ds-focus-ring,#1b6b4a);outline-offset:2px}
+@media(max-width:760px){.account-menu>summary{width:40px;height:44px}}
+.account-preview-info{margin:0 0 12px;font-size:12px;color:var(--muted,var(--muted-foreground,#52665a))}.account-preview-info>summary{padding:8px 0;min-height:32px;cursor:pointer}.account-preview-info>p{margin:4px 0 12px;font-size:12px;line-height:1.5}

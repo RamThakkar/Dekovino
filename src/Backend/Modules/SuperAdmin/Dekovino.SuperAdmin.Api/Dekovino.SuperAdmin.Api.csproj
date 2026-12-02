@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <!--
+    SuperAdmin.Api: the HTTP composition root for the Super Admin module.
+    In the modular-monolith topology this is hosted inside the single Product.Api,
+    but it is kept as its own project so a module can be promoted to a standalone
+    service later without moving code.
+  -->
+  <PropertyGroup>
+    <RootNamespace>Dekovino.SuperAdmin.Api</RootNamespace>
+    <AssemblyName>Dekovino.SuperAdmin.Api</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="FluentValidation" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Dekovino.SuperAdmin.Application\Dekovino.SuperAdmin.Application.csproj" />
+    <ProjectReference Include="..\Dekovino.SuperAdmin.Infrastructure\Dekovino.SuperAdmin.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\..\BuildingBlocks\Dekovino.BuildingBlocks.Security\Dekovino.BuildingBlocks.Security.csproj" />
+    <ProjectReference Include="..\..\..\BuildingBlocks\Dekovino.BuildingBlocks.Contracts\Dekovino.BuildingBlocks.Contracts.csproj" />
+  </ItemGroup>
+
+</Project>

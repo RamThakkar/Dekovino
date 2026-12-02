@@ -1,0 +1,67 @@
+.upload-control {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+  min-height: 68px;
+  padding: 12px 14px;
+  border: 1px dashed var(--input, var(--ds-color-border));
+  border-radius: 10px;
+  background: var(--ds-color-surface, #fff);
+  color: var(--ds-color-text, #1e3b30);
+  cursor: pointer;
+}
+.upload-control:hover {
+  border-color: var(--ds-color-brand);
+  background: var(--ds-color-brand-subtle);
+}
+.upload-control:focus-within {
+  outline: 3px solid var(--ds-focus-ring);
+  outline-offset: 2px;
+}
+.upload-control > .local-icon {
+  flex: none;
+  color: var(--ds-color-brand);
+}
+.upload-copy {
+  display: grid;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+.upload-copy strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.upload-copy small {
+  color: var(--ds-color-muted);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.3;
+}
+.upload-browse {
+  flex: none;
+  color: var(--ds-color-brand);
+  font-size: 13px;
+  font-weight: 600;
+}
+.upload-control > input.upload-control-input[type="file"] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.upload-control-compact { width:176px; height:var(--ds-field-height); min-height:var(--ds-field-height); padding:12px 16px; gap:8px; border-style:solid; border-radius:var(--ds-radius-control); }
+.upload-control-compact .upload-copy strong { font-weight:600; }

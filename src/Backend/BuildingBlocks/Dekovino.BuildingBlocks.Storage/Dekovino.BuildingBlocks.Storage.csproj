@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Storage building block: a provider-agnostic file-storage abstraction plus an
+    Amazon S3 implementation (private buckets, presigned URLs, SSE, content-type
+    and size validation, optional multipart).
+  -->
+  <PropertyGroup>
+    <RootNamespace>Dekovino.BuildingBlocks.Storage</RootNamespace>
+    <AssemblyName>Dekovino.BuildingBlocks.Storage</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="AWSSDK.S3" />
+    <PackageReference Include="AWSSDK.Extensions.NETCore.Setup" />
+    <PackageReference Include="Microsoft.Extensions.Options.DataAnnotations" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
+  </ItemGroup>
+
+</Project>

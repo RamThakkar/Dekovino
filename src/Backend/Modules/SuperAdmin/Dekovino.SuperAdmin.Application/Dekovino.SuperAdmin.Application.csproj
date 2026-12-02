@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    SuperAdmin.Application: use cases, DTOs, validation and query specifications.
+    Depends on Domain + Abstractions + FluentValidation. No EF Core, no ASP.NET.
+    Specifications live here (provider-agnostic); the Infrastructure evaluator
+    executes them.
+  -->
+  <PropertyGroup>
+    <RootNamespace>Dekovino.SuperAdmin.Application</RootNamespace>
+    <AssemblyName>Dekovino.SuperAdmin.Application</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="FluentValidation" />
+    <PackageReference Include="FluentValidation.DependencyInjectionExtensions" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Dekovino.SuperAdmin.Domain\Dekovino.SuperAdmin.Domain.csproj" />
+    <ProjectReference Include="..\..\..\BuildingBlocks\Dekovino.BuildingBlocks.Abstractions\Dekovino.BuildingBlocks.Abstractions.csproj" />
+  </ItemGroup>
+
+</Project>

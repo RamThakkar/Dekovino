@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Contracts building block: cross-cutting API WIRE contracts shared by every
+    module and (mirrored by) the frontend — response envelopes, paging request/
+    response shapes, error shapes and common enums.
+
+    Scope rule: ONLY types that are genuinely common across modules live here.
+    Business DTOs (e.g. ServiceablePincodeDto) stay in their owning module's
+    Application layer. This project has NO dependencies (pure POCOs) so any layer
+    may reference it without pulling in infrastructure.
+  -->
+  <PropertyGroup>
+    <RootNamespace>Dekovino.BuildingBlocks.Contracts</RootNamespace>
+    <AssemblyName>Dekovino.BuildingBlocks.Contracts</AssemblyName>
+  </PropertyGroup>
+
+</Project>

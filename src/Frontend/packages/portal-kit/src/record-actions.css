@@ -1,0 +1,76 @@
+.record-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding-top: 20px;
+  border-top: 1px solid var(--ds-color-border);
+}
+.shared-catalogue .record-actions > button {
+  min-height: var(--ds-field-height);
+}
+.record-actions-menu {
+  position: fixed;
+  z-index: 80;
+  width: min(320px, calc(100vw - 32px));
+  max-height: min(520px, 70dvh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 8px;
+  border: 1px solid var(--ds-color-border);
+  border-radius: var(--ds-radius-card);
+  background: var(--ds-color-surface);
+  color: var(--ds-color-text);
+  box-shadow: var(--ds-shadow-card);
+  font-family: var(--ds-font-ui);
+}
+.record-action-group + .record-action-group {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--ds-color-border);
+}
+.record-action-group > p {
+  margin: 4px 12px;
+  color: var(--ds-color-muted);
+  font-size: 12px;
+  line-height: 20px;
+  font-weight: 600;
+}
+.record-actions-menu button {
+  display: flex;
+  align-items: center;
+  gap: var(--ds-space-icon-label);
+  width: 100%;
+  min-height: var(--ds-control-size);
+  padding: 10px 12px;
+  border: 0;
+  border-radius: var(--ds-radius-control);
+  background: transparent;
+  color: inherit;
+  font: 400 14px/20px var(--ds-font-ui);
+  text-align: left;
+  cursor: pointer;
+}
+.record-actions-menu button .local-icon {
+  display: inline-flex;
+  flex: none;
+}
+.record-actions-menu button[data-danger] {
+  color: var(--ds-color-danger);
+}
+.record-actions-menu button:focus-visible {
+  outline: 2px solid var(--ds-focus-ring);
+  outline-offset: -2px;
+  background: var(--ds-color-surface-secondary);
+}
+@media (hover: hover) {
+  .record-actions-menu button:hover {
+    background: var(--ds-color-surface-secondary);
+  }
+}
+@media (max-width: 480px) {
+  .record-actions > button {
+    flex: 1;
+    white-space: nowrap;
+  }
+}

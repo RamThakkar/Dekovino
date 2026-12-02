@@ -1,0 +1,60 @@
+.proof-section {
+  margin: 24px 0;
+}
+.proof-section h3 {
+  margin-bottom: 12px;
+}
+.proof-section .feedback-proof {
+  display: block;
+  max-width: 100%;
+  max-height: 280px;
+  object-fit: contain;
+}
+.proof-section .proof-enlarge,
+.proof-dialog button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 10px 14px;
+  border: 1px solid var(--line, var(--border));
+  border-radius: 8px;
+  background: var(--surface, var(--card));
+  color: inherit;
+  cursor: pointer;
+  margin-top: 12px;
+}
+.proof-dialog {
+  width: min(960px, calc(100vw - 32px));
+  max-height: 90dvh;
+  padding: 24px;
+  border: 1px solid var(--line, var(--border));
+  border-radius: 12px;
+  color: var(--ink, var(--foreground));
+  background: var(--surface, var(--card));
+}
+.proof-dialog::backdrop {
+  background: rgb(0 0 0 / 0.65);
+}
+.proof-dialog img {
+  display: block;
+  max-width: 100%;
+  max-height: 70dvh;
+  object-fit: contain;
+  margin: auto;
+}
+.proof-dialog button {
+  float: right;
+  margin: 0 0 12px 16px;
+}
+
+.proof-attachment { display:grid; grid-template-columns:220px minmax(0,1fr); align-items:center; gap:24px; padding:20px; border:1px solid var(--ds-color-border); border-radius:var(--ds-radius-card); background:var(--ds-color-surface); }
+.proof-attachment .feedback-proof { width:220px; max-height:180px; border:1px solid var(--ds-color-border); border-radius:var(--ds-radius-control); }
+.proof-file-title { display:flex; align-items:center; gap:8px; min-width:0; font-size:14px; }
+.proof-file-title strong { overflow-wrap:anywhere; font-weight:600; }
+.proof-attachment-copy p { color:var(--ds-color-muted); font-size:13px; line-height:1.5; margin:8px 0 16px; }
+.proof-attachment-actions { display:flex; align-items:center; flex-wrap:wrap; gap:8px; }
+.proof-attachment-actions :is(.proof-enlarge,.proof-download) { display:inline-flex; align-items:center; justify-content:center; gap:8px; height:44px; min-height:44px; margin:0; padding:8px 12px; border:1px solid var(--ds-color-border); border-radius:var(--ds-radius-control); color:var(--ds-color-text); font:600 13px/20px var(--ds-font-ui); text-decoration:none; }
+.proof-dialog { overscroll-behavior:contain; }
+@media(max-width:640px) { .proof-attachment { grid-template-columns:minmax(0,1fr); padding:16px; gap:16px; }.proof-attachment .feedback-proof { width:100%; max-height:220px; } }

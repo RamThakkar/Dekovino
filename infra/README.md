@@ -1,0 +1,61 @@
+# Infrastructure (Terraform)
+
+Reusable modules + per-environment compositions for the AWS platform.
+
+## Layout
+
+```
+modules/
+  network/        # VPC, public/private subnets, NAT, security groups
+  data/           # RDS SQL Server (backups + PITR) + ElastiCache (Valkey)
+  storage/        # Private S3 assets bucket + per-app frontend buckets
+  ecs/            # ECR, Fargate cluster, ALB, API + Worker services, IAM task roles
+  cdn/            # CloudFront + OAC per frontend bucket (private origin, SPA routing)
+  observability/  # SNS alert topic + CloudWatch alarms + dashboard
+environments/
+  dev/        # single-NAT, small sizing, destroyable
+  staging/    # production-like topology, smaller instances, deletion protection
+  production/ # HA: multi-AZ RDS, per-AZ NAT, 2-node cache, deletion protection, higher counts
+```
+
+All three environments compose the same six modules; they differ only in variable
+values (sizing, HA, backup retention, CloudFront price class). CIDRs: dev
+10.10/16, staging 10.20/16, production 10.30/16.
+
+## Security posture
+
+- **RDS and ElastiCache are private** (private subnets, no public IP). Only the
+  ECS task security group may reach them (ports 1433 / 6379).
+- **S3 buckets block all public access**; the assets bucket is SSE-KMS + versioned.
+  Frontend buckets are served via CloudFront with Origin Access Control (private).
+- **IAM is least-privilege**: separate execution vs task roles; the API task may
+  only touch the assets bucket + KMS; the worker additionally gets RDS Describe
+  for backup verification.
+- **Secrets** (DB password, JWT key) live in Secrets Manager and are injected as
+  container env vars at task start — never baked into images.
+- **ECR** repos are immutable + scan-on-push + KMS-encrypted.
+
+## Usage (dev)
+
+```bash
+cd infra/environments/dev
+cp dev.tfvars.example dev.tfvars            # fill in certificate_arn, image_tag
+terraform init -backend-config=backend.hcl  # see backend.hcl.example
+terraform plan  -var-file=dev.tfvars
+terraform apply -var-file=dev.tfvars
+```
+
+> Not applied from the sandbox that generated this repo (no network / no AWS
+> credentials). Run `terraform validate`/`plan`/`apply` in your own environment.
+
+## Backups (§15)
+
+RDS automated backups + PITR are enabled via `backup_retention_period` (14 days
+default; 7 in dev). This is INDEPENDENT of the 10-day SQL audit retention and of
+CloudWatch log retention. Restore testing is part of Stage 15.
+
+## Observability (§12)
+
+CloudWatch log groups per service, Container Insights on the cluster, and alarms
+(ALB 5xx/latency, ECS health, RDS CPU/storage, Redis) are added in the
+observability module / environment composition.

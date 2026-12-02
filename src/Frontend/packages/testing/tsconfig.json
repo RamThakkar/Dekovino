@@ -1,0 +1,9 @@
+{
+  "extends": "@dekovino/config/tsconfig.base.json",
+  "compilerOptions": {
+    "baseUrl": ".",
+    "noEmit": true,
+    "types": ["vitest/globals"]
+  },
+  "include": ["src"]
+}

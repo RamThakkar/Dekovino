@@ -1,0 +1,18 @@
+/* Approved dark-mode primary action treatment, independent of lighter link accents. */
+:is(html.dark, html[data-theme="dark"], body.dark) {
+  --primary-action-bg:#176b50;
+  --primary-action-hover:#12543f;
+  --primary-action-text:#ffffff;
+  --primary-action-border:#5b9983;
+}
+:is(html.dark, html[data-theme="dark"], body.dark) :is(.button-primary, .button.primary, .catalogue-button, .btn, [data-slot="button"][data-variant="default"], [data-slot="button"]:not([data-variant])) {
+  background:var(--primary-action-bg);
+  color:var(--primary-action-text);
+  border-color:var(--primary-action-border);
+}
+:is(html.dark, html[data-theme="dark"], body.dark) :is(.button-primary, .button.primary, .catalogue-button, .btn, [data-slot="button"][data-variant="default"], [data-slot="button"]:not([data-variant])):hover:not(:disabled):not([aria-disabled="true"]) {
+  background:var(--primary-action-hover);
+  color:var(--primary-action-text);
+  border-color:var(--primary-action-border);
+  filter:none;
+}

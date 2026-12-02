@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Persistence.EFCore: the ONLY building block allowed to reference EF Core.
+    It implements the Abstractions contracts (repository, unit of work,
+    specification evaluation) and provides the auditable/soft-delete/tenant-aware
+    base DbContext. Application-specific DbContexts derive from the base here.
+  -->
+  <PropertyGroup>
+    <RootNamespace>Dekovino.BuildingBlocks.Persistence.EFCore</RootNamespace>
+    <AssemblyName>Dekovino.BuildingBlocks.Persistence.EFCore</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Dekovino.BuildingBlocks.Abstractions\Dekovino.BuildingBlocks.Abstractions.csproj" />
+  </ItemGroup>
+
+</Project>

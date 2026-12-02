@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Security building block: JWT bearer wiring, HttpContext-backed ICurrentUser,
+    the permission catalogue and the policy registry. Shared by every API host so
+    authN/authZ is configured identically everywhere.
+  -->
+  <PropertyGroup>
+    <RootNamespace>Dekovino.BuildingBlocks.Security</RootNamespace>
+    <AssemblyName>Dekovino.BuildingBlocks.Security</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" />
+    <PackageReference Include="Microsoft.Extensions.Options.DataAnnotations" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Dekovino.BuildingBlocks.Abstractions\Dekovino.BuildingBlocks.Abstractions.csproj" />
+  </ItemGroup>
+
+</Project>

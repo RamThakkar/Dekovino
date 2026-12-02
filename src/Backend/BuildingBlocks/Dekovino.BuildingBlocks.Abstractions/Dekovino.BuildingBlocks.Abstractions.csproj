@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Abstractions: pure contracts for the domain/application layers.
+    MUST NOT reference EF Core, ASP.NET Core, or any infrastructure package.
+    This is the lowest layer; everything can depend on it, it depends on nothing.
+  -->
+  <PropertyGroup>
+    <RootNamespace>Dekovino.BuildingBlocks.Abstractions</RootNamespace>
+    <AssemblyName>Dekovino.BuildingBlocks.Abstractions</AssemblyName>
+  </PropertyGroup>
+
+</Project>

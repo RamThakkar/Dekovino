@@ -1,0 +1,17 @@
+# Documentation
+
+| Group | File | Read it to |
+|---|---|---|
+| **Guides** | [`guides/getting-started.md`](guides/getting-started.md) | set up locally, run migrations, run the apps |
+| | [`guides/project-structure.md`](guides/project-structure.md) | know where code goes and the dependency rules |
+| **Architecture** | [`architecture/overview.md`](architecture/overview.md) | understand layers, patterns and cross-cutting concerns |
+| | [`architecture/authentication.md`](architecture/authentication.md) | understand JWT, refresh tokens and the mobile contract |
+| **Design** | [`design/client-ui-adoption.md`](design/client-ui-adoption.md) | see how the client's approved UI was brought in, what is demo data, and what is next |
+| | [`design/DESIGN_SYSTEM.md`](design/DESIGN_SYSTEM.md) | the client's design rules |
+| | [`design/ASSET_SOURCES.md`](design/ASSET_SOURCES.md), [`design/VERIFIED_CATALOGUE_SOURCES.md`](design/VERIFIED_CATALOGUE_SOURCES.md) | where images and catalogue content came from |
+| | [`design/delivery-notes/`](design/delivery-notes) | the client's original change notes and per-app READMEs (history, kept verbatim) |
+| **Reports** | [`reports/verification.md`](reports/verification.md) | see what was checked and what still has to be run |
+
+Other READMEs: [`../README.md`](../README.md) (project overview), [`../infra/README.md`](../infra/README.md)
+(Terraform), [`../src/Frontend/README.md`](../src/Frontend/README.md) (frontend workspace),
+[`../tests/README.md`](../tests/README.md) (test layout).

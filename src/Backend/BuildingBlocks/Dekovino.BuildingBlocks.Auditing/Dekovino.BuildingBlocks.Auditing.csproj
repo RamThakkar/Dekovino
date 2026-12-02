@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Auditing building block: a dedicated audit table, a SaveChanges interceptor
+    that writes audit rows in the SAME transaction as the business change, and a
+    retention service that enforces the 10-day policy via batched deletes.
+
+    SQL audit retention is intentionally SEPARATE from CloudWatch logs and RDS
+    backups — this is the tamper-limited, queryable business audit trail.
+  -->
+  <PropertyGroup>
+    <RootNamespace>Dekovino.BuildingBlocks.Auditing</RootNamespace>
+    <AssemblyName>Dekovino.BuildingBlocks.Auditing</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" />
+    <PackageReference Include="Microsoft.Extensions.Options.DataAnnotations" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Dekovino.BuildingBlocks.Abstractions\Dekovino.BuildingBlocks.Abstractions.csproj" />
+  </ItemGroup>
+
+</Project>

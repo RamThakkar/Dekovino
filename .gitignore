@@ -1,0 +1,49 @@
+# ---- .NET ----
+bin/
+obj/
+*.user
+*.suo
+.vs/
+artifacts/
+TestResults/
+coverage/
+*.trx
+*.coverage
+*.nupkg
+*.snupkg
+
+# ---- Node / frontend ----
+node_modules/
+dist/
+dist-demo/
+.turbo/
+.vite/
+*.tsbuildinfo
+playwright-report/
+test-results/
+.eslintcache
+
+# ---- Env & secrets (NEVER commit) ----
+.env
+.env.*
+!.env.example
+appsettings.*.local.json
+*.pfx
+*.pem
+secrets.json
+
+# ---- Terraform ----
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+!*.tfvars.example
+crash.log
+override.tf
+override.tf.json
+
+# ---- OS / editor ----
+.DS_Store
+Thumbs.db
+*.swp
+.idea/

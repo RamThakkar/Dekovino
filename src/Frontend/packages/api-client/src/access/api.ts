@@ -1,0 +1,54 @@
+import type { HttpClient } from '../http';
+import {
+  authResponseSchema,
+  pagedUsersSchema,
+  roleSummarySchema,
+  userAccessViewSchema,
+  type AuthResponse,
+  type PagedUsers,
+  type RoleSummary,
+  type UpdateUserAccessInput,
+  type UserAccessView,
+} from './schemas';
+
+/** Authentication API (login / refresh / logout). */
+export function createAuthApi(http: HttpClient) {
+  return {
+    async login(email: string, password: string): Promise<AuthResponse> {
+      const data = await http.post<unknown>('/api/auth/login', { email, password });
+      return authResponseSchema.parse(data);
+    },
+    async refresh(refreshToken: string): Promise<AuthResponse> {
+      const data = await http.post<unknown>('/api/auth/refresh', { refreshToken });
+      return authResponseSchema.parse(data);
+    },
+    async logout(refreshToken: string): Promise<void> {
+      await http.post<void>('/api/auth/logout', { refreshToken });
+    },
+  };
+}
+export type AuthApi = ReturnType<typeof createAuthApi>;
+
+/** Access-management API (users, roles, per-user permission matrix). */
+export function createAccessApi(http: HttpClient) {
+  return {
+    async listUsers(search: string | undefined, pageNumber = 1, pageSize = 20): Promise<PagedUsers> {
+      const data = await http.get<unknown>('/api/access/users', {
+        query: { search, pageNumber, pageSize },
+      });
+      return pagedUsersSchema.parse(data);
+    },
+    async listRoles(): Promise<RoleSummary[]> {
+      const data = await http.get<unknown>('/api/access/roles');
+      return roleSummarySchema.array().parse(data);
+    },
+    async getUserAccess(userId: string): Promise<UserAccessView> {
+      const data = await http.get<unknown>(`/api/access/users/${encodeURIComponent(userId)}/access`);
+      return userAccessViewSchema.parse(data);
+    },
+    async updateUserAccess(userId: string, input: UpdateUserAccessInput): Promise<void> {
+      await http.put<void>(`/api/access/users/${encodeURIComponent(userId)}/access`, input);
+    },
+  };
+}
+export type AccessApi = ReturnType<typeof createAccessApi>;

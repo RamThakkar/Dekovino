@@ -1,0 +1,155 @@
+/* Reverse only the supplied brand artwork; preserve its transparent silhouette. */
+.dark img[src$="/logo.png"] { filter: brightness(0) invert(1); }
+
+:root {
+  --ds-font-ui: "Nunito Sans", Arial, sans-serif;
+  --ds-font-display: "Lora", Georgia, serif;
+  --ds-color-page: #f3f1ec;
+  --ds-color-surface: #ffffff;
+  --ds-color-surface-secondary: #e6eee7;
+  --ds-color-text: #1e3b30;
+  --ds-color-muted: #52665a;
+  --ds-color-border: #cdd8ce;
+  --ds-color-control-border: #7c8a80;
+  --ds-color-brand: #1b6b4a;
+  --ds-color-brand-hover: #12543b;
+  --ds-color-brand-subtle: #e5f2eb;
+  --ds-color-on-brand: #ffffff;
+  --ds-color-warning: #9a481e;
+  --ds-color-warning-subtle: #f7e2d4;
+  --ds-color-danger: #a52f25;
+  --ds-focus-ring: #1b6b4a;
+  --ds-radius-control: 8px;
+  --ds-radius-card: 12px;
+  --ds-radius-panel: 16px;
+  --ds-control-size: 44px;
+  --ds-field-height: 48px;
+  --ds-sidebar-width: 264px;
+  --ds-topbar-height: 68px;
+  --ds-space-icon-label: 8px;
+  --ds-space-page-return: 24px;
+  --ds-space-card: 24px;
+  --ds-space-section: 24px;
+  --ds-shadow-card: 0 8px 24px rgba(30, 59, 48, 0.08);
+  --ds-motion-fast: 140ms;
+  --ds-motion-feedback: 180ms;
+  --ds-ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ds-ease-in: cubic-bezier(0.4, 0, 1, 1);
+}
+
+/* Back controls share the module title row instead of adding a separate toolbar. */
+.module-title-row { display:flex; align-items:center; gap:12px; min-width:0; margin:8px 0; }
+.module-title-row > h1:first-of-type { min-width:0; margin:0; }
+.module-title-row > .module-back-button {
+  display:inline-flex; align-items:center; justify-content:center;
+  flex:0 0 var(--ds-control-size); width:var(--ds-control-size); height:var(--ds-control-size);
+  min-height:var(--ds-control-size); margin:0; padding:0; border:1px solid transparent;
+  border-radius:var(--ds-radius-control); background:transparent; color:inherit; cursor:pointer;
+}
+.module-title-row > .module-back-button:hover { background:var(--ds-color-brand-subtle); }
+.module-title-row > .module-back-button:focus-visible { outline:2px solid var(--ds-focus-ring); outline-offset:2px; }
+
+/* Nested return navigation keeps a consistent gap before the next content block. */
+.page-return {
+  display: flex;
+  align-items: center;
+  margin: 0 0 var(--ds-space-page-return);
+}
+.page-return > button {
+  min-height: var(--ds-control-size);
+  margin: 0;
+}
+.page-return + .page-heading,
+.main-content > .page-return + .section-heading,
+.main-content > .page-return + .subnav-desktop,
+.main-content > .page-return + .subnav-desktop + .subnav-mobile,
+.page-return + .shared-catalogue .catalogue-heading {
+  margin-top: 0;
+}
+.detail-shell > .back-button,
+.gate-card > .back-button {
+  display: flex;
+  min-height: var(--ds-control-size);
+  margin: 0 0 var(--ds-space-page-return);
+}
+@media (max-width: 760px) {
+  :root { --ds-space-page-return: 16px; --ds-space-card:16px; --ds-space-section:16px; }
+}
+
+.dark,
+[data-theme="dark"] {
+  --ds-color-page: #151d19;
+  --ds-color-surface: #202a24;
+  --ds-color-surface-secondary: #2b3b31;
+  --ds-color-text: #f1f4ee;
+  --ds-color-muted: #c2d0c4;
+  --ds-color-border: #4c5c50;
+  --ds-color-control-border: #657769;
+  --ds-color-brand: #5fc293;
+  --ds-color-brand-hover: #84e5b5;
+  --ds-color-brand-subtle: #233c31;
+  --ds-color-on-brand: #11291c;
+  --ds-color-warning: #f2a06d;
+  --ds-color-warning-subtle: #4c2b1f;
+  --ds-color-danger: #ffb4a9;
+  --ds-focus-ring: #84e5b5;
+  --ds-shadow-card: 0 8px 24px rgba(0, 0, 0, 0.24);
+}
+
+:is(button, a, summary, input, select, textarea) {
+  transition:
+    color var(--ds-motion-fast) var(--ds-ease-out),
+    background-color var(--ds-motion-fast) var(--ds-ease-out),
+    border-color var(--ds-motion-fast) var(--ds-ease-out),
+    box-shadow var(--ds-motion-fast) var(--ds-ease-out),
+    transform var(--ds-motion-fast) var(--ds-ease-out);
+}
+
+:is(button, [role="button"], .button, [data-slot="button"]):not(:disabled):active {
+  transform: translateY(1px);
+  transition-timing-function: var(--ds-ease-in);
+}
+
+:is(.persona-switch > div, .persona-menu) {
+  transform-origin: top right;
+  animation: ds-menu-in var(--ds-motion-feedback) var(--ds-ease-out) both;
+}
+
+:is(.feedback, .notice[role="status"], [data-ui-feedback]) {
+  animation: ds-feedback-in var(--ds-motion-feedback) var(--ds-ease-out) both;
+}
+
+@keyframes ds-menu-in {
+  from { opacity: 0; transform: translateY(-4px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes ds-feedback-in {
+  from { opacity: 0; transform: translateY(-6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Page and section titles provide the hierarchy without repeated eyebrow labels. */
+.eyebrow { display: none; }
+
+/* Shared consoles need the same breathing room below Admin's secondary navigation. */
+.main-content > .subnav-mobile + .shared-catalogue { margin-top: 24px; }
+
+/* Operational page titles use one compact scale across all role workspaces. */
+:root { --ds-page-title-size: clamp(26px, 2vw, 32px); }
+.module-title-row > h1:first-of-type,
+.page-heading h1,
+.section-heading h1 {
+  font-size: var(--ds-page-title-size);
+  line-height: 1.25;
+  letter-spacing: 0;
+}

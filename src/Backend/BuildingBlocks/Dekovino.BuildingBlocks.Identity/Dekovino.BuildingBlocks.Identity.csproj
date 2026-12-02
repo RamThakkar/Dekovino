@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Identity building block: the user/role/permission model, EF Core store
+    (built on ASP.NET Core Identity), the JWT token service (access + refresh),
+    and the permission-resolution service used by the Access Management screen.
+    This is the ONE place that owns authentication identity + RBAC persistence.
+  -->
+  <PropertyGroup>
+    <RootNamespace>Dekovino.BuildingBlocks.Identity</RootNamespace>
+    <AssemblyName>Dekovino.BuildingBlocks.Identity</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" />
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" />
+    <PackageReference Include="Microsoft.Extensions.Options.DataAnnotations" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Dekovino.BuildingBlocks.Security\Dekovino.BuildingBlocks.Security.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Access module: authentication endpoints (login/refresh/me/logout) and the
+    access-management API (users, roles, per-user permission matrix) that backs
+    the super-admin "Access Management" screen. Thin HTTP adapters over the
+    Identity building block.
+  -->
+  <PropertyGroup>
+    <RootNamespace>Dekovino.Access.Api</RootNamespace>
+    <AssemblyName>Dekovino.Access.Api</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\BuildingBlocks\Dekovino.BuildingBlocks.Identity\Dekovino.BuildingBlocks.Identity.csproj" />
+    <ProjectReference Include="..\..\..\BuildingBlocks\Dekovino.BuildingBlocks.Security\Dekovino.BuildingBlocks.Security.csproj" />
+    <ProjectReference Include="..\..\..\BuildingBlocks\Dekovino.BuildingBlocks.Contracts\Dekovino.BuildingBlocks.Contracts.csproj" />
+  </ItemGroup>
+
+</Project>

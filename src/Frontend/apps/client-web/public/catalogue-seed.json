@@ -1,0 +1,297 @@
+{
+  "categories": [
+    {
+      "id": "laminates",
+      "name": "Laminates"
+    },
+    {
+      "id": "pvc-doors",
+      "name": "PVC Doors"
+    },
+    {
+      "id": "door-skins",
+      "name": "Door Skins"
+    },
+    {
+      "id": "wpc-doors",
+      "name": "WPC Doors"
+    },
+    {
+      "id": "door-frames",
+      "name": "Door Frames"
+    },
+    {
+      "id": "plywood-mdf-boards",
+      "name": "Plywood & MDF Boards"
+    },
+    {
+      "id": "decorative-veneers",
+      "name": "Decorative Veneers"
+    },
+    {
+      "id": "pvc-wpc-wall-panels",
+      "name": "PVC/WPC Wall Panels"
+    },
+    {
+      "id": "acrylic-sheets",
+      "name": "Acrylic Sheets"
+    },
+    {
+      "id": "edge-banding",
+      "name": "Edge Banding"
+    }
+  ],
+  "brands": [
+    {
+      "id": "bravia",
+      "name": "Bravia",
+      "categoryIds": [
+        "laminates"
+      ]
+    },
+    {
+      "id": "greenlam",
+      "name": "Greenlam",
+      "categoryIds": [
+        "laminates",
+        "decorative-veneers"
+      ]
+    },
+    {
+      "id": "royale-touche",
+      "name": "Royale Touche",
+      "categoryIds": [
+        "acrylic-sheets",
+        "decorative-veneers"
+      ]
+    },
+    {
+      "id": "merino",
+      "name": "Merino",
+      "categoryIds": [
+        "laminates"
+      ]
+    },
+    {
+      "id": "virgo",
+      "name": "Virgo",
+      "categoryIds": [
+        "laminates",
+        "door-skins"
+      ]
+    },
+    {
+      "id": "centuryply",
+      "name": "CenturyPly",
+      "categoryIds": [
+        "laminates",
+        "plywood-mdf-boards",
+        "decorative-veneers"
+      ]
+    },
+    {
+      "id": "ogaan",
+      "name": "Ogaan",
+      "categoryIds": [
+        "laminates",
+        "door-skins",
+        "acrylic-sheets"
+      ]
+    },
+    {
+      "id": "polywood",
+      "name": "Polywood",
+      "categoryIds": [
+        "pvc-doors",
+        "pvc-wpc-wall-panels"
+      ]
+    },
+    {
+      "id": "action-tesa",
+      "name": "Action TESA",
+      "categoryIds": [
+        "door-skins",
+        "plywood-mdf-boards"
+      ]
+    },
+    {
+      "id": "alstone",
+      "name": "Alstone",
+      "categoryIds": [
+        "wpc-doors",
+        "door-frames",
+        "pvc-wpc-wall-panels"
+      ]
+    },
+    {
+      "id": "ecoste",
+      "name": "Ecoste",
+      "categoryIds": [
+        "wpc-doors",
+        "door-frames",
+        "pvc-wpc-wall-panels"
+      ]
+    },
+    {
+      "id": "silken",
+      "name": "Silken",
+      "categoryIds": [
+        "door-frames",
+        "wpc-doors"
+      ]
+    },
+    {
+      "id": "greenply",
+      "name": "Greenply",
+      "categoryIds": [
+        "pvc-doors",
+        "plywood-mdf-boards",
+        "decorative-veneers",
+        "wpc-doors",
+        "door-frames"
+      ]
+    },
+    {
+      "id": "greenpanel",
+      "name": "Greenpanel",
+      "categoryIds": [
+        "plywood-mdf-boards"
+      ]
+    },
+    {
+      "id": "astariglas",
+      "name": "ASTARIGLAS",
+      "categoryIds": [
+        "acrylic-sheets"
+      ]
+    },
+    {
+      "id": "dorby",
+      "name": "Dorby",
+      "categoryIds": [
+        "acrylic-sheets",
+        "edge-banding"
+      ]
+    },
+    {
+      "id": "rehau",
+      "name": "REHAU",
+      "categoryIds": [
+        "edge-banding"
+      ]
+    },
+    {
+      "id": "pegasus",
+      "name": "Pegasus",
+      "categoryIds": [
+        "edge-banding"
+      ]
+    },
+    {
+      "id": "veenuspvc",
+      "name": "Veenus",
+      "categoryIds": [
+        "pvc-doors",
+        "pvc-wpc-wall-panels"
+      ]
+    },
+    {
+      "id": "eureka",
+      "name": "Eureka Doors",
+      "categoryIds": [
+        "pvc-doors"
+      ]
+    },
+    {
+      "id": "hitech",
+      "name": "HiTech",
+      "categoryIds": [
+        "pvc-doors"
+      ]
+    },
+    {
+      "id": "plasopan",
+      "name": "Plasopan",
+      "categoryIds": [
+        "pvc-doors"
+      ]
+    },
+    {
+      "id": "dyna",
+      "name": "Dyna",
+      "categoryIds": [
+        "door-skins"
+      ]
+    },
+    {
+      "id": "manilam",
+      "name": "Manilam",
+      "categoryIds": [
+        "door-skins"
+      ]
+    },
+    {
+      "id": "maruti",
+      "name": "Maruti PVC",
+      "categoryIds": [
+        "wpc-doors"
+      ]
+    },
+    {
+      "id": "terra",
+      "name": "Terra Plastwood",
+      "categoryIds": [
+        "door-frames",
+        "pvc-wpc-wall-panels"
+      ]
+    },
+    {
+      "id": "e3",
+      "name": "E3 Group",
+      "categoryIds": [
+        "plywood-mdf-boards",
+        "edge-banding"
+      ]
+    },
+    {
+      "id": "durian",
+      "name": "Durian",
+      "categoryIds": [
+        "decorative-veneers"
+      ]
+    },
+    {
+      "id": "duroply",
+      "name": "Duroply",
+      "categoryIds": [
+        "decorative-veneers"
+      ]
+    },
+    {
+      "id": "surajwood",
+      "name": "SurajWood",
+      "categoryIds": [
+        "acrylic-sheets"
+      ]
+    },
+    {
+      "id": "orient-4or",
+      "name": "4OR by Orient",
+      "categoryIds": [
+        "edge-banding"
+      ]
+    },
+    {
+      "id": "unassigned",
+      "name": "Supplied samples",
+      "categoryIds": [
+        "laminates"
+      ]
+    }
+  ],
+  "version": 1,
+  "products": [],
+  "catalogues": [],
+  "files": [],
+  "_note": "PLACEHOLDER seed: categories/brands only. Replace with the real catalogue-seed.json (see scripts/catalogue-import)."
+}
