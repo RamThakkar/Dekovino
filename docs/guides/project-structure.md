@@ -31,19 +31,24 @@ capability. Shared API wire models (paging, enums) go in `Contracts`; shared
 exceptions go in `Abstractions/Errors`. How modules use them (routes, validation,
 errors, paging) is in [API conventions](../architecture/overview.md#api-conventions-shared-building-blocks-use-them-in-every-module).
 
-**Modules** (`Modules/<Name>/Dekovino.<Name>.<Layer>`): each module has up to four
-projects.
+**Modules** (`Modules/<Name>/Dekovino.<Name>.<Layer>`), one per business area
+(Access, Serviceability, Partners, Catalogue, ...; see the [module map](../architecture/module-map.md)).
+Each module has up to five projects.
 
 | Layer | May reference |
 |---|---|
+| `Contracts` | nothing: small read interfaces and records other modules may use |
 | `Domain` | `Abstractions` only |
-| `Application` | `Domain`, `Abstractions`, `Contracts` (never `Infrastructure` or `Api`) |
-| `Infrastructure` | `Domain`, `Persistence.EFCore`, other building blocks |
-| `Api` | `Application`, `Infrastructure`, `Security`, `Contracts`, `BuildingBlocks.Api` |
+| `Application` | `Domain`, own `Contracts`, other modules' `Contracts`, `Abstractions`, `BuildingBlocks.Contracts` (never `Infrastructure` or `Api`) |
+| `Infrastructure` | `Application`, `Domain`, `Persistence.EFCore`, other building blocks |
+| `Api` | `Application`, `Infrastructure`, `Security`, `BuildingBlocks.Contracts`, `BuildingBlocks.Api` |
 
-Modules never reference each other. They share through `BuildingBlocks.Contracts`.
-Each module owns one database schema and its EF migrations (in its `Infrastructure`
-project, `Migrations/` folder).
+A module may reference another module's `Contracts` project only (e.g. Partners
+uses `Catalogue.Contracts.IBrandDirectory` to check a dealer's brands). Each module
+owns one database schema, its own `DbContext` and unit of work interface
+(`IPartnersUnitOfWork`), and its EF migrations (`Infrastructure/Migrations`). The
+generic `IRepository<T>` finds the module context that maps `T` automatically.
+Cross-module data has no foreign keys; it is referenced by id.
 
 **Hosts**: `Dekovino.Api` (HTTP, mounts each module's `Api`) and `Dekovino.Worker`
 (Hangfire). Hosts reference modules; nothing references a host.
@@ -51,12 +56,18 @@ project, `Migrations/` folder).
 ### Add a module
 
 1. Create `Modules/<Name>/` with `Dekovino.<Name>.Domain`, `.Application`,
-   `.Infrastructure`, `.Api` (copy the SuperAdmin module's pattern).
+   `.Infrastructure`, `.Api` (and `.Contracts` if other modules need it). Copy the
+   Partners module's pattern.
 2. Add the projects to `Dekovino.sln`.
-3. Give it a schema name and a permissions block in `BuildingBlocks.Security`.
-4. Reference its `Api` project from `Hosts/Dekovino.Api` and call its
+3. In Infrastructure: a `DbContext` deriving `AuditableDbContext` with its schema,
+   `ApplyConfiguration(new AuditEntryConfiguration(ownsTable: false))` and
+   `ApplyGlobalConventions`; register it with `UsePlatformSqlServer`,
+   `AddModuleDbContext<T>()`, a `<Name>UnitOfWork` and `AddDbContextReadinessCheck<T>()`.
+4. Add its permissions to `BuildingBlocks.Security/Permissions`, its settings section
+   to `appsettings.json` and any code kinds under `Codes`.
+5. Reference its `Api` project from `Hosts/Dekovino.Api` and call its
    `Add<Name>Module` / `Map<Name>Module` in `Program.cs`.
-5. Generate its EF migration from its `Infrastructure` project.
+6. Generate its EF migration from its `Infrastructure` project.
 
 ## Frontend: `src/Frontend`
 
@@ -97,7 +108,7 @@ Copy an existing app folder, set its name (`dekovino-<name>-web`) and port, add 
 
 | Thing | Pattern | Example |
 |---|---|---|
-| .NET project | `Dekovino.<Area>.<Layer>` | `Dekovino.Serviceability.Application` |
+| .NET project | `Dekovino.<Area>.<Layer>` | `Dekovino.Partners.Application` |
 | Building block | `Dekovino.BuildingBlocks.<Name>` | `Dekovino.BuildingBlocks.Caching` |
 | npm package | `@dekovino/<name>` | `@dekovino/api-client` |
 | npm app | `dekovino-<name>-web` | `dekovino-dealer-web` |

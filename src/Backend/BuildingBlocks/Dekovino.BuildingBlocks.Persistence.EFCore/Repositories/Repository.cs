@@ -30,7 +30,7 @@ public class Repository<T, TId> : IRepository<T, TId>
     public Repository(IDbContextResolver contexts)
     {
         ArgumentNullException.ThrowIfNull(contexts);
-        DbContext = contexts.For<T>();
+        DbContext = contexts.ContextFor<T>();
         Set = DbContext.Set<T>();
     }
 

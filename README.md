@@ -65,7 +65,7 @@ Dekovino/
 ├── src/
 │   ├── Backend/
 │   │   ├── BuildingBlocks/      # shared libraries, no business rules
-│   │   ├── Modules/             # business modules: SuperAdmin, Access (Domain/Application/Infrastructure/Api)
+│   │   ├── Modules/             # business modules: Access, Serviceability, Partners, Catalogue
 │   │   └── Hosts/               # runnables: Dekovino.Api, Dekovino.Worker
 │   └── Frontend/
 │       ├── apps/                # 5 React apps (one per persona)
@@ -156,9 +156,9 @@ Common code lives in **two shared locations**, so nothing is copy-pasted:
 
 ## How to extend
 
-- **Add a backend feature** — follow the Pincode slice in `SuperAdmin`: Domain entity →
+- **Add a backend feature** — follow the Partners module (clients, dealers): Domain entity →
   Application use case + `Specification` + validator → Infrastructure EF config → Api
-  endpoints. (`src/Backend/Modules/Serviceability/…/Pincodes`.)
+  endpoints. Screen-to-endpoint map: [`docs/architecture/module-map.md`](docs/architecture/module-map.md).
 - **Add a shared DTO** — put it in `BuildingBlocks.Contracts`.
 - **Add a frontend feature** — add the endpoint function, Zod schema and TanStack Query hook
   to `@dekovino/api-client`, then build the screen in the owning app.

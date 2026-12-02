@@ -83,7 +83,10 @@ internal sealed class SequenceCodeGenerator : ICodeGenerator
         var (contextType, sql) = Sequences.GetOrAdd(kind, Locate);
         var db = (DbContext)_scope.GetRequiredService(contextType);
 
-        var value = await db.Database.SqlQueryRaw<long>(sql).SingleAsync(cancellationToken).ConfigureAwait(false);
+        // Not composed (no Single/First): SQL Server rejects NEXT VALUE FOR inside the
+        // derived table EF would wrap a composed query in.
+        var values = await db.Database.SqlQueryRaw<long>(sql).ToListAsync(cancellationToken).ConfigureAwait(false);
+        var value = values.Single();
         return format.Prefix + format.Separator + value.ToString("D" + format.Digits.ToString(CultureInfo.InvariantCulture), CultureInfo.InvariantCulture);
     }
 

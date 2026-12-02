@@ -53,7 +53,7 @@ public sealed class DbContextRegistry
 /// <summary>Per-request access to the context that owns an entity.</summary>
 public interface IDbContextResolver
 {
-    DbContext For<TEntity>()
+    DbContext ContextFor<TEntity>()
         where TEntity : class;
 }
 
@@ -68,7 +68,7 @@ internal sealed class DbContextResolver : IDbContextResolver
         _scope = scope;
     }
 
-    public DbContext For<TEntity>()
+    public DbContext ContextFor<TEntity>()
         where TEntity : class =>
         _registry.Resolve(_scope, typeof(TEntity));
 }
