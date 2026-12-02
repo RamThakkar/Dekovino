@@ -23,4 +23,8 @@
     <PackageReference Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" />
   </ItemGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\Dekovino.BuildingBlocks.Abstractions\Dekovino.BuildingBlocks.Abstractions.csproj" />
+  </ItemGroup>
+
 </Project>

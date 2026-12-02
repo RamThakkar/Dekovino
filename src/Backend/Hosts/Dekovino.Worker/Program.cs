@@ -1,24 +1,28 @@
+using Amazon.RDS;
+using Dekovino.BuildingBlocks.Abstractions.Diagnostics;
 using Dekovino.BuildingBlocks.Abstractions.Security;
 using Dekovino.BuildingBlocks.Abstractions.Time;
 using Dekovino.BuildingBlocks.Auditing.DependencyInjection;
+using Dekovino.BuildingBlocks.Auditing;
 using Dekovino.BuildingBlocks.Observability.DependencyInjection;
+using Dekovino.BuildingBlocks.Observability.HealthChecks;
 using Dekovino.BuildingBlocks.Persistence.EFCore.Configuration;
 using Dekovino.BuildingBlocks.Storage.DependencyInjection;
 using Dekovino.SuperAdmin.Infrastructure.DependencyInjection;
-using Dekovino.Worker;
+using Dekovino.Worker.HealthChecks;
 using Dekovino.Worker.Jobs;
 using Dekovino.Worker.Services;
-using Hangfire;
+using Dekovino.Worker;
 using Hangfire.SqlServer;
+using Hangfire;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // Deployed environments inject the DB password separately (Database__Password).
 builder.Configuration.AddDatabasePassword();
 
-const string ServiceName = "dekovino-worker";
-
-builder.AddPlatformObservability(ServiceName);
+// Telemetry settings (service name, OTLP endpoint, sampling) come from "Observability".
+builder.AddPlatformObservability();
 
 builder.Services.AddOptions<WorkerOptions>()
     .Bind(builder.Configuration.GetSection(WorkerOptions.SectionName))
@@ -30,6 +34,7 @@ builder.Services.AddSingleton<IClock, SystemClock>();
 // The worker runs as the system identity (no HTTP user). Audit/tenant come from
 // this system current-user so background DB changes are still attributed.
 builder.Services.AddSingleton<ICurrentUser, SystemCurrentUser>();
+builder.Services.AddScoped<IAuditContext, WorkerAuditContext>();
 
 // Building blocks reused by jobs (no business logic duplicated here).
 builder.Services.AddPlatformAuditing(builder.Configuration);
@@ -37,7 +42,14 @@ builder.Services.AddPlatformStorage(builder.Configuration);
 builder.Services.AddSuperAdminInfrastructure(builder.Configuration); // provides the audit DbContext + retention
 
 builder.Services.AddScoped<INotificationDispatcher, LoggingNotificationDispatcher>();
-builder.Services.AddScoped<IBackupVerifier, StubBackupVerifier>();
+builder.Services.AddOptions<BackupOptions>()
+    .Bind(builder.Configuration.GetSection(BackupOptions.SectionName))
+    .ValidateDataAnnotations()
+    .Validate(o => !o.Enabled || !string.IsNullOrWhiteSpace(o.DbInstanceIdentifier),
+        "Backup:DbInstanceIdentifier is required when Backup:Enabled is true.")
+    .ValidateOnStart();
+builder.Services.AddAWSService<IAmazonRDS>(); // credentials from the ECS task role
+builder.Services.AddScoped<IBackupVerifier, RdsBackupVerifier>();
 
 // Jobs.
 builder.Services.AddScoped<AuditRetentionJob>();
@@ -47,8 +59,9 @@ builder.Services.AddScoped<BackupVerificationJob>();
 builder.Services.AddScoped<FailedJobMonitorJob>();
 
 // Hangfire with SQL Server storage.
-var hangfireConnection = builder.Configuration.GetConnectionString("HangfireDb")
-    ?? throw new InvalidOperationException("Connection string 'HangfireDb' is not configured.");
+var hangfireConnection = builder.Configuration.GetRequiredConnectionString("HangfireDb");
+var workerOptions = builder.Configuration.GetSection(WorkerOptions.SectionName).Get<WorkerOptions>()
+    ?? new WorkerOptions();
 
 builder.Services.AddHangfire(config => config
     .SetDataCompatibilityLevel(CompatibilityLevel.Version_180)
@@ -57,23 +70,21 @@ builder.Services.AddHangfire(config => config
     .UseSqlServerStorage(hangfireConnection, new SqlServerStorageOptions
     {
         // Resilient defaults for RDS SQL Server.
-        CommandBatchMaxTimeout = TimeSpan.FromMinutes(5),
-        SlidingInvisibilityTimeout = TimeSpan.FromMinutes(5),
+        CommandBatchMaxTimeout = TimeSpan.FromMinutes(workerOptions.StorageCommandTimeoutMinutes),
+        SlidingInvisibilityTimeout = TimeSpan.FromMinutes(workerOptions.JobInvisibilityTimeoutMinutes),
         QueuePollInterval = TimeSpan.Zero,
         UseRecommendedIsolationLevel = true,
         DisableGlobalLocks = true,
     }));
 
-var workerOptions = builder.Configuration.GetSection(WorkerOptions.SectionName).Get<WorkerOptions>()
-    ?? new WorkerOptions();
-
 builder.Services.AddHangfireServer(options =>
 {
     options.WorkerCount = workerOptions.WorkerCount;
-    options.ServerName = $"{ServiceName}:{Environment.MachineName}";
+    options.ServerName = $"{builder.Configuration["Observability:ServiceName"]}:{Environment.MachineName}";
 });
 
-builder.Services.AddHealthChecks();
+builder.Services.AddHealthChecks()
+    .AddCheck<HangfireStorageHealthCheck>("hangfire", tags: [HealthCheckTags.Ready]);
 
 var app = builder.Build();
 
@@ -87,8 +98,7 @@ if (app.Environment.IsDevelopment())
     app.UseHangfireDashboard("/hangfire", new DashboardOptions { Authorization = [] });
 }
 
-app.MapHealthChecks("/health/live");
-app.MapHealthChecks("/health/ready");
+app.MapPlatformHealthChecks();
 
 // Register recurring jobs (idempotent across replicas).
 using (var scope = app.Services.CreateScope())

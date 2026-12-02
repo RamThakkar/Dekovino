@@ -5,6 +5,7 @@ using Dekovino.BuildingBlocks.Auditing;
 using Dekovino.BuildingBlocks.Auditing.DependencyInjection;
 using Dekovino.BuildingBlocks.Caching.DependencyInjection;
 using Dekovino.BuildingBlocks.Observability.DependencyInjection;
+using Dekovino.BuildingBlocks.Observability.HealthChecks;
 using Dekovino.BuildingBlocks.Persistence.EFCore.Configuration;
 using Dekovino.BuildingBlocks.Security.DependencyInjection;
 using Dekovino.BuildingBlocks.Storage.DependencyInjection;
@@ -16,10 +17,8 @@ var builder = WebApplication.CreateBuilder(args);
 // Deployed environments inject the DB password separately (Database__Password).
 builder.Configuration.AddDatabasePassword();
 
-const string ServiceName = "dekovino-api";
-
-// ---- Observability (logs/traces/metrics -> OTLP/CloudWatch) ----
-builder.AddPlatformObservability(ServiceName);
+// ---- Observability (logs/traces/metrics -> OTLP/CloudWatch; settings in "Observability") ----
+builder.AddPlatformObservability();
 
 // ---- Shared cross-cutting HTTP concerns (incl. OpenAPI/Swagger) ----
 builder.Services.AddPlatformApi(builder.Configuration, documentTitle: "Dekovino API");
@@ -33,7 +32,7 @@ builder.Services.AddPlatformStorage(builder.Configuration);
 
 // ---- Auditing (transactional audit trail + 10-day retention) ----
 builder.Services.AddPlatformAuditing(builder.Configuration);
-builder.Services.AddScoped<IAuditContext>(_ => new HttpAuditContext(ServiceName));
+builder.Services.AddScoped<IAuditContext, HttpAuditContext>();
 
 // ---- Business modules ----
 builder.Services.AddAccessModule(builder.Configuration);  // auth + access management
@@ -46,6 +45,9 @@ await app.InitializeDevelopmentDatabaseAsync();
 
 // ---- Shared middleware pipeline (exception handling, headers, auth, Swagger, health) ----
 app.UsePlatformApi();
+
+// ---- Probes: /health/live (process) and /health/ready (database, cache) ----
+app.MapPlatformHealthChecks();
 
 // ---- Module endpoints ----
 app.MapAccessModule();

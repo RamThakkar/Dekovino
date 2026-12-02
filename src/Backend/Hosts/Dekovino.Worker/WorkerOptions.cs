@@ -36,6 +36,17 @@ public sealed class WorkerOptions
     [Range(1, 720)]
     public int TempFileMaxAgeHours { get; set; } = 24;
 
+    /// <summary>
+    /// How long a fetched job stays invisible to other workers. Must exceed the
+    /// longest job; a crashed worker's job is retried after this.
+    /// </summary>
+    [Range(1, 240)]
+    public int JobInvisibilityTimeoutMinutes { get; set; } = 5;
+
+    /// <summary>Timeout for Hangfire's batched storage commands.</summary>
+    [Range(1, 60)]
+    public int StorageCommandTimeoutMinutes { get; set; } = 5;
+
     /// <summary>Failed-job count that trips the monitor alert.</summary>
     [Range(1, 10_000)]
     public int FailedJobAlertThreshold { get; set; } = 10;

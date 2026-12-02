@@ -11,6 +11,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.Logging;
 
 namespace Dekovino.Access.Api.Endpoints;
 
@@ -43,19 +44,40 @@ public static class AuthEndpoints
         LoginRequest request,
         UserManager<ApplicationUser> userManager,
         ITokenService tokenService,
+        ILoggerFactory loggerFactory,
         CancellationToken cancellationToken)
     {
+        var logger = loggerFactory.CreateLogger(SecurityEvents.Category);
+
+        // Every failure returns the same 401 so callers can't probe which emails exist.
         var user = await userManager.FindByEmailAsync(request.Email);
-        if (user is null || !user.IsActive)
+        if (user is null)
         {
+            SecurityEvents.SignInFailed(logger, SecurityEvents.SignInFailure.UnknownUser, null);
             return TypedResults.Unauthorized();
         }
 
-        // CheckPasswordAsync respects lockout via the UserManager when configured.
-        if (await userManager.IsLockedOutAsync(user) ||
-            !await userManager.CheckPasswordAsync(user, request.Password))
+        if (!user.IsActive)
+        {
+            SecurityEvents.SignInFailed(logger, SecurityEvents.SignInFailure.Inactive, user.Id);
+            return TypedResults.Unauthorized();
+        }
+
+        if (await userManager.IsLockedOutAsync(user))
+        {
+            SecurityEvents.SignInFailed(logger, SecurityEvents.SignInFailure.LockedOut, user.Id);
+            return TypedResults.Unauthorized();
+        }
+
+        if (!await userManager.CheckPasswordAsync(user, request.Password))
         {
             await userManager.AccessFailedAsync(user);
+            SecurityEvents.SignInFailed(logger, SecurityEvents.SignInFailure.BadPassword, user.Id);
+            if (await userManager.IsLockedOutAsync(user))
+            {
+                SecurityEvents.AccountLockedOut(logger, user.Id);
+            }
+
             return TypedResults.Unauthorized();
         }
 
@@ -64,6 +86,7 @@ public static class AuthEndpoints
         await userManager.UpdateAsync(user);
 
         var pair = await tokenService.IssueAsync(user, cancellationToken);
+        SecurityEvents.SignInSucceeded(logger, user.Id);
         return TypedResults.Ok(ToResponse(pair));
     }
 

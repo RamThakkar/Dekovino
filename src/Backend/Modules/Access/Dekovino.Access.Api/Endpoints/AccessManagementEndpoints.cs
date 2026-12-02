@@ -1,16 +1,19 @@
 using Dekovino.Access.Api.Contracts;
 using Dekovino.Access.Api.Services;
+using Dekovino.BuildingBlocks.Abstractions.Security;
 using Dekovino.BuildingBlocks.Api.Routing;
 using Dekovino.BuildingBlocks.Api.Validation;
 using Dekovino.BuildingBlocks.Contracts.Paging;
 using Dekovino.BuildingBlocks.Identity.Entities;
 using Dekovino.BuildingBlocks.Identity.Persistence;
+using Dekovino.BuildingBlocks.Identity.Services;
 using Dekovino.BuildingBlocks.Security.Permissions;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 
 namespace Dekovino.Access.Api.Endpoints;
 
@@ -125,6 +128,8 @@ public static class AccessManagementEndpoints
         UpdateUserAccessRequest request,
         PlatformIdentityDbContext db,
         AccessGrantGuard guard,
+        ICurrentUser currentUser,
+        ILoggerFactory loggerFactory,
         CancellationToken cancellationToken)
     {
         if (!await guard.ManageableUsers().AnyAsync(u => u.Id == id, cancellationToken))
@@ -207,6 +212,13 @@ public static class AccessManagementEndpoints
                 s => s.SetProperty(t => t.RevokedAtUtc, now)
                       .SetProperty(t => t.RevokedReason, RefreshTokenRevocation.AccessChanged),
                 cancellationToken);
+
+        SecurityEvents.AccessChanged(
+            loggerFactory.CreateLogger(SecurityEvents.Category),
+            Guid.TryParse(currentUser.UserId, out var actorId) ? actorId : null,
+            id,
+            targetRoleIds.Count,
+            targetOverrides.Count);
 
         return TypedResults.NoContent();
     }

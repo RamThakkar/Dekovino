@@ -11,9 +11,8 @@ public interface INotificationDispatcher
 }
 
 /// <summary>
-/// Verifies the most recent database backup is present, recent and restorable.
-/// The default implementation is a stub returning a not-configured result; the
-/// real implementation queries RDS (DescribeDBSnapshots) in Stage 12+.
+/// Verifies the most recent database backup is present, recent and restorable
+/// (see <see cref="RdsBackupVerifier"/>).
 /// </summary>
 public interface IBackupVerifier
 {

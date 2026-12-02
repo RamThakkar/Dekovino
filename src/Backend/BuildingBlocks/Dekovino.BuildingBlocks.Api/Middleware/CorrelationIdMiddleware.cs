@@ -1,17 +1,27 @@
+using System.Buffers;
+using System.Diagnostics;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Primitives;
 
 namespace Dekovino.BuildingBlocks.Api.Middleware;
 
 /// <summary>
-/// Ensures every request has a correlation id (echoing an inbound one or minting
-/// a new one), stamps it on the response and pushes it into the logging scope so
-/// every log line for the request carries it.
+/// Gives every request a correlation id: the caller's <c>X-Correlation-Id</c> when
+/// it is safe (1–64 characters from <c>[A-Za-z0-9._-]</c>), otherwise a new one.
+/// The id is echoed on the response, stored for the audit trail
+/// (<see cref="Get"/>), tagged on the trace and pushed into the logging scope.
+/// Rejecting unsafe values stops log injection and oversized header values.
 /// </summary>
 public sealed class CorrelationIdMiddleware
 {
     public const string HeaderName = "X-Correlation-Id";
+    public const string LogProperty = "CorrelationId";
+    public const string TraceTag = "correlation.id";
+    public const int MaxLength = 64;
+
+    private static readonly object ItemKey = new();
+    private static readonly SearchValues<char> AllowedChars =
+        SearchValues.Create("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789._-");
 
     private readonly RequestDelegate _next;
     private readonly ILogger<CorrelationIdMiddleware> _logger;
@@ -22,12 +32,19 @@ public sealed class CorrelationIdMiddleware
         _logger = logger;
     }
 
+    /// <summary>The current request's correlation id, or null outside a request.</summary>
+    public static string? Get(HttpContext? context) =>
+        context?.Items.TryGetValue(ItemKey, out var value) == true ? value as string : null;
+
     public async Task InvokeAsync(HttpContext context)
     {
-        var correlationId = context.Request.Headers.TryGetValue(HeaderName, out var value)
-            && !StringValues.IsNullOrEmpty(value)
-                ? value.ToString()
-                : Guid.CreateVersion7().ToString();
+        ArgumentNullException.ThrowIfNull(context);
+
+        var inbound = context.Request.Headers[HeaderName].ToString();
+        var correlationId = IsSafe(inbound) ? inbound : Guid.CreateVersion7().ToString("N");
+
+        context.Items[ItemKey] = correlationId;
+        Activity.Current?.SetTag(TraceTag, correlationId);
 
         context.Response.OnStarting(() =>
         {
@@ -35,12 +52,12 @@ public sealed class CorrelationIdMiddleware
             return Task.CompletedTask;
         });
 
-        using (_logger.BeginScope(new Dictionary<string, object>
-        {
-            ["CorrelationId"] = correlationId,
-        }))
+        using (_logger.BeginScope(new Dictionary<string, object> { [LogProperty] = correlationId }))
         {
             await _next(context).ConfigureAwait(false);
         }
     }
+
+    private static bool IsSafe(string value) =>
+        value.Length is > 0 and <= MaxLength && !value.AsSpan().ContainsAnyExcept(AllowedChars);
 }

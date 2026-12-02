@@ -20,15 +20,3 @@ public sealed class LoggingNotificationDispatcher : INotificationDispatcher
         return Task.FromResult(0);
     }
 }
-
-/// <summary>
-/// Stub backup verifier. REPLACE with an RDS DescribeDBSnapshots-based check
-/// (Stage 12+). Reports "not configured" rather than falsely claiming success.
-/// </summary>
-public sealed class StubBackupVerifier : IBackupVerifier
-{
-    public Task<BackupVerificationResult> VerifyLatestAsync(CancellationToken cancellationToken = default) =>
-        Task.FromResult(new BackupVerificationResult(
-            Verified: false,
-            Detail: "Backup verification not configured (stub). Wire RDS snapshot checks in infrastructure."));
-}

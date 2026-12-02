@@ -2,8 +2,9 @@ using Dekovino.BuildingBlocks.Identity.Entities;
 using Dekovino.BuildingBlocks.Identity.Options;
 using Dekovino.BuildingBlocks.Identity.Persistence;
 using Dekovino.BuildingBlocks.Identity.Services;
+using Dekovino.BuildingBlocks.Persistence.EFCore.Configuration;
+using Dekovino.BuildingBlocks.Persistence.EFCore.HealthChecks;
 using Microsoft.AspNetCore.Identity;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -29,24 +30,32 @@ public static class IdentityServiceCollectionExtensions
             ?? throw new InvalidOperationException("No connection string for Identity ('IdentityDb' or 'SuperAdminDb').");
 
         services.AddDbContext<PlatformIdentityDbContext>(options =>
-            options.UseSqlServer(connectionString, sql =>
-            {
-                sql.MigrationsHistoryTable("__EFMigrationsHistory", PlatformIdentityDbContext.Schema);
-                sql.EnableRetryOnFailure(5, TimeSpan.FromSeconds(10), null);
-            }));
+            options.UsePlatformSqlServer(connectionString, PlatformIdentityDbContext.Schema, configuration));
+        services.AddHealthChecks().AddDbContextReadinessCheck<PlatformIdentityDbContext>();
 
         services.AddOptions<IdentityTokenOptions>()
             .Bind(configuration.GetSection(IdentityTokenOptions.SectionName))
             .ValidateDataAnnotations()
             .ValidateOnStart();
 
+        services.AddOptions<IdentityPolicyOptions>()
+            .Bind(configuration.GetSection(IdentityPolicyOptions.SectionName))
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+        var policy = configuration.GetSection(IdentityPolicyOptions.SectionName).Get<IdentityPolicyOptions>()
+            ?? new IdentityPolicyOptions();
+
         services.AddIdentityCore<ApplicationUser>(options =>
             {
-                options.Password.RequiredLength = 12;
-                options.Password.RequireNonAlphanumeric = true;
+                options.Password.RequiredLength = policy.PasswordMinLength;
+                options.Password.RequireNonAlphanumeric = policy.PasswordRequireSymbol;
+                options.Password.RequireDigit = policy.PasswordRequireDigit;
+                options.Password.RequireUppercase = policy.PasswordRequireUppercase;
+                options.Password.RequireLowercase = policy.PasswordRequireLowercase;
                 options.User.RequireUniqueEmail = true;
-                options.Lockout.MaxFailedAccessAttempts = 5;
-                options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
+                options.Lockout.AllowedForNewUsers = true;
+                options.Lockout.MaxFailedAccessAttempts = policy.MaxFailedSignInAttempts;
+                options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(policy.LockoutMinutes);
             })
             .AddRoles<ApplicationRole>()
             .AddEntityFrameworkStores<PlatformIdentityDbContext>()

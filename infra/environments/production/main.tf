@@ -136,6 +136,8 @@ module "ecs" {
     ConnectionStrings__HangfireDb   = "Server=${module.data.rds_address},1433;Database=Dekovino_Hangfire;User Id=${module.data.db_master_username};TrustServerCertificate=True;"
     ConnectionStrings__SuperAdminDb = "Server=${module.data.rds_address},1433;Database=Dekovino;User Id=${module.data.db_master_username};TrustServerCertificate=True;"
     Storage__S3__BucketName         = module.storage.assets_bucket_name
+    Backup__Enabled                 = "true"
+    Backup__DbInstanceIdentifier    = module.data.rds_instance_id
   }
 
   api_cpu              = 1024
@@ -164,6 +166,8 @@ module "observability" {
   api_min_running_tasks      = 2
   rds_instance_id            = module.data.rds_instance_id
   redis_replication_group_id = module.data.redis_replication_group_id
+  api_log_group_name         = module.ecs.api_log_group_name
+  worker_log_group_name      = module.ecs.worker_log_group_name
   tags                       = local.tags
 }
 

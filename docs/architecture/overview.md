@@ -96,7 +96,7 @@ design follows a real use case.
 |---|---|---|
 | Contracts | `Contracts` | shared API wire models (`PagedResponse<T>`, `PageRequest`, enums) |
 | AuthN/Z | `Security` | JWT bearer; permission catalogue; dynamic policy provider; `ICurrentUser`. **All authorization is enforced server-side** |
-| Observability | `Observability` | OpenTelemetry traces/metrics/logs → CloudWatch; SQL text off by default |
+| Observability | `Observability` | JSON logs with correlation/user/tenant ids, OpenTelemetry traces and metrics via the ADOT sidecar to X-Ray and CloudWatch, live/ready health probes, event-id alarms. See [observability.md](observability.md) |
 | HTTP concerns | `Api` | Swagger, RFC 9457 ProblemDetails, validation filter, paging, route groups, rate limiting, secure headers, CORS, request-size limit, correlation IDs, health checks |
 | Caching | `Caching` | `ICacheService` + Redis; cache-aside, prefixes, timeouts, graceful degradation, metrics. Never the source of truth |
 | Storage | `Storage` | `IFileStorageService` + S3; private buckets, presigned URLs (authorize first), SSE, size/content-type validation, multipart |

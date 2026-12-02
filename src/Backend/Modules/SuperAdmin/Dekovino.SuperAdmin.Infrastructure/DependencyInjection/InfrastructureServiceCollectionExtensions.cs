@@ -1,8 +1,9 @@
+using Dekovino.BuildingBlocks.Persistence.EFCore.Configuration;
 using Dekovino.BuildingBlocks.Persistence.EFCore.DependencyInjection;
+using Dekovino.BuildingBlocks.Persistence.EFCore.HealthChecks;
 using Dekovino.BuildingBlocks.Auditing;
 using Dekovino.BuildingBlocks.Auditing.DependencyInjection;
 using Dekovino.SuperAdmin.Infrastructure.Persistence;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -26,22 +27,11 @@ public static class InfrastructureServiceCollectionExtensions
     {
         ArgumentNullException.ThrowIfNull(configuration);
 
-        var connectionString = configuration.GetConnectionString(ConnectionStringName)
-            ?? throw new InvalidOperationException(
-                $"Connection string '{ConnectionStringName}' is not configured.");
+        var connectionString = configuration.GetRequiredConnectionString(ConnectionStringName);
 
         services.AddDbContext<SuperAdminDbContext>((sp, options) =>
         {
-            options.UseSqlServer(connectionString, sql =>
-            {
-                sql.MigrationsHistoryTable("__EFMigrationsHistory", SuperAdminDbContext.Schema);
-                // Resiliency for RDS/SQL Server transient faults.
-                sql.EnableRetryOnFailure(
-                    maxRetryCount: 5,
-                    maxRetryDelay: TimeSpan.FromSeconds(10),
-                    errorNumbersToAdd: null);
-                sql.CommandTimeout(30);
-            });
+            options.UsePlatformSqlServer(connectionString, SuperAdminDbContext.Schema, configuration);
 
             // Audit interceptor: writes AuditEntry rows in the same transaction as
             // the business change. Resolved from the scoped provider so it sees the
@@ -54,6 +44,8 @@ public static class InfrastructureServiceCollectionExtensions
 
         // Retention service bound to the context that owns the audit table.
         services.AddAuditRetention<SuperAdminDbContext>();
+
+        services.AddHealthChecks().AddDbContextReadinessCheck<SuperAdminDbContext>();
 
         return services;
     }

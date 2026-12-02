@@ -1,3 +1,4 @@
+using Dekovino.BuildingBlocks.Abstractions.Diagnostics;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
@@ -38,7 +39,7 @@ public static class CachingServiceCollectionExtensions
             .AddCheck<RedisHealthCheck>(
                 "redis",
                 failureStatus: HealthStatus.Degraded,
-                tags: ["ready", "cache"]);
+                tags: [HealthCheckTags.Ready, "cache"]);
 
         return services;
     }
