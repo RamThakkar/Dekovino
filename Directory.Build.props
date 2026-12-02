@@ -15,6 +15,13 @@
     <!-- Treat warnings as errors in CI; locally can be relaxed via -p:TreatWarningsAsErrors=false -->
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <WarningsAsErrors />
+    <!--
+      NuGet vulnerability-audit warnings (NU1901-NU1904) stay visible but never break
+      restore or build. New advisories appear without warning and would otherwise stop
+      every contributor. CI lists vulnerable packages; fix them by bumping versions in
+      Directory.Packages.props.
+    -->
+    <WarningsNotAsErrors>$(WarningsNotAsErrors);NU1901;NU1902;NU1903;NU1904</WarningsNotAsErrors>
     <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
     <AnalysisLevel>latest-recommended</AnalysisLevel>
     <EnableNETAnalyzers>true</EnableNETAnalyzers>
