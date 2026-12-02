@@ -1,7 +1,6 @@
 using Dekovino.BuildingBlocks.Persistence.EFCore.DependencyInjection;
 using Dekovino.BuildingBlocks.Auditing;
 using Dekovino.BuildingBlocks.Auditing.DependencyInjection;
-using Dekovino.BuildingBlocks.Persistence.EFCore.DependencyInjection;
 using Dekovino.SuperAdmin.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
