@@ -78,28 +78,17 @@ the backend and separate deployments work.
 - **Everything is demo behaviour:** fictional records, dummy OTP `123456`, simulated
   payment, no authentication or authorization (the client's README states this).
 
-## Recovering removed material
+## Original client delivery
 
-The original delivery was removed from the working tree once everything usable was
-ported. It is still in git history, in the commit that uploaded it (`c030853` on `main`):
-
-```bash
-git show c030853:docs/Dekovino-main.zip > Dekovino-main.zip
-unzip Dekovino-main.zip
-```
-
-That archive contains what was intentionally not carried over:
+The client's original archive (`Dekovino-main.zip`) is **not stored in this repository**.
+Keep the original zip in the team's shared storage. Anything that was intentionally not
+carried over is only in that archive:
 
 - `tests/*.cjs` and `tests/test_backend.py`, the client's Playwright acceptance scripts
   (written for their combined static layout and the missing legacy site, so they are not
   runnable here as they are);
 - `backend/server.py`, a Python/SQLite API sketch (the backend here is .NET);
 - the per-app `package-lock.json` files and `AGENTS.md`.
-
-The earlier app screens (Pincodes, real sign-in, Access Management, the
-placeholder shells) and the `@dekovino/ui` design-system package, which the client's design
-replaced, are in `main` before this change, e.g.
-`git checkout c030853 -- src/Frontend/packages/ui`.
 
 ## Phase 2 (not started)
 

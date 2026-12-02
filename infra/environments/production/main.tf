@@ -133,15 +133,15 @@ module "ecs" {
 
   api_environment = {
     ASPNETCORE_ENVIRONMENT         = "Development"
-    ConnectionStrings__SuperAdminDb = "Server=${module.data.rds_address},1433;Database=Dekovino;User Id=bpadmin;Password=${data.aws_secretsmanager_secret_version.db_password.secret_string};TrustServerCertificate=True;"
+    ConnectionStrings__SuperAdminDb = "Server=${module.data.rds_address},1433;Database=Dekovino;User Id=dkadmin;Password=${data.aws_secretsmanager_secret_version.db_password.secret_string};TrustServerCertificate=True;"
     Redis__ConnectionString        = "${module.data.redis_primary_endpoint}:6379,ssl=true"
     Storage__S3__BucketName        = module.storage.assets_bucket_name
     OpenApi__Enabled               = "true"
   }
   worker_environment = {
     ASPNETCORE_ENVIRONMENT     = "Development"
-    ConnectionStrings__HangfireDb   = "Server=${module.data.rds_address},1433;Database=Dekovino_Hangfire;User Id=bpadmin;Password=${data.aws_secretsmanager_secret_version.db_password.secret_string};TrustServerCertificate=True;"
-    ConnectionStrings__SuperAdminDb = "Server=${module.data.rds_address},1433;Database=Dekovino;User Id=bpadmin;Password=${data.aws_secretsmanager_secret_version.db_password.secret_string};TrustServerCertificate=True;"
+    ConnectionStrings__HangfireDb   = "Server=${module.data.rds_address},1433;Database=Dekovino_Hangfire;User Id=dkadmin;Password=${data.aws_secretsmanager_secret_version.db_password.secret_string};TrustServerCertificate=True;"
+    ConnectionStrings__SuperAdminDb = "Server=${module.data.rds_address},1433;Database=Dekovino;User Id=dkadmin;Password=${data.aws_secretsmanager_secret_version.db_password.secret_string};TrustServerCertificate=True;"
     Storage__S3__BucketName    = module.storage.assets_bucket_name
   }
 

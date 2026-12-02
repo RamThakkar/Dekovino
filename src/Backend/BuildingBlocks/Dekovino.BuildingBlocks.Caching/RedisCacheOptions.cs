@@ -13,7 +13,7 @@ public sealed class RedisCacheOptions
 
     /// <summary>Prefix applied to every key, e.g. "acme:prod:". Keeps envs/products isolated.</summary>
     [Required]
-    public string KeyPrefix { get; set; } = "bp:";
+    public string KeyPrefix { get; set; } = "dk:";
 
     /// <summary>Default entry TTL when none is specified.</summary>
     [Range(1, 86_400)]

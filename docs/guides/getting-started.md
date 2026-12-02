@@ -1,130 +1,134 @@
 # Getting Started
 
-A step-by-step local setup for Dekovino.
+Local setup for Dekovino. Plan for about 15 minutes on a clean machine.
 
 ## Prerequisites
 
 | Tool | Version | Used for |
 |---|---|---|
-| .NET SDK | **10.0.x** | backend build/run (pinned in `global.json`) |
-| Node.js | **22+** | frontend |
-| pnpm | 9+ | frontend workspace |
-| Docker | recent | local SQL Server + Redis, or the full stack |
+| .NET SDK | **10.0.x** (pinned in `global.json`) | backend |
+| Node.js | **22+** (see `.nvmrc`) | frontend |
+| pnpm | 9 (installed through `corepack enable`) | frontend workspace |
+| Docker | recent | local SQL Server and Redis |
+| git | any | |
 
-> The repository was authored in an environment without the .NET 10 SDK and without
-> network access for package restore, so the build/test steps below have not been
-> executed by the author. Run them locally. See `docs/reports/verification.md`.
+Windows: use WSL or Git Bash to run `scripts/setup.sh`.
 
-## 1. Clone
+## Quick start
 
 ```bash
 git clone https://github.com/RamThakkar/Dekovino.git
 cd Dekovino
+./scripts/setup.sh
 ```
 
-## 2. Backend build
+The script checks your tools, starts SQL Server and Redis in Docker, trusts the HTTPS
+dev certificate, builds the backend and installs the frontend packages. It stops with a
+clear message if a tool is missing or has the wrong version.
+
+Then run the two halves in separate terminals:
 
 ```bash
-dotnet restore Dekovino.sln
-dotnet build   Dekovino.sln -c Release
+# Terminal 1: API (creates the local database and the admin user on first run)
+dotnet run --project src/Backend/Hosts/Dekovino.Api --launch-profile https
+
+# Terminal 2: all five apps
+cd src/Frontend && pnpm dev
 ```
 
-## 3. Local dependencies (SQL Server + Redis)
-
-Either start just the data services and run the apps from your IDE/CLI, or run the
-whole stack in Docker.
-
-**Option A — data services only:**
-```bash
-docker compose -f deploy/local/docker-compose.yml up sqlserver redis
-```
-
-**Option B — full stack (API + Worker + data):**
-```bash
-docker compose -f deploy/local/docker-compose.yml up --build
-# API + Swagger: https://localhost:8080/swagger
-# Worker Hangfire dashboard: http://localhost:8081/hangfire
-```
-
-## 4. Configure connection strings & secrets (local)
-
-For running the API/Worker outside Docker, set these (via user-secrets or
-`appsettings.Development.json`, which already has dev defaults):
-
-| Key | Example |
+| What | URL |
 |---|---|
-| `ConnectionStrings:SuperAdminDb` | `Server=localhost,1433;Database=Dekovino;User Id=sa;Password=Your_strong_password123;TrustServerCertificate=True;` |
-| `ConnectionStrings:HangfireDb` (worker) | `…Database=Dekovino_Hangfire;…` |
-| `Redis:ConnectionString` | `localhost:6379` |
-| `Jwt:SigningKey` | a 32+ byte dev key |
+| API Swagger UI | https://localhost:7443/swagger |
+| super-admin-web | http://localhost:5173 |
+| client-web | http://localhost:5174 |
+| dealer-web | http://localhost:5175 |
+| designer-web | http://localhost:5176 |
+| end-user-web | http://localhost:5177 |
 
-Never commit real secrets. In AWS these come from Secrets Manager.
+Local admin account (development only): `admin@dekovino.local` / `ChangeMe!Dev12345`.
 
-## 5. Database migrations (dedicated step — not at API startup)
+The apps currently run on demo data in the browser. Real sign-in and API wiring are
+phase 2 (see `docs/design/client-ui-adoption.md`). In dev, Vite proxies `/api` to
+`https://localhost:7443`, so there is no CORS setup.
+
+## How the local database is created
+
+`appsettings.Development.json` sets `Database:AutoInitialize` to `true`. On startup in the
+Development environment only, the API:
+
+1. creates the `Dekovino` database if it does not exist;
+2. applies EF Core migrations if the project has any, otherwise creates the tables from
+   the model (only when a schema has no tables yet);
+3. seeds permissions, the Super Administrator role and the admin user.
+
+Staging and production never do this. They apply migrations in a dedicated step.
+
+To reset your local database: `docker compose -f deploy/local/docker-compose.yml down -v`,
+then start the data services again.
+
+## Migrations (one person creates them, everyone else pulls)
+
+Creating the first migration is a one-time job. Agree who does it, merge it, and have the
+others pull. Two people creating migrations in parallel produce conflicting snapshots.
 
 ```bash
-dotnet tool install --global dotnet-ef
-
+dotnet tool restore            # installs dotnet-ef from .config/dotnet-tools.json
 dotnet ef migrations add Initial \
   -p src/Backend/Modules/SuperAdmin/Dekovino.SuperAdmin.Infrastructure \
-  -s src/Backend/Hosts/Dekovino.Api
+  -s src/Backend/Hosts/Dekovino.Api \
+  -c SuperAdminDbContext
 
-dotnet ef database update \
-  -p src/Backend/Modules/SuperAdmin/Dekovino.SuperAdmin.Infrastructure \
-  -s src/Backend/Hosts/Dekovino.Api
+dotnet ef migrations add Initial \
+  -p src/Backend/BuildingBlocks/Dekovino.BuildingBlocks.Identity \
+  -s src/Backend/Hosts/Dekovino.Api \
+  -c PlatformIdentityDbContext
 ```
 
+Once migrations exist, delete your local database (see above) so the API applies them.
 The design-time factory reads `SUPERADMIN_DB_CONNECTION` if set.
 
-## 6. Run the backend
+## Configuration and secrets
+
+Development defaults are in `src/Backend/Hosts/Dekovino.Api/appsettings.Development.json`.
+They are throwaway values for your machine only. For anything personal, use user-secrets:
 
 ```bash
-dotnet run --project src/Backend/Hosts/Dekovino.Api
-# Swagger UI (Development): https://localhost:7443/swagger
+dotnet user-secrets set "Jwt:SigningKey" "<32+ byte random string>" \
+  --project src/Backend/Hosts/Dekovino.Api
 ```
 
-Protected endpoints require a JWT bearer token with the right `permission` claims
-(see the permission catalogue in `BuildingBlocks.Security`). Use the Swagger
-**Authorize** button to paste a token.
+Never commit real secrets. In AWS they come from Secrets Manager.
 
-## 7. Run the frontend
-
-```bash
-cd src/Frontend
-pnpm install                      # also generates pnpm-lock.yaml (commit it)
-
-# all apps:
-pnpm dev
-# or a single app:
-pnpm --filter dekovino-super-admin-web dev   # http://localhost:5173
-```
-
-| App | Dev port |
+| Key | Local default |
 |---|---|
-| super-admin-web | 5173 |
-| client-web | 5174 |
-| dealer-web | 5175 |
-| designer-web | 5176 |
-| end-user-web | 5177 |
+| `ConnectionStrings:SuperAdminDb` | SQL Server in Docker on `localhost,1433` |
+| `Redis:ConnectionString` | `localhost:6379` |
+| `Jwt:SigningKey` | dev-only key in `appsettings.Development.json` |
 
-In dev, Vite proxies `/api` to `https://localhost:7443`, so no CORS setup is needed.
-
-## 8. Checks
+## Run everything in Docker instead
 
 ```bash
-# backend
-dotnet build Dekovino.sln -c Release
-
-# frontend
-cd src/Frontend
-pnpm typecheck && pnpm lint && pnpm build
+docker compose -f deploy/local/docker-compose.yml up --build
+# API + Swagger: http://localhost:8080/swagger
+# Worker (Hangfire dashboard): http://localhost:8081/hangfire
 ```
+
+## Checks before you open a pull request
+
+```bash
+dotnet build Dekovino.sln -c Release
+cd src/Frontend && pnpm typecheck && pnpm lint && pnpm build
+```
+
+CI runs the same checks. See [`CONTRIBUTING.md`](../../CONTRIBUTING.md).
 
 ## Troubleshooting
 
-- **`dotnet` can't find SDK 10** — `global.json` pins `10.0.100`. Install the .NET 10
-  SDK or adjust the pin.
-- **SQL Server container unhealthy** — give it ~30s on first start; the compose
-  healthcheck waits for it.
-- **Frontend install fails** — ensure `corepack enable` so pnpm resolves to the pinned
-  version.
+| Symptom | Fix |
+|---|---|
+| `dotnet` cannot find SDK 10 | Install the .NET 10 SDK. `global.json` pins `10.0.100` and allows newer feature bands. |
+| SQL Server container unhealthy | Give it about 30 seconds on first start. `setup.sh` waits for it. |
+| `Login failed for user 'sa'` | The password must match `MSSQL_SA_PASSWORD` in `deploy/local/docker-compose.yml`. After changing it, run `down -v`. |
+| Browser warns about the HTTPS certificate | Run `dotnet dev-certs https --trust`. |
+| `pnpm: command not found` | Run `corepack enable`. |
+| Port 5173-5177, 7443 or 1433 already in use | Stop the other process, or change the port in the app's `vite.config.ts` or `launchSettings.json`. |

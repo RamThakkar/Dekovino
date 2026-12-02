@@ -6,7 +6,7 @@ variable "kms_key_arn" { type = string }
 
 variable "db_master_username" {
   type    = string
-  default = "bpadmin"
+  default = "dkadmin"
 }
 variable "db_master_password" {
   type      = string

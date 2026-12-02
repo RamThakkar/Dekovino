@@ -1,4 +1,5 @@
 using Dekovino.Api.Auditing;
+using Dekovino.Api.Database;
 using Dekovino.BuildingBlocks.Api.DependencyInjection;
 using Dekovino.BuildingBlocks.Auditing;
 using Dekovino.BuildingBlocks.Auditing.DependencyInjection;
@@ -35,6 +36,9 @@ builder.Services.AddAccessModule(builder.Configuration);  // auth + access manag
 builder.Services.AddSuperAdminModule(builder.Configuration);
 
 var app = builder.Build();
+
+// ---- Local-dev database bootstrap (no-op unless Development + Database:AutoInitialize) ----
+await app.InitializeDevelopmentDatabaseAsync();
 
 // ---- Shared middleware pipeline (exception handling, headers, auth, Swagger, health) ----
 app.UsePlatformApi();

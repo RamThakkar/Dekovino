@@ -80,25 +80,24 @@ Dekovino/
 
 ## Quick start
 
-> Requires **.NET 10 SDK**, **Node 22 + pnpm**, and (for the local stack) **Docker**.
-> The repo was authored in an environment without .NET 10 / network, so the build
-> itself must be run by you — see [`docs/reports/verification.md`](docs/reports/verification.md).
+Requires **.NET 10 SDK**, **Node 22**, **Docker** and git.
 
 ```bash
-# Backend
-dotnet restore Dekovino.sln
-dotnet build   Dekovino.sln -c Release
-
-# Frontend
-cd src/Frontend && pnpm install && pnpm build && cd ../..
-
-# Full local stack (SQL Server + Redis + API + Worker)
-docker compose -f deploy/local/docker-compose.yml up --build
-# API + Swagger: https://localhost:8080/swagger
+git clone https://github.com/RamThakkar/Dekovino.git
+cd Dekovino
+./scripts/setup.sh        # checks tools, starts SQL Server + Redis, builds, installs
 ```
 
-See [`docs/guides/getting-started.md`](docs/guides/getting-started.md) for the detailed walkthrough
-(connection strings, migrations, running a single app).
+Then run the API (`dotnet run --project src/Backend/Hosts/Dekovino.Api --launch-profile https`)
+and the apps (`cd src/Frontend && pnpm dev`). The first API start creates the local database
+and the dev admin user. See [`docs/guides/getting-started.md`](docs/guides/getting-started.md)
+for URLs, configuration, migrations and troubleshooting.
+
+> The repo was authored in an environment without .NET 10 or network access, so the first
+> real build is yours to run. Report anything that breaks. See
+> [`docs/reports/verification.md`](docs/reports/verification.md).
+
+Contributing: [`CONTRIBUTING.md`](CONTRIBUTING.md). Security: [`SECURITY.md`](SECURITY.md).
 
 ## The five applications
 
