@@ -40,9 +40,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version-file: .nvmrc
-          # Add 'cache: pnpm' (with cache-dependency-path) once pnpm-lock.yaml is committed.
-      # Switch to --frozen-lockfile once pnpm-lock.yaml is committed.
-      - run: pnpm install --no-frozen-lockfile
+          cache: pnpm
+          cache-dependency-path: src/Frontend/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
       - run: pnpm typecheck
       - run: pnpm build
       - name: Lint (advisory until the first green run, then remove continue-on-error)
