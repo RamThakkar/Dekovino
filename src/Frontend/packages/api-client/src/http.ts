@@ -26,7 +26,7 @@ export class ApiError extends Error {
   constructor(args: {
     status: number;
     message: string;
-    problem?: ProblemDetails;
+    problem?: ProblemDetails | undefined;
     correlationId: string;
     request: string;
   }) {
@@ -215,7 +215,7 @@ export class HttpClient {
       return await fetch(url, {
         method,
         headers,
-        body: serializedBody,
+        ...(serializedBody !== undefined ? { body: serializedBody } : {}),
         ...(options?.signal ? { signal: options.signal } : {}),
       });
     } catch (cause) {
