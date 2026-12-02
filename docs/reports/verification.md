@@ -22,6 +22,7 @@ below, and what you must run is in "Commands to run in your environment".
 |---|---|
 | `dotnet restore Dekovino.sln` | succeeds; NuGet vulnerability advisories reported as warnings (see "Known gaps") |
 | `dotnet build Dekovino.sln -c Release` | **0 errors**, all 17 projects. Code-analysis findings are warnings by design. |
+| `pnpm install`, `pnpm typecheck`, `pnpm build` (`src/Frontend`) | succeed; all 5 apps build |
 
 ## What was verified here [RUN]
 
@@ -50,7 +51,7 @@ Measured on the current tree, with static checks and the one real compiler avail
   `System.Security.Cryptography.Pkcs`/`.Xml` 9.0.x, `OpenTelemetry` 1.11.x, `AWSSDK.Core` 4.0.0).
 - EF migration generation and SQL Server behaviour (query translation, global query
   filters, the audit interceptor, audit retention deletes, password and token flows).
-- Frontend `pnpm install`, type-check, `vite build`, lint, and every screen in a browser.
+- Frontend lint, and every screen in a browser.
   The apps use the client's versions (React 19.3.1, Vite 8, TypeScript 6, Tailwind 4).
 - `terraform init/validate/plan/apply`, Docker image builds, container runtime.
 - The development database bootstrap (`Database/DevelopmentDatabaseInitializer.cs`), `scripts/setup.sh`, `scripts/setup.ps1`
