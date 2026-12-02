@@ -14,7 +14,7 @@ public static class SpecificationEvaluator
     /// <summary>
     /// Applies filters, includes, tracking/split/filter flags and ordering.
     /// Paging (Skip/Take) is intentionally NOT applied here — callers that need
-    /// a total count apply the count before paging. Use <see cref="ApplyPaging"/>
+    /// a total count apply the count before paging. Use <see cref="ApplyPaging{T}(IQueryable{T}, ISpecification{T})"/>
     /// to add Skip/Take after counting.
     /// </summary>
     public static IQueryable<T> GetQuery<T>(IQueryable<T> input, ISpecification<T> specification)
