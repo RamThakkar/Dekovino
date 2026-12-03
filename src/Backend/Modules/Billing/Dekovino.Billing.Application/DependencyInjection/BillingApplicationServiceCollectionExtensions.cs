@@ -12,6 +12,7 @@ public static class BillingApplicationServiceCollectionExtensions
         ArgumentNullException.ThrowIfNull(configuration);
         services.AddOptions<BillingOptions>()
             .Bind(configuration.GetSection(BillingOptions.SectionName))
+            .Configure(o => o.Currency = configuration["Platform:Currency"] ?? o.Currency)
             .ValidateDataAnnotations()
             .ValidateOnStart();
         services.AddValidatorsFromAssemblyContaining<PackageService>(ServiceLifetime.Scoped, includeInternalTypes: true);

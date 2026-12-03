@@ -1,0 +1,20 @@
+namespace Dekovino.Ordering.Domain;
+
+/// <summary>Error codes of the Ordering module (returned as <c>errorCode</c>).</summary>
+public static class OrderingErrors
+{
+    public const string Required = "ordering.required_field";
+    public const string TooLong = "ordering.field_too_long";
+    public const string InvalidQuantity = "ordering.invalid_quantity";
+    public const string InvalidAmount = "ordering.invalid_amount";
+    public const string DealerRequired = "ordering.dealer_required";
+    public const string DealerNotAllowed = "ordering.dealer_not_allowed";
+    public const string DealerNotOfClient = "ordering.dealer_not_of_client";
+    public const string ProductNotOfClient = "ordering.product_not_of_client";
+    public const string StatusBackwards = "ordering.status_backwards";
+    public const string QuoteRequired = "ordering.quote_required";
+    public const string QuoteLocked = "ordering.quote_locked";
+    public const string OrderNotFound = "ordering.order_not_found";
+    public const string ClientNotFound = "ordering.client_not_found";
+    public const string InvalidPincode = "ordering.invalid_pincode";
+}

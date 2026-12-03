@@ -88,6 +88,14 @@ public static class Permissions
         public const string DashboardAccessAdd = "SuperAdmin.DashboardAccess.Add";
         public const string DashboardAccessEdit = "SuperAdmin.DashboardAccess.Edit";
 
+        // order console
+        public const string OrdersView = "SuperAdmin.Orders.View";
+        public const string OrdersAdd = "SuperAdmin.Orders.Add";
+        public const string OrdersEdit = "SuperAdmin.Orders.Edit";
+
+        // Payments & subscriptions (billing queue)
+        public const string PaymentsView = "SuperAdmin.Payments.View";
+
         public const string SettlementsManage = "SuperAdmin.Settlements.Manage";
 
         /// <summary>

@@ -15,6 +15,7 @@ using Dekovino.Access.Api;
 using Dekovino.Billing.Api;
 using Dekovino.Catalogue.Api;
 using Dekovino.Marketing.Api;
+using Dekovino.Ordering.Api;
 using Dekovino.Partners.Api;
 using Dekovino.Serviceability.Api;
 
@@ -54,6 +55,7 @@ builder.Services.AddPartnersModule(builder.Configuration);   // clients, dealers
 builder.Services.AddCatalogueModule(builder.Configuration);  // categories, brands, products, banners, e-catalogues
 builder.Services.AddMarketingModule(builder.Configuration);  // promo codes, discounted ranges
 builder.Services.AddBillingModule(builder.Configuration);    // package prices
+builder.Services.AddOrderingModule(builder.Configuration);   // order console, billing queue
 
 var app = builder.Build();
 
@@ -73,6 +75,7 @@ app.MapPartnersModule();
 app.MapCatalogueModule();
 app.MapMarketingModule();
 app.MapBillingModule();
+app.MapOrderingModule();
 app.MapFileUploadEndpoints();
 
 await app.RunAsync();

@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Ordering.Domain: orders (Dealer and Direct routes), the status flow and its history.
+    Depends only on Abstractions.
+  -->
+  <PropertyGroup>
+    <RootNamespace>Dekovino.Ordering.Domain</RootNamespace>
+    <AssemblyName>Dekovino.Ordering.Domain</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\BuildingBlocks\Dekovino.BuildingBlocks.Abstractions\Dekovino.BuildingBlocks.Abstractions.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -3,7 +3,7 @@
   <!--
     Dekovino.Api: the single composition-root host for the modular
     monolith. It wires the shared building blocks (API, Security, Observability)
-    and mounts each business module (Access, Serviceability, Partners, Catalogue, Marketing, Billing). A module
+    and mounts each business module (Access, Serviceability, Partners, Catalogue, Marketing, Billing, Ordering). A module
     can later be promoted to its own host by giving it its own thin Program.cs.
   -->
   <PropertyGroup>
@@ -25,6 +25,7 @@
     <ProjectReference Include="..\..\Modules\Catalogue\Dekovino.Catalogue.Api\Dekovino.Catalogue.Api.csproj" />
     <ProjectReference Include="..\..\Modules\Marketing\Dekovino.Marketing.Api\Dekovino.Marketing.Api.csproj" />
     <ProjectReference Include="..\..\Modules\Billing\Dekovino.Billing.Api\Dekovino.Billing.Api.csproj" />
+    <ProjectReference Include="..\..\Modules\Ordering\Dekovino.Ordering.Api\Dekovino.Ordering.Api.csproj" />
   </ItemGroup>
 
 </Project>
