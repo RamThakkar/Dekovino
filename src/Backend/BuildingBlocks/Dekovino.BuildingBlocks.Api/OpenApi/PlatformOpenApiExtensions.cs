@@ -90,7 +90,8 @@ public static class PlatformOpenApiExtensions
         }
 
         // /openapi/v1.json (first-party document).
-        app.MapOpenApi();
+        // Anonymous: the API's fallback policy requires sign-in, but Swagger UI loads the document first.
+        app.MapOpenApi().AllowAnonymous();
 
         app.UseSwaggerUI(ui =>
         {

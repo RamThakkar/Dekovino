@@ -171,6 +171,40 @@ public sealed partial class S3FileStorageService : IFileStorageService
         return new StoredFile(finalKey, purpose, contentType, size, fileName, policy.IsPublic);
     }
 
+    public async Task<string> StageUploadAsync(
+        string purpose,
+        Stream content,
+        string fileName,
+        string contentType,
+        string ownerId,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(content);
+        ArgumentException.ThrowIfNullOrWhiteSpace(ownerId);
+
+        var policy = GetPolicy(purpose);
+        EnsureTypeAllowed(policy, contentType);
+
+        var key = ObjectKey.Create(fileName, _options.TempPrefix, purpose, ownerId);
+        var put = new PutObjectRequest
+        {
+            BucketName = _options.BucketName,
+            Key = key,
+            InputStream = content,
+            AutoCloseStream = false,
+            ContentType = contentType,
+            ServerSideEncryptionMethod = Encryption(isPublic: false),
+        };
+        put.Metadata.Add(OriginalNameMetadata, Uri.EscapeDataString(ObjectKey.SafeFileName(fileName)));
+        if (UsesKms(isPublic: false))
+        {
+            put.ServerSideEncryptionKeyManagementServiceKeyId = _options.KmsKeyId;
+        }
+
+        await _s3.PutObjectAsync(put, cancellationToken).ConfigureAwait(false);
+        return key;
+    }
+
     public async Task<StoredFile> UploadAsync(
         string purpose,
         Stream content,

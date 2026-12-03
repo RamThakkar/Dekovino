@@ -25,7 +25,7 @@ internal sealed class SearchClientsSpec : Specification<Client, ClientSummaryDto
         ApplySelector(c => new ClientSummaryDto(
             c.Id, c.Code, c.Name, c.Email, c.Status, c.OnboardedOn, c.AccessValidTill,
             c.AccessValidTill != null && c.AccessValidTill < today,
-            c.Dealers.Count));
+            c.Dealers.Count()));
         ApplyNoTracking();
         ApplyPaging(query.PageNumber, query.PageSize);
     }

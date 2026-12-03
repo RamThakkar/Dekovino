@@ -28,6 +28,11 @@ public abstract class AuditableDbContext : DbContext
     {
         _clock = clock;
         _currentUser = currentUser;
+
+        // Cascade deletes run inside SaveChanges, after soft deletes are converted to
+        // updates. Immediate cascading would physically delete a soft-deleted
+        // record's owned rows (a dealer's brands and pincodes) as soon as Remove() is called.
+        ChangeTracker.CascadeDeleteTiming = CascadeTiming.OnSaveChanges;
     }
 
     /// <summary>
@@ -145,11 +150,48 @@ public abstract class AuditableDbContext : DbContext
         var now = _clock.UtcNow;
         var user = _currentUser.UserId;
 
-        foreach (var entry in ChangeTracker.Entries())
+        var softDeleted = new List<EntityEntry>();
+        foreach (var entry in ChangeTracker.Entries().ToList())
         {
             StampTenant(entry);
             StampAudit(entry, now, user);
-            ConvertDeleteToSoftDelete(entry, now, user);
+            if (ConvertDeleteToSoftDelete(entry, now, user))
+            {
+                softDeleted.Add(entry);
+            }
+        }
+
+        KeepOwnedRowsOf(softDeleted);
+    }
+
+    /// <summary>
+    /// A soft-deleted record keeps its owned rows (e.g. a dealer's brands), so
+    /// restoring it brings them back. Undoes any delete already cascaded to them.
+    /// </summary>
+    private void KeepOwnedRowsOf(List<EntityEntry> owners)
+    {
+        if (owners.Count == 0)
+        {
+            return;
+        }
+
+        foreach (var owned in ChangeTracker.Entries().Where(e => e.State == EntityState.Deleted && e.Metadata.IsOwned()).ToList())
+        {
+            var ownership = owned.Metadata.FindOwnership();
+            if (ownership is null)
+            {
+                continue;
+            }
+
+            var foreignKey = ownership.Properties.Select(p => owned.Property(p.Name).CurrentValue).ToList();
+            var belongsToSoftDeleted = owners.Exists(owner =>
+                ownership.PrincipalEntityType.IsAssignableFrom(owner.Metadata)
+                && ownership.PrincipalKey.Properties.Select(p => owner.Property(p.Name).CurrentValue).SequenceEqual(foreignKey));
+
+            if (belongsToSoftDeleted)
+            {
+                owned.State = EntityState.Unchanged;
+            }
         }
     }
 
@@ -217,14 +259,17 @@ public abstract class AuditableDbContext : DbContext
         }
     }
 
-    private static void ConvertDeleteToSoftDelete(EntityEntry entry, DateTimeOffset now, string? user)
+    private static bool ConvertDeleteToSoftDelete(EntityEntry entry, DateTimeOffset now, string? user)
     {
-        if (entry is { State: EntityState.Deleted, Entity: ISoftDeletable deletable })
+        if (entry is not { State: EntityState.Deleted, Entity: ISoftDeletable deletable })
         {
-            entry.State = EntityState.Modified;
-            deletable.IsDeleted = true;
-            deletable.DeletedAtUtc = now;
-            deletable.DeletedBy = user;
+            return false;
         }
+
+        entry.State = EntityState.Modified;
+        deletable.IsDeleted = true;
+        deletable.DeletedAtUtc = now;
+        deletable.DeletedBy = user;
+        return true;
     }
 }

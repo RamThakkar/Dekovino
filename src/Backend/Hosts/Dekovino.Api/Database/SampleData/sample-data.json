@@ -1,0 +1,192 @@
+{
+  "categories": [
+    { "slug": "laminates", "name": "Laminates" },
+    { "slug": "pvc-doors", "name": "PVC Doors" },
+    { "slug": "door-skins", "name": "Door Skins" },
+    { "slug": "wpc-doors", "name": "WPC Doors" },
+    { "slug": "door-frames", "name": "Door Frames" },
+    { "slug": "plywood-mdf-boards", "name": "Plywood & MDF Boards" },
+    { "slug": "decorative-veneers", "name": "Decorative Veneers" },
+    { "slug": "pvc-wpc-wall-panels", "name": "PVC/WPC Wall Panels" },
+    { "slug": "acrylic-sheets", "name": "Acrylic Sheets" },
+    { "slug": "edge-banding", "name": "Edge Banding" }
+  ],
+  "pincodes": [
+    { "code": "400001", "region": "Mumbai South", "serviceable": true },
+    { "code": "400050", "region": "Mumbai West", "serviceable": true },
+    { "code": "380015", "region": "Ahmedabad", "serviceable": true },
+    { "code": "110001", "region": "New Delhi", "serviceable": true },
+    { "code": "560001", "region": "Bengaluru", "serviceable": false }
+  ],
+  "clients": [
+    {
+      "key": "alpha",
+      "name": "Alpha Design Surfaces",
+      "email": "alpha.admin@sample.dekovino.local",
+      "gst": "27AAPFU0939F1ZV",
+      "enquiryMobile": "+919876500101",
+      "salesMobile": "+919876500102",
+      "onboardedDaysAgo": 120,
+      "validForDays": 365,
+      "withIdProof": true,
+      "brands": [
+        {
+          "name": "Bravia", "categories": [ "laminates" ], "validForDays": 365, "activate": true, "colour": "#8A6E4B",
+          "catalogues": [ { "name": "Bravia Acrylic Collection", "category": "laminates" } ]
+        },
+        {
+          "name": "Greenlam", "categories": [ "laminates", "decorative-veneers" ], "validForDays": 180, "activate": true, "colour": "#4F6B4A",
+          "catalogues": [ { "name": "Greenlam Natural Veneers", "category": "decorative-veneers" } ]
+        },
+        { "name": "Royale Touche", "categories": [ "acrylic-sheets", "decorative-veneers" ], "validForDays": 90, "activate": false, "colour": "#9C4F3D", "catalogues": [] }
+      ],
+      "dealers": [
+        {
+          "name": "Shree Laminates Mumbai", "mobile": "+919820011001", "email": "shree@sample.dekovino.local", "code": "SLM-01",
+          "address": "Shop 12, Lamington Road, Mumbai", "brands": [ "Bravia", "Greenlam" ], "pincodes": [ "400001", "400050" ], "validForDays": 365
+        },
+        {
+          "name": "Gujarat Decor Hub", "mobile": "+919825022002", "email": null, "code": "GDH-07",
+          "address": "CG Road, Ahmedabad", "brands": [ "Bravia" ], "pincodes": [ "380015" ], "validForDays": null
+        }
+      ],
+      "products": [
+        {
+          "name": "Walnut Grain", "designCode": "BRV-1001", "brand": "Bravia", "category": "laminates", "catalogue": "Bravia Acrylic Collection",
+          "group": "Wood grains", "description": "Warm walnut grain, matte finish.", "dimensions": "8 x 4 ft, 1 mm",
+          "finishes": [ "Matte", "Suede" ], "quantity": 240, "discountType": null, "discountValue": null, "status": "Published", "colour": "#6B4A2E"
+        },
+        {
+          "name": "Ivory Gloss", "designCode": "BRV-1002", "brand": "Bravia", "category": "laminates", "catalogue": "Bravia Acrylic Collection",
+          "group": "Solid colours", "description": "High-gloss ivory acrylic laminate.", "dimensions": "8 x 4 ft, 1.5 mm",
+          "finishes": [ "High gloss" ], "quantity": 120, "discountType": "Percentage", "discountValue": 10, "status": "Published", "colour": "#EDE6D6"
+        },
+        {
+          "name": "Slate Stone", "designCode": "BRV-1003", "brand": "Bravia", "category": "laminates", "catalogue": null,
+          "group": "Stone textures", "description": null, "dimensions": "8 x 4 ft, 1 mm",
+          "finishes": [ "Textured" ], "quantity": 0, "discountType": null, "discountValue": null, "status": "Draft", "colour": "#55595C"
+        },
+        {
+          "name": "Teak Veneer", "designCode": "GRL-2001", "brand": "Greenlam", "category": "decorative-veneers", "catalogue": "Greenlam Natural Veneers",
+          "group": "Natural veneers", "description": "Natural teak veneer, quarter cut.", "dimensions": "8 x 4 ft, 0.5 mm",
+          "finishes": [ "Natural" ], "quantity": 60, "discountType": "Amount", "discountValue": 250, "status": "Published", "colour": "#A0703C"
+        },
+        {
+          "name": "Concrete Grey", "designCode": "GRL-2002", "brand": "Greenlam", "category": "laminates", "catalogue": null,
+          "group": "Stone textures", "description": "Industrial concrete look.", "dimensions": "8 x 4 ft, 1 mm",
+          "finishes": [ "Matte" ], "quantity": 300, "discountType": null, "discountValue": null, "status": "Published", "colour": "#8E9196"
+        }
+      ]
+    },
+    {
+      "key": "royal",
+      "name": "Royal Laminates Pvt. Ltd.",
+      "email": "royal.admin@sample.dekovino.local",
+      "gst": "24AAACR5055K1Z5",
+      "enquiryMobile": "+919876500201",
+      "salesMobile": null,
+      "onboardedDaysAgo": 45,
+      "validForDays": 200,
+      "withIdProof": false,
+      "brands": [
+        { "name": "Merino", "categories": [ "laminates" ], "validForDays": 365, "activate": true, "colour": "#7A5C8E", "catalogues": [] },
+        { "name": "Virgo", "categories": [ "laminates", "door-skins" ], "validForDays": 365, "activate": true, "colour": "#3E6E8E", "catalogues": [] }
+      ],
+      "dealers": [
+        {
+          "name": "Delhi Plywood Centre", "mobile": "+919811033003", "email": "delhiply@sample.dekovino.local", "code": "DPC-03",
+          "address": "Kirti Nagar, New Delhi", "brands": [ "Merino", "Virgo" ], "pincodes": [ "110001" ], "validForDays": 365
+        }
+      ],
+      "products": [
+        {
+          "name": "Oak Natural", "designCode": "MER-3001", "brand": "Merino", "category": "laminates", "catalogue": null,
+          "group": "Wood grains", "description": "Light oak, synchronised texture.", "dimensions": "8 x 4 ft, 1 mm",
+          "finishes": [ "Matte", "Synchro" ], "quantity": 500, "discountType": null, "discountValue": null, "status": "Published", "colour": "#C8A877"
+        },
+        {
+          "name": "Door Skin Classic", "designCode": "VRG-4001", "brand": "Virgo", "category": "door-skins", "catalogue": null,
+          "group": "Supplied samples", "description": "Moulded door skin, six panel.", "dimensions": "7 x 3 ft, 3 mm",
+          "finishes": [ "Primed" ], "quantity": 80, "discountType": "Percentage", "discountValue": 5, "status": "Published", "colour": "#B9A48A"
+        }
+      ]
+    },
+    {
+      "key": "nova",
+      "name": "Nova Surfaces (pending)",
+      "email": "nova.admin@sample.dekovino.local",
+      "gst": null,
+      "enquiryMobile": null,
+      "salesMobile": null,
+      "onboardedDaysAgo": 2,
+      "validForDays": null,
+      "withIdProof": false,
+      "brands": [],
+      "dealers": [],
+      "products": []
+    }
+  ],
+  "banners": [
+    { "name": "Monsoon surfaces sale", "description": "Up to 10% off selected Bravia designs.", "action": "Shop now", "link": "#catalogue", "sequence": 1, "expiresInDays": 30, "status": "Published", "colour": "#2F4A5A" },
+    { "name": "Try the room visualizer", "description": "See a design in your room before you buy.", "action": null, "link": "#visualizer", "sequence": 2, "expiresInDays": null, "status": "Published", "colour": "#6B4A2E" },
+    { "name": "New veneer collection", "description": "Greenlam natural veneers are here.", "action": "Explore", "link": "#catalogue?brand=greenlam", "sequence": 3, "expiresInDays": 60, "status": "Draft", "colour": "#4F6B4A" }
+  ],
+  "packages": [
+    { "name": "Room visualization", "description": "See up to 5 designs in a photo of your room.", "price": 499, "validityDays": 30 },
+    { "name": "Professional custom design", "description": "A designer prepares a custom layout for your space.", "price": 1499, "validityDays": 30 }
+  ],
+  "promotions": [
+    { "kind": "PromoCode", "client": "alpha", "name": "IVORY10", "discountType": "Percentage", "discountValue": 10, "validForDays": 30, "condition": "Minimum 10 sheets.", "product": "BRV-1002", "catalogue": null },
+    { "kind": "DiscountedRange", "client": "alpha", "name": "Bravia acrylic range", "discountType": "Amount", "discountValue": 150, "validForDays": 60, "condition": null, "product": "BRV-1001", "catalogue": "Bravia Acrylic Collection" },
+    { "kind": "PromoCode", "client": "royal", "name": "DOORSKIN5", "discountType": "Percentage", "discountValue": 5, "validForDays": 15, "condition": null, "product": "VRG-4001", "catalogue": null }
+  ],
+  "users": [
+    {
+      "name": "Priya Shah", "role": "Client Sales", "reference": "client:alpha", "email": "priya.sales@sample.dekovino.local", "whatsApp": "+919876511001",
+      "modules": [ { "key": "products", "view": true, "add": false, "edit": false } ]
+    },
+    {
+      "name": "Rohit Mehta", "role": "Client Support", "reference": "client:royal", "email": "rohit.support@sample.dekovino.local", "whatsApp": "+919876511002",
+      "modules": [ { "key": "enquiries", "view": true, "add": false, "edit": true } ]
+    },
+    {
+      "name": "Anil Kumar", "role": "Employee", "reference": "EMP-1001", "email": "anil.ops@sample.dekovino.local", "whatsApp": "+919876511003",
+      "modules": [
+        { "key": "overview", "view": true, "add": false, "edit": false },
+        { "key": "manage-clients", "view": true, "add": false, "edit": true },
+        { "key": "dealer-management", "view": true, "add": true, "edit": true },
+        { "key": "order-console", "view": true, "add": false, "edit": true }
+      ]
+    }
+  ],
+  "designers": [
+    { "name": "Meera Iyer", "employeeId": "DSN-2001", "email": "meera.design@sample.dekovino.local", "whatsApp": "+919876522001", "workAreas": [ "products", "custom-designs" ] },
+    { "name": "Kabir Rao", "employeeId": "DSN-2002", "email": null, "whatsApp": null, "workAreas": [ "custom-designs" ] }
+  ],
+  "dashboardGrants": [
+    { "userEmail": "priya.sales@sample.dekovino.local", "dashboard": "sales-overview", "validForDays": 90 },
+    { "userEmail": "rohit.support@sample.dekovino.local", "dashboard": "enquiry-overview", "validForDays": 30 }
+  ],
+  "orders": [
+    { "client": "alpha", "route": "Dealer", "dealer": "+919820011001", "product": "BRV-1001", "quantity": 20, "customer": "Neha Joshi", "mobile": "+919900000001", "address": "Flat 4B, Sea View, Colaba, Mumbai", "pincode": "400001", "total": null, "steps": null },
+    { "client": "alpha", "route": "Dealer", "dealer": "+919820011001", "product": "BRV-1002", "quantity": 12, "customer": "Arjun Desai", "mobile": "+919900000002", "address": "22 Hill Road, Bandra, Mumbai", "pincode": "400050", "total": 18600, "steps": [ "Confirmed" ] },
+    { "client": "alpha", "route": "Direct", "dealer": null, "product": "GRL-2001", "quantity": 6, "customer": "Sana Khan", "mobile": null, "address": "SG Highway, Ahmedabad", "pincode": "380015", "total": 9000, "steps": [ "Confirmed", "PaymentDone", "OutForDelivery" ] },
+    { "client": "royal", "route": "Dealer", "dealer": "+919811033003", "product": "MER-3001", "quantity": 40, "customer": "Vikram Singh", "mobile": "+919900000004", "address": "Rajouri Garden, New Delhi", "pincode": "110001", "total": 42000, "steps": [ "Confirmed", "PaymentDone", "OutForDelivery", "Delivered" ] },
+    { "client": "royal", "route": "Direct", "dealer": null, "product": "VRG-4001", "quantity": 3, "customer": "Kavya Nair", "mobile": "+919900000005", "address": "Connaught Place, New Delhi", "pincode": "110001", "total": null, "steps": null }
+  ],
+  "designRequests": [
+    { "title": "Living room feature wall", "brief": "Wood-grain feature wall, 12 x 9 ft, warm tones.", "customer": "Neha Joshi", "mobile": "+919900000001", "package": "Professional custom design", "designer": "DSN-2001", "status": "InProgress" },
+    { "title": "Kitchen cabinets refresh", "brief": "Two-tone gloss shutters.", "customer": "Arjun Desai", "mobile": null, "package": "Room visualization", "designer": "DSN-2002", "status": null },
+    { "title": "Bedroom wardrobe", "brief": null, "customer": "Kavya Nair", "mobile": "+919900000005", "package": null, "designer": null, "status": null }
+  ],
+  "enquiries": [
+    { "client": "alpha", "subject": "Walnut Grain availability", "question": "Is Walnut Grain available in 1.5 mm?", "customer": "Neha Joshi", "mobile": "+919900000001", "product": "BRV-1001", "reply": null },
+    { "client": "alpha", "subject": "Bulk pricing", "question": "What is the price for 100 sheets of Concrete Grey?", "customer": "Arjun Desai", "mobile": null, "product": "GRL-2002", "reply": "Please contact our sales desk for a quote; bulk orders get 8% off." },
+    { "client": "royal", "subject": "Door skin sizes", "question": "Do you have 7 x 2.5 ft door skins?", "customer": "Kavya Nair", "mobile": "+919900000005", "product": "VRG-4001", "reply": null }
+  ],
+  "notices": [
+    { "kind": "client-escalation", "subject": "Alpha Design Surfaces", "recipientName": "Alpha Design Surfaces", "note": null },
+    { "kind": "designer-reminder", "subject": "Living room feature wall", "recipientName": "Meera Iyer", "note": null },
+    { "kind": "password-reset-request", "subject": "Royal Laminates Pvt. Ltd.", "recipientName": null, "note": null }
+  ]
+}

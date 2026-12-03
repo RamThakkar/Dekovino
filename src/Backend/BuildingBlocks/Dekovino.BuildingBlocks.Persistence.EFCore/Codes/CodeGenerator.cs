@@ -4,6 +4,7 @@ using System.Text.RegularExpressions;
 using Dekovino.BuildingBlocks.Abstractions.Persistence;
 using Dekovino.BuildingBlocks.Persistence.EFCore.Modules;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -83,10 +84,32 @@ internal sealed class SequenceCodeGenerator : ICodeGenerator
         var (contextType, sql) = Sequences.GetOrAdd(kind, Locate);
         var db = (DbContext)_scope.GetRequiredService(contextType);
 
-        // Not composed (no Single/First): SQL Server rejects NEXT VALUE FOR inside the
-        // derived table EF would wrap a composed query in.
-        var values = await db.Database.SqlQueryRaw<long>(sql).ToListAsync(cancellationToken).ConfigureAwait(false);
-        var value = values.Single();
+        // Plain command, not an EF query: SQL Server rejects NEXT VALUE FOR inside the
+        // derived table EF may wrap a raw query in. Joins the context's transaction, if any.
+        var connection = db.Database.GetDbConnection();
+        var opened = connection.State != System.Data.ConnectionState.Open;
+        if (opened)
+        {
+            await db.Database.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
+        }
+
+        long value;
+        try
+        {
+            await using var command = connection.CreateCommand();
+#pragma warning disable CA2100 // Built only from validated sequence identifiers declared in code.
+            command.CommandText = sql;
+#pragma warning restore CA2100
+            command.Transaction = db.Database.CurrentTransaction?.GetDbTransaction();
+            value = Convert.ToInt64(await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false), CultureInfo.InvariantCulture);
+        }
+        finally
+        {
+            if (opened)
+            {
+                await db.Database.CloseConnectionAsync().ConfigureAwait(false);
+            }
+        }
         return format.Prefix + format.Separator + value.ToString("D" + format.Digits.ToString(CultureInfo.InvariantCulture), CultureInfo.InvariantCulture);
     }
 
@@ -101,7 +124,7 @@ internal sealed class SequenceCodeGenerator : ICodeGenerator
             {
                 // Names are validated identifiers from code, never user input.
                 var schema = sequence.Schema ?? "dbo";
-                return (type, string.Concat("SELECT NEXT VALUE FOR [", schema, "].[", name, "] AS [Value]"));
+                return (type, string.Concat("SELECT NEXT VALUE FOR [", schema, "].[", name, "]"));
             }
         }
 

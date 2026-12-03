@@ -30,4 +30,9 @@
     <ProjectReference Include="..\..\Modules\Notifications\Dekovino.Notifications.Api\Dekovino.Notifications.Api.csproj" />
   </ItemGroup>
 
+  <!-- Development sample data (loaded only when Database:SeedSampleData is true). -->
+  <ItemGroup>
+    <Content Update="Database\SampleData\sample-data.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>
