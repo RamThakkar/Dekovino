@@ -112,7 +112,7 @@ Copy an existing app folder, set its name (`dekovino-<name>-web`) and port, add 
 | Building block | `Dekovino.BuildingBlocks.<Name>` | `Dekovino.BuildingBlocks.Caching` |
 | npm package | `@dekovino/<name>` | `@dekovino/api-client` |
 | npm app | `dekovino-<name>-web` | `dekovino-dealer-web` |
-| Permission | `<Module>.<Resource>.<Action>` | `SuperAdmin.Pincodes.Manage` |
+| Permission | `<Module>.<Resource>.<Action>` | `SuperAdmin.Pincodes.View` |
 
 ## Keeping it tidy
 
