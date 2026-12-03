@@ -96,6 +96,24 @@ public static class Permissions
         // Payments & subscriptions (billing queue)
         public const string PaymentsView = "SuperAdmin.Payments.View";
 
+        // custom design requests
+        public const string DesignsView = "SuperAdmin.Designs.View";
+        public const string DesignsAdd = "SuperAdmin.Designs.Add";
+        public const string DesignsEdit = "SuperAdmin.Designs.Edit";
+
+        // customer enquiries
+        public const string EnquiriesView = "SuperAdmin.Enquiries.View";
+        public const string EnquiriesAdd = "SuperAdmin.Enquiries.Add";
+        public const string EnquiriesEdit = "SuperAdmin.Enquiries.Edit";
+
+        // notification log
+        public const string NotificationsView = "SuperAdmin.Notifications.View";
+        public const string NotificationsAdd = "SuperAdmin.Notifications.Add";
+        public const string NotificationsEdit = "SuperAdmin.Notifications.Edit";
+
+        // Overview dashboard
+        public const string OverviewView = "SuperAdmin.Overview.View";
+
         public const string SettlementsManage = "SuperAdmin.Settlements.Manage";
 
         /// <summary>

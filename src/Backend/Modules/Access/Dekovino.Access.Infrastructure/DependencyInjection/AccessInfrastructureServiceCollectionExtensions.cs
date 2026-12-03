@@ -1,5 +1,6 @@
 using Dekovino.Access.Application;
 using Dekovino.Access.Application.Accounts;
+using Dekovino.Access.Contracts;
 using Dekovino.Access.Infrastructure.Accounts;
 using Dekovino.Access.Infrastructure.Persistence;
 using Dekovino.BuildingBlocks.Auditing;
@@ -32,6 +33,7 @@ public static class AccessInfrastructureServiceCollectionExtensions
         services.AddScoped<IAccessUnitOfWork, AccessUnitOfWork>();
         services.AddScoped<AccessGrantGuard>();
         services.AddScoped<IUserAccounts, IdentityUserAccounts>();
+        services.AddScoped<IDesignerDirectory, DesignerDirectory>();
         services.AddSingleton<IValidateOptions<AccessOptions>, AccessOptionsValidator>();
         services.AddHealthChecks().AddDbContextReadinessCheck<AccessDbContext>();
         return services;

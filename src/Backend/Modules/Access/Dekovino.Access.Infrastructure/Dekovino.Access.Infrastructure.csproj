@@ -17,6 +17,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Dekovino.Access.Application\Dekovino.Access.Application.csproj" />
+    <ProjectReference Include="..\Dekovino.Access.Contracts\Dekovino.Access.Contracts.csproj" />
     <ProjectReference Include="..\Dekovino.Access.Domain\Dekovino.Access.Domain.csproj" />
     <ProjectReference Include="..\..\..\BuildingBlocks\Dekovino.BuildingBlocks.Persistence.EFCore\Dekovino.BuildingBlocks.Persistence.EFCore.csproj" />
     <ProjectReference Include="..\..\..\BuildingBlocks\Dekovino.BuildingBlocks.Auditing\Dekovino.BuildingBlocks.Auditing.csproj" />
