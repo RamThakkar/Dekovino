@@ -8,21 +8,86 @@ namespace Dekovino.BuildingBlocks.Security.Permissions;
 /// </summary>
 public static class Permissions
 {
+    /// <summary>
+    /// Platform administration. Each screen has View (read), Add (create) and Edit
+    /// (change, remove and status actions); endpoints require View plus the action's
+    /// permission. These are the rights the User Management matrix grants.
+    /// </summary>
     public static class SuperAdmin
     {
+        /// <summary>Raw role and permission-override administration (Access Management API).</summary>
         public const string AccessManage = "SuperAdmin.Access.Manage";
-        public const string PincodesManage = "SuperAdmin.Pincodes.Manage";
-        public const string PincodesRead = "SuperAdmin.Pincodes.Read";
-        public const string ClientsManage = "SuperAdmin.Clients.Manage";
-        public const string DealersManage = "SuperAdmin.Dealers.Manage";
-        public const string BrandsManage = "SuperAdmin.Brands.Manage";
-        public const string CategoriesManage = "SuperAdmin.Categories.Manage";
-        public const string ProductsManage = "SuperAdmin.Products.Manage";
-        public const string BannersManage = "SuperAdmin.Banners.Manage";
-        public const string CataloguesManage = "SuperAdmin.Catalogues.Manage";
-        public const string PromoCodesManage = "SuperAdmin.PromoCodes.Manage";
-        public const string DiscountedRangesManage = "SuperAdmin.DiscountedRanges.Manage";
-        public const string PricingManage = "SuperAdmin.Pricing.Manage";
+
+        // clients
+        public const string ClientsView = "SuperAdmin.Clients.View";
+        public const string ClientsAdd = "SuperAdmin.Clients.Add";
+        public const string ClientsEdit = "SuperAdmin.Clients.Edit";
+
+        // dealers
+        public const string DealersView = "SuperAdmin.Dealers.View";
+        public const string DealersAdd = "SuperAdmin.Dealers.Add";
+        public const string DealersEdit = "SuperAdmin.Dealers.Edit";
+
+        // brands
+        public const string BrandsView = "SuperAdmin.Brands.View";
+        public const string BrandsAdd = "SuperAdmin.Brands.Add";
+        public const string BrandsEdit = "SuperAdmin.Brands.Edit";
+
+        // product categories
+        public const string CategoriesView = "SuperAdmin.Categories.View";
+        public const string CategoriesAdd = "SuperAdmin.Categories.Add";
+        public const string CategoriesEdit = "SuperAdmin.Categories.Edit";
+
+        // products
+        public const string ProductsView = "SuperAdmin.Products.View";
+        public const string ProductsAdd = "SuperAdmin.Products.Add";
+        public const string ProductsEdit = "SuperAdmin.Products.Edit";
+
+        // storefront banners
+        public const string BannersView = "SuperAdmin.Banners.View";
+        public const string BannersAdd = "SuperAdmin.Banners.Add";
+        public const string BannersEdit = "SuperAdmin.Banners.Edit";
+
+        // e-catalogues
+        public const string CataloguesView = "SuperAdmin.Catalogues.View";
+        public const string CataloguesAdd = "SuperAdmin.Catalogues.Add";
+        public const string CataloguesEdit = "SuperAdmin.Catalogues.Edit";
+
+        // promo codes
+        public const string PromoCodesView = "SuperAdmin.PromoCodes.View";
+        public const string PromoCodesAdd = "SuperAdmin.PromoCodes.Add";
+        public const string PromoCodesEdit = "SuperAdmin.PromoCodes.Edit";
+
+        // discounted ranges
+        public const string DiscountedRangesView = "SuperAdmin.DiscountedRanges.View";
+        public const string DiscountedRangesAdd = "SuperAdmin.DiscountedRanges.Add";
+        public const string DiscountedRangesEdit = "SuperAdmin.DiscountedRanges.Edit";
+
+        // package prices
+        public const string PackagesView = "SuperAdmin.Packages.View";
+        public const string PackagesAdd = "SuperAdmin.Packages.Add";
+        public const string PackagesEdit = "SuperAdmin.Packages.Edit";
+
+        // serviceable pincodes
+        public const string PincodesView = "SuperAdmin.Pincodes.View";
+        public const string PincodesAdd = "SuperAdmin.Pincodes.Add";
+        public const string PincodesEdit = "SuperAdmin.Pincodes.Edit";
+
+        // users (User Management)
+        public const string UsersView = "SuperAdmin.Users.View";
+        public const string UsersAdd = "SuperAdmin.Users.Add";
+        public const string UsersEdit = "SuperAdmin.Users.Edit";
+
+        // designer access
+        public const string DesignersView = "SuperAdmin.Designers.View";
+        public const string DesignersAdd = "SuperAdmin.Designers.Add";
+        public const string DesignersEdit = "SuperAdmin.Designers.Edit";
+
+        // client dashboard access grants
+        public const string DashboardAccessView = "SuperAdmin.DashboardAccess.View";
+        public const string DashboardAccessAdd = "SuperAdmin.DashboardAccess.Add";
+        public const string DashboardAccessEdit = "SuperAdmin.DashboardAccess.Edit";
+
         public const string SettlementsManage = "SuperAdmin.Settlements.Manage";
 
         /// <summary>

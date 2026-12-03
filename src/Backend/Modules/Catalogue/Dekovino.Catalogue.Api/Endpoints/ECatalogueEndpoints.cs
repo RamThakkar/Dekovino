@@ -19,15 +19,15 @@ public static class ECatalogueEndpoints
     public static IEndpointRouteBuilder MapECatalogueEndpoints(this IEndpointRouteBuilder app)
     {
         var byClient = app.MapApiGroup("catalogue/clients/{clientId:guid}/e-catalogues", "E-catalogues")
-            .RequireAuthorization(Permissions.SuperAdmin.CataloguesManage);
+            .RequireAuthorization(Permissions.SuperAdmin.CataloguesView);
         byClient.MapGet("/", SearchAsync).WithName("SearchECatalogues");
-        byClient.MapPost("/", UploadAsync).WithValidation<UploadECatalogueRequest>().WithName("UploadECatalogue")
+        byClient.MapPost("/", UploadAsync).RequireAuthorization(Permissions.SuperAdmin.CataloguesAdd).WithValidation<UploadECatalogueRequest>().WithName("UploadECatalogue")
             .WithSummary("Save an uploaded PDF (purpose e-catalogue) under a category and brand.");
 
-        app.MapApiGroup(Path, "E-catalogues").RequireAuthorization(Permissions.SuperAdmin.CataloguesManage)
+        app.MapApiGroup(Path, "E-catalogues").RequireAuthorization(Permissions.SuperAdmin.CataloguesView)
             .MapGet("/{id:guid}", GetAsync).WithName("GetECatalogue");
 
-        app.MapApiGroup("catalogue/brands", "Brands").RequireAuthorization(Permissions.SuperAdmin.BrandsManage)
+        app.MapApiGroup("catalogue/brands", "Brands").RequireAuthorization(Permissions.SuperAdmin.BrandsView)
             .MapGet("/{brandId:guid}/catalogues", ListForBrandAsync).WithName("ListBrandCatalogues")
             .WithSummary("Brand Management: the brand's catalogs with their design counts.");
 

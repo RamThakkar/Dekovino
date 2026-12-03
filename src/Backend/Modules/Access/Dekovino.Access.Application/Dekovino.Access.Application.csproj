@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Access.Application: User Management, Designer access and Dashboard access use cases.
+    Sign-in accounts are reached through the IUserAccounts port (Identity lives in Infrastructure).
+  -->
+  <PropertyGroup>
+    <RootNamespace>Dekovino.Access.Application</RootNamespace>
+    <AssemblyName>Dekovino.Access.Application</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="FluentValidation" />
+    <PackageReference Include="FluentValidation.DependencyInjectionExtensions" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
+    <PackageReference Include="Microsoft.Extensions.Options.ConfigurationExtensions" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Dekovino.Access.Domain\Dekovino.Access.Domain.csproj" />
+    <ProjectReference Include="..\..\Partners\Dekovino.Partners.Contracts\Dekovino.Partners.Contracts.csproj" />
+    <ProjectReference Include="..\..\..\BuildingBlocks\Dekovino.BuildingBlocks.Abstractions\Dekovino.BuildingBlocks.Abstractions.csproj" />
+    <ProjectReference Include="..\..\..\BuildingBlocks\Dekovino.BuildingBlocks.Contracts\Dekovino.BuildingBlocks.Contracts.csproj" />
+  </ItemGroup>
+
+</Project>

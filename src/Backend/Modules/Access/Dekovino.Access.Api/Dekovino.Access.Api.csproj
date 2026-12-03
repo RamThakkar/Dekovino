@@ -23,6 +23,9 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\Dekovino.Access.Domain\Dekovino.Access.Domain.csproj" />
+    <ProjectReference Include="..\Dekovino.Access.Application\Dekovino.Access.Application.csproj" />
+    <ProjectReference Include="..\Dekovino.Access.Infrastructure\Dekovino.Access.Infrastructure.csproj" />
     <ProjectReference Include="..\..\..\BuildingBlocks\Dekovino.BuildingBlocks.Api\Dekovino.BuildingBlocks.Api.csproj" />
     <ProjectReference Include="..\..\..\BuildingBlocks\Dekovino.BuildingBlocks.Identity\Dekovino.BuildingBlocks.Identity.csproj" />
     <ProjectReference Include="..\..\..\BuildingBlocks\Dekovino.BuildingBlocks.Security\Dekovino.BuildingBlocks.Security.csproj" />

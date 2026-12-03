@@ -19,14 +19,14 @@ public static class BrandEndpoints
     public static IEndpointRouteBuilder MapBrandEndpoints(this IEndpointRouteBuilder app)
     {
         var byClient = app.MapApiGroup("catalogue/clients/{clientId:guid}/brands", "Brands")
-            .RequireAuthorization(Permissions.SuperAdmin.BrandsManage);
+            .RequireAuthorization(Permissions.SuperAdmin.BrandsView);
         byClient.MapGet("/", SearchAsync).WithName("SearchBrands").WithSummary("A client's brands; search by code or name.");
-        byClient.MapPost("/", RegisterAsync).WithValidation<RegisterBrandRequest>().WithName("RegisterBrand")
+        byClient.MapPost("/", RegisterAsync).RequireAuthorization(Permissions.SuperAdmin.BrandsAdd).WithValidation<RegisterBrandRequest>().WithName("RegisterBrand")
             .WithSummary("Add a brand (starts as Pending activation).");
 
-        var brands = app.MapApiGroup(Path, "Brands").RequireAuthorization(Permissions.SuperAdmin.BrandsManage);
+        var brands = app.MapApiGroup(Path, "Brands").RequireAuthorization(Permissions.SuperAdmin.BrandsView);
         brands.MapGet("/{id:guid}", GetAsync).WithName("GetBrand");
-        brands.MapPost("/{id:guid}/activate", ActivateAsync).WithValidation<ActivateBrandRequest>().WithName("ActivateBrand")
+        brands.MapPost("/{id:guid}/activate", ActivateAsync).RequireAuthorization(Permissions.SuperAdmin.BrandsEdit).WithValidation<ActivateBrandRequest>().WithName("ActivateBrand")
             .WithSummary("Activate or renew a brand until a date (today or later).");
 
         return app;

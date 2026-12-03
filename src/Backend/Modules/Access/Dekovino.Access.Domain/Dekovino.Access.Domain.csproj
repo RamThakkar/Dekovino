@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Access.Domain: dashboard access grants and Access error codes.
+    Depends only on Abstractions.
+  -->
+  <PropertyGroup>
+    <RootNamespace>Dekovino.Access.Domain</RootNamespace>
+    <AssemblyName>Dekovino.Access.Domain</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\BuildingBlocks\Dekovino.BuildingBlocks.Abstractions\Dekovino.BuildingBlocks.Abstractions.csproj" />
+  </ItemGroup>
+
+</Project>

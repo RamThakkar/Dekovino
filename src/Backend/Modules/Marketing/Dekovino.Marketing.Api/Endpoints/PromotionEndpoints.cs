@@ -18,9 +18,10 @@ namespace Dekovino.Marketing.Api.Endpoints;
 public static class PromotionEndpoints
 {
     public static IEndpointRouteBuilder MapPromotionEndpoints(
-        this IEndpointRouteBuilder app, PromotionKind kind, string path, string tag, string permission)
+        this IEndpointRouteBuilder app, PromotionKind kind, string path, string tag, ScreenPermissions permissions)
     {
-        var group = app.MapApiGroup(path, tag).RequireAuthorization(permission);
+        ArgumentNullException.ThrowIfNull(permissions);
+        var group = app.MapApiGroup(path, tag).RequireAuthorization(permissions.View);
         var prefix = kind.ToString();
 
         group.MapGet("/", (PromotionService service, [AsParameters] PageRequest page, Guid? clientId, PromotionState? status, string? search,
@@ -36,21 +37,24 @@ public static class PromotionEndpoints
                 var created = await service.CreateAsync(kind, request, cancellationToken);
                 return TypedResults.Created(ApiRouteExtensions.ApiPath($"{path}/{created.Id}"), created);
             })
-            .WithValidation<SavePromotionRequest>().WithName($"Create{prefix}");
+            .WithValidation<SavePromotionRequest>().RequireAuthorization(permissions.Add).WithName($"Create{prefix}");
 
         group.MapPut("/{id:guid}", async Task<Ok<PromotionDto>> (PromotionService service, Guid id, SavePromotionRequest request, CancellationToken cancellationToken) =>
                 TypedResults.Ok(await service.UpdateAsync(kind, id, request, cancellationToken)))
-            .WithValidation<SavePromotionRequest>().WithName($"Update{prefix}");
+            .WithValidation<SavePromotionRequest>().RequireAuthorization(permissions.Edit).WithName($"Update{prefix}");
 
         group.MapDelete("/{id:guid}", async Task<NoContent> (PromotionService service, Guid id, CancellationToken cancellationToken) =>
             {
                 await service.RemoveAsync(kind, id, cancellationToken);
                 return TypedResults.NoContent();
             })
-            .WithName($"Remove{prefix}");
+            .RequireAuthorization(permissions.Edit).WithName($"Remove{prefix}");
 
         return app;
     }
+
+    /// <summary>View, Add and Edit permissions of one screen.</summary>
+    public sealed record ScreenPermissions(string View, string Add, string Edit);
 
     private static async Task<Ok<PagedResponse<PromotionDto>>> SearchAsync(
         PromotionService service, PromotionKind kind, PageRequest page, Guid? clientId, PromotionState? status, string? search,

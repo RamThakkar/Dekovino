@@ -19,12 +19,12 @@ public static class BannerEndpoints
 
     public static IEndpointRouteBuilder MapBannerEndpoints(this IEndpointRouteBuilder app)
     {
-        var group = app.MapApiGroup(Path, "Banners").RequireAuthorization(Permissions.SuperAdmin.BannersManage);
+        var group = app.MapApiGroup(Path, "Banners").RequireAuthorization(Permissions.SuperAdmin.BannersView);
         group.MapGet("/", SearchAsync).WithName("SearchBanners").WithSummary("Banners by display order; status Draft|Published|Expired.");
         group.MapGet("/{id:guid}", GetAsync).WithName("GetBanner");
-        group.MapPost("/", CreateAsync).WithValidation<SaveBannerRequest>().WithName("CreateBanner");
-        group.MapPut("/{id:guid}", UpdateAsync).WithValidation<SaveBannerRequest>().WithName("UpdateBanner");
-        group.MapDelete("/{id:guid}", RemoveAsync).WithName("RemoveBanner");
+        group.MapPost("/", CreateAsync).RequireAuthorization(Permissions.SuperAdmin.BannersAdd).WithValidation<SaveBannerRequest>().WithName("CreateBanner");
+        group.MapPut("/{id:guid}", UpdateAsync).RequireAuthorization(Permissions.SuperAdmin.BannersEdit).WithValidation<SaveBannerRequest>().WithName("UpdateBanner");
+        group.MapDelete("/{id:guid}", RemoveAsync).RequireAuthorization(Permissions.SuperAdmin.BannersEdit).WithName("RemoveBanner");
         return app;
     }
 

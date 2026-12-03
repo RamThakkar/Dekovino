@@ -21,6 +21,16 @@ public sealed class ApplicationUser : IdentityUser<Guid>
     public bool IsActive { get; set; } = true;
 
     /// <summary>
+    /// The user's id in their role's own numbering, as User Management shows it:
+    /// a client code for client staff, a dealer code for dealer staff, an employee id
+    /// for employees and designers.
+    /// </summary>
+    public string? ReferenceId { get; set; }
+
+    /// <summary>WhatsApp number (normalised: optional + and digits). Dealers' sign-in mobile is PhoneNumber.</summary>
+    public string? WhatsAppNumber { get; set; }
+
+    /// <summary>
     /// Last day (business calendar) the account may sign in; null = no end date.
     /// Set from a client's or dealer's access validity.
     /// </summary>
