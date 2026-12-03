@@ -4,6 +4,7 @@
 |---|---|---|
 | **Guides** | [`guides/getting-started.md`](guides/getting-started.md) | set up locally, run migrations, run the apps |
 | | [`guides/project-structure.md`](guides/project-structure.md) | know where code goes and the dependency rules |
+| | [`guides/testing-with-swagger.md`](guides/testing-with-swagger.md) | run the API with sample data and try every endpoint |
 | **Architecture** | [`architecture/overview.md`](architecture/overview.md) | understand layers, patterns and cross-cutting concerns |
 | | [`architecture/authentication.md`](architecture/authentication.md) | understand JWT, refresh tokens and the mobile contract |
 | | [`architecture/observability.md`](architecture/observability.md) | find logs, traces, alarms, health probes and their settings |
