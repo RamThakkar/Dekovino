@@ -68,6 +68,17 @@ public static class NotificationsModule
             })
             .WithName("RemovePushDevice").WithSummary("On sign-out: stop push notifications to this device (?token=...).");
 
+        // Any signed-in user's own notifications (designer portal bell, dealer and customer apps).
+        var mine = app.MapApiGroup("me/notifications", "My notifications").RequireAuthorization();
+        mine.MapGet("/", async Task<Ok<PagedResponse<NoticeDto>>> (
+                NoticeService service, ICurrentUser user, [AsParameters] PageRequest page, bool? pendingOnly, CancellationToken cancellationToken) =>
+                TypedResults.Ok((await service.SearchForUserAsync(user.RequireUserId(), pendingOnly, page.PageNumber, page.PageSize, cancellationToken))
+                    .ToResponse()))
+            .WithName("SearchMyNotifications").WithSummary("The signed-in user's notifications, newest first; pendingOnly=true for unread.");
+        mine.MapPost("/{id:guid}/acknowledge", async Task<Ok<NoticeDto>> (NoticeService service, ICurrentUser user, Guid id, CancellationToken cancellationToken) =>
+                TypedResults.Ok(await service.AcknowledgeForUserAsync(user.RequireUserId(), id, cancellationToken)))
+            .WithName("AcknowledgeMyNotification");
+
         MapClientEndpoints(app);
         return app;
     }

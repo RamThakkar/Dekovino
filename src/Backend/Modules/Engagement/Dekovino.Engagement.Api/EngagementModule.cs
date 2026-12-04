@@ -22,6 +22,7 @@ public static class EngagementModule
         app.MapDesignRequestEndpoints();
         app.MapEnquiryEndpoints();
         app.MapEngagementClientPortalEndpoints();
+        app.MapDesignerPortalEndpoints();
         return app;
     }
 }

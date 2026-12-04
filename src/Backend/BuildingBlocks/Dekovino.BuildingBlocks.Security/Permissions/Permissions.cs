@@ -174,10 +174,18 @@ public static class Permissions
         public const string DispatchManage = "Dealer.Dispatch.Manage";
     }
 
+    /// <summary>
+    /// The in-house designer's own workspace: the work desk, the design requests assigned
+    /// to them, and their notifications. The shared consoles (products, banners, clients,
+    /// orders, ...) use the Super Admin permissions of the designer's work areas.
+    /// </summary>
     public static class Designer
     {
-        public const string DesignsManage = "Designer.Designs.Manage";
-        public const string WorkQueueRead = "Designer.WorkQueue.Read";
+        /// <summary>Work desk and the request board (own requests only).</summary>
+        public const string WorkspaceView = "Designer.Workspace.View";
+
+        /// <summary>Start a request, attach the final image, return it to the customer, nudge the customer.</summary>
+        public const string DesignsEdit = "Designer.Designs.Edit";
     }
 
     public static class EndUser

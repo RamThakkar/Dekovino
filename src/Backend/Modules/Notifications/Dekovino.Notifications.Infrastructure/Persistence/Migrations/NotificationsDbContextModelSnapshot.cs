@@ -74,6 +74,9 @@ namespace Dekovino.Notifications.Infrastructure.Persistence.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
 
+                    b.Property<Guid?>("RecipientUserId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<Guid?>("RelatedId")
                         .HasColumnType("uniqueidentifier");
 
@@ -101,6 +104,9 @@ namespace Dekovino.Notifications.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("CreatedAtUtc")
                         .HasDatabaseName("IX_Notices_Created");
+
+                    b.HasIndex("RecipientUserId", "CreatedAtUtc")
+                        .HasDatabaseName("IX_Notices_RecipientUser");
 
                     b.HasIndex("RelatedType", "RelatedId")
                         .HasDatabaseName("IX_Notices_Related");

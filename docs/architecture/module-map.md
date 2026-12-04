@@ -83,6 +83,33 @@ overview, enquiries, orders (view). All three: notifications and requests to Adm
 
 Other modules log notices through `Notifications.Contracts.INotificationLog`.
 
+## Designer portal
+
+The designer signs in with the work email (`POST /auth/login`). The role gives the workspace
+permissions; the work areas Admin grants (Designer access) give the Super Admin permissions
+of the shared consoles, so products, banners, promotions, discounted ranges, clients,
+dealers, orders and enquiries use the Super Admin endpoints above, limited to those areas.
+The designer's own workspace:
+
+| Screen | Module | Endpoints | Permission | Status |
+|---|---|---|---|---|
+| Work desk | all modules | `GET /designer/overview` (`Overview:Designer`: open requests, ready to return, overdue follow-ups; queue `my-design-request`, ready first) | `Designer.Workspace.View` | **built** |
+| Request board | Engagement | `GET /designer/design-requests?openOnly&oldestFirst&status&search`, `GET .../{id}` (assigned to me only) | `Designer.Workspace.View` | **built** |
+| Design in progress | Engagement | `POST /designer/design-requests/{id}/start` | `Designer.Designs.Edit` | **built** |
+| Final visualisation | Engagement | upload with purpose `design-result` (`POST /files/uploads`), then `PUT .../{id}/result` `{ uploadKey }`: "Ready to return" (`isReadyToReturn`) | `Designer.Designs.Edit` | **built** |
+| Return to customer | Engagement | `POST .../{id}/return`: Delivered (needs the final image); the customer gets `design-ready` | `Designer.Designs.Edit` | **built** |
+| Nudge end user | Engagement | `POST .../{id}/nudge` (`customer-follow-up`) | `Designer.Designs.Edit` | **built** |
+| Notifications (bell) | Notifications | `GET /me/notifications?pendingOnly`, `POST /me/notifications/{id}/acknowledge` (any signed-in user's own notices) | signed in | **built** |
+
+- Assigning a designer (`PUT /engagement/design-requests/{id}/designer`) sends them
+  `design-request-assigned` (WhatsApp, email, push): "a new request arrives on the
+  designer's WhatsApp". Admin's "Log designer reminder" is
+  `POST /engagement/design-requests/{id}/reminders` (`designer-reminder`).
+- Status flow: Assigned → In progress → (final image attached: Ready to return) →
+  Delivered. Admin's status change to Delivered also needs the final image.
+- Designers can't create users (no `SuperAdmin.Users.*` work area) and can't confirm order
+  quantities or deliveries (the orders work area is view only).
+
 ## How the screens map to the API
 
 **Clients**
