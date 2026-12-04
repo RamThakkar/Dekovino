@@ -27,6 +27,9 @@ public sealed class PartnersOptions
     [Required]
     public string DealerIdProofPurpose { get; set; } = "dealer-id-proof";
 
+    /// <summary>Dealers must replace the password Admin gave them at their first sign-in (MS 4).</summary>
+    public bool DealerMustChangePassword { get; set; } = true;
+
     /// <summary>Notice kind (Notifications:RequestKinds) for a client's "remind dealer to activate".</summary>
     [Required]
     public string DealerActivationReminderKind { get; set; } = "dealer-activation-reminder";

@@ -40,7 +40,11 @@ public sealed record DealerDetailDto(
     bool HasSignIn,
     Uri? IdProofUrl,
     DateTimeOffset CreatedAtUtc,
-    DateTimeOffset? LastReminderAtUtc);
+    DateTimeOffset? LastReminderAtUtc,
+    IReadOnlyList<Guid> ActiveBrandIds);
+
+/// <summary>The dealer turns one of its assigned brands on or off ("Access &amp; brands").</summary>
+public sealed record SetBrandActivationRequest(bool Active);
 
 /// <summary>A client's dealers; <see cref="BrandId"/> keeps those assigned to one of the client's brands.</summary>
 public sealed record SearchDealersQuery(Guid ClientId, string? Search, PartnerStatus? Status, int PageNumber, int PageSize, Guid? BrandId = null);

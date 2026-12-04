@@ -106,6 +106,29 @@ if not (admin and alpha and royal and meera):
 
 expect("me (admin)", *call("GET", "/api/auth/me", admin)[:1], 200)
 
+# ---------------------------------------------------------------- dealer first sign-in (temporary password)
+DEALER_MOBILE = "+919820011001"  # Shree Laminates Mumbai (Alpha)
+DEALER_PASSWORD = "Dealer!Smoke2026"
+dealer = None
+s, first = call("POST", "/api/auth/login", body={"mobile": DEALER_MOBILE, "password": PASSWORD})
+if expect("dealer signs in with the temporary password", s, 200, first):
+    check("first sign-in requires a password change", first.get("passwordChangeRequired") is True, json.dumps(first)[:300])
+    temp = first["accessToken"]
+    expect("the temporary token can't open the app", *call("GET", "/api/dealer/orders", temp)[:1], 403)
+    s, me = call("GET", "/api/auth/me", temp)
+    check("me shows the pending change and no permissions",
+          s == 200 and me.get("passwordChangeRequired") is True and not me.get("permissions"), json.dumps(me)[:300])
+    expect("a wrong current password is rejected", *call("POST", "/api/auth/change-password", temp,
+           {"currentPassword": "Wrong!Password1", "newPassword": DEALER_PASSWORD})[:1], 400)
+    s, changed = call("POST", "/api/auth/change-password", temp, {"currentPassword": PASSWORD, "newPassword": DEALER_PASSWORD})
+    if expect("dealer changes the password", s, 200, changed):
+        check("the new tokens are full tokens", changed.get("passwordChangeRequired") is False, json.dumps(changed)[:300])
+        dealer = changed["accessToken"]
+        expect("the earlier session was ended", *call("POST", "/api/auth/refresh", body={"refreshToken": first["refreshToken"]})[:1], 401)
+if not dealer:
+    print("\nThe dealer cannot sign in; stopping.")
+    sys.exit(1)
+
 # ---------------------------------------------------------------- every parameterless GET
 paths = openapi.get("paths", {}) if isinstance(openapi, dict) else {}
 for path, ops in sorted(paths.items()):
@@ -119,10 +142,15 @@ for path, ops in sorted(paths.items()):
         s, b = call("GET", path, meera)
         expect(f"GET {path} (designer)", s, 200, b)
         expect(f"GET {path} (client gets 403)", *call("GET", path, alpha)[:1], 403)
+    elif path.startswith("/api/dealer/"):
+        s, b = call("GET", path, dealer)
+        expect(f"GET {path} (dealer)", s, 200, b)
+        expect(f"GET {path} (client gets 403)", *call("GET", path, alpha)[:1], 403)
     else:
         s, b = call("GET", path, admin)
         expect(f"GET {path} (admin)", s, 200, b)
 expect("client can't call admin endpoints", *call("GET", "/api/partners/clients", alpha)[:1], 403)
+expect("dealer can't call admin endpoints", *call("GET", "/api/ordering/orders", dealer)[:1], 403)
 
 # ---------------------------------------------------------------- admin details by id
 _, clients = call("GET", "/api/partners/clients?pageSize=100", admin)
@@ -274,6 +302,82 @@ check("Meera has notifications (assignments, reminder)", s == 200 and len(items(
 for n in items(my_notices)[:1]:
     expect("acknowledge my notification", *call("POST", f"/api/me/notifications/{n['id']}/acknowledge", meera)[:1], 200)
     expect("someone else can't acknowledge it", *call("POST", f"/api/me/notifications/{n['id']}/acknowledge", alpha)[:1], 404)
+
+# ---------------------------------------------------------------- dealer app (Shree Laminates)
+s, profile = call("GET", "/api/dealer/profile", dealer)
+assigned = profile.get("brands", []) if s == 200 else []
+check("dealer profile: brands assigned, none active yet", assigned and profile.get("activeBrandIds") == [], json.dumps(profile)[:300])
+s, before = call("GET", "/api/dealer/orders", dealer)
+check("no orders reach the dealer before a brand is active", s == 200 and items(before) == [], json.dumps(before)[:300])
+for b in assigned:
+    s, profile = call("PUT", f"/api/dealer/brands/{b['id']}", dealer, {"active": True})
+    expect(f"activate brand {b['name']}", s, 200, profile)
+check("all assigned brands are active",
+      sorted(profile.get("activeBrandIds", [])) == sorted(b["id"] for b in assigned), json.dumps(profile)[:300])
+expect("a brand not assigned can't be activated",
+       *call("PUT", "/api/dealer/brands/00000000-0000-0000-0000-000000000001", dealer, {"active": True})[:1], 422)
+
+s, dview = call("GET", "/api/dealer/overview", dealer)
+dmetrics = {m["key"]: m["value"] for m in dview.get("metrics", [])} if s == 200 else {}
+check("dealer overview has the dealer metrics",
+      set(dmetrics) == {"dealer-need-response", "dealer-to-fulfil", "dealer-completed", "dealer-overdue-responses"}
+      and dmetrics["dealer-need-response"] >= 1, json.dumps(dview)[:300])
+
+s, requests = call("GET", "/api/dealer/orders?stage=Requests", dealer)
+check("requests: placed and confirmed orders only",
+      s == 200 and items(requests) and all(o["status"] in ("Placed", "Confirmed") for o in items(requests)), json.dumps(requests)[:300])
+new_order = next((o for o in items(requests) if o["status"] == "Placed"), None)
+if check("a new order needs a response", new_order is not None, json.dumps(items(requests))[:300]):
+    oid = new_order["id"]
+    check("customer name hidden before payment", new_order.get("customerName") is None, json.dumps(new_order)[:300])
+    s, d = call("GET", f"/api/dealer/orders/{oid}", dealer)
+    check("contact details hidden before payment",
+          s == 200 and d.get("customerMobile") is None and d.get("deliveryAddress") is None, f"{s} {json.dumps(d)[:300]}")
+    expect("delivery before payment is a conflict", *call("POST", f"/api/dealer/orders/{oid}/delivery-today", dealer)[:1], 409)
+    expect("confirm without a price on an unquoted order is refused",
+           *call("POST", f"/api/dealer/orders/{oid}/confirm", dealer, {"quantity": new_order["quantity"], "deliveryDays": 3})[:1], 422)
+    s, b = call("POST", f"/api/dealer/orders/{oid}/confirm", dealer,
+                {"quantity": new_order["quantity"], "deliveryDays": 3, "total": 5000})
+    check("dealer confirms availability", s == 200 and b["summary"]["status"] == "Confirmed" and b["summary"]["deliveryDays"] == 3,
+          f"{s} {json.dumps(b)[:300]}")
+    expect("admin records the customer's payment",
+           *call("POST", f"/api/ordering/orders/{oid}/status", admin, {"status": "PaymentDone", "note": "Smoke"})[:1], 200)
+    s, dnotices = call("GET", "/api/me/notifications", dealer)
+    check("dealer is told the order is paid", s == 200 and any(n["kind"] == "order-paid" and n["relatedId"] == oid for n in items(dnotices)),
+          json.dumps(dnotices)[:300])
+
+    s, fulfil = call("GET", "/api/dealer/orders?stage=Fulfilment", dealer)
+    check("paid order is in pending fulfilment", s == 200 and any(o["id"] == oid for o in items(fulfil)), json.dumps(fulfil)[:300])
+    s, d = call("GET", f"/api/dealer/orders/{oid}", dealer)
+    check("contact details released after payment",
+          s == 200 and d["summary"].get("customerName") and d.get("customerMobile") and d.get("deliveryAddress"), f"{s} {json.dumps(d)[:300]}")
+
+    challan = b"%PDF-1.4\n1 0 obj << /Type /Catalog >> endobj\ntrailer << /Root 1 0 R >>\n%%EOF\n"
+    challan_request = {"purpose": "delivery-challan", "fileName": "challan.pdf", "contentType": "application/pdf", "sizeBytes": len(challan)}
+    expect("a client can't upload a delivery challan", *call("POST", "/api/files/uploads", alpha, challan_request)[:1], 403)
+    s, ticket = call("POST", "/api/files/uploads", dealer, challan_request)
+    if expect("delivery challan upload ticket", s, 200, ticket):
+        s, _ = call(ticket["method"], None, raw=challan, headers=ticket.get("headers") or {}, url=ticket["url"])
+        expect("upload the challan", s, [200, 204])
+        expect("challan before going out for delivery is a conflict",
+               *call("PUT", f"/api/dealer/orders/{oid}/challan", dealer, {"uploadKey": ticket["uploadKey"]})[:1], 409)
+        s, b = call("POST", f"/api/dealer/orders/{oid}/delivery-today", dealer)
+        check("delivered today: out for delivery", s == 200 and b["summary"]["status"] == "OutForDelivery", f"{s} {json.dumps(b)[:300]}")
+        s, b = call("PUT", f"/api/dealer/orders/{oid}/challan", dealer, {"uploadKey": ticket["uploadKey"]})
+        check("challan uploaded: delivered", s == 200 and b["summary"]["status"] == "Delivered" and b.get("challanUrl"),
+              f"{s} {json.dumps(b)[:300]}")
+        if s == 200 and b.get("challanUrl"):
+            expect("download the challan", *call("GET", None, url=b["challanUrl"])[:1], 200)
+    s, done = call("GET", "/api/dealer/orders?stage=Completed", dealer)
+    check("the order is in completed orders", s == 200 and any(o["id"] == oid for o in items(done)), json.dumps(done)[:300])
+
+s, all_orders = call("GET", "/api/ordering/orders?pageSize=100", admin)
+royal_dealer_order = next((o for o in items(all_orders) if o["route"] == "Dealer" and royal_client
+                           and o["client"]["id"] == royal_client["id"]), None)
+if royal_dealer_order:
+    expect("dealer can't open another dealer's order",
+           *call("GET", f"/api/dealer/orders/{royal_dealer_order['id']}", dealer)[:1], 404)
+expect("a client account isn't a dealer", *call("GET", "/api/dealer/profile", alpha)[:1], 403)
 
 # ---------------------------------------------------------------- background delivery
 expect("register push device", *call("POST", "/api/me/push-devices", alpha, {"token": "ExponentPushToken[smoke]", "platform": "android"})[:1], 204)

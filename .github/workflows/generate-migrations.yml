@@ -1,0 +1,26 @@
+# TEMPORARY: generates this branch's EF Core migration; removed once committed.
+name: Generate migration (temporary)
+on:
+  push:
+    branches: [feat/dealer-backend]
+    paths: ['.github/workflows/generate-migrations.yml']
+permissions:
+  contents: read
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - run: dotnet build Dekovino.sln -c Release
+      - run: ./scripts/migrations.sh add DealerApp
+      - run: dotnet build Dekovino.sln -c Release
+      - run: ./scripts/migrations.sh check
+      - uses: actions/upload-artifact@v4
+        with:
+          name: migrations
+          path: |
+            src/Backend/**/Persistence/Migrations/*DealerApp*
+            src/Backend/**/Persistence/Migrations/*ModelSnapshot.cs

@@ -84,8 +84,30 @@ public sealed class DealerService : PartnerServiceBase<Dealer>
             dealer.ServicePincodes.Select(p => p.Code).Order(StringComparer.Ordinal).ToList(),
             dealer.Status, dealer.OnboardedOn, dealer.AccessValidTill, dealer.IsAccessExpired(Today),
             dealer.UserId is not null, await IdProofUrlAsync(dealer).ConfigureAwait(false), dealer.CreatedAtUtc,
-            LastOrNull(reminded, dealer.Id));
+            LastOrNull(reminded, dealer.Id), dealer.Brands.Where(b => b.IsActive).Select(b => b.BrandId).ToList());
     }
+
+    /// <summary>The dealer whose sign-in account is <paramref name="userId"/> (the dealer app's profile).</summary>
+    public async Task<DealerDetailDto> GetForUserAsync(Guid userId, CancellationToken cancellationToken = default) =>
+        await GetAsync(await DealerIdOfUserAsync(userId, cancellationToken).ConfigureAwait(false), cancellationToken).ConfigureAwait(false);
+
+    /// <summary>
+    /// "Activate your brands": the dealer turns an assigned brand on or off. Orders of inactive
+    /// brands don't reach the dealer.
+    /// </summary>
+    public async Task<DealerDetailDto> SetBrandActiveAsync(Guid dealerId, Guid brandId, bool active, CancellationToken cancellationToken = default)
+    {
+        var dealer = await LoadAsync(dealerId, cancellationToken).ConfigureAwait(false);
+        dealer.SetBrandActive(brandId, active, Deps.Clock.UtcNow);
+        await Deps.UnitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        return await GetAsync(dealerId, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>The dealer id of a signed-in dealer account; 403 for any other account.</summary>
+    public async Task<Guid> DealerIdOfUserAsync(Guid userId, CancellationToken cancellationToken = default) =>
+        await Repository.FirstOrDefaultAsync(new DealerOfUserSpec(userId), cancellationToken).ConfigureAwait(false) is { } dealer
+            ? dealer.Id
+            : throw new UnauthorizedAccessException("This is only available to dealer accounts.");
 
     /// <summary>
     /// "Remind to activate" from the client portal: logs a reminder for a dealer that is

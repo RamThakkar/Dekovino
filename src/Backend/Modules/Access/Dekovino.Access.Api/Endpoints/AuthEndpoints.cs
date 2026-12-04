@@ -38,6 +38,11 @@ public static class AuthEndpoints
         group.MapPost("/logout", LogoutAsync).RequireAuthorization()
             .WithValidation<RefreshRequest>().WithName("Logout");
         group.MapGet("/me", MeAsync).RequireAuthorization().WithName("Me");
+        group.MapPost("/change-password", ChangePasswordAsync).RequireAuthorization()
+            .RequireRateLimiting(RateLimitPolicies.Auth)
+            .WithValidation<ChangePasswordRequest>()
+            .WithName("ChangePassword")
+            .WithSummary("Replace your password (required on first sign-in when PasswordChangeRequired); returns new tokens.");
 
         return app;
     }
@@ -134,6 +139,43 @@ public static class AuthEndpoints
         return TypedResults.NoContent();
     }
 
+    private static async Task<Results<Ok<AuthResponse>, ValidationProblem, UnauthorizedHttpResult>> ChangePasswordAsync(
+        ChangePasswordRequest request,
+        ClaimsPrincipal principal,
+        UserManager<ApplicationUser> userManager,
+        ITokenService tokenService,
+        ILoggerFactory loggerFactory,
+        CancellationToken cancellationToken)
+    {
+        var id = principal.FindFirstValue(ClaimTypes.NameIdentifier) ?? principal.FindFirstValue("sub");
+        var user = id is null ? null : await userManager.FindByIdAsync(id);
+        if (user is null || !user.IsActive)
+        {
+            return TypedResults.Unauthorized();
+        }
+
+        // ChangePasswordAsync checks the current password and the password policy.
+        var result = await userManager.ChangePasswordAsync(user, request.CurrentPassword, request.NewPassword);
+        if (!result.Succeeded)
+        {
+            return TypedResults.ValidationProblem(new Dictionary<string, string[]>
+            {
+                [result.Errors.Any(e => e.Code == "PasswordMismatch") ? nameof(request.CurrentPassword) : nameof(request.NewPassword)] =
+                    result.Errors.Select(e => e.Description).ToArray(),
+            });
+        }
+
+        var wasRequired = user.MustChangePassword;
+        user.MustChangePassword = false;
+        await userManager.UpdateAsync(user);
+
+        // Every other session ends; this caller continues with fresh tokens.
+        await tokenService.RevokeAllAsync(user.Id, cancellationToken);
+        var pair = await tokenService.IssueAsync(user, cancellationToken);
+        SecurityEvents.PasswordChanged(loggerFactory.CreateLogger(SecurityEvents.Category), user.Id, wasRequired);
+        return TypedResults.Ok(ToResponse(pair));
+    }
+
     private static Ok<CurrentUserResponse> MeAsync(ClaimsPrincipal principal)
     {
         var id = principal.FindFirstValue(ClaimTypes.NameIdentifier) ?? principal.FindFirstValue("sub");
@@ -147,9 +189,10 @@ public static class AuthEndpoints
             FullName: principal.FindFirstValue("name"),
             TenantId: Guid.TryParse(tenant, out var t) ? t : null,
             Roles: roles,
-            Permissions: perms));
+            Permissions: perms,
+            PasswordChangeRequired: principal.HasClaim(TokenService.PasswordChangeClaim, "true")));
     }
 
     private static AuthResponse ToResponse(TokenPair p) =>
-        new(p.AccessToken, p.AccessTokenExpiresAtUtc, p.RefreshToken, p.RefreshTokenExpiresAtUtc);
+        new(p.AccessToken, p.AccessTokenExpiresAtUtc, p.RefreshToken, p.RefreshTokenExpiresAtUtc, p.PasswordChangeRequired);
 }

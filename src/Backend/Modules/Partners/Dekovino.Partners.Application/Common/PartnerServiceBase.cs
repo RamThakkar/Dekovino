@@ -17,7 +17,8 @@ public sealed record PartnerServiceDependencies(
     ICodeGenerator Codes,
     IBusinessCalendar Calendar,
     ICurrentUser CurrentUser,
-    INotificationLog Notices);
+    INotificationLog Notices,
+    IClock Clock);
 
 /// <summary>
 /// The access lifecycle shared by clients and dealers: renew, revoke, restore,

@@ -20,6 +20,18 @@ public sealed class OrderingOptions
     [Required]
     public string DealerReminderKind { get; set; } = "dealer-follow-up";
 
+    /// <summary>Upload purpose (Storage:UploadPolicies) of the dealer's delivery challan.</summary>
+    [Required]
+    public string ChallanPurpose { get; set; } = "delivery-challan";
+
+    /// <summary>Notice kind sent to the customer when the dealer or client confirms the order.</summary>
+    [Required]
+    public string OrderConfirmedKind { get; set; } = "order-confirmed";
+
+    /// <summary>Notice kind sent to the dealer when the customer has paid (contact details released).</summary>
+    [Required]
+    public string OrderPaidKind { get; set; } = "order-paid";
+
     /// <summary>Longest delivery estimate a fulfiller may give when confirming an order.</summary>
     [Range(1, 365)]
     public int MaxDeliveryDays { get; set; } = 30;

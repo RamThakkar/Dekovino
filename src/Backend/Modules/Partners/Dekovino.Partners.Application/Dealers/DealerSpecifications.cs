@@ -79,3 +79,12 @@ internal sealed class DealersByMobilesSpec : Specification<Dealer, string>
         ApplyNoTracking();
     }
 }
+
+internal sealed class DealerOfUserSpec : Specification<Dealer>
+{
+    public DealerOfUserSpec(Guid userId)
+    {
+        AddCriteria(d => d.UserId == userId);
+        ApplyNoTracking();
+    }
+}

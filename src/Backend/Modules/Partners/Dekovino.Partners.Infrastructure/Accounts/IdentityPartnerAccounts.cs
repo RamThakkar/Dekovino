@@ -62,6 +62,7 @@ internal sealed class IdentityPartnerAccounts : IPartnerAccounts
 
         var user = new ApplicationUser { Id = Guid.CreateVersion7(), CreatedAtUtc = _clock.UtcNow };
         Apply(user, account);
+        user.MustChangePassword = !string.IsNullOrEmpty(password) && account.Kind == PartnerKind.Dealer && _options.DealerMustChangePassword;
 
         var result = string.IsNullOrEmpty(password)
             ? await _users.CreateAsync(user).ConfigureAwait(false)
@@ -110,6 +111,14 @@ internal sealed class IdentityPartnerAccounts : IPartnerAccounts
         }
 
         ThrowIfFailed(await _users.AddPasswordAsync(user, password).ConfigureAwait(false));
+
+        // A password Admin sets for a dealer is temporary: the dealer replaces it at next sign-in.
+        if (_options.DealerMustChangePassword && await _users.IsInRoleAsync(user, _options.DealerRole).ConfigureAwait(false))
+        {
+            user.MustChangePassword = true;
+            ThrowIfFailed(await _users.UpdateAsync(user).ConfigureAwait(false));
+        }
+
         await RevokeSessionsAsync(userId, RefreshTokenRevocation.AccessChanged, cancellationToken).ConfigureAwait(false);
     }
 

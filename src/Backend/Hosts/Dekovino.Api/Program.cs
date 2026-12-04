@@ -104,6 +104,7 @@ app.MapNotificationsModule();
 app.MapOverviewEndpoints(Permissions.SuperAdmin.OverviewView); // counts from every module's IOverviewProvider
 app.MapClientOverviewEndpoints(Permissions.Client.OverviewView); // the client portal's own counts (Overview:Client)
 app.MapDesignerOverviewEndpoints(Permissions.Designer.WorkspaceView); // the designer's work desk (Overview:Designer)
+app.MapDealerOverviewEndpoints(Permissions.Dealer.WorkspaceView); // the dealer app's overview (Overview:Dealer)
 app.MapFileUploadEndpoints();
 
 await app.RunAsync();

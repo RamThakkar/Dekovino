@@ -60,7 +60,8 @@ existed must be reset once; startup says so.
 | Meera Iyer (designer) | `meera.design@sample.dekovino.local` | Designer: products, custom designs |
 
 Client accounts use the **Client portal** section of Swagger (`/api/client/...`); on the
-Super Admin API they get 403. Dealer roles have no API permissions yet. Anil's account
+Super Admin API they get 403. Dealers use the **Dealer app** section (`/api/dealer/...`)
+and must change the sample password at first sign-in (see below). Anil's account
 shows the User Management matrix in action: try an endpoint outside his modules.
 
 ## Client portal, in order
@@ -94,6 +95,21 @@ Sign in as `meera.design@sample.dekovino.local` (designer; work areas products a
 | Nudge | `POST .../{id}/nudge` on an open request |
 | Assignment | As Super Admin, assign the bedroom request to Meera (`PUT /api/engagement/design-requests/{id}/designer`); she gets a notification, then `POST .../{id}/start` |
 | Notifications | `GET /api/me/notifications` |
+
+## Dealer app, in order
+
+Sign in as Shree Laminates Mumbai: `POST /api/auth/login` `{ "mobile": "+919820011001", "password": "ChangeMe!Dev12345" }`.
+
+| Screen | Try |
+|---|---|
+| First sign-in | The response has `passwordChangeRequired: true`; with that token `GET /api/dealer/orders` gives 403. `POST /api/auth/change-password` `{ "currentPassword": "ChangeMe!Dev12345", "newPassword": "<your own>" }` returns new tokens: **Authorize** with the new `accessToken`. Sign in with the new password from now on. |
+| Access & brands | `GET /api/dealer/profile`: Bravia and Greenlam assigned, `activeBrandIds` empty, so `GET /api/dealer/orders` is empty. `PUT /api/dealer/brands/{brandId}` `{ "active": true }` for each. |
+| Overview | `GET /api/dealer/overview` |
+| Buy order requests | `GET /api/dealer/orders?stage=Requests`: the new order has no customer name, mobile or address yet. `POST .../{id}/confirm` `{ "quantity": 20, "deliveryDays": 3, "total": 5000 }` (without `total` on this unquoted order: 422) |
+| Payment | As Super Admin, `POST /api/ordering/orders/{id}/status` `{ "status": "PaymentDone" }`; the dealer sees `order-paid` in `GET /api/me/notifications` |
+| Pending fulfilment | `GET /api/dealer/orders?stage=Fulfilment`: contact details now show. `POST .../{id}/delivery-today` |
+| Delivery challan | `POST /api/files/uploads` `{ "purpose": "delivery-challan", "fileName": "challan.pdf", "contentType": "application/pdf", "sizeBytes": ... }`, PUT the file to the returned URL, then `PUT .../{id}/challan` `{ "uploadKey": "..." }`: Delivered, with `challanUrl` |
+| Completed orders | `GET /api/dealer/orders?stage=Completed` |
 
 ## What's loaded
 
