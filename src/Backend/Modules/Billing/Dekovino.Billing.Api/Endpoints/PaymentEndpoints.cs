@@ -60,6 +60,7 @@ public static class PaymentEndpoints
 
                 return TypedResults.NoContent();
             })
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
             .WithName("PaymentWebhook").WithSummary("Gateway events (signed by the gateway; anything else gets 401).");
 
         app.MapApiGroup("billing/payments", "Payments").RequireAuthorization(Permissions.SuperAdmin.PaymentsView)

@@ -108,17 +108,24 @@ Expectations corrected after checking the design:
 
 ## Observations and recommendations
 
-These don't fail a case. None is a defect in behaviour.
+The first runs recorded these findings. All are fixed, and each is now a check that fails
+the run if it comes back:
 
-1. **Error codes are not listed in OpenAPI** for 185 operations (400, 401, 403, 404, 409,
-   422, 429 are returned but not documented). Adding `ProducesProblem(...)` per endpoint lets
-   generated clients handle them.
-2. **93 of 194 operations have no summary** in Swagger (for example sign-in and refresh).
-3. **16 anonymous operations are shown as needing a token** in OpenAPI (sign-in, storefront).
-   Swagger UI still works, so this is cosmetic.
-4. **429 responses have no `Retry-After` header.** Adding it tells apps when to try again.
-5. **An oversized request body** (over 10 MB) closes the connection instead of answering 413.
-6. **`pageSize` over the maximum is capped to 100** silently; a 400 would tell the caller.
+1. **Error codes were not listed in OpenAPI** for 185 operations. `PlatformOperationTransformer`
+   (BuildingBlocks.Api) now adds the ProblemDetails responses each kind of operation can return
+   (`CON-005`). Codes only some endpoints return are declared on the endpoint with
+   `ProducesProblem(...)`, for example 401 on sign-in.
+2. **93 of 194 operations had no summary.** An endpoint without `WithSummary` now gets one
+   from its name, `SearchClients` becomes "Search clients" (`PLT-005`).
+3. **16 anonymous operations were shown as needing a token.** The Bearer requirement now skips
+   `AllowAnonymous` endpoints (`CON-005`).
+4. **429 responses had no `Retry-After` header.** They now give the seconds until the window
+   resets, and CORS exposes the header to the web apps (`ABU-006`).
+5. **An oversized request body sometimes showed as a closed connection.** The API always
+   answered 413; the test uploaded the whole body and raced the server closing the
+   connection. It now declares the size and sends a few bytes (`PLT-014`).
+6. **`pageSize` over the maximum was capped to 100 silently.** List endpoints now answer 400
+   naming `pageSize` (1 to 100) or `pageNumber` (1 or more) (`ADM-004`).
 
 ## How to run it
 

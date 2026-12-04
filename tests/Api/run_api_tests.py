@@ -85,6 +85,9 @@ def main():
     }
     report = Report(cases, catalogue, client.exchanges, unmatched, meta, config)
     report.write(args.out)
+    # The exact document the run was checked against, for review next to the report.
+    with open(os.path.join(args.out, "openapi.json"), "w", encoding="utf-8") as f:
+        json.dump(openapi.json, f, indent=2)
 
     summary_file = os.environ.get("GITHUB_STEP_SUMMARY")
     if summary_file:

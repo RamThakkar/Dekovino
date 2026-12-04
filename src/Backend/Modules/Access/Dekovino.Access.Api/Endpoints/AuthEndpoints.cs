@@ -31,13 +31,17 @@ public static class AuthEndpoints
         // Sign-in and refresh are anonymous, so they get the strict per-IP limit.
         group.MapPost("/login", LoginAsync).AllowAnonymous()
             .RequireRateLimiting(RateLimitPolicies.Auth)
-            .WithValidation<LoginRequest>().WithName("Login");
+            .WithValidation<LoginRequest>().ProducesProblem(StatusCodes.Status401Unauthorized).WithName("Login")
+            .WithSummary("Sign in with email or mobile and password; returns an access token and a refresh token.");
         group.MapPost("/refresh", RefreshAsync).AllowAnonymous()
             .RequireRateLimiting(RateLimitPolicies.Auth)
-            .WithValidation<RefreshRequest>().WithName("Refresh");
+            .WithValidation<RefreshRequest>().ProducesProblem(StatusCodes.Status401Unauthorized).WithName("Refresh")
+            .WithSummary("Swap a refresh token for a new token pair; reusing an old refresh token ends the session.");
         group.MapPost("/logout", LogoutAsync).RequireAuthorization()
-            .WithValidation<RefreshRequest>().WithName("Logout");
-        group.MapGet("/me", MeAsync).RequireAuthorization().WithName("Me");
+            .WithValidation<RefreshRequest>().WithName("Logout")
+            .WithSummary("Sign out: revokes the refresh token.");
+        group.MapGet("/me", MeAsync).RequireAuthorization().WithName("Me")
+            .WithSummary("The signed-in user with roles and permissions.");
         group.MapPost("/change-password", ChangePasswordAsync).RequireAuthorization()
             .RequireRateLimiting(RateLimitPolicies.Auth)
             .WithValidation<ChangePasswordRequest>()

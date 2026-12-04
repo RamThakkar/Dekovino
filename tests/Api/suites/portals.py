@@ -29,13 +29,11 @@ def _(t):
     t.check(len(r.items) == 1 and r.field("pageSize") == 1 and r.field("hasNext") is True, "one row, more pages", r.json)
 
 
-@S.case("A page size over the maximum is refused", kind=VALIDATION, priority=P3, needs=("tokens",), expected="pageSize=100000 returns 400")
+@S.case("A page size over the maximum is refused", kind=VALIDATION, priority=P3, needs=("tokens",), expected="pageSize=100000 and pageNumber=0 return 400 naming the field")
 def _(t):
-    r = t.get("/api/partners/clients?pageSize=100000", "admin")
-    t.check(r.status in (400, 200), "400, or 200 with the size capped", r.status)
-    if r.status == 200:
-        t.check(r.field("pageSize", default=0) <= 500, "the page size is capped", r.field("pageSize"))
-        t.observe(f"pageSize=100000 was accepted and capped to {r.field('pageSize')}; a 400 would tell the caller.")
+    r = t.status(t.get("/api/partners/clients?pageSize=100000", "admin"), 400)
+    t.check("pageSize" in (r.field("errors", default={}) or {}), "the error names pageSize", r.json)
+    t.status(t.get("/api/partners/clients?pageNumber=0", "admin"), 400)
 
 
 @S.case("Client detail, dealers, brands, products and e-catalogues open", priority=P1, needs=("alpha_client",),

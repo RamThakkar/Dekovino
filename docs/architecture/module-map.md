@@ -5,7 +5,7 @@ are business areas, not personas: the Client and Dealer apps will call the same
 modules with their own permissions. Status: **built**, *planned* (slice number).
 
 All routes are under `/api` (`MapApiGroup`). Every list takes `pageNumber` and
-`pageSize` (max 100) and returns `{ items, totalCount, pageNumber, pageSize, totalPages, hasPrevious, hasNext }`.
+`pageSize` (1 to 100; outside the range is a 400) and returns `{ items, totalCount, pageNumber, pageSize, totalPages, hasPrevious, hasNext }`.
 Errors are ProblemDetails with `errorCode` (see [overview](overview.md#api-conventions-shared-building-blocks-use-them-in-every-module)).
 
 ## Super Admin

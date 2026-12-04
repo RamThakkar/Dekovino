@@ -83,7 +83,7 @@ def _(t):
 
 
 @S.case("Sign-in is rate limited per address", kind=SECURITY, priority=P1,
-        expected="Rapid sign-in attempts get 429 within the configured 10 per minute")
+        expected="Rapid sign-in attempts get 429 with Retry-After within the configured 10 per minute")
 def _(t):
     statuses, r = [], None
     for _ in range(15):
@@ -93,8 +93,8 @@ def _(t):
         if r.status == 429:
             break
     t.check(429 in statuses, "a 429 is returned", statuses)
-    if r.headers.get("retry-after") is None:
-        t.observe("The 429 response has no Retry-After header; adding one tells clients when to try again.")
+    retry_after = r.headers.get("retry-after") or ""
+    t.check(retry_after.isdigit() and 1 <= int(retry_after) <= 60, "Retry-After gives the seconds to wait", retry_after)
 
 
 # ====================================================================== Checks over every response
@@ -140,24 +140,18 @@ def _(t):
 
 
 @S.case("Status codes returned are documented in OpenAPI", kind=CONTRACT, priority=P3,
-        expected="Recorded as an observation: success codes must match; error codes should be documented")
+        expected="Every status returned is in OpenAPI; only anonymous operations skip the Bearer requirement")
 def _(t):
     catalogue = t.ctx.catalogue
     seen = catalogue.observed(t.client.exchanges)
-    undocumented_success, undocumented_errors = [], set()
-    for op in catalogue.operations:
-        for status in seen.get(op.key, ()):
-            if status and status not in op.documented_statuses:
-                (undocumented_success.append(f"{op.key} -> {status}") if status < 300 else undocumented_errors.add(status))
+    undocumented_success = [f"{op.key} -> {s}" for op in catalogue.operations
+                            for s in sorted(seen.get(op.key, ())) if s and s < 300 and s not in op.documented_statuses]
     t.check(not undocumented_success, "every success code is documented", undocumented_success[:20])
-    ops_missing = sum(1 for op in catalogue.operations if any(s >= 400 and s not in op.documented_statuses for s in seen.get(op.key, ())))
-    if ops_missing:
-        t.observe(f"{ops_missing} operations return error codes their OpenAPI entry doesn't list "
-                  f"({', '.join(str(s) for s in sorted(undocumented_errors))}). Adding ProducesProblem() lets client generators handle them.")
-    public = [op.key for op in catalogue.operations if op.security and _public(t, op)]
-    if public:
-        t.observe(f"{len(public)} anonymous operations are marked as needing a Bearer token in OpenAPI "
-                  f"(for example {', '.join(public[:3])}). Swagger UI sends a token anyway, so this is cosmetic.")
+    missing_errors = [f"{op.key} -> {s}" for op in catalogue.operations
+                      for s in sorted(seen.get(op.key, ())) if s >= 400 and s not in op.documented_statuses]
+    t.check(not missing_errors, "every error code is documented", missing_errors[:20])
+    wrong_security = [op.key for op in catalogue.operations if op.security == _public(t, op)]
+    t.check(not wrong_security, "Bearer is required exactly on the signed-in operations", wrong_security[:20])
 
 
 def _public(t, op):
