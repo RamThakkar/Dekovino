@@ -8,17 +8,17 @@ limit, prefix and expiry is configuration.
 
 Each kind of upload is a policy under `Storage:UploadPolicies:<purpose>`:
 
-| Purpose | Max | Types | Visibility | Uploader needs |
+| Purpose | Max | Types | Visibility | Uploader needs one of |
 |---|---|---|---|---|
-| `product-image` | 12 MB | JPEG, PNG, WebP | public | `Client.Catalogue.Manage` |
-| `banner-image` | 12 MB | JPEG, PNG, WebP | public | `Client.Catalogue.Manage` |
-| `brand-thumbnail` | 5 MB | JPEG, PNG, WebP | public | `SuperAdmin.Clients.Manage` |
-| `e-catalogue` | 10 MB | PDF | public | `Client.Catalogue.Manage` |
+| `product-image` | 12 MB | JPEG, PNG, WebP | public | `SuperAdmin.Products.Manage`, `Client.Catalogue.Manage` |
+| `banner-image` | 12 MB | JPEG, PNG, WebP | public | `SuperAdmin.Banners.Manage` |
+| `brand-thumbnail` | 5 MB | JPEG, PNG, WebP | public | `SuperAdmin.Brands.Manage` |
+| `e-catalogue` | 10 MB | PDF | public | `SuperAdmin.Catalogues.Manage`, `Client.Catalogue.Manage` |
 | `client-id-proof` | 5 MB | JPEG, PNG, WebP, PDF | private | `SuperAdmin.Clients.Manage` |
 | `dealer-id-proof` | 5 MB | JPEG, PNG, WebP, PDF | private | `SuperAdmin.Dealers.Manage` |
 
 Settings per policy: `MaxBytes`, `AllowedContentTypes`, `Folder`, `IsPublic`,
-`RequiredPermission` (empty = any signed-in user). Startup fails if a policy has
+`RequiredPermissions` (any one of them; empty = any signed-in user). Startup fails if a policy has
 no size limit, a bad folder name, or a type without a file signature check
 (`FileSignatures`: JPEG, PNG, WebP, PDF). A new purpose is a config entry; a new
 file type also needs its signature added.

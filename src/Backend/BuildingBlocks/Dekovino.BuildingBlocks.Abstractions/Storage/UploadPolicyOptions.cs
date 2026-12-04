@@ -22,6 +22,6 @@ public sealed class UploadPolicyOptions
     /// <summary>Public files are served by the CDN to anyone with the URL; private files only by presigned URL.</summary>
     public bool IsPublic { get; set; }
 
-    /// <summary>Permission the uploader must hold; empty means any signed-in user.</summary>
-    public string? RequiredPermission { get; set; }
+    /// <summary>The uploader must hold at least one of these permissions; empty means any signed-in user.</summary>
+    public string[] RequiredPermissions { get; set; } = [];
 }

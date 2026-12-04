@@ -27,11 +27,9 @@ public sealed record BrandCategory(Guid CategoryId);
 /// access validity. New brands start as Pending activation; "Activate / Renew"
 /// sets an end date of today or later.
 /// </summary>
-public sealed class Brand : Entity, IAggregateRoot, IAuditableEntity, ISoftDeletable, ITenantOwned
+public sealed class Brand : CatalogueEntity, ITenantOwned
 {
-    public const int CodeMaxLength = 32;
     public const int NameMaxLength = 100;
-    public const int FileKeyMaxLength = 512;
 
     private readonly List<BrandCategory> _categories = [];
 
@@ -60,20 +58,6 @@ public sealed class Brand : Entity, IAggregateRoot, IAuditableEntity, ISoftDelet
     public string? ThumbnailKey { get; private set; }
 
     public IReadOnlyCollection<BrandCategory> Categories => _categories;
-
-    public DateTimeOffset CreatedAtUtc { get; set; }
-
-    public string? CreatedBy { get; set; }
-
-    public DateTimeOffset? ModifiedAtUtc { get; set; }
-
-    public string? ModifiedBy { get; set; }
-
-    public bool IsDeleted { get; set; }
-
-    public DateTimeOffset? DeletedAtUtc { get; set; }
-
-    public string? DeletedBy { get; set; }
 
     public static Brand Register(
         string code,

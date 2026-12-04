@@ -1,5 +1,9 @@
 using Dekovino.Catalogue.Application.Brands;
+using Dekovino.Catalogue.Application.Banners;
 using Dekovino.Catalogue.Application.Categories;
+using Dekovino.Catalogue.Application.Common;
+using Dekovino.Catalogue.Application.ECatalogues;
+using Dekovino.Catalogue.Application.Products;
 using Dekovino.Catalogue.Contracts;
 using FluentValidation;
 using Microsoft.Extensions.Configuration;
@@ -19,7 +23,11 @@ public static class CatalogueApplicationServiceCollectionExtensions
             .ValidateOnStart();
 
         services.AddValidatorsFromAssemblyContaining<BrandService>(ServiceLifetime.Scoped, includeInternalTypes: true);
+        services.AddScoped<CatalogueLookup>();
         services.AddScoped<CategoryService>();
+        services.AddScoped<ProductService>();
+        services.AddScoped<BannerService>();
+        services.AddScoped<ECatalogueService>();
         services.AddScoped<BrandService>();
         services.AddScoped<IBrandDirectory>(sp => sp.GetRequiredService<BrandService>());
         return services;

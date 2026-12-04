@@ -16,11 +16,13 @@ Errors are ProblemDetails with `errorCode` (see [overview](overview.md#api-conve
 | Onboard clients | Partners | `POST /partners/clients`, `POST /partners/clients/import` | `SuperAdmin.Clients.Manage` | **built** |
 | Manage clients | Partners | `GET /partners/clients?search&status`, `GET/PUT/DELETE /partners/clients/{id}`, `POST .../{id}/renew`, `.../revoke`, `.../restore`, `PUT .../{id}/password` | `SuperAdmin.Clients.Manage` | **built** |
 | Dealer management | Partners | `GET/POST /partners/clients/{clientId}/dealers`, `POST .../dealers/import`, `GET/PUT/DELETE /partners/dealers/{id}`, `renew`, `revoke`, `restore`, `password` | `SuperAdmin.Dealers.Manage` | **built** |
-| Brand Management | Catalogue | `GET/POST /catalogue/clients/{clientId}/brands`, `GET /catalogue/brands/{id}`, `POST /catalogue/brands/{id}/activate` | `SuperAdmin.Brands.Manage` | **built** (catalog list per brand: *slice 2*) |
+| Brand Management | Catalogue | `GET/POST /catalogue/clients/{clientId}/brands`, `GET /catalogue/brands/{id}`, `POST /catalogue/brands/{id}/activate`, `GET /catalogue/brands/{id}/catalogues` | `SuperAdmin.Brands.Manage` | **built** |
 | (categories used by brands, products, offers) | Catalogue | `GET /catalogue/categories`, `POST`, `PUT /{id}` | signed in / `SuperAdmin.Categories.Manage` | **built** |
 | File uploads (ID proofs, thumbnails, images, PDFs) | Storage | `POST /files/uploads` | per purpose (`Storage:UploadPolicies`) | **built** |
 | Serviceable pincodes | Serviceability | `/serviceability/pincodes` | `SuperAdmin.Pincodes.Manage` | **built** |
-| Products, Banners, Upload e-catalogue | Catalogue | | | *slice 2* |
+| Products | Catalogue | `GET/POST /catalogue/clients/{clientId}/products?categoryId&brandId&catalogueId&status&group&search&sort`, `GET .../products/groups`, `GET/PUT/DELETE /catalogue/products/{id}` | `SuperAdmin.Products.Manage` | **built** |
+| Banners | Catalogue | `GET/POST /catalogue/banners?status&search`, `GET/PUT/DELETE /catalogue/banners/{id}` | `SuperAdmin.Banners.Manage` | **built** |
+| Upload e-catalogue | Catalogue | `GET/POST /catalogue/clients/{clientId}/e-catalogues?categoryId&brandId`, `GET /catalogue/e-catalogues/{id}` | `SuperAdmin.Catalogues.Manage` | **built** |
 | Promo codes, Discounted range | Marketing | | | *slice 3* |
 | Package prices | Billing | | | *slice 3* |
 | User Management, Designer access, Dashboard access | Access | | | *slice 4* |
@@ -59,7 +61,31 @@ Errors are ProblemDetails with `errorCode` (see [overview](overview.md#api-conve
 - Thumbnail: upload with purpose `brand-thumbnail`, send `thumbnailUploadKey`;
   responses carry the CDN `thumbnailUrl`.
 
+**Products**
+- Placement: client → category → brand (the brand must cover the category) →
+  optional e-catalogue of the same client, category and brand. Changing category
+  or brand means sending a matching `catalogueId` (or none).
+- `designCode` (the portal's sample/source code) is unique per client. `group`
+  defaults to `Catalogue:DefaultProductGroup`; `finishes` is a list (max
+  `Catalogue:MaxFinishesPerProduct`); `quantity` is 0 or more.
+- Discount: `discountType` `Percentage` (0–100) or `Amount` (0 or more) with
+  `discountValue`; same rules as promo codes later (shared `Discount` value).
+- `status` `Draft` or `Published`; delete is a soft delete (the portal's "Removed").
+- Images: purpose `product-image`; `imageUploadKey` required on create, optional on
+  edit; optional `thumbnailUploadKey`. Responses carry CDN `imageUrl`/`thumbnailUrl`.
+- `sort`: `Name` (default), `Newest`, `DesignCode`.
+
+**Banners** (storefront, platform-wide)
+- `sequence` 1 or more (display order), `link` must match `Catalogue:BannerLinkPattern`
+  (internal routes such as `#catalogue`), empty `actionLabel` uses
+  `Catalogue:DefaultBannerAction`, `expiresOn` not in the past. `status` filter and
+  responses use `Draft`, `Published` or `Expired` (derived).
+
+**E-catalogues**
+- Upload the PDF (purpose `e-catalogue`, 10 MB), then `POST { categoryId, brandId, uploadKey, name? }`.
+  `downloadUrl` downloads the file under its name; `productCount` is the Designs column.
+
 ## Codes
 
 Human codes come from database sequences, formatted by `Codes:<kind>`
-(`client` → `CLI-0001`, `dealer` → `DLR-0001`, `brand` → `BRD-0001`). Primary keys are GUIDs.
+(`client` → `CLI-0001`, `dealer` → `DLR-0001`, `brand` → `BRD-0001`, `product` → `PRD-00001`, `banner` → `BAN-0001`, `e-catalogue` → `CAT-0001`). Primary keys are GUIDs.

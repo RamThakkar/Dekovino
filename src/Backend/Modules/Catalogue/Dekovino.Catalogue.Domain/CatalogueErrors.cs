@@ -15,4 +15,13 @@ public static class CatalogueErrors
     public const string InvalidAccessPeriod = "catalogue.invalid_access_period";
     public const string ActivationInPast = "catalogue.activation_in_past";
     public const string ClientNotFound = "catalogue.client_not_found";
+    public const string ProductNotFound = "catalogue.product_not_found";
+    public const string DesignCodeTaken = "catalogue.design_code_taken";
+    public const string BrandNotInCategory = "catalogue.brand_not_in_category";
+    public const string CatalogueMismatch = "catalogue.catalogue_mismatch";
+    public const string ECatalogueNotFound = "catalogue.e_catalogue_not_found";
+    public const string BannerNotFound = "catalogue.banner_not_found";
+    public const string BannerExpiryInPast = "catalogue.banner_expiry_in_past";
+    public const string InvalidNumber = "catalogue.invalid_number";
+    public const string TooMany = "catalogue.too_many_values";
 }
