@@ -11,6 +11,7 @@
 | | [`design/ASSET_SOURCES.md`](design/ASSET_SOURCES.md), [`design/VERIFIED_CATALOGUE_SOURCES.md`](design/VERIFIED_CATALOGUE_SOURCES.md) | where images and catalogue content came from |
 | | [`design/delivery-notes/`](design/delivery-notes) | the client's original change notes and per-app READMEs (history, kept verbatim) |
 | **Reports** | [`reports/verification.md`](reports/verification.md) | see what was checked and what still has to be run |
+| | [`reports/backend-audit.md`](reports/backend-audit.md) | backend findings and fix order for separate web apps and mobile |
 
 Other READMEs: [`../README.md`](../README.md) (project overview), [`../infra/README.md`](../infra/README.md)
 (Terraform), [`../src/Frontend/README.md`](../src/Frontend/README.md) (frontend workspace),
