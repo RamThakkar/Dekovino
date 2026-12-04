@@ -78,8 +78,15 @@ jobs:
           curl -fs http://127.0.0.1:5080/health/live || { echo "The API did not start."; tail -n 200 api.log; exit 1; }
           curl -s http://127.0.0.1:5080/health/ready; echo
           grep -E "Sample data (loaded|skipped|failed)" api.log
-      - name: Smoke test the API
-        run: python3 scripts/smoke-test.py http://127.0.0.1:5080
+      - name: API tests (report in the api-test-report artifact)
+        run: python3 tests/Api/run_api_tests.py http://127.0.0.1:5080 --out artifacts/api-tests --quiet
+      - name: Upload the API test report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: api-test-report
+          path: artifacts/api-tests
+          if-no-files-found: ignore
       - name: Start the Worker
         env:
           ASPNETCORE_URLS: http://127.0.0.1:5081

@@ -52,6 +52,8 @@ public static class ClientLogEndpoint
             .AllowAnonymous()
             .RequireRateLimiting(RateLimitPolicy)
             .WithTags("Diagnostics")
+            .WithName("IngestClientLog")
+            .Produces(StatusCodes.Status202Accepted)
             .WithSummary("Ingest client-side log entries and relay them to server logs.");
 
         return app;

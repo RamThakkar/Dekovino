@@ -215,11 +215,12 @@ docker compose -f deploy/local/docker-compose.yml up --build
 .\scripts\local-check.ps1 -ResetDatabase
 ```
 
-Builds the backend, starts the API on `http://localhost:5080`, runs the end-to-end smoke
-test (`scripts/smoke-test.py`, the same 92 checks CI runs) and scans the API log for
-errors, then stops the API. `-ResetDatabase` drops the local database and files first;
-use it, because the smoke test changes the sample data. Needs Python 3
-(`winget install Python.Python.3.12`). Stop any API you are running first.
+Builds the backend, starts the API on `http://localhost:5080`, runs the automated API
+tests (`tests/Api`, the same cases CI runs) and scans the API log for errors, then stops the
+API. The test report is written to `artifacts\api-tests\index.html`; add `-OpenReport` to
+open it. `-ResetDatabase` drops the local database and files first; use it, because the
+tests change the sample data. Needs Python 3 (`winget install Python.Python.3.12`). Stop any
+API you are running first. See [`tests/Api/README.md`](../../tests/Api/README.md).
 
 ## Checks before you open a pull request
 
@@ -228,6 +229,9 @@ dotnet build Dekovino.sln -c Release
 ./scripts/migrations.sh check
 cd src/Frontend && pnpm typecheck && pnpm lint && pnpm build
 ```
+
+With the API running on a fresh database, also run the API tests:
+`python3 tests/Api/run_api_tests.py http://localhost:5080` (or `.\scripts\local-check.ps1 -ResetDatabase` on Windows).
 
 CI runs the same checks. See [`CONTRIBUTING.md`](../../CONTRIBUTING.md).
 

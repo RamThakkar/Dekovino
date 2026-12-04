@@ -1,10 +1,12 @@
 # Tests
 
-No automated tests exist yet. Test projects were deliberately deferred; this file fixes
-the layout so they land in the right place.
+The automated API tests are in [`Api/`](Api/README.md): every endpoint, run against a real
+API on every pull request, with a QA test report. .NET test projects were deliberately
+deferred; this layout fixes where they land.
 
 ```
 tests/
+  Api/            run_api_tests.py                    API acceptance tests and the test report (in use)
   Unit/           Dekovino.<Project>.Tests            one test project per production project
   Integration/    Dekovino.<Area>.IntegrationTests    SQL Server (Testcontainers), Redis, S3
   Architecture/   Dekovino.Architecture.Tests         dependency rules (see docs/guides/project-structure.md)

@@ -1,0 +1,54 @@
+{
+  "_comment": "Test settings for the Development environment and its sample data. Override any value with --config <file>.",
+  "accounts": {
+    "admin": { "email": "admin@dekovino.local" },
+    "alpha": { "email": "alpha.admin@sample.dekovino.local" },
+    "royal": { "email": "royal.admin@sample.dekovino.local" },
+    "meera": { "email": "meera.design@sample.dekovino.local" },
+    "priya": { "email": "priya.sales@sample.dekovino.local" },
+    "dealer": { "mobile": "+919820011001" }
+  },
+  "samplePassword": "ChangeMe!Dev12345",
+  "newPassword": "QaSuite!Pass2026",
+  "customerOtpCode": "123456",
+  "fakeGatewaySecret": "dev-only-fake-gateway-secret",
+  "businessUtcOffsetMinutes": 330,
+  "allowedOrigin": "http://localhost:5173",
+  "performance": { "p95Ms": 1500 },
+  "roles": {
+    "_comment": "Who owns each path prefix (checked in order; the last entry is the default) and a role that must be refused there.",
+    "areas": [
+      { "prefix": "/api/client/", "owner": "alpha", "refused": ["admin", "customer"], "module": "Client" },
+      { "prefix": "/api/designer/", "owner": "meera", "refused": ["alpha", "customer"], "module": "Designer" },
+      { "prefix": "/api/dealer/", "owner": "dealer", "refused": ["alpha", "customer"], "module": "Dealer" },
+      { "prefix": "/api/customer/auth/", "owner": null, "refused": [], "module": "Access" },
+      { "prefix": "/api/customer/", "owner": "customer", "refused": ["admin", "alpha"], "module": "End user" },
+      { "prefix": "/api/store/", "owner": null, "refused": [], "module": "End user" },
+      { "prefix": "/api/me/", "owner": "alpha", "refused": [], "module": "Notifications" },
+      { "prefix": "/api/auth/", "owner": "admin", "refused": [], "module": "Access" },
+      { "prefix": "/api/files/", "owner": "admin", "refused": [], "module": "Platform" },
+      { "prefix": "/api/client-logs", "owner": null, "refused": [], "module": "Platform" },
+      { "prefix": "/api/payments/", "owner": null, "refused": [], "module": "End user" },
+      { "prefix": "/api/", "owner": "admin", "refused": ["customer", "dealer"], "module": "Super Admin" }
+    ],
+    "anySignedIn": ["GET /api/catalogue/categories"]
+  },
+  "publicOperations": [
+    "POST /api/auth/login",
+    "POST /api/auth/refresh",
+    "POST /api/client-logs",
+    "POST /api/payments/webhook",
+    "POST /api/customer/auth/code",
+    "POST /api/customer/auth/verify",
+    "GET /api/store/*"
+  ],
+  "notFoundExceptions": {
+    "_comment": "Operations whose path parameter isn't a record id (the value to use), or where a missing record isn't a 404 by design.",
+    "GET /api/serviceability/pincodes/{code}": { "value": "799999", "status": 404 },
+    "DELETE /api/serviceability/pincodes/{code}": { "value": "799999", "status": 404 },
+    "PUT /api/serviceability/pincodes/{code}/serviceable": { "value": "799999", "status": 404 },
+    "GET /api/store/pincodes/{code}": { "value": "799999", "status": 200 },
+    "DELETE /api/customer/cart/{productId}": { "status": 200, "reason": "removing a line that isn't there is a no-op (idempotent DELETE)" },
+    "DELETE /api/customer/wishlist/{productId}": { "status": 200, "reason": "removing a design that isn't saved is a no-op (idempotent DELETE)" }
+  }
+}
