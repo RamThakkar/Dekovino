@@ -630,13 +630,65 @@ if pro:
         check("package paid", s == 200 and paid["status"] == "Paid", f"{s} {json.dumps(paid)[:200]}")
         s, bought = call("GET", "/api/customer/packages", customer)
         check("the package can be used", s == 200 and len(bought) == 1 and bought[0]["isUsable"], json.dumps(bought)[:300])
+        s, room = call("POST", "/api/files/uploads", customer,
+                       {"purpose": "design-reference", "fileName": "my-kitchen.png", "contentType": "image/png", "sizeBytes": len(image)})
+        if expect("room photo upload ticket", s, 200, room):
+            expect("upload the room photo", *call(room["method"], None, raw=image, headers=room.get("headers") or {}, url=room["url"])[:1], [200, 204])
+            design["referenceImageUploadKey"] = room["uploadKey"]
         s, req = call("POST", "/api/customer/design-requests", customer, design)
         check("custom design raised", s == 200 and req["status"] == "New" and req["customerName"] == "Riya Mehta", f"{s} {json.dumps(req)[:300]}")
+        rid = req.get("id") if s == 200 else None
         s, bought = call("GET", "/api/customer/packages", customer)
         check("the package is used up", s == 200 and not bought[0]["isUsable"], json.dumps(bought)[:300])
-        expect("a used package can't be used again", *call("POST", "/api/customer/design-requests", customer, design)[:1], 409)
+        expect("a used package can't be used again",
+               *call("POST", "/api/customer/design-requests", customer, dict(design, referenceImageUploadKey=None))[:1], 409)
         s, mine = call("GET", "/api/customer/design-requests", customer)
         check("my design requests", s == 200 and len(mine) == 1, json.dumps(mine)[:200])
+        if rid:
+            # The room photo and the final design are private to the customer and the assigned designer.
+            s, own = call("GET", f"/api/customer/design-requests/{rid}", customer)
+            check("the customer sees their own photo", s == 200 and own.get("referenceImageUrl"), json.dumps(own)[:300])
+            if s == 200 and own.get("referenceImageUrl"):
+                expect("the customer can open their photo", *call("GET", None, url=own["referenceImageUrl"])[:1], 200)
+            s, staff = call("GET", f"/api/engagement/design-requests/{rid}", admin)
+            check("admin sees that a photo exists, not the photo", s == 200 and staff["hasReferenceImage"] and staff["referenceImageUrl"] is None,
+                  json.dumps(staff)[:300])
+            if meera_id:
+                expect("admin assigns the customer's request to Meera",
+                       *call("PUT", f"/api/engagement/design-requests/{rid}/designer", admin, {"designerId": meera_id})[:1], 200)
+                s, board = call("GET", f"/api/designer/design-requests/{rid}", meera)
+                check("the assigned designer sees the photo", s == 200 and board.get("referenceImageUrl"), json.dumps(board)[:300])
+                s, console = call("GET", f"/api/engagement/design-requests/{rid}", meera)
+                check("as the assigned designer, Meera sees it in the console too", s == 200 and console["referenceImageUrl"] is not None,
+                      json.dumps(console)[:300])
+                expect("Meera starts it", *call("POST", f"/api/designer/design-requests/{rid}/start", meera)[:1], 200)
+                s, final = call("POST", "/api/files/uploads", meera,
+                                {"purpose": "design-result", "fileName": "kitchen-final.png", "contentType": "image/png", "sizeBytes": len(image)})
+                if expect("final visualisation ticket", s, 200, final):
+                    call(final["method"], None, raw=image, headers=final.get("headers") or {}, url=final["url"])
+                    expect("attach the final visualisation",
+                           *call("PUT", f"/api/designer/design-requests/{rid}/result", meera, {"uploadKey": final["uploadKey"]})[:1], 200)
+                    s, own = call("GET", f"/api/customer/design-requests/{rid}", customer)
+                    check("the customer doesn't see it before it is returned", s == 200 and own["hasResultImage"] and own["resultImageUrl"] is None,
+                          json.dumps(own)[:300])
+                    expect("Meera returns it", *call("POST", f"/api/designer/design-requests/{rid}/return", meera)[:1], 200)
+                    s, own = call("GET", f"/api/customer/design-requests/{rid}", customer)
+                    check("returned: it reaches the customer", s == 200 and own["status"] == "Delivered" and own.get("resultImageUrl"),
+                          json.dumps(own)[:300])
+                    if s == 200 and own.get("resultImageUrl"):
+                        expect("the customer can open the design", *call("GET", None, url=own["resultImageUrl"])[:1], 200)
+                    check("the customer is told it's ready", "design-ready" in notice_kinds(customer, rid), "")
+                    s, staff = call("GET", f"/api/engagement/design-requests/{rid}", admin)
+                    check("admin never sees the customer's design", s == 200 and staff["resultImageUrl"] is None and staff["referenceImageUrl"] is None,
+                          json.dumps(staff)[:300])
+            other_mobile = "+9197" + str(int(time.time()))[-8:]
+            call("POST", "/api/customer/auth/code", body={"mobile": other_mobile})
+            s, other = call("POST", "/api/customer/auth/verify", body={"mobile": other_mobile, "code": CODE, "acceptTerms": True})
+            if expect("a second customer signs up", s, 200, other):
+                expect("another customer can't open the request",
+                       *call("GET", f"/api/customer/design-requests/{rid}", other["accessToken"])[:1], 404)
+                s, theirs = call("GET", "/api/customer/design-requests", other["accessToken"])
+                check("and doesn't see it in their list", s == 200 and theirs == [], json.dumps(theirs)[:200])
 s, fb = call("POST", "/api/customer/requests/feedback", customer, {"topic": "Checkout", "note": "Smooth, but show delivery dates earlier."})
 expect("share feedback", s, 200, fb)
 expect("data protection request", *call("POST", "/api/customer/requests/data", customer, {"kind": "Copy", "note": None})[:1], 200)

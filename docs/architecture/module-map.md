@@ -201,6 +201,22 @@ payment to the selling module (`IPaymentTarget`): the order moves to Payment don
 gets `order-paid` and the customer gets `payment-received`. A package purchase becomes usable
 once. Super Admin lists payments at `GET /billing/payments`.
 
+**Private photos and designs.** The room photo a customer uploads (purpose `design-reference`)
+and the designer's final visualisation (purpose `design-result`) are private files: a private
+prefix, KMS-encrypted on S3, and reachable only through 15-minute signed links. An upload can
+be attached only by the account that uploaded it. The API hands out links by this rule
+(`DesignRequest.IsReferenceVisibleTo` and `IsResultVisibleTo`):
+
+| Viewer | Room photo | Final visualisation |
+|---|---|---|
+| The customer who raised it | yes | once returned (Delivered) |
+| The assigned designer | yes | yes |
+| Admin, other designers, employees | no (`hasReferenceImage` only) | no (`hasResultImage` only) |
+| Other customers | the request is not found (404) | the request is not found (404) |
+
+The "design ready" notice goes to that customer only (in-app, push, WhatsApp to their number).
+Requests staff enter themselves (no customer account) stay visible to staff.
+
 **Tenants.** Customers have no tenant. Their reads use explicit cross-client specifications
 filtered by the customer account. Writes into a client's data (an order, an enquiry, a payment
 on an order) enter that client with `ITenantScope` for that step only. A caller that has a

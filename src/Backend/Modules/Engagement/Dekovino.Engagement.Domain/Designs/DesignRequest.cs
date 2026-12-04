@@ -76,6 +76,21 @@ public sealed class DesignRequest : AuditableAggregate
     /// <summary>"Ready to return": in progress with the final image attached.</summary>
     public bool IsReadyToReturn => Status == DesignRequestStatus.InProgress && ResultImageKey is not null;
 
+    /// <summary>
+    /// Who may see the room photo. A customer's photo is private: only that customer and the
+    /// assigned designer. A request staff entered (no customer account) is visible to staff.
+    /// </summary>
+    public bool IsReferenceVisibleTo(Guid? viewerId) =>
+        CustomerUserId is not { } owner || (viewerId is { } viewer && (viewer == owner || viewer == DesignerId));
+
+    /// <summary>
+    /// Who may see the final visualisation: the assigned designer, and the customer once it is
+    /// returned (Delivered). Nobody else sees a customer's design.
+    /// </summary>
+    public bool IsResultVisibleTo(Guid? viewerId) =>
+        CustomerUserId is not { } owner
+        || (viewerId is { } viewer && (viewer == DesignerId || (viewer == owner && Status == DesignRequestStatus.Delivered)));
+
     public static DesignRequest Raise(
         string code, string title, string? brief, string customerName, string? customerMobile, Guid? packageId, string? referenceImageKey,
         DateTimeOffset now, Guid? customerUserId = null) =>
