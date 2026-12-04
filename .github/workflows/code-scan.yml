@@ -1,4 +1,4 @@
-# TEMPORARY: rescan after the fixes; also regenerates pnpm-lock.yaml for the zod upgrade.
+# TEMPORARY: final scan after the fixes (analyzers with every rule, vulnerable packages, duplication, complexity, frontend).
 name: Code scan (temporary)
 on:
   push:
@@ -40,12 +40,24 @@ jobs:
         working-directory: src/Frontend
         run: |
           corepack enable
-          pnpm install --no-frozen-lockfile > ../../scan/pnpm-install.txt 2>&1 || true
+          pnpm install --frozen-lockfile > ../../scan/pnpm-install.txt 2>&1 || true
           cp pnpm-lock.yaml ../../scan/pnpm-lock.yaml
           pnpm typecheck > ../../scan/frontend-typecheck.txt 2>&1; echo "typecheck exit $?" >> ../../scan/frontend-typecheck.txt
           pnpm build > ../../scan/frontend-build.txt 2>&1; echo "build exit $?" >> ../../scan/frontend-build.txt
           pnpm turbo run lint --continue > ../../scan/frontend-lint.txt 2>&1; echo "lint exit $?" >> ../../scan/frontend-lint.txt
           pnpm audit --prod > ../../scan/pnpm-audit.txt 2>&1 || true
+      - name: Complexity (lizard) and duplication (jscpd)
+        continue-on-error: true
+        run: |
+          pip install -q lizard
+          lizard src/Backend src/Frontend/apps src/Frontend/packages -l csharp -l typescript -x "*/Migrations/*" -x "*/node_modules/*" -x "*/dist/*" -x "*/obj/*" \
+            --CCN 12 --length 80 --arguments 8 | tail -12 > scan/lizard-summary.txt || true
+          lizard src/Backend -l csharp -x "*/Migrations/*" -x "*/obj/*" --CCN 12 --length 80 --arguments 8 | tail -6 > scan/lizard-backend.txt || true
+          npx -y jscpd@4 src/Backend --min-tokens 70 --reporters console --ignore "**/Migrations/**,**/obj/**,**/bin/**" > scan/jscpd-backend.txt 2>&1 || true
+          npx -y jscpd@4 src/Backend src/Frontend/apps src/Frontend/packages --min-tokens 70 --reporters console \
+            --ignore "**/Migrations/**,**/node_modules/**,**/dist/**,**/obj/**,**/bin/**,**/*.json" > scan/jscpd-all.txt 2>&1 || true
+      - name: Architecture rules
+        run: python3 scripts/architecture-check.py | tee scan/architecture.txt
       - uses: actions/upload-artifact@v4
         with:
           name: scan

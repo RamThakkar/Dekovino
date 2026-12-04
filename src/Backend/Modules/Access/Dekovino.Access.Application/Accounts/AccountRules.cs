@@ -39,6 +39,7 @@ public sealed class AccountRules
     public async Task<UserProfile> ProfileAsync(
         string name, string roleName, string? referenceId, string? email, string? whatsApp, Guid? userId, CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(name);
         var role = _options.FindRole(roleName)
             ?? throw Invalid("Role", $"'{roleName}' is not a role User Management can assign.", AccessErrors.UnknownRole);
 

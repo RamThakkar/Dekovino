@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using Dekovino.BuildingBlocks.Abstractions.Specifications;
 using Dekovino.BuildingBlocks.Abstractions.Values;
 using Dekovino.Catalogue.Domain;
@@ -26,6 +27,17 @@ public sealed record ProductRow(
     string ImageKey,
     string? ThumbnailKey,
     DateTimeOffset UpdatedAtUtc);
+
+/// <summary>The one SQL projection of a product row (admin lists and the storefront).</summary>
+internal static class ProductProjection
+{
+    public static readonly Expression<Func<Product, ProductRow>> Row = p => new ProductRow(
+        p.Id, p.Code, p.TenantId, p.CategoryId, p.BrandId, p.CatalogueId, p.Name, p.DesignCode, p.Group,
+        p.Description, p.Dimensions, p.Finishes, p.Quantity,
+        p.Discount == null ? null : (DiscountType?)p.Discount.Type,
+        p.Discount == null ? null : (decimal?)p.Discount.Value,
+        p.Status, p.ImageKey, p.ThumbnailKey, p.ModifiedAtUtc ?? p.CreatedAtUtc);
+}
 
 internal sealed class SearchProductsSpec : Specification<Product, ProductRow>
 {
@@ -80,12 +92,7 @@ internal sealed class SearchProductsSpec : Specification<Product, ProductRow>
         }
 
         AddOrderBy(p => p.Id);
-        ApplySelector(p => new ProductRow(
-            p.Id, p.Code, p.TenantId, p.CategoryId, p.BrandId, p.CatalogueId, p.Name, p.DesignCode, p.Group,
-            p.Description, p.Dimensions, p.Finishes, p.Quantity,
-            p.Discount == null ? null : (DiscountType?)p.Discount.Type,
-            p.Discount == null ? null : (decimal?)p.Discount.Value,
-            p.Status, p.ImageKey, p.ThumbnailKey, p.ModifiedAtUtc ?? p.CreatedAtUtc));
+        ApplySelector(ProductProjection.Row);
         ApplyNoTracking();
         ApplyPaging(query.PageNumber, query.PageSize);
     }

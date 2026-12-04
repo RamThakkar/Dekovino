@@ -27,6 +27,7 @@ public sealed class RedisCacheService : ICacheService
         CacheMetrics metrics,
         ILogger<RedisCacheService> logger)
     {
+        ArgumentNullException.ThrowIfNull(options);
         _connection = connection;
         _options = options.Value;
         _metrics = metrics;
@@ -97,6 +98,7 @@ public sealed class RedisCacheService : ICacheService
         TimeSpan? expiration = null,
         CancellationToken cancellationToken = default)
     {
+        ArgumentNullException.ThrowIfNull(factory);
         var cached = await GetAsync<T>(key, cancellationToken).ConfigureAwait(false);
         if (cached is not null)
         {

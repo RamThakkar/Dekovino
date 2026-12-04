@@ -26,6 +26,7 @@ public sealed class PermissionPolicyProvider : IAuthorizationPolicyProvider
 
     public async Task<AuthorizationPolicy?> GetPolicyAsync(string policyName)
     {
+        ArgumentNullException.ThrowIfNull(policyName);
         // A permission policy name contains dotted segments (e.g. SuperAdmin.Pincodes.Manage).
         if (policyName.Contains('.', StringComparison.Ordinal))
         {

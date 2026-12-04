@@ -1,5 +1,5 @@
 using Dekovino.BuildingBlocks.Abstractions.Specifications;
-using Dekovino.BuildingBlocks.Abstractions.Values;
+using Dekovino.Catalogue.Application.Products;
 using Dekovino.Catalogue.Domain;
 using Dekovino.Catalogue.Domain.Brands;
 using Dekovino.Catalogue.Domain.ECatalogues;
@@ -12,25 +12,6 @@ namespace Dekovino.Catalogue.Application.Storefront;
 
 /// <summary>A brand customers can buy from.</summary>
 public sealed record StoreBrandRow(Guid Id, Guid ClientId, string Name, List<Guid> CategoryIds, string? ThumbnailKey);
-
-/// <summary>An available product before names and image URLs are added.</summary>
-public sealed record StoreProductRow(
-    Guid Id,
-    Guid ClientId,
-    Guid CategoryId,
-    Guid BrandId,
-    Guid? CatalogueId,
-    string Name,
-    string DesignCode,
-    string Group,
-    string? Description,
-    string? Dimensions,
-    List<string> Finishes,
-    int? Quantity,
-    DiscountType? DiscountType,
-    decimal? DiscountValue,
-    string ImageKey,
-    string? ThumbnailKey);
 
 /// <summary>Where an available product sits, for category and brand counts and the filter options.</summary>
 public sealed record StorePlacementRow(Guid CategoryId, Guid BrandId, string Group, List<string> Finishes);
@@ -70,7 +51,7 @@ internal static class StoreProductCriteria
 }
 
 /// <summary>The storefront product grid: filters, search, sort and paging.</summary>
-internal sealed class StoreProductsSpec : Specification<Product, StoreProductRow>
+internal sealed class StoreProductsSpec : Specification<Product, ProductRow>
 {
     public StoreProductsSpec(StoreProductsQuery query, IReadOnlyCollection<Guid> brandIds, IReadOnlyCollection<Guid> categoryIds)
     {
@@ -128,7 +109,7 @@ internal sealed class StoreProductsSpec : Specification<Product, StoreProductRow
         }
 
         AddOrderBy(p => p.Id);
-        ApplySelector(StoreProductProjection.Row);
+        ApplySelector(ProductProjection.Row);
         ApplyIgnoreQueryFilters();
         ApplyNoTracking();
         ApplyPaging(query.PageNumber, query.PageSize);
@@ -136,32 +117,32 @@ internal sealed class StoreProductsSpec : Specification<Product, StoreProductRow
 }
 
 /// <summary>Available products by id (product page, related samples, cart and wishlist).</summary>
-internal sealed class StoreProductsByIdSpec : Specification<Product, StoreProductRow>
+internal sealed class StoreProductsByIdSpec : Specification<Product, ProductRow>
 {
     public StoreProductsByIdSpec(IReadOnlyCollection<Guid> ids, IReadOnlyCollection<Guid> brandIds, IReadOnlyCollection<Guid> categoryIds)
     {
         AddCriteria(StoreProductCriteria.Available(brandIds, categoryIds));
         AddCriteria(p => ids.Contains(p.Id));
-        ApplySelector(StoreProductProjection.Row);
+        ApplySelector(ProductProjection.Row);
         ApplyIgnoreQueryFilters();
         ApplyNoTracking();
     }
 }
 
 /// <summary>Products by id whatever their state (to show a saved item that is no longer available).</summary>
-internal sealed class AnyProductsByIdSpec : Specification<Product, StoreProductRow>
+internal sealed class AnyProductsByIdSpec : Specification<Product, ProductRow>
 {
     public AnyProductsByIdSpec(IReadOnlyCollection<Guid> ids)
     {
         AddCriteria(p => !p.IsDeleted && ids.Contains(p.Id));
-        ApplySelector(StoreProductProjection.Row);
+        ApplySelector(ProductProjection.Row);
         ApplyIgnoreQueryFilters();
         ApplyNoTracking();
     }
 }
 
 /// <summary>Other available products of a brand ("Related samples").</summary>
-internal sealed class RelatedProductsSpec : Specification<Product, StoreProductRow>
+internal sealed class RelatedProductsSpec : Specification<Product, ProductRow>
 {
     public RelatedProductsSpec(Guid brandId, Guid exceptId, int take, IReadOnlyCollection<Guid> brandIds, IReadOnlyCollection<Guid> categoryIds)
     {
@@ -169,7 +150,7 @@ internal sealed class RelatedProductsSpec : Specification<Product, StoreProductR
         AddCriteria(p => p.BrandId == brandId && p.Id != exceptId);
         AddOrderBy(p => p.Name);
         AddOrderBy(p => p.Id);
-        ApplySelector(StoreProductProjection.Row);
+        ApplySelector(ProductProjection.Row);
         ApplyIgnoreQueryFilters();
         ApplyNoTracking();
         ApplyPaging(1, take);
@@ -230,14 +211,4 @@ internal sealed class StoreCataloguesSpec : Specification<ECatalogue>
         ApplyIgnoreQueryFilters();
         ApplyNoTracking();
     }
-}
-
-internal static class StoreProductProjection
-{
-    public static readonly System.Linq.Expressions.Expression<Func<Product, StoreProductRow>> Row = p => new StoreProductRow(
-        p.Id, p.TenantId, p.CategoryId, p.BrandId, p.CatalogueId, p.Name, p.DesignCode, p.Group, p.Description, p.Dimensions,
-        p.Finishes, p.Quantity,
-        p.Discount == null ? null : (DiscountType?)p.Discount.Type,
-        p.Discount == null ? null : (decimal?)p.Discount.Value,
-        p.ImageKey, p.ThumbnailKey);
 }

@@ -104,7 +104,7 @@ public sealed class CustomerOrderService
         (await ToDtosAsync([await LoadAsync(customerUserId, id, cancellationToken).ConfigureAwait(false)]).ConfigureAwait(false))[0];
 
     public async Task<IReadOnlyList<CustomerOrderDto>> ManyAsync(Guid customerUserId, IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken = default) =>
-        ids.Count == 0
+        (ids ?? throw new ArgumentNullException(nameof(ids))).Count == 0
             ? []
             : await ToDtosAsync(await _orders.ListAsync(new CustomerOrdersByIdSpec(customerUserId, ids), cancellationToken).ConfigureAwait(false))
                 .ConfigureAwait(false);

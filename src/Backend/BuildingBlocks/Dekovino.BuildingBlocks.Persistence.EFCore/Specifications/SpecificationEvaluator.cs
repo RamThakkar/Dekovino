@@ -87,6 +87,7 @@ public static class SpecificationEvaluator
     public static IQueryable<T> ApplyPaging<T>(IQueryable<T> query, ISpecification<T> specification)
         where T : class
     {
+        ArgumentNullException.ThrowIfNull(specification);
         EnsureOrderedWhenPaged(specification);
 
         if (specification.Skip is { } skip)
@@ -108,6 +109,7 @@ public static class SpecificationEvaluator
         ISpecification<T, TResult> specification)
         where T : class
     {
+        ArgumentNullException.ThrowIfNull(specification);
         EnsureOrderedWhenPaged(specification);
 
         if (specification.Skip is { } skip)

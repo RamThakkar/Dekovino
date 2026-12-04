@@ -157,7 +157,11 @@ public sealed partial class CustomerAuthService
             throw new ConflictException("The code could not be sent right now. Try again in a minute.", CustomersErrors.CodeNotSent);
         }
 
-        LogCodeSent(_logger, Mask(mobile), challenge.Id);
+        if (_logger.IsEnabled(LogLevel.Information))
+        {
+            LogCodeSent(_logger, Mask(mobile), challenge.Id);
+        }
+
         return new CodeSentDto(mobile, challenge.ExpiresAtUtc, Otp.ResendSeconds);
     }
 

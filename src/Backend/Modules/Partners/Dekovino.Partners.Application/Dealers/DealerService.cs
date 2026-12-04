@@ -220,39 +220,14 @@ public sealed class DealerService : PartnerServiceBase<Dealer>
             throw new ValidationException(failures);
         }
 
-        var createdUsers = new List<Guid>();
-        var codes = new List<string>();
-        try
-        {
-            foreach (var row in request.Rows)
-            {
-                var code = await Deps.Codes.NextAsync(PartnerCodeKinds.Dealer, cancellationToken).ConfigureAwait(false);
-                var dealer = Dealer.Onboard(
-                    code, clientId,
-                    new DealerProfile(row.Name, row.Mobile, row.Email, row.ReferenceCode, row.Address, row.Gst),
-                    row.Brands.Select(b => brands[b.Trim()]), row.ServicePincodes, row.OnboardedOn ?? Today, row.AccessValidTill);
-
-                var userId = await Deps.Accounts.CreateAsync(ToAccount(dealer), null, cancellationToken).ConfigureAwait(false);
-                createdUsers.Add(userId);
-                dealer.LinkAccount(userId);
-
-                await Repository.AddAsync(dealer, cancellationToken).ConfigureAwait(false);
-                codes.Add(code);
-            }
-
-            await Deps.UnitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-        }
-        catch
-        {
-            foreach (var userId in createdUsers)
-            {
-                await Deps.Accounts.DeleteAsync(userId, CancellationToken.None).ConfigureAwait(false);
-            }
-
-            throw;
-        }
-
-        return new ImportResult(codes.Count, codes);
+        return await ImportRowsAsync(
+            request.Rows,
+            PartnerCodeKinds.Dealer,
+            (row, code) => Dealer.Onboard(
+                code, clientId,
+                new DealerProfile(row.Name, row.Mobile, row.Email, row.ReferenceCode, row.Address, row.Gst),
+                row.Brands.Select(b => brands[b.Trim()]), row.ServicePincodes, row.OnboardedOn ?? Today, row.AccessValidTill),
+            cancellationToken).ConfigureAwait(false);
     }
 
     protected override PartnerAccount ToAccount(Dealer partner) =>

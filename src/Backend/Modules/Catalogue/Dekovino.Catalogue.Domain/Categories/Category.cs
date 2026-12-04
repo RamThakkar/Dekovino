@@ -50,6 +50,7 @@ public sealed partial class Category : AuditableAggregate
     /// <summary>"PVC &amp; WPC Doors" becomes "pvc-wpc-doors".</summary>
     public static string SlugFrom(string name)
     {
+        ArgumentNullException.ThrowIfNull(name);
         var builder = new StringBuilder();
         foreach (var c in name.Trim().ToLowerInvariant())
         {

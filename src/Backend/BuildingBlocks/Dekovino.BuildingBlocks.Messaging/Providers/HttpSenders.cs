@@ -152,7 +152,8 @@ internal sealed class ExpoPushSender(HttpClient http, IOptions<MessagingOptions>
         {
             "DeviceNotRegistered" => SendResult.Permanent($"{code}: {ticket.Message}", invalidRecipient: true),
             "MessageRateExceeded" => SendResult.Transient($"{code}: {ticket.Message}"),
-            _ => SendResult.Permanent($"{code ?? "error"}: {ticket.Message}"),
+            null => SendResult.Permanent($"error: {ticket.Message}"),
+            _ => SendResult.Permanent($"{code}: {ticket.Message}"),
         };
     }
 

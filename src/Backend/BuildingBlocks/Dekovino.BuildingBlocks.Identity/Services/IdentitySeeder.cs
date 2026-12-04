@@ -29,6 +29,7 @@ public sealed class IdentitySeeder
         IOptions<IdentityTokenOptions> opts,
         ILogger<IdentitySeeder> logger)
     {
+        ArgumentNullException.ThrowIfNull(opts);
         _db = db;
         _userManager = userManager;
         _roleManager = roleManager;

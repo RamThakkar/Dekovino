@@ -17,7 +17,11 @@ internal sealed partial class LogMessageSender(MessageChannel channel, ILogger<L
     public Task<SendResult> SendAsync(OutgoingMessage message, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(message);
-        LogWouldSend(logger, channel, message.Reference, Mask(message.To), message.TemplateName, message.Body.Length);
+        if (logger.IsEnabled(LogLevel.Information))
+        {
+            LogWouldSend(logger, channel, message.Reference, Mask(message.To), message.TemplateName, message.Body.Length);
+        }
+
         return Task.FromResult(SendResult.Sent($"log-{message.Reference}"));
     }
 

@@ -16,6 +16,7 @@ public static class IdentitySync
 {
     public static async Task SyncIdentityAsync(this WebApplication app)
     {
+        ArgumentNullException.ThrowIfNull(app);
         if (!app.Configuration.GetValue("Database:SyncIdentityOnStartup", true))
         {
             return;

@@ -83,6 +83,7 @@ public sealed class DeliveryService
     /// <summary>Sign-out on a device: stop pushing to it. Only the device's own user can remove it.</summary>
     public async Task RemoveDeviceAsync(string token, CancellationToken cancellationToken = default)
     {
+        ArgumentNullException.ThrowIfNull(token);
         var device = await _devices.FirstOrDefaultAsync(new DeviceByTokenSpec(token.Trim()), cancellationToken).ConfigureAwait(false);
         if (device is not null && device.UserId == CurrentUserId())
         {

@@ -81,6 +81,7 @@ public sealed class CatalogueLookup
     /// <summary>Number of (non-removed) products in each of the given e-catalogues.</summary>
     public async Task<Dictionary<Guid, int>> ProductCountsAsync(IReadOnlyCollection<Guid> catalogueIds, CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(catalogueIds);
         if (catalogueIds.Count == 0)
         {
             return [];
@@ -93,6 +94,7 @@ public sealed class CatalogueLookup
     /// <summary>Number of (non-removed) products of each of the given brands.</summary>
     public async Task<Dictionary<Guid, int>> BrandProductCountsAsync(IReadOnlyCollection<Guid> brandIds, CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(brandIds);
         if (brandIds.Count == 0)
         {
             return [];
@@ -174,6 +176,7 @@ public sealed class CatalogueLookup
     /// <summary>Names of any categories, brands, products and e-catalogues among the ids (all clients).</summary>
     public async Task<IReadOnlyDictionary<Guid, string>> NamesAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(ids);
         var names = new Dictionary<Guid, string>();
         if (ids.Count == 0)
         {

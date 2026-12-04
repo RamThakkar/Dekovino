@@ -150,7 +150,7 @@ public sealed class BrandService : IBrandDirectory
         Guid clientId,
         IReadOnlyCollection<Guid> brandIds,
         CancellationToken cancellationToken = default) =>
-        brandIds.Count == 0
+        (brandIds ?? throw new ArgumentNullException(nameof(brandIds))).Count == 0
             ? Task.FromResult<IReadOnlyList<BrandRef>>([])
             : _brands.ListAsync(new BrandRefsSpec(clientId, brandIds, null), cancellationToken);
 
@@ -158,7 +158,7 @@ public sealed class BrandService : IBrandDirectory
         Guid clientId,
         IReadOnlyCollection<string> names,
         CancellationToken cancellationToken = default) =>
-        names.Count == 0
+        (names ?? throw new ArgumentNullException(nameof(names))).Count == 0
             ? Task.FromResult<IReadOnlyList<BrandRef>>([])
             : _brands.ListAsync(new BrandRefsSpec(clientId, null, names), cancellationToken);
 

@@ -19,6 +19,7 @@ public sealed class HttpContextCurrentUser : ICurrentUser
 
     public HttpContextCurrentUser(IHttpContextAccessor accessor, ITenantScope? scope = null)
     {
+        ArgumentNullException.ThrowIfNull(accessor);
         _principal = accessor.HttpContext?.User;
         _scope = scope;
     }
