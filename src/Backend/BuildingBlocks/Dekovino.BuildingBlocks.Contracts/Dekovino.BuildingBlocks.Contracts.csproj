@@ -2,8 +2,8 @@
 
   <!--
     Contracts building block: cross-cutting API WIRE contracts shared by every
-    module and (mirrored by) the frontend — response envelopes, paging request/
-    response shapes, error shapes and common enums.
+    module and (mirrored by) the frontend — paging request/response shapes and
+    common enums. The error shape is ProblemDetails (see BuildingBlocks.Api).
 
     Scope rule: ONLY types that are genuinely common across modules live here.
     Business DTOs (e.g. ServiceablePincodeDto) stay in their owning module's

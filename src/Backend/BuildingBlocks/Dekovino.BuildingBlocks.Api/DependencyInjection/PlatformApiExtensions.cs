@@ -1,5 +1,6 @@
 using System.Net;
 using System.Security.Claims;
+using System.Text.Json.Serialization;
 using System.Threading.RateLimiting;
 using Dekovino.BuildingBlocks.Api.ClientLogging;
 using Dekovino.BuildingBlocks.Api.ErrorHandling;
@@ -31,9 +32,14 @@ public static class PlatformApiExtensions
     {
         ArgumentNullException.ThrowIfNull(configuration);
 
-        // RFC 7807 problem details + global exception handler.
-        services.AddProblemDetails();
+        // One RFC 9457 error shape for exceptions, validation and bare status codes.
+        services.AddProblemDetails(options => options.CustomizeProblemDetails = ProblemDetailsDefaults.Customize);
         services.AddExceptionHandler<GlobalExceptionHandler>();
+
+        // Wire format shared by every module: camelCase (framework default) and
+        // enums as their names, so clients never depend on numeric enum values.
+        services.ConfigureHttpJsonOptions(options =>
+            options.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 
         // OpenAPI document + (served later) Swagger UI.
         services.AddPlatformOpenApi(documentTitle);
@@ -62,8 +68,10 @@ public static class PlatformApiExtensions
         //    limiting, HTTPS redirection and logs see the caller, not the load balancer.
         app.UseForwardedHeaders();
 
-        // 2. Exception handling, so everything below is covered.
+        // 2. Exception handling, so everything below is covered. Status-code pages
+        //    give bodiless 401/403/404/429 responses the same ProblemDetails body.
         app.UseExceptionHandler();
+        app.UseStatusCodePages();
 
         app.UseMiddleware<CorrelationIdMiddleware>();
         app.UseMiddleware<SecurityHeadersMiddleware>();

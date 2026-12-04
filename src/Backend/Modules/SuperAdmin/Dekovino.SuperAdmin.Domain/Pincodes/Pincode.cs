@@ -1,5 +1,5 @@
 using System.Text.RegularExpressions;
-using Dekovino.SuperAdmin.Domain.Common;
+using Dekovino.BuildingBlocks.Abstractions.Errors;
 
 namespace Dekovino.SuperAdmin.Domain.Pincodes;
 

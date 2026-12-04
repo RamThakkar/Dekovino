@@ -6,7 +6,7 @@ namespace Dekovino.SuperAdmin.Infrastructure.Persistence.Configurations;
 
 /// <summary>
 /// EF Core mapping for <see cref="ServiceablePincode"/>. Defines keys, column
-/// facets, concurrency token, indexes and constraints.
+/// facets, indexes and constraints.
 /// </summary>
 public sealed class ServiceablePincodeConfiguration
     : IEntityTypeConfiguration<ServiceablePincode>
@@ -41,8 +41,8 @@ public sealed class ServiceablePincodeConfiguration
         builder.Property(p => p.ModifiedBy).HasMaxLength(256);
         builder.Property(p => p.DeletedBy).HasMaxLength(256);
 
-        // Optimistic concurrency via SQL Server rowversion.
-        builder.Property<byte[]>("RowVersion").IsRowVersion();
+        // RowVersion (optimistic concurrency) is added by AuditableDbContext's
+        // aggregate-root convention; no per-entity mapping needed.
 
         // Unique code among non-deleted rows (filtered unique index).
         builder.HasIndex(p => p.Code)

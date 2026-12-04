@@ -65,22 +65,39 @@ models directly in SQL.
 ## Request flow (example: list pincodes)
 
 ```
-HTTP GET /api/super-admin/pincodes
-  → PincodeEndpoints (Api)                     validates auth (permission policy)
+HTTP GET /api/super-admin/pincodes?pageNumber=1&pageSize=20
+  → PincodeEndpoints (Api)                     permission policy; binds [AsParameters] PageRequest
   → IPincodeService.SearchAsync (Application)  builds SearchPincodesSpec
-  → IRepository.PageAsync (Persistence.EFCore) evaluates spec → paged SQL
-  → maps PagedResult<T> → PagedResponse<T>     (shared Contracts wire envelope)
+  → IRepository.PageAsync (Persistence.EFCore) evaluates spec → ordered, paged SQL
+  → result.ToResponse()                        PagedResult<T> → PagedResponse<T> (Contracts)
   → TypedResults.Ok(...)                       serialized to JSON
 ```
+
+## API conventions (shared building blocks, use them in every module)
+
+| Concern | Use | Where |
+|---|---|---|
+| Routes | `app.MapApiGroup("<area>/<resource>", "<Tag>")` builds `/api/<area>/<resource>`. Never hard-code `/api` | `Api/Routing` |
+| Input validation | a FluentValidation validator per request + `.WithValidation<TRequest>()` on the endpoint. Invalid input returns 400 before the handler runs | `Api/Validation` |
+| Expected errors | throw `NotFoundException`, `ConflictException`, `DomainException`, `BadRequestException` (or a subclass) with an optional error code such as `pincode.already_registered` | `Abstractions/Errors` |
+| Error responses | `GlobalExceptionHandler` maps `ErrorKind` to status: Validation 400, NotFound 404, Conflict 409, BusinessRule 422. Unknown exceptions are 500 with no details outside Development | `Api/ErrorHandling` |
+| Error shape | every error (exception, validation, bare 401/403/404/429) is ProblemDetails with `errorCode`, a 32-hex `traceId` and, for validation, `errors` keyed by camelCase field path | `ProblemDetailsDefaults` |
+| Paging | bind `[AsParameters] PageRequest page` (page size clamped to 1–100), return `result.ToResponse()`. A paged specification without `AddOrderBy` throws | `Contracts/Paging`, `Api/Paging` |
+| Concurrency | every aggregate root gets a `RowVersion` column by convention; a stale save throws `ConcurrencyException` (409, `concurrency_conflict`) | `AuditableDbContext`, `EfUnitOfWork` |
+| JSON | camelCase, enums as strings | `AddPlatformApi` |
+
+Not built yet, on purpose: domain events and an outbox. They arrive with the first
+module that has to react to another module's change (Ordering → Notifications), so the
+design follows a real use case.
 
 ## Cross-cutting concerns (shared building blocks)
 
 | Concern | Building block | Notes |
 |---|---|---|
-| Contracts | `Contracts` | shared API DTOs/models (`PagedResponse<T>`, errors, enums) |
+| Contracts | `Contracts` | shared API wire models (`PagedResponse<T>`, `PageRequest`, enums) |
 | AuthN/Z | `Security` | JWT bearer; permission catalogue; dynamic policy provider; `ICurrentUser`. **All authorization is enforced server-side** |
 | Observability | `Observability` | OpenTelemetry traces/metrics/logs → CloudWatch; SQL text off by default |
-| HTTP concerns | `Api` | Swagger, RFC 7807 ProblemDetails, rate limiting, secure headers, CORS, request-size limit, correlation IDs, health checks |
+| HTTP concerns | `Api` | Swagger, RFC 9457 ProblemDetails, validation filter, paging, route groups, rate limiting, secure headers, CORS, request-size limit, correlation IDs, health checks |
 | Caching | `Caching` | `ICacheService` + Redis; cache-aside, prefixes, timeouts, graceful degradation, metrics. Never the source of truth |
 | Storage | `Storage` | `IFileStorageService` + S3; private buckets, presigned URLs (authorize first), SSE, size/content-type validation, multipart |
 | Auditing | `Auditing` | audit rows written in the SAME transaction as the business change; sensitive fields redacted; 10-day retention via batched deletes |

@@ -4,8 +4,9 @@
     Api building block: cross-cutting HTTP concerns shared by EVERY API host.
     Includes the OpenAPI document (Microsoft.AspNetCore.OpenApi) + Swagger UI
     (Swashbuckle UI assets), global exception handling -> ProblemDetails,
-    rate limiting, secure headers, CORS, request-size limits, correlation IDs
-    and health checks. Hosts call AddPlatformApi() + UsePlatformApi().
+    request validation, paging, rate limiting, secure headers, CORS,
+    request-size limits, correlation IDs and health checks.
+    Hosts call AddPlatformApi() + UsePlatformApi().
   -->
   <PropertyGroup>
     <RootNamespace>Dekovino.BuildingBlocks.Api</RootNamespace>
@@ -17,8 +18,14 @@
   </ItemGroup>
 
   <ItemGroup>
+    <PackageReference Include="FluentValidation" />
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
     <PackageReference Include="Swashbuckle.AspNetCore.SwaggerUI" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Dekovino.BuildingBlocks.Abstractions\Dekovino.BuildingBlocks.Abstractions.csproj" />
+    <ProjectReference Include="..\Dekovino.BuildingBlocks.Contracts\Dekovino.BuildingBlocks.Contracts.csproj" />
   </ItemGroup>
 
 </Project>

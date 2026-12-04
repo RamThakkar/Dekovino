@@ -1,6 +1,6 @@
+using Dekovino.BuildingBlocks.Abstractions.Errors;
 using Dekovino.BuildingBlocks.Abstractions.Paging;
 using Dekovino.BuildingBlocks.Abstractions.Persistence;
-using Dekovino.SuperAdmin.Application.Common;
 using Dekovino.SuperAdmin.Application.Pincodes.Contracts;
 using Dekovino.SuperAdmin.Application.Pincodes.Specifications;
 using Dekovino.SuperAdmin.Domain.Pincodes;
@@ -37,7 +37,7 @@ public sealed class PincodeService : IPincodeService
 
         if (exists)
         {
-            throw new ConflictException($"Pincode {code.Value} is already registered.");
+            throw new ConflictException($"Pincode {code.Value} is already registered.", "pincode.already_registered");
         }
 
         var entity = ServiceablePincode.Register(code, request.Region, request.IsServiceable);

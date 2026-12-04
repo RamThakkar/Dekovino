@@ -87,6 +87,8 @@ public static class SpecificationEvaluator
     public static IQueryable<T> ApplyPaging<T>(IQueryable<T> query, ISpecification<T> specification)
         where T : class
     {
+        EnsureOrderedWhenPaged(specification);
+
         if (specification.Skip is { } skip)
         {
             query = query.Skip(skip);
@@ -106,6 +108,8 @@ public static class SpecificationEvaluator
         ISpecification<T, TResult> specification)
         where T : class
     {
+        EnsureOrderedWhenPaged(specification);
+
         if (specification.Skip is { } skip)
         {
             query = query.Skip(skip);
@@ -117,6 +121,22 @@ public static class SpecificationEvaluator
         }
 
         return query;
+    }
+
+    /// <summary>
+    /// Skip/Take without ORDER BY returns rows in an undefined order, so pages can
+    /// repeat or skip rows. Fail loudly instead of returning wrong pages.
+    /// </summary>
+    private static void EnsureOrderedWhenPaged<T>(ISpecification<T> specification)
+        where T : class
+    {
+        if ((specification.Skip is not null || specification.Take is not null)
+            && specification.OrderExpressions.Count == 0)
+        {
+            throw new InvalidOperationException(
+                $"Specification '{specification.GetType().Name}' pages results but defines no order. " +
+                "Add AddOrderBy(...) with a unique final key.");
+        }
     }
 
     /// <summary>

@@ -27,7 +27,9 @@ Hosts/            runnable executables that compose modules
 **BuildingBlocks** (`Dekovino.BuildingBlocks.<Name>`): `Abstractions`, `Contracts`,
 `Persistence.EFCore`, `Security`, `Identity`, `Api`, `Observability`, `Caching`,
 `Storage`, `Auditing`. Add a new one only when two or more modules need the same
-capability. Shared API DTOs, paging and error shapes go in `Contracts`.
+capability. Shared API wire models (paging, enums) go in `Contracts`; shared
+exceptions go in `Abstractions/Errors`. How modules use them (routes, validation,
+errors, paging) is in [API conventions](../architecture/overview.md#api-conventions-shared-building-blocks-use-them-in-every-module).
 
 **Modules** (`Modules/<Name>/Dekovino.<Name>.<Layer>`): each module has up to four
 projects.
@@ -37,7 +39,7 @@ projects.
 | `Domain` | `Abstractions` only |
 | `Application` | `Domain`, `Abstractions`, `Contracts` (never `Infrastructure` or `Api`) |
 | `Infrastructure` | `Domain`, `Persistence.EFCore`, other building blocks |
-| `Api` | `Application`, `Infrastructure`, `Security`, `Contracts` |
+| `Api` | `Application`, `Infrastructure`, `Security`, `Contracts`, `BuildingBlocks.Api` |
 
 Modules never reference each other. They share through `BuildingBlocks.Contracts`.
 Each module owns one database schema and its EF migrations (in its `Infrastructure`

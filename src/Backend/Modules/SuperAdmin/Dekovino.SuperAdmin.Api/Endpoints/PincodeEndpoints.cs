@@ -1,8 +1,10 @@
+using Dekovino.BuildingBlocks.Api.Paging;
+using Dekovino.BuildingBlocks.Api.Routing;
+using Dekovino.BuildingBlocks.Api.Validation;
 using Dekovino.BuildingBlocks.Contracts.Paging;
 using Dekovino.BuildingBlocks.Security.Permissions;
 using Dekovino.SuperAdmin.Application.Pincodes;
 using Dekovino.SuperAdmin.Application.Pincodes.Contracts;
-using FluentValidation;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -11,17 +13,19 @@ using Microsoft.AspNetCore.Routing;
 namespace Dekovino.SuperAdmin.Api.Endpoints;
 
 /// <summary>
-/// Minimal-API endpoints for pincode serviceability. Thin HTTP adapters: they
-/// validate input, call the application service and map results to responses.
-/// No business logic lives here.
+/// Minimal-API endpoints for pincode serviceability. Thin HTTP adapters: input
+/// validation runs in <see cref="ValidationFilter{T}"/>, errors become
+/// ProblemDetails in the global handler, and the application service holds the
+/// business logic.
 /// </summary>
 public static class PincodeEndpoints
 {
+    private const string Path = "super-admin/pincodes";
+
     public static IEndpointRouteBuilder MapPincodeEndpoints(this IEndpointRouteBuilder app)
     {
         var group = app
-            .MapGroup("/api/super-admin/pincodes")
-            .WithTags("Pincodes")
+            .MapApiGroup(Path, "Pincodes")
             // Authorization enforced server-side via the permission catalogue.
             .RequireAuthorization(Permissions.SuperAdmin.PincodesManage);
 
@@ -34,6 +38,7 @@ public static class PincodeEndpoints
             .WithSummary("Get a single serviceable pincode by code.");
 
         group.MapPost("/", RegisterAsync)
+            .WithValidation<RegisterPincodeRequest>()
             .WithName("RegisterPincode")
             .WithSummary("Register a new serviceable pincode.");
 
@@ -50,22 +55,15 @@ public static class PincodeEndpoints
 
     private static async Task<Ok<PagedResponse<ServiceablePincodeDto>>> SearchAsync(
         IPincodeService service,
+        [AsParameters] PageRequest page,
         string? region,
         bool? serviceableOnly,
         string? search,
-        int pageNumber = 1,
-        int pageSize = 20,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken)
     {
-        var query = new SearchPincodesQuery(region, serviceableOnly, search, pageNumber, pageSize);
+        var query = new SearchPincodesQuery(region, serviceableOnly, search, page.PageNumber, page.PageSize);
         var result = await service.SearchAsync(query, cancellationToken);
-
-        // Map the internal domain PagedResult<T> to the shared API wire envelope.
-        return TypedResults.Ok(PagedResponse<ServiceablePincodeDto>.Create(
-            result.Items,
-            result.TotalCount,
-            result.PageNumber,
-            result.PageSize));
+        return TypedResults.Ok(result.ToResponse());
     }
 
     private static async Task<Results<Ok<ServiceablePincodeDto>, NotFound>> GetByCodeAsync(
@@ -77,20 +75,13 @@ public static class PincodeEndpoints
         return dto is null ? TypedResults.NotFound() : TypedResults.Ok(dto);
     }
 
-    private static async Task<Results<Created<ServiceablePincodeDto>, ValidationProblem>> RegisterAsync(
+    private static async Task<Created<ServiceablePincodeDto>> RegisterAsync(
         IPincodeService service,
-        IValidator<RegisterPincodeRequest> validator,
         RegisterPincodeRequest request,
         CancellationToken cancellationToken)
     {
-        var validation = await validator.ValidateAsync(request, cancellationToken);
-        if (!validation.IsValid)
-        {
-            return TypedResults.ValidationProblem(validation.ToDictionary());
-        }
-
         var created = await service.RegisterAsync(request, cancellationToken);
-        return TypedResults.Created($"/api/super-admin/pincodes/{created.Code}", created);
+        return TypedResults.Created(ApiRouteExtensions.ApiPath($"{Path}/{created.Code}"), created);
     }
 
     private static async Task<NoContent> SetServiceableAsync(
