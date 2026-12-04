@@ -81,6 +81,20 @@ click **Authorize** with that token, then:
 | Requests to Admin | `GET /api/client/requests/kinds`, `POST /api/client/requests` `{ "kind": "contact-change-request", "note": "New sales number +91 98200 00000" }`; Super Admin sees it in `GET /api/notifications` |
 | Isolation | Take an order or enquiry id of Royal (Super Admin lists) and call the client endpoint: 404 |
 
+## Designer portal, in order
+
+Sign in as `meera.design@sample.dekovino.local` (designer; work areas products and custom designs):
+
+| Screen | Try |
+|---|---|
+| Work desk | `GET /api/designer/overview` |
+| Request board | `GET /api/designer/design-requests?openOnly=true`: the living room request, In progress |
+| Final image | `POST /api/files/uploads` `{ "purpose": "design-result", ... }`, PUT the file to the returned URL, then `PUT .../{id}/result` `{ "uploadKey": "..." }`: `isReadyToReturn` is true |
+| Return | `POST .../{id}/return` (before attaching an image: 422) |
+| Nudge | `POST .../{id}/nudge` on an open request |
+| Assignment | As Super Admin, assign the bedroom request to Meera (`PUT /api/engagement/design-requests/{id}/designer`); she gets a notification, then `POST .../{id}/start` |
+| Notifications | `GET /api/me/notifications` |
+
 ## What's loaded
 
 - 10 product categories, 5 serviceable pincodes.
