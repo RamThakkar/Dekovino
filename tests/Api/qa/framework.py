@@ -48,6 +48,7 @@ class TestCase:
     needs: tuple = ()
     requirement: str = ""
     operations: tuple = ()  # explicit OpenAPI operations, for generated cases
+    module_name: str = ""  # overrides the suite's module (generated cases use the endpoint's area)
     status: str = ""
     actual: str = ""
     steps: list = field(default_factory=list)
@@ -56,7 +57,7 @@ class TestCase:
 
     @property
     def module(self):
-        return self.suite.module
+        return self.module_name or self.suite.module
 
 
 @dataclass(eq=False)
@@ -73,10 +74,10 @@ class Suite:
             return fn
         return register
 
-    def add(self, title, fn, kind=FUNCTIONAL, priority=P2, expected="", needs=(), requirement="", operations=()):
+    def add(self, title, fn, kind=FUNCTIONAL, priority=P2, expected="", needs=(), requirement="", operations=(), module=""):
         case_id = f"{self.prefix}-{len(self.cases) + 1:03d}"
         self.cases.append(TestCase(case_id, self, title, kind, priority, expected or title, fn, tuple(needs),
-                                   requirement or self.requirement, tuple(operations)))
+                                   requirement or self.requirement, tuple(operations), module))
 
 
 class Context(dict):

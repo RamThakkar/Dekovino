@@ -43,32 +43,33 @@ def build(catalogue, config):
     for op in sorted(catalogue.operations, key=lambda o: (o.path, o.method)):
         area = area_for(op.path, config)
         body = {} if op.has_body else None
+        module = area["module"]
 
         if not is_public(op, config):
             sec.add(f"{op.key}: anonymous caller gets 401", _anonymous(op, config, body), SECURITY, P1,
-                    "401 Unauthorized without a token", operations=(op.key,))
+                    "401 Unauthorized without a token", operations=(op.key,), module=module)
         refused = [] if is_public(op, config) or op.key in config["roles"]["anySignedIn"] else area["refused"]
         for role in refused:
             sec.add(f"{op.key}: {role} gets 403", _refused(op, config, role, body), SECURITY, P1,
-                    f"403 Forbidden for the {role} role", operations=(op.key,))
+                    f"403 Forbidden for the {role} role", operations=(op.key,), module=module)
 
         owner = area["owner"] or None
         if op.method == "GET" and not op.path_params:
             lst.add(f"{op.key} answers 200 for {owner or 'a guest'}", _lists(op, owner), CONTRACT, P2,
-                    "200; paged lists return items, totalCount, pageNumber and pageSize", operations=(op.key,))
+                    "200; paged lists return items, totalCount, pageNumber and pageSize", operations=(op.key,), module=module)
 
         if op.path_params and (op.method in ("GET", "DELETE") or (op.method in ("POST", "PUT") and not op.has_body)):
             exception = config["notFoundExceptions"].get(op.key, {})
             wanted = exception.get("status", 404)
             nf.add(f"{op.method} {op.path} with an unknown id gives {wanted}", _not_found(op, config, owner, wanted), NEGATIVE, P2,
-                   f"{wanted} with a problem document", operations=(op.key,))
+                   f"{wanted} with a problem document", operations=(op.key,), module=module)
 
         if op.has_body and op.key != "POST /api/payments/webhook":
             mal.add(f"{op.key}: a body that isn't JSON gives 400", _malformed(op, config, owner), VALIDATION, P3,
-                    "400 problem details", operations=(op.key,))
+                    "400 problem details", operations=(op.key,), module=module)
             if not op.path_params and catalogue.required_string_fields(op) and op.key != "POST /api/client-logs":
                 req.add(f"{op.key}: an empty body fails validation", _required(op, owner), VALIDATION, P2,
-                        "400 with field errors for " + ", ".join(catalogue.required_string_fields(op)), operations=(op.key,))
+                        "400 with field errors for " + ", ".join(catalogue.required_string_fields(op)), operations=(op.key,), module=module)
     return [sec, lst, nf, mal, req]
 
 

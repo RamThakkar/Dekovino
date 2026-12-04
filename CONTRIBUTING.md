@@ -31,6 +31,9 @@ Reference the issue in the body when there is one.
   references a host.
 - **Every endpoint** is protected by a permission policy and appears in Swagger. The only
   exceptions are health checks and sign-in.
+- **Every endpoint has API test cases** in `tests/Api` (see its README). New endpoints get the
+  generated security and validation cases automatically; add a functional case, or CI fails
+  on `COV-001` (every operation must be called successfully).
 - **Configuration** goes through typed options with validation. No secrets in code,
   config files or logs.
 - **Schema changes** need an EF Core migration in the same pull request:

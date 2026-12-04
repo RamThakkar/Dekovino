@@ -18,16 +18,18 @@
   "roles": {
     "_comment": "Who owns each path prefix (checked in order; the last entry is the default) and a role that must be refused there.",
     "areas": [
-      { "prefix": "/api/client/", "owner": "alpha", "refused": ["admin", "customer"] },
-      { "prefix": "/api/designer/", "owner": "meera", "refused": ["alpha", "customer"] },
-      { "prefix": "/api/dealer/", "owner": "dealer", "refused": ["alpha", "customer"] },
-      { "prefix": "/api/customer/auth/", "owner": null, "refused": [] },
-      { "prefix": "/api/customer/", "owner": "customer", "refused": ["admin", "alpha"] },
-      { "prefix": "/api/store/", "owner": null, "refused": [] },
-      { "prefix": "/api/me/", "owner": "alpha", "refused": [] },
-      { "prefix": "/api/auth/", "owner": "admin", "refused": [] },
-      { "prefix": "/api/files/", "owner": "admin", "refused": [] },
-      { "prefix": "/api/", "owner": "admin", "refused": ["customer", "dealer"] }
+      { "prefix": "/api/client/", "owner": "alpha", "refused": ["admin", "customer"], "module": "Client" },
+      { "prefix": "/api/designer/", "owner": "meera", "refused": ["alpha", "customer"], "module": "Designer" },
+      { "prefix": "/api/dealer/", "owner": "dealer", "refused": ["alpha", "customer"], "module": "Dealer" },
+      { "prefix": "/api/customer/auth/", "owner": null, "refused": [], "module": "Access" },
+      { "prefix": "/api/customer/", "owner": "customer", "refused": ["admin", "alpha"], "module": "End user" },
+      { "prefix": "/api/store/", "owner": null, "refused": [], "module": "End user" },
+      { "prefix": "/api/me/", "owner": "alpha", "refused": [], "module": "Notifications" },
+      { "prefix": "/api/auth/", "owner": "admin", "refused": [], "module": "Access" },
+      { "prefix": "/api/files/", "owner": "admin", "refused": [], "module": "Platform" },
+      { "prefix": "/api/client-logs", "owner": null, "refused": [], "module": "Platform" },
+      { "prefix": "/api/payments/", "owner": null, "refused": [], "module": "End user" },
+      { "prefix": "/api/", "owner": "admin", "refused": ["customer", "dealer"], "module": "Super Admin" }
     ],
     "anySignedIn": ["GET /api/catalogue/categories"]
   },
