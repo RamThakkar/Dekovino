@@ -50,3 +50,7 @@ Thumbs.db
 
 # ---- Local disk file storage (Storage:Provider=Disk) ----
 .local-storage/
+
+# ---- scripts/local-check.ps1 output ----
+api.log
+api.err.log
