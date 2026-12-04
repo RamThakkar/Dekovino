@@ -209,6 +209,18 @@ docker compose -f deploy/local/docker-compose.yml up --build
 # Worker (Hangfire dashboard): http://localhost:8081/hangfire
 ```
 
+## Check that everything works on your machine
+
+```powershell
+.\scripts\local-check.ps1 -ResetDatabase
+```
+
+Builds the backend, starts the API on `http://localhost:5080`, runs the end-to-end smoke
+test (`scripts/smoke-test.py`, the same 92 checks CI runs) and scans the API log for
+errors, then stops the API. `-ResetDatabase` drops the local database and files first;
+use it, because the smoke test changes the sample data. Needs Python 3
+(`winget install Python.Python.3.12`). Stop any API you are running first.
+
 ## Checks before you open a pull request
 
 ```bash
