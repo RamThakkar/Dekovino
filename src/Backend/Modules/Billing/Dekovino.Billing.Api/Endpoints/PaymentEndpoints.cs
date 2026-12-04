@@ -30,7 +30,7 @@ public static class PaymentEndpoints
         packages.MapGet("/", async Task<Ok<IReadOnlyList<PackagePurchaseDto>>> (
                 PackagePurchaseService service, ICurrentUser user, CancellationToken cancellationToken) =>
                 TypedResults.Ok(await service.MineAsync(user.RequireUserId(), cancellationToken)))
-            .WithName("GetMyPackages").WithSummary("Packages I bought, and whether each can still be used.");
+            .WithName("GetCustomerPackages").WithSummary("Packages I bought, and whether each can still be used.");
         packages.MapPost("/{id:guid}/purchase", async Task<Ok<PaymentSessionDto>> (
                 PackagePurchaseService service, ICurrentUser user, Guid id, CancellationToken cancellationToken) =>
                 TypedResults.Ok(await service.PurchaseAsync(user.RequireUserId(), id, cancellationToken)))
@@ -39,11 +39,11 @@ public static class PaymentEndpoints
         var payments = app.MapApiGroup("customer/payments", CustomerTag).RequireAuthorization(Permissions.EndUser.OrdersPay);
         payments.MapGet("/{id:guid}", async Task<Ok<PaymentDto>> (PaymentService service, ICurrentUser user, Guid id, CancellationToken cancellationToken) =>
                 TypedResults.Ok(await service.GetForCustomerAsync(user.RequireUserId(), id, cancellationToken)))
-            .WithName("GetMyPayment");
+            .WithName("GetCustomerPayment");
         payments.MapPost("/{id:guid}/verify", async Task<Ok<PaymentDto>> (
                 PaymentService service, ICurrentUser user, Guid id, VerifyPaymentRequest request, CancellationToken cancellationToken) =>
                 TypedResults.Ok(await service.VerifyAsync(user.RequireUserId(), id, request, cancellationToken)))
-            .WithValidation<VerifyPaymentRequest>().WithName("VerifyMyPayment")
+            .WithValidation<VerifyPaymentRequest>().WithName("VerifyCustomerPayment")
             .WithSummary("The checkout result (gateway order, payment id, signature): when verified, the order or package is paid.");
 
         app.MapApiGroup("payments", "Payments").AllowAnonymous()
