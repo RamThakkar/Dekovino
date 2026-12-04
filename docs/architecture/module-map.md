@@ -29,7 +29,8 @@ Errors are ProblemDetails with `errorCode` (see [overview](overview.md#api-conve
 | User Management | Access | `GET /access/user-management/options`, `GET/POST /access/user-management?role&search`, `GET/PUT /access/user-management/{id}` | `SuperAdmin.Users.*` | **built** |
 | Designer access | Access | `GET /access/designers/work-areas`, `GET/POST /access/designers?search`, `GET/PUT/DELETE /access/designers/{id}`, `.../revoke`, `.../restore` | `SuperAdmin.Designers.*` | **built** |
 | Dashboard access | Access | `GET /access/dashboard-access/dashboards`, `GET/POST /access/dashboard-access?clientId&dashboard&status&search`, `GET/PUT/DELETE /access/dashboard-access/{id}` | `SuperAdmin.DashboardAccess.*` | **built** |
-| Order console, Payments & subscriptions | Ordering, Billing | | | *slice 5* |
+| Order console | Ordering | `GET/POST /ordering/orders?route&clientId&dealerId&status&awaiting&overdue&search`, `GET /ordering/orders/{id}`, `PUT .../{id}/quote`, `POST .../{id}/status` | `SuperAdmin.Orders.*` | **built** |
+| Payments & subscriptions | Ordering, Billing | `GET /billing/queue?filter=All\|QuotesPending\|PaymentActivity&search`, packages as above | `SuperAdmin.Payments.View` | **built** (subscriptions, gateway, invoices: wait for client) |
 | Custom designs, Enquiries, Notifications, Overview | Engagement, Notifications | | | *slice 6* |
 
 `SuperAdmin.X.*` means three permissions: `X.View` for reads, `X.Add` for creates
@@ -135,7 +136,22 @@ plus its action. These are what the User Management matrix grants.
   until `validTill` (today or later). One grant per user and dashboard; `status`
   is `Active` or `Expired` (derived). Codes `ACC-0001`.
 
+**Orders**
+- `route` `Dealer` (needs a dealer of the client) or `Direct`. One product per
+  order, with its name, design code and brand stored as ordered.
+- `status`: `Placed` → `Confirmed` → `PaymentDone` → `OutForDelivery` → `Delivered`.
+  Forward only (steps may be skipped); `PaymentDone` needs a quote. Each change is
+  kept in `history` with who and an optional note.
+- `total` empty = "Quote pending"; `PUT .../quote` sets it until payment.
+- `awaiting` (derived): the fulfiller (Dealer or Client) while placed, confirmed
+  without a quote, or paid; the Customer while confirmed with a quote; None once
+  out for delivery.
+- `isOverdue`: longer in the current status than `Ordering:TurnaroundHours:<Status>`
+  (provisional values until the client sets TAT rules).
+- `POST /ordering/orders` records an order; the customer and dealer apps will
+  place orders through the same use case.
+
 ## Codes
 
 Human codes come from database sequences, formatted by `Codes:<kind>`
-(`client` → `CLI-0001`, `dealer` → `DLR-0001`, `brand` → `BRD-0001`, `product` → `PRD-00001`, `banner` → `BAN-0001`, `e-catalogue` → `CAT-0001`, `promo-code` → `PRM-0001`, `discounted-range` → `RNG-0001`, `package` → `PKG-001`). Primary keys are GUIDs.
+(`client` → `CLI-0001`, `dealer` → `DLR-0001`, `brand` → `BRD-0001`, `product` → `PRD-00001`, `banner` → `BAN-0001`, `e-catalogue` → `CAT-0001`, `promo-code` → `PRM-0001`, `discounted-range` → `RNG-0001`, `package` → `PKG-001`, `dashboard-grant` → `ACC-0001`, `order` → `ORD-00001`). Primary keys are GUIDs.

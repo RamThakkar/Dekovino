@@ -1,0 +1,234 @@
+using Dekovino.BuildingBlocks.Abstractions.Entities;
+using Dekovino.BuildingBlocks.Abstractions.Errors;
+using Dekovino.BuildingBlocks.Abstractions.Values;
+
+namespace Dekovino.Ordering.Domain.Orders;
+
+/// <summary>Who fulfils the order: a dealer of the client, or the client directly.</summary>
+public enum OrderRoute
+{
+    Dealer = 0,
+    Direct = 1,
+}
+
+/// <summary>The order console's "current order status", in order. Orders only move forward.</summary>
+public enum OrderStatus
+{
+    Placed = 0,
+    Confirmed = 1,
+    PaymentDone = 2,
+    OutForDelivery = 3,
+    Delivered = 4,
+}
+
+/// <summary>Who has to act next (the portal's "Awaiting …"); derived from status and route.</summary>
+public enum AwaitingParty
+{
+    None = 0,
+    Dealer = 1,
+    Client = 2,
+    Customer = 3,
+}
+
+/// <summary>The customer and delivery details captured with the order.</summary>
+public sealed record OrderCustomer(string Name, string? Mobile, string DeliveryAddress, string DeliveryPincode);
+
+/// <summary>What was ordered, with the names as they were when ordering.</summary>
+public sealed record OrderItem(Guid ProductId, string ProductName, string DesignCode, Guid BrandId, string? BrandName, int Quantity);
+
+/// <summary>One step of the status history.</summary>
+public sealed record OrderStatusChange(OrderStatus From, OrderStatus To, DateTimeOffset AtUtc, string? By, string? Note);
+
+/// <summary>
+/// An order for one client's product (tenant = client), fulfilled through a dealer
+/// or directly. The total stays empty ("Quote pending") until a quote is set; payment
+/// can only be recorded once it is. Every status change is kept in the history.
+/// </summary>
+public sealed class Order : Entity, IAggregateRoot, IAuditableEntity, ITenantOwned
+{
+    public const int CodeMaxLength = 32;
+    public const int NameMaxLength = 200;
+    public const int AddressMaxLength = 500;
+    public const int NoteMaxLength = 500;
+
+    private readonly List<OrderStatusChange> _history = [];
+
+    private Order()
+    {
+        Code = string.Empty;
+        Customer = null!;
+        Item = null!;
+    }
+
+    public Guid TenantId { get; set; }
+
+    public Guid ClientId => TenantId;
+
+    public string Code { get; private set; }
+
+    public OrderRoute Route { get; private set; }
+
+    public Guid? DealerId { get; private set; }
+
+    public OrderCustomer Customer { get; private set; }
+
+    public OrderItem Item { get; private set; }
+
+    /// <summary>Quoted total; null while the quote is pending.</summary>
+    public decimal? Total { get; private set; }
+
+    public OrderStatus Status { get; private set; }
+
+    public DateTimeOffset PlacedAtUtc { get; private set; }
+
+    /// <summary>When the order entered its current status (turnaround is measured from here).</summary>
+    public DateTimeOffset StatusChangedAtUtc { get; private set; }
+
+    public IReadOnlyCollection<OrderStatusChange> History => _history;
+
+    public DateTimeOffset CreatedAtUtc { get; set; }
+
+    public string? CreatedBy { get; set; }
+
+    public DateTimeOffset? ModifiedAtUtc { get; set; }
+
+    public string? ModifiedBy { get; set; }
+
+    public bool IsQuotePending => Total is null;
+
+    public bool IsPaid => Status >= OrderStatus.PaymentDone;
+
+    public static Order Place(
+        string code,
+        Guid clientId,
+        OrderRoute route,
+        Guid? dealerId,
+        OrderCustomer customer,
+        OrderItem item,
+        decimal? total,
+        DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(customer);
+        ArgumentNullException.ThrowIfNull(item);
+
+        if (clientId == Guid.Empty || string.IsNullOrWhiteSpace(code))
+        {
+            throw new DomainException("An order needs a code and a client.", OrderingErrors.Required);
+        }
+
+        if (route == OrderRoute.Dealer && dealerId is null)
+        {
+            throw new DomainException("A dealer order needs a dealer.", OrderingErrors.DealerRequired);
+        }
+
+        if (route == OrderRoute.Direct && dealerId is not null)
+        {
+            throw new DomainException("A direct order has no dealer.", OrderingErrors.DealerNotAllowed);
+        }
+
+        if (item.Quantity < 1)
+        {
+            throw new DomainException("Quantity must be at least 1.", OrderingErrors.InvalidQuantity);
+        }
+
+        if (!Pincode.IsValid(customer.DeliveryPincode))
+        {
+            throw new DomainException("The delivery pincode is not valid.", OrderingErrors.InvalidPincode);
+        }
+
+        var order = new Order
+        {
+            Id = Guid.CreateVersion7(),
+            Code = code.Trim(),
+            TenantId = clientId,
+            Route = route,
+            DealerId = dealerId,
+            Customer = customer with
+            {
+                Name = Required(customer.Name, NameMaxLength, "Customer name"),
+                DeliveryAddress = Required(customer.DeliveryAddress, AddressMaxLength, "Delivery address"),
+                DeliveryPincode = Pincode.Create(customer.DeliveryPincode).Value,
+            },
+            Item = item,
+            Status = OrderStatus.Placed,
+            PlacedAtUtc = now,
+            StatusChangedAtUtc = now,
+        };
+        if (total is not null)
+        {
+            order.SetQuote(total.Value);
+        }
+
+        return order;
+    }
+
+    /// <summary>Sets or changes the quoted total; locked once payment is recorded.</summary>
+    public void SetQuote(decimal total)
+    {
+        if (IsPaid)
+        {
+            throw new DomainException("The total can't change after payment.", OrderingErrors.QuoteLocked);
+        }
+
+        if (total <= 0)
+        {
+            throw new DomainException("The total must be more than 0.", OrderingErrors.InvalidAmount);
+        }
+
+        Total = decimal.Round(total, 2);
+    }
+
+    /// <summary>Moves the order forward (steps may be skipped, never reversed). Payment needs a quote.</summary>
+    public void ChangeStatus(OrderStatus to, DateTimeOffset now, string? by, string? note)
+    {
+        if (!Enum.IsDefined(to) || to <= Status)
+        {
+            throw new DomainException($"An order can only move forward from {Status}.", OrderingErrors.StatusBackwards);
+        }
+
+        if (to >= OrderStatus.PaymentDone && Total is null)
+        {
+            throw new DomainException("Set the quoted total before recording payment.", OrderingErrors.QuoteRequired);
+        }
+
+        var trimmed = string.IsNullOrWhiteSpace(note) ? null : note.Trim();
+        if (trimmed?.Length > NoteMaxLength)
+        {
+            throw new DomainException($"The note must be {NoteMaxLength} characters or fewer.", OrderingErrors.TooLong);
+        }
+
+        _history.Add(new OrderStatusChange(Status, to, now, by, trimmed));
+        Status = to;
+        StatusChangedAtUtc = now;
+    }
+
+    /// <summary>Who must act next: the fulfiller confirms and dispatches, the customer pays.</summary>
+    public AwaitingParty Awaiting()
+    {
+        var fulfiller = Route == OrderRoute.Dealer ? AwaitingParty.Dealer : AwaitingParty.Client;
+        return Status switch
+        {
+            OrderStatus.Placed => fulfiller,
+            OrderStatus.Confirmed => IsQuotePending ? fulfiller : AwaitingParty.Customer,
+            OrderStatus.PaymentDone => fulfiller,
+            _ => AwaitingParty.None,
+        };
+    }
+
+    /// <summary>Overdue when the order has been in its status longer than the allowed turnaround.</summary>
+    public bool IsOverdue(DateTimeOffset now, TimeSpan? allowed) =>
+        allowed is { } limit && Status != OrderStatus.Delivered && now - StatusChangedAtUtc > limit;
+
+    private static string Required(string? value, int maxLength, string field)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            throw new DomainException($"{field} is required.", OrderingErrors.Required);
+        }
+
+        var trimmed = value.Trim();
+        return trimmed.Length <= maxLength
+            ? trimmed
+            : throw new DomainException($"{field} must be {maxLength} characters or fewer.", OrderingErrors.TooLong);
+    }
+}

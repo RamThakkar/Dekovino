@@ -1,0 +1,38 @@
+using Dekovino.BuildingBlocks.Abstractions.Values;
+using Dekovino.Ordering.Domain.Orders;
+using FluentValidation;
+
+namespace Dekovino.Ordering.Application.Orders;
+
+public sealed class PlaceOrderRequestValidator : AbstractValidator<PlaceOrderRequest>
+{
+    public PlaceOrderRequestValidator()
+    {
+        RuleFor(x => x.ClientId).NotEmpty();
+        RuleFor(x => x.Route).IsInEnum();
+        RuleFor(x => x.DealerId).NotEmpty().When(x => x.Route == OrderRoute.Dealer).WithMessage("Choose the dealer.");
+        RuleFor(x => x.DealerId).Null().When(x => x.Route == OrderRoute.Direct).WithMessage("Direct orders have no dealer.");
+        RuleFor(x => x.ProductId).NotEmpty();
+        RuleFor(x => x.Quantity).InclusiveBetween(1, 1_000_000);
+        RuleFor(x => x.CustomerName).NotEmpty().MaximumLength(Order.NameMaxLength);
+        RuleFor(x => x.CustomerMobile).Must(PhoneNumber.IsValid).When(x => !string.IsNullOrWhiteSpace(x.CustomerMobile))
+            .WithMessage("Enter a phone number with 10 to 15 digits.");
+        RuleFor(x => x.DeliveryAddress).NotEmpty().MaximumLength(Order.AddressMaxLength);
+        RuleFor(x => x.DeliveryPincode).Must(Pincode.IsValid).WithMessage("Enter a 6-digit pincode not starting with 0.");
+        RuleFor(x => x.Total).GreaterThan(0).When(x => x.Total is not null);
+    }
+}
+
+public sealed class SetQuoteRequestValidator : AbstractValidator<SetQuoteRequest>
+{
+    public SetQuoteRequestValidator() => RuleFor(x => x.Total).GreaterThan(0).PrecisionScale(18, 2, ignoreTrailingZeros: true);
+}
+
+public sealed class ChangeOrderStatusRequestValidator : AbstractValidator<ChangeOrderStatusRequest>
+{
+    public ChangeOrderStatusRequestValidator()
+    {
+        RuleFor(x => x.Status).IsInEnum();
+        RuleFor(x => x.Note).MaximumLength(Order.NoteMaxLength);
+    }
+}

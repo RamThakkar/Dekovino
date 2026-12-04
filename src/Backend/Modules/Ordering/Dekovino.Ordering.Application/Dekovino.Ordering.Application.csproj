@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Ordering.Application: order console and billing queue use cases. No EF Core, no ASP.NET.
+  -->
+  <PropertyGroup>
+    <RootNamespace>Dekovino.Ordering.Application</RootNamespace>
+    <AssemblyName>Dekovino.Ordering.Application</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="FluentValidation" />
+    <PackageReference Include="FluentValidation.DependencyInjectionExtensions" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
+    <PackageReference Include="Microsoft.Extensions.Options.ConfigurationExtensions" />
+    <PackageReference Include="Microsoft.Extensions.Options.DataAnnotations" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Dekovino.Ordering.Domain\Dekovino.Ordering.Domain.csproj" />
+    <ProjectReference Include="..\..\Partners\Dekovino.Partners.Contracts\Dekovino.Partners.Contracts.csproj" />
+    <ProjectReference Include="..\..\Catalogue\Dekovino.Catalogue.Contracts\Dekovino.Catalogue.Contracts.csproj" />
+    <ProjectReference Include="..\..\..\BuildingBlocks\Dekovino.BuildingBlocks.Abstractions\Dekovino.BuildingBlocks.Abstractions.csproj" />
+    <ProjectReference Include="..\..\..\BuildingBlocks\Dekovino.BuildingBlocks.Contracts\Dekovino.BuildingBlocks.Contracts.csproj" />
+  </ItemGroup>
+
+</Project>

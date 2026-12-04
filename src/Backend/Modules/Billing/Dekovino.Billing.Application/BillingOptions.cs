@@ -8,7 +8,7 @@ public sealed class BillingOptions
 {
     public const string SectionName = "Billing";
 
-    /// <summary>ISO 4217 currency of every price (shown next to amounts).</summary>
+    /// <summary>ISO 4217 currency of every price; set from <c>Platform:Currency</c>.</summary>
     [Required]
     [RegularExpression("^[A-Z]{3}$")]
     public string Currency { get; set; } = "INR";

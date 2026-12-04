@@ -147,6 +147,18 @@ public sealed class CatalogueLookup
         return problems;
     }
 
+    public async Task<ProductRef?> FindProductAsync(Guid productId, CancellationToken cancellationToken)
+    {
+        var product = await _products.GetByIdAsync(productId, cancellationToken).ConfigureAwait(false);
+        if (product is null)
+        {
+            return null;
+        }
+
+        var brand = await _brands.GetByIdAsync(product.BrandId, cancellationToken).ConfigureAwait(false);
+        return new ProductRef(product.Id, product.ClientId, product.Code, product.Name, product.DesignCode, product.BrandId, brand?.Name);
+    }
+
     /// <summary>Names of any categories, brands, products and e-catalogues among the ids (all clients).</summary>
     public async Task<IReadOnlyDictionary<Guid, string>> NamesAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken)
     {
