@@ -93,8 +93,25 @@ public static partial class SampleDataSeeder
             return;
         }
 
+        // Categories are created first, so any earlier run (complete or not) leaves some.
+        if ((await services.GetRequiredService<CategoryService>().ListAsync(includeInactive: true).ConfigureAwait(false)).Count > 0)
+        {
+            LogIncomplete(logger);
+            return;
+        }
+
         var seeder = new Run(services, admin.Value, password);
-        await seeder.ExecuteAsync(data).ConfigureAwait(false);
+        try
+        {
+            await seeder.ExecuteAsync(data).ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            // Each step commits on its own, so a failure leaves part of the data behind.
+            LogFailed(logger, ex);
+            throw;
+        }
+
         LogSeeded(logger, data.Clients.Count, seeder.ProductCount, data.Orders.Count);
     }
 
@@ -127,6 +144,12 @@ public static partial class SampleDataSeeder
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Sample data skipped: {Reason}.")]
     private static partial void LogSkipped(ILogger logger, string reason);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Sample data skipped: the database has categories but no clients, so an earlier load stopped partway. Drop the database (and delete the local storage folder) and start again to load it fully.")]
+    private static partial void LogIncomplete(ILogger logger);
+
+    [LoggerMessage(Level = LogLevel.Critical, Message = "Sample data failed to load; the database now holds part of it. Fix the error, drop the database and start again.")]
+    private static partial void LogFailed(ILogger logger, Exception exception);
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Sample data loaded: {Clients} clients, {Products} products, {Orders} orders.")]
     private static partial void LogSeeded(ILogger logger, int clients, int products, int orders);
