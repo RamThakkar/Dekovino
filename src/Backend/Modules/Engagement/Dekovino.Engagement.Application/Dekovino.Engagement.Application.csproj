@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Engagement.Application: use cases, DTOs, validators, specifications.
+  -->
+  <PropertyGroup>
+    <RootNamespace>Dekovino.Engagement.Application</RootNamespace>
+    <AssemblyName>Dekovino.Engagement.Application</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="FluentValidation" />
+    <PackageReference Include="FluentValidation.DependencyInjectionExtensions" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
+    <PackageReference Include="Microsoft.Extensions.Options.ConfigurationExtensions" />
+    <PackageReference Include="Microsoft.Extensions.Options.DataAnnotations" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Dekovino.Engagement.Domain\Dekovino.Engagement.Domain.csproj" />
+    <ProjectReference Include="..\..\Access\Dekovino.Access.Contracts\Dekovino.Access.Contracts.csproj" />
+    <ProjectReference Include="..\..\Partners\Dekovino.Partners.Contracts\Dekovino.Partners.Contracts.csproj" />
+    <ProjectReference Include="..\..\Catalogue\Dekovino.Catalogue.Contracts\Dekovino.Catalogue.Contracts.csproj" />
+    <ProjectReference Include="..\..\..\BuildingBlocks\Dekovino.BuildingBlocks.Abstractions\Dekovino.BuildingBlocks.Abstractions.csproj" />
+    <ProjectReference Include="..\..\..\BuildingBlocks\Dekovino.BuildingBlocks.Contracts\Dekovino.BuildingBlocks.Contracts.csproj" />
+  </ItemGroup>
+
+</Project>

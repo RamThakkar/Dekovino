@@ -2,6 +2,7 @@ using Dekovino.Api.Auditing;
 using Dekovino.Api.Database;
 using Dekovino.BuildingBlocks.Abstractions.Time;
 using Dekovino.BuildingBlocks.Api.DependencyInjection;
+using Dekovino.BuildingBlocks.Api.Overview;
 using Dekovino.BuildingBlocks.Auditing;
 using Dekovino.BuildingBlocks.Auditing.DependencyInjection;
 using Dekovino.BuildingBlocks.Caching.DependencyInjection;
@@ -9,12 +10,15 @@ using Dekovino.BuildingBlocks.Observability.DependencyInjection;
 using Dekovino.BuildingBlocks.Observability.HealthChecks;
 using Dekovino.BuildingBlocks.Persistence.EFCore.Configuration;
 using Dekovino.BuildingBlocks.Security.DependencyInjection;
+using Dekovino.BuildingBlocks.Security.Permissions;
 using Dekovino.BuildingBlocks.Storage.DependencyInjection;
 using Dekovino.BuildingBlocks.Storage.Http;
 using Dekovino.Access.Api;
 using Dekovino.Billing.Api;
 using Dekovino.Catalogue.Api;
+using Dekovino.Engagement.Api;
 using Dekovino.Marketing.Api;
+using Dekovino.Notifications.Api;
 using Dekovino.Ordering.Api;
 using Dekovino.Partners.Api;
 using Dekovino.Serviceability.Api;
@@ -56,6 +60,8 @@ builder.Services.AddCatalogueModule(builder.Configuration);  // categories, bran
 builder.Services.AddMarketingModule(builder.Configuration);  // promo codes, discounted ranges
 builder.Services.AddBillingModule(builder.Configuration);    // package prices
 builder.Services.AddOrderingModule(builder.Configuration);   // order console, billing queue
+builder.Services.AddEngagementModule(builder.Configuration); // custom designs, enquiries
+builder.Services.AddNotificationsModule(builder.Configuration); // notification log
 
 var app = builder.Build();
 
@@ -76,6 +82,9 @@ app.MapCatalogueModule();
 app.MapMarketingModule();
 app.MapBillingModule();
 app.MapOrderingModule();
+app.MapEngagementModule();
+app.MapNotificationsModule();
+app.MapOverviewEndpoints(Permissions.SuperAdmin.OverviewView); // counts from every module's IOverviewProvider
 app.MapFileUploadEndpoints();
 
 await app.RunAsync();

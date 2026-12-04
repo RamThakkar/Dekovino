@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Engagement.Domain: custom design requests and customer enquiries.
+    Depends only on Abstractions.
+  -->
+  <PropertyGroup>
+    <RootNamespace>Dekovino.Engagement.Domain</RootNamespace>
+    <AssemblyName>Dekovino.Engagement.Domain</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\BuildingBlocks\Dekovino.BuildingBlocks.Abstractions\Dekovino.BuildingBlocks.Abstractions.csproj" />
+  </ItemGroup>
+
+</Project>

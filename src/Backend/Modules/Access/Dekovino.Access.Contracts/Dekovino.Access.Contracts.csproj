@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Access.Contracts: read interfaces other modules may use (designers). No dependencies.
+  -->
+  <PropertyGroup>
+    <RootNamespace>Dekovino.Access.Contracts</RootNamespace>
+    <AssemblyName>Dekovino.Access.Contracts</AssemblyName>
+  </PropertyGroup>
+
+</Project>

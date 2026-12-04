@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Engagement.Api: minimal-API endpoints and the module entry point. Hosted by Dekovino.Api.
+  -->
+  <PropertyGroup>
+    <RootNamespace>Dekovino.Engagement.Api</RootNamespace>
+    <AssemblyName>Dekovino.Engagement.Api</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Dekovino.Engagement.Application\Dekovino.Engagement.Application.csproj" />
+    <ProjectReference Include="..\Dekovino.Engagement.Infrastructure\Dekovino.Engagement.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\..\BuildingBlocks\Dekovino.BuildingBlocks.Api\Dekovino.BuildingBlocks.Api.csproj" />
+    <ProjectReference Include="..\..\..\BuildingBlocks\Dekovino.BuildingBlocks.Security\Dekovino.BuildingBlocks.Security.csproj" />
+    <ProjectReference Include="..\..\..\BuildingBlocks\Dekovino.BuildingBlocks.Contracts\Dekovino.BuildingBlocks.Contracts.csproj" />
+  </ItemGroup>
+
+</Project>

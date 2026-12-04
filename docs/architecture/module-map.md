@@ -31,7 +31,10 @@ Errors are ProblemDetails with `errorCode` (see [overview](overview.md#api-conve
 | Dashboard access | Access | `GET /access/dashboard-access/dashboards`, `GET/POST /access/dashboard-access?clientId&dashboard&status&search`, `GET/PUT/DELETE /access/dashboard-access/{id}` | `SuperAdmin.DashboardAccess.*` | **built** |
 | Order console | Ordering | `GET/POST /ordering/orders?route&clientId&dealerId&status&awaiting&overdue&search`, `GET /ordering/orders/{id}`, `PUT .../{id}/quote`, `POST .../{id}/status` | `SuperAdmin.Orders.*` | **built** |
 | Payments & subscriptions | Ordering, Billing | `GET /billing/queue?filter=All\|QuotesPending\|PaymentActivity&search`, packages as above | `SuperAdmin.Payments.View` | **built** (subscriptions, gateway, invoices: wait for client) |
-| Custom designs, Enquiries, Notifications, Overview | Engagement, Notifications | | | *slice 6* |
+| Custom designs | Engagement | `GET/POST /engagement/design-requests?status&designerId&unassigned&search`, `GET .../{id}`, `PUT .../{id}/designer`, `POST .../{id}/status` | `SuperAdmin.Designs.*` | **built** |
+| Enquiries | Engagement | `GET/POST /engagement/enquiries?clientId&status&openOnly&search`, `GET .../{id}`, `POST .../{id}/reply`, `POST .../{id}/close` | `SuperAdmin.Enquiries.*` | **built** |
+| Notifications (and every "Log … request" button) | Notifications | `GET /notifications/kinds`, `GET /notifications?recipient&kind&relatedType&relatedId&search`, `POST /notifications/requests` | `SuperAdmin.Notifications.View` / `.Add` | **built** (logged only; sending waits for a provider) |
+| Overview | all modules | `GET /overview` | `SuperAdmin.Overview.View` | **built** |
 
 `SuperAdmin.X.*` means three permissions: `X.View` for reads, `X.Add` for creates
 and `X.Edit` for changes, removals and status actions. Every endpoint needs View
@@ -151,7 +154,32 @@ plus its action. These are what the User Management matrix grants.
 - `POST /ordering/orders` records an order; the customer and dealer apps will
   place orders through the same use case.
 
+**Custom designs**
+- Status `New` → `Assigned` (when a designer is set) → `InProgress` → `Delivered`;
+  `Cancelled` from any open state. The designer must be an active user with
+  `Access:DesignerRole` (checked through `Access.Contracts.IDesignerDirectory`).
+- Optional reference image (purpose `design-reference`, private) and package id.
+
+**Enquiries**
+- Per client. `AwaitingClient` → `Answered` (reply) → `Closed`. Super Admin views
+  them; the reply endpoint is for the client app.
+
+**Notifications**
+- Request kinds are configuration (`Notifications:RequestKinds`: key, label,
+  recipient, text template). The portal's buttons map to: `password-reset-request`,
+  `login-email-request`, `client-escalation`, `dealer-follow-up`,
+  `customer-follow-up`, `designer-reminder`. Send `{ kind, subject, recipientName?,
+  relatedType?, relatedId?, note? }`; the related record's history can be read with
+  `?relatedType=order&relatedId=...`. Every notice is `Logged`; nothing is sent.
+
+**Overview**
+- Each module reports metrics and "needs attention" items (`IOverviewProvider`);
+  `Overview:Metrics` picks and orders the counts (orders awaiting action, open
+  enquiries, design requests, dealers pending activation, overdue orders, clients
+  pending activation). Attention items: overdue orders, open design requests,
+  enquiries awaiting a reply (oldest first, `Overview:AttentionLimit` each).
+
 ## Codes
 
 Human codes come from database sequences, formatted by `Codes:<kind>`
-(`client` → `CLI-0001`, `dealer` → `DLR-0001`, `brand` → `BRD-0001`, `product` → `PRD-00001`, `banner` → `BAN-0001`, `e-catalogue` → `CAT-0001`, `promo-code` → `PRM-0001`, `discounted-range` → `RNG-0001`, `package` → `PKG-001`, `dashboard-grant` → `ACC-0001`, `order` → `ORD-00001`). Primary keys are GUIDs.
+(`client` → `CLI-0001`, `dealer` → `DLR-0001`, `brand` → `BRD-0001`, `product` → `PRD-00001`, `banner` → `BAN-0001`, `e-catalogue` → `CAT-0001`, `promo-code` → `PRM-0001`, `discounted-range` → `RNG-0001`, `package` → `PKG-001`, `dashboard-grant` → `ACC-0001`, `order` → `ORD-00001`, `design-request` → `REQ-0001`, `enquiry` → `ENQ-0001`). Primary keys are GUIDs.

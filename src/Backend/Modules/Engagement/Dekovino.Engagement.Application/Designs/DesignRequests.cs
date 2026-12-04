@@ -1,0 +1,239 @@
+using Dekovino.Access.Contracts;
+using Dekovino.BuildingBlocks.Abstractions.Errors;
+using Dekovino.BuildingBlocks.Abstractions.Paging;
+using Dekovino.BuildingBlocks.Abstractions.Persistence;
+using Dekovino.BuildingBlocks.Abstractions.Security;
+using Dekovino.BuildingBlocks.Abstractions.Specifications;
+using Dekovino.BuildingBlocks.Abstractions.Storage;
+using Dekovino.BuildingBlocks.Abstractions.Time;
+using Dekovino.BuildingBlocks.Abstractions.Values;
+using Dekovino.Engagement.Domain;
+using Dekovino.Engagement.Domain.Designs;
+using FluentValidation;
+using Microsoft.Extensions.Options;
+
+namespace Dekovino.Engagement.Application.Designs;
+
+public sealed record DesignerDto(Guid Id, string? Name, string? EmployeeId);
+
+/// <summary>A row of "Custom designs".</summary>
+public sealed record DesignRequestDto(
+    Guid Id,
+    string Code,
+    string Title,
+    string? Brief,
+    string CustomerName,
+    string? CustomerMobile,
+    Guid? PackageId,
+    DesignerDto? Designer,
+    DesignRequestStatus Status,
+    Uri? ReferenceImageUrl,
+    DateTimeOffset RaisedAtUtc,
+    DateTimeOffset StatusChangedAtUtc);
+
+public sealed record SearchDesignRequestsQuery(DesignRequestStatus? Status, Guid? DesignerId, bool? Unassigned, string? Search, int PageNumber, int PageSize);
+
+/// <summary>Records a design request (the customer app will call this too). The image key is from <c>POST /api/files/uploads</c>.</summary>
+public sealed record RaiseDesignRequest(
+    string Title, string? Brief, string CustomerName, string? CustomerMobile, Guid? PackageId, string? ReferenceImageUploadKey);
+
+public sealed record AssignDesignerRequest(Guid DesignerId);
+
+public sealed record ChangeDesignStatusRequest(DesignRequestStatus Status);
+
+public sealed class RaiseDesignRequestValidator : AbstractValidator<RaiseDesignRequest>
+{
+    public RaiseDesignRequestValidator()
+    {
+        RuleFor(x => x.Title).NotEmpty().MaximumLength(DesignRequest.TitleMaxLength);
+        RuleFor(x => x.Brief).MaximumLength(DesignRequest.BriefMaxLength);
+        RuleFor(x => x.CustomerName).NotEmpty().MaximumLength(DesignRequest.NameMaxLength);
+        RuleFor(x => x.CustomerMobile).Must(PhoneNumber.IsValid).When(x => !string.IsNullOrWhiteSpace(x.CustomerMobile))
+            .WithMessage("Enter a phone number with 10 to 15 digits.");
+        RuleFor(x => x.ReferenceImageUploadKey).MaximumLength(DesignRequest.FileKeyMaxLength);
+    }
+}
+
+public sealed class AssignDesignerRequestValidator : AbstractValidator<AssignDesignerRequest>
+{
+    public AssignDesignerRequestValidator() => RuleFor(x => x.DesignerId).NotEmpty();
+}
+
+public sealed class ChangeDesignStatusRequestValidator : AbstractValidator<ChangeDesignStatusRequest>
+{
+    public ChangeDesignStatusRequestValidator() => RuleFor(x => x.Status).IsInEnum();
+}
+
+internal sealed class SearchDesignRequestsSpec : Specification<DesignRequest>
+{
+    public SearchDesignRequestsSpec(SearchDesignRequestsQuery query)
+    {
+        if (query.Status is { } status)
+        {
+            AddCriteria(d => d.Status == status);
+        }
+
+        if (query.DesignerId is { } designerId)
+        {
+            AddCriteria(d => d.DesignerId == designerId);
+        }
+
+        if (query.Unassigned is true)
+        {
+            AddCriteria(d => d.DesignerId == null);
+        }
+
+        if (!string.IsNullOrWhiteSpace(query.Search))
+        {
+            var term = query.Search.Trim();
+            AddCriteria(d => d.Code.Contains(term) || d.Title.Contains(term) || d.CustomerName.Contains(term));
+        }
+
+        AddOrderByDescending(d => d.RaisedAtUtc);
+        AddOrderBy(d => d.Id);
+        ApplyNoTracking();
+        ApplyPaging(query.PageNumber, query.PageSize);
+    }
+}
+
+/// <summary>Open requests, oldest first (Overview's "needs attention").</summary>
+internal sealed class OpenDesignRequestsSpec : Specification<DesignRequest>
+{
+    public OpenDesignRequestsSpec(int take = 0)
+    {
+        AddCriteria(d => d.Status != DesignRequestStatus.Delivered && d.Status != DesignRequestStatus.Cancelled);
+        AddOrderBy(d => d.StatusChangedAtUtc);
+        AddOrderBy(d => d.Id);
+        ApplyNoTracking();
+        if (take > 0)
+        {
+            ApplyPaging(1, take);
+        }
+    }
+}
+
+/// <summary>"Custom designs": requests, their designer and status.</summary>
+public sealed class DesignRequestService
+{
+    private readonly IRepository<DesignRequest> _requests;
+    private readonly IEngagementUnitOfWork _unitOfWork;
+    private readonly IDesignerDirectory _designers;
+    private readonly IFileStorageService _files;
+    private readonly ICodeGenerator _codes;
+    private readonly IClock _clock;
+    private readonly ICurrentUser _currentUser;
+    private readonly EngagementOptions _options;
+
+    public DesignRequestService(
+        IRepository<DesignRequest> requests,
+        IEngagementUnitOfWork unitOfWork,
+        IDesignerDirectory designers,
+        IFileStorageService files,
+        ICodeGenerator codes,
+        IClock clock,
+        ICurrentUser currentUser,
+        IOptions<EngagementOptions> options)
+    {
+        ArgumentNullException.ThrowIfNull(options);
+        _requests = requests;
+        _unitOfWork = unitOfWork;
+        _designers = designers;
+        _files = files;
+        _codes = codes;
+        _clock = clock;
+        _currentUser = currentUser;
+        _options = options.Value;
+    }
+
+    public async Task<PagedResult<DesignRequestDto>> SearchAsync(SearchDesignRequestsQuery query, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(query);
+        var page = await _requests.PageAsync(new SearchDesignRequestsSpec(query), query.PageNumber, query.PageSize, cancellationToken).ConfigureAwait(false);
+        return new PagedResult<DesignRequestDto>(await ToDtosAsync(page.Items, cancellationToken).ConfigureAwait(false), page.TotalCount, page.PageNumber, page.PageSize);
+    }
+
+    public async Task<DesignRequestDto> GetAsync(Guid id, CancellationToken cancellationToken = default) =>
+        (await ToDtosAsync([await LoadAsync(id, cancellationToken).ConfigureAwait(false)], cancellationToken).ConfigureAwait(false))[0];
+
+    public async Task<DesignRequestDto> RaiseAsync(RaiseDesignRequest request, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        string? image = null;
+        if (!string.IsNullOrWhiteSpace(request.ReferenceImageUploadKey))
+        {
+            var owner = _currentUser.UserId ?? throw new InvalidOperationException("Uploads require a signed-in user.");
+            image = (await _files.CommitUploadAsync(_options.DesignReferencePurpose, request.ReferenceImageUploadKey, owner, cancellationToken)
+                .ConfigureAwait(false)).Key;
+        }
+
+        var code = await _codes.NextAsync(EngagementCodeKinds.DesignRequest, cancellationToken).ConfigureAwait(false);
+        var design = DesignRequest.Raise(
+            code, request.Title, request.Brief, request.CustomerName,
+            string.IsNullOrWhiteSpace(request.CustomerMobile) ? null : PhoneNumber.Normalize(request.CustomerMobile),
+            request.PackageId, image, _clock.UtcNow);
+
+        await _requests.AddAsync(design, cancellationToken).ConfigureAwait(false);
+        try
+        {
+            await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch when (image is not null)
+        {
+            await _files.DeleteAsync(image, CancellationToken.None).ConfigureAwait(false);
+            throw;
+        }
+
+        return await GetAsync(design.Id, cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<DesignRequestDto> AssignAsync(Guid id, AssignDesignerRequest request, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        var design = await LoadAsync(id, cancellationToken).ConfigureAwait(false);
+        if (await _designers.FindActiveAsync(request.DesignerId, cancellationToken).ConfigureAwait(false) is null)
+        {
+            throw new NotFoundException("The designer does not exist or is revoked.", EngagementErrors.DesignerNotFound);
+        }
+
+        design.Assign(request.DesignerId, _clock.UtcNow);
+        await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        return await GetAsync(id, cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<DesignRequestDto> ChangeStatusAsync(Guid id, ChangeDesignStatusRequest request, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        var design = await LoadAsync(id, cancellationToken).ConfigureAwait(false);
+        design.ChangeStatus(request.Status, _clock.UtcNow);
+        await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        return await GetAsync(id, cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task<List<DesignRequestDto>> ToDtosAsync(IReadOnlyList<DesignRequest> requests, CancellationToken cancellationToken)
+    {
+        var designers = (await _designers.FindManyAsync(requests.Where(r => r.DesignerId is not null).Select(r => r.DesignerId!.Value).Distinct().ToList(), cancellationToken)
+            .ConfigureAwait(false)).ToDictionary(d => d.Id);
+
+        var result = new List<DesignRequestDto>(requests.Count);
+        foreach (var r in requests)
+        {
+            DesignerDto? designer = null;
+            if (r.DesignerId is { } designerId)
+            {
+                var d = designers.GetValueOrDefault(designerId);
+                designer = new DesignerDto(designerId, d?.Name, d?.EmployeeId);
+            }
+
+            result.Add(new DesignRequestDto(
+                r.Id, r.Code, r.Title, r.Brief, r.CustomerName, r.CustomerMobile, r.PackageId, designer, r.Status,
+                r.ReferenceImageKey is null ? null : await _files.GetDownloadUrlAsync(r.ReferenceImageKey).ConfigureAwait(false),
+                r.RaisedAtUtc, r.StatusChangedAtUtc));
+        }
+
+        return result;
+    }
+
+    private async Task<DesignRequest> LoadAsync(Guid id, CancellationToken cancellationToken) =>
+        await _requests.GetByIdAsync(id, cancellationToken).ConfigureAwait(false)
+        ?? throw new NotFoundException($"Design request {id} was not found.", EngagementErrors.DesignNotFound);
+}

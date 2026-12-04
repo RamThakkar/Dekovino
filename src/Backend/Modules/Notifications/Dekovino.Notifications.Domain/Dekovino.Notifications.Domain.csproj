@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Notifications.Domain: the notification log ("Log ... request" actions); sending comes later.
+    Depends only on Abstractions.
+  -->
+  <PropertyGroup>
+    <RootNamespace>Dekovino.Notifications.Domain</RootNamespace>
+    <AssemblyName>Dekovino.Notifications.Domain</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\BuildingBlocks\Dekovino.BuildingBlocks.Abstractions\Dekovino.BuildingBlocks.Abstractions.csproj" />
+  </ItemGroup>
+
+</Project>

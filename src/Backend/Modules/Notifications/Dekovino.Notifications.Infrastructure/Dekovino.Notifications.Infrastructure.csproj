@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Notifications.Infrastructure: EF Core DbContext (schema "notifications"), mappings, unit of work.
+  -->
+  <PropertyGroup>
+    <RootNamespace>Dekovino.Notifications.Infrastructure</RootNamespace>
+    <AssemblyName>Dekovino.Notifications.Infrastructure</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Dekovino.Notifications.Application\Dekovino.Notifications.Application.csproj" />
+    <ProjectReference Include="..\Dekovino.Notifications.Domain\Dekovino.Notifications.Domain.csproj" />
+    <ProjectReference Include="..\..\..\BuildingBlocks\Dekovino.BuildingBlocks.Persistence.EFCore\Dekovino.BuildingBlocks.Persistence.EFCore.csproj" />
+    <ProjectReference Include="..\..\..\BuildingBlocks\Dekovino.BuildingBlocks.Auditing\Dekovino.BuildingBlocks.Auditing.csproj" />
+  </ItemGroup>
+
+</Project>

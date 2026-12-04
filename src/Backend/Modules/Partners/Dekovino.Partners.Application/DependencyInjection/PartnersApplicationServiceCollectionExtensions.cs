@@ -22,6 +22,7 @@ public static class PartnersApplicationServiceCollectionExtensions
         services.AddScoped<PartnerServiceDependencies>();
         services.AddScoped<ClientService>();
         services.AddScoped<DealerService>();
+        services.AddScoped<Dekovino.BuildingBlocks.Abstractions.Overview.IOverviewProvider, PartnersOverviewProvider>();
         return services;
     }
 }

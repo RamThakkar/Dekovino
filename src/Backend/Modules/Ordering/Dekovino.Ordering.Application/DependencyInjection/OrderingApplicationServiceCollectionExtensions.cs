@@ -17,6 +17,7 @@ public static class OrderingApplicationServiceCollectionExtensions
             .ValidateOnStart();
         services.AddValidatorsFromAssemblyContaining<OrderService>(ServiceLifetime.Scoped, includeInternalTypes: true);
         services.AddScoped<OrderService>();
+        services.AddScoped<Dekovino.BuildingBlocks.Abstractions.Overview.IOverviewProvider, OrderingOverviewProvider>();
         return services;
     }
 }
