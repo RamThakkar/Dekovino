@@ -93,8 +93,8 @@ jobs:
           curl -s http://127.0.0.1:5081/health/ready; echo
       - name: No errors in the logs
         run: |
-          if grep -nE "^\S*(fail|crit):|Unhandled exception" api.log worker.log; then
-            echo "Errors were logged (above)."; exit 1
+          if grep -nE "^\S*(fail|crit):|Unhandled exception|EntityFrameworkCore.Query\[20504\]" api.log worker.log; then
+            echo "Errors (or a query without split loading) were logged (above)."; exit 1
           fi
       - name: Logs
         if: always()

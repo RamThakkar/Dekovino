@@ -47,6 +47,11 @@ public static class SqlServerDbContextOptionsExtensions
         return options.UseSqlServer(connectionString, sql =>
         {
             sql.MigrationsHistoryTable("__EFMigrationsHistory", schema);
+
+            // Aggregates with several collections (dealer brands and pincodes, brand
+            // categories) load them in separate queries instead of one row explosion.
+            // Paged specifications order by a unique key, so pages stay consistent.
+            sql.UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery);
             if (settings.MaxRetryCount > 0)
             {
                 sql.EnableRetryOnFailure(
