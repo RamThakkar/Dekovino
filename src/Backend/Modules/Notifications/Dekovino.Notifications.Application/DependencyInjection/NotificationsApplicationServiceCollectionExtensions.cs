@@ -1,5 +1,6 @@
 using Dekovino.Notifications.Contracts;
 using FluentValidation;
+using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -19,6 +20,7 @@ public static class NotificationsApplicationServiceCollectionExtensions
             .Validate(o => o.ClientRequestKinds.All(c => o.RequestKinds.Exists(k => string.Equals(k.Key, c, StringComparison.OrdinalIgnoreCase))),
                 "Notifications:ClientRequestKinds may only list keys of Notifications:RequestKinds.")
             .ValidateOnStart();
+        services.AddSingleton<IValidateOptions<NotificationsOptions>, RequiredNoticeKindsValidator>();
         services.AddValidatorsFromAssemblyContaining<NoticeService>(ServiceLifetime.Scoped, includeInternalTypes: true);
         services.AddScoped<NoticeService>();
         services.AddScoped<INotificationLog>(sp => sp.GetRequiredService<NoticeService>());

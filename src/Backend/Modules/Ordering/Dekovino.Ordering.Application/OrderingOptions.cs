@@ -25,7 +25,7 @@ public sealed class OrderingOptions
     public int MaxDeliveryDays { get; set; } = 30;
 
     /// <summary>
-    /// Statuses the fulfiller sets itself after payment (e.g. OutForDelivery, Delivered).
+    /// Statuses the fulfiller sets itself after payment (e.g. OutForDelivery, Delivered); only statuses after PaymentDone.
     /// Provisional until the client confirms the status list.
     /// </summary>
     public List<OrderStatus> FulfilmentStatuses { get; set; } = [];

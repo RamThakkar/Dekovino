@@ -274,9 +274,16 @@ public sealed class NoticeService : INotificationLog
     {
         var kind = Find(kindKey) ?? throw new BadRequestException($"Unknown request kind '{kindKey}'.", "notifications.unknown_kind");
 
+        // Subjects are built from record names by other modules ("CODE Name"); keep them within the column.
+        subject = subject.Trim();
+        if (subject.Length > Notice.SubjectMaxLength)
+        {
+            subject = subject[..Notice.SubjectMaxLength];
+        }
+
         var text = kind.Template
             .Replace("{label}", kind.Label, StringComparison.Ordinal)
-            .Replace("{subject}", subject.Trim(), StringComparison.Ordinal)
+            .Replace("{subject}", subject, StringComparison.Ordinal)
             .Replace("{recipient}", recipientName?.Trim() ?? kind.Recipient.ToString(), StringComparison.Ordinal)
             .Replace("{note}", note?.Trim() ?? string.Empty, StringComparison.Ordinal)
             .Trim();

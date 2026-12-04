@@ -8,13 +8,15 @@ using Microsoft.Extensions.Configuration;
 
 namespace Dekovino.BuildingBlocks.Api.Overview;
 
-/// <summary>What one dashboard shows: metric keys in order, and which "needs attention" kinds.</summary>
+/// <summary>
+/// What one dashboard shows: metric keys in order, and which "needs attention" kinds
+/// (e.g. <c>order</c>, <c>enquiry</c>). For the Super Admin overview an empty list shows
+/// everything; for the client portal it shows nothing (allow-list only).
+/// </summary>
 public sealed class OverviewAudienceOptions
 {
-    /// <summary>Metric keys to show, in order. Empty shows every metric the modules report.</summary>
     public string[] Metrics { get; set; } = [];
 
-    /// <summary>Attention item kinds to show (e.g. <c>order</c>, <c>enquiry</c>). Empty shows every kind.</summary>
     public string[] AttentionKinds { get; set; } = [];
 }
 
@@ -49,7 +51,7 @@ public static class OverviewEndpoints
 
         app.MapApiGroup("overview", "Overview").RequireAuthorization(permission)
             .MapGet("/", (IEnumerable<IOverviewProvider> providers, IConfiguration configuration, CancellationToken cancellationToken) =>
-                GetAsync(providers, configuration, o => new OverviewAudienceOptions { Metrics = o.Metrics }, cancellationToken))
+                GetAsync(providers, configuration, o => new OverviewAudienceOptions { Metrics = o.Metrics }, emptyShowsAll: true, cancellationToken))
             .WithName("GetOverview").WithSummary("Counts and items that need attention, across modules.");
         return app;
     }
@@ -61,7 +63,7 @@ public static class OverviewEndpoints
 
         app.MapApiGroup("client/overview", "Client portal").RequireAuthorization(permission)
             .MapGet("/", (IEnumerable<IOverviewProvider> providers, IConfiguration configuration, CancellationToken cancellationToken) =>
-                GetAsync(providers, configuration, o => o.Client, cancellationToken))
+                GetAsync(providers, configuration, o => o.Client, emptyShowsAll: false, cancellationToken))
             .WithName("GetClientOverview").WithSummary("The company's action queue: counts and the items to act on first (Overview:Client).");
         return app;
     }
@@ -70,6 +72,7 @@ public static class OverviewEndpoints
         IEnumerable<IOverviewProvider> providers,
         IConfiguration configuration,
         Func<OverviewOptions, OverviewAudienceOptions> audienceOf,
+        bool emptyShowsAll,
         CancellationToken cancellationToken)
     {
         var options = configuration.GetSection(OverviewOptions.SectionName).Get<OverviewOptions>() ?? new OverviewOptions();
@@ -86,12 +89,12 @@ public static class OverviewEndpoints
             attention.AddRange(part.Attention);
         }
 
-        var shown = audience.Metrics.Length == 0
+        var shown = audience.Metrics.Length == 0 && emptyShowsAll
             ? metrics
             : audience.Metrics.Select(k => metrics.Find(m => string.Equals(m.Key, k, StringComparison.OrdinalIgnoreCase)))
                 .OfType<OverviewMetric>().ToList();
         var kinds = audience.AttentionKinds;
-        var items = attention.Where(a => kinds.Length == 0 || kinds.Contains(a.Kind, StringComparer.OrdinalIgnoreCase));
+        var items = attention.Where(a => (kinds.Length == 0 && emptyShowsAll) || kinds.Contains(a.Kind, StringComparer.OrdinalIgnoreCase));
 
         return TypedResults.Ok(new OverviewDto(shown, items.OrderBy(a => a.SinceUtc).ToList()));
     }
