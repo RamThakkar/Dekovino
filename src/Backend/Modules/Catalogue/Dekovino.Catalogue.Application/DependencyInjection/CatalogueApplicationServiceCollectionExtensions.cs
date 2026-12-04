@@ -24,6 +24,7 @@ public static class CatalogueApplicationServiceCollectionExtensions
 
         services.AddValidatorsFromAssemblyContaining<BrandService>(ServiceLifetime.Scoped, includeInternalTypes: true);
         services.AddScoped<CatalogueLookup>();
+        services.AddScoped<ICataloguePlacements, CataloguePlacements>();
         services.AddScoped<CategoryService>();
         services.AddScoped<ProductService>();
         services.AddScoped<BannerService>();

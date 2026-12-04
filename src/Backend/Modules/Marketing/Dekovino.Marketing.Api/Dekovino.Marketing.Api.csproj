@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Marketing.Api: minimal-API endpoints and the module entry point
+    (AddMarketingModule / MapMarketingModule). Hosted by Dekovino.Api.
+  -->
+  <PropertyGroup>
+    <RootNamespace>Dekovino.Marketing.Api</RootNamespace>
+    <AssemblyName>Dekovino.Marketing.Api</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Dekovino.Marketing.Application\Dekovino.Marketing.Application.csproj" />
+    <ProjectReference Include="..\Dekovino.Marketing.Infrastructure\Dekovino.Marketing.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\..\BuildingBlocks\Dekovino.BuildingBlocks.Api\Dekovino.BuildingBlocks.Api.csproj" />
+    <ProjectReference Include="..\..\..\BuildingBlocks\Dekovino.BuildingBlocks.Security\Dekovino.BuildingBlocks.Security.csproj" />
+    <ProjectReference Include="..\..\..\BuildingBlocks\Dekovino.BuildingBlocks.Contracts\Dekovino.BuildingBlocks.Contracts.csproj" />
+  </ItemGroup>
+
+</Project>

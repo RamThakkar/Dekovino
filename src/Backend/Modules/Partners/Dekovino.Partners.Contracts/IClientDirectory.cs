@@ -8,4 +8,7 @@ public interface IClientDirectory
 {
     /// <summary>The client, or null when it doesn't exist or was removed.</summary>
     Task<ClientRef?> FindAsync(Guid clientId, CancellationToken cancellationToken = default);
+
+    /// <summary>The existing clients among <paramref name="clientIds"/>.</summary>
+    Task<IReadOnlyList<ClientRef>> FindManyAsync(IReadOnlyCollection<Guid> clientIds, CancellationToken cancellationToken = default);
 }
