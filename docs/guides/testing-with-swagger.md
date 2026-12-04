@@ -12,33 +12,18 @@ docker compose -f deploy/local/docker-compose.yml up --build
 
 ### Without Docker (your own SQL Server)
 
-Needs the .NET 10 SDK and a SQL Server you can sign in to. Redis and RustFS are
-not needed: without Redis the API runs without a cache, and in Development files
-are kept on disk (`Storage:Provider=Disk`, folder `src/Backend/Hosts/Dekovino.Api/.local-storage`).
+Needs the .NET 10 SDK and a SQL Server you can sign in to. Redis and RustFS are not
+needed. Run the setup script once with your connection string (it is saved in user
+secrets), then start the API:
 
-1. Set the connection string with user secrets (kept out of Git; overrides
-   `appsettings.Development.json`). Windows login, or a SQL login:
+```powershell
+.\scripts\setup.ps1 -NoData -ConnectionString "Server=localhost;Database=Dekovino;Trusted_Connection=True;TrustServerCertificate=True;"
+dotnet run --project src\Backend\Hosts\Dekovino.Api --launch-profile https
+```
 
-   ```powershell
-   cd src\Backend\Hosts\Dekovino.Api
-   dotnet user-secrets set "ConnectionStrings:Default" "Server=localhost;Database=Dekovino;Trusted_Connection=True;TrustServerCertificate=True;"
-   # dotnet user-secrets set "ConnectionStrings:Default" "Server=localhost;Database=Dekovino;User Id=sa;Password=...;TrustServerCertificate=True;"
-   cd ..\..\..\..
-   ```
-
-   SQL Server Express: `Server=localhost\SQLEXPRESS`. The login must be allowed to create databases.
-2. Build and run:
-
-   ```powershell
-   dotnet build Dekovino.sln
-   dotnet dev-certs https --trust
-   dotnet run --project src\Backend\Hosts\Dekovino.Api --launch-profile https
-   ```
-
-3. Swagger: `https://localhost:7443/swagger`. Upload and download URLs point to
-   `Storage:Disk:BaseUrl` (`https://localhost:7443`); change it if you use another address.
-
-To start over, stop the API, drop the `Dekovino` database and delete the `.local-storage` folder.
+Swagger: `https://localhost:7443/swagger`. Files are kept in
+`src/Backend/Hosts/Dekovino.Api/.local-storage`. To start over, see
+"Reset the local database" in [`getting-started.md`](getting-started.md).
 
 ### Docker for SQL Server, Redis and RustFS; the API from your machine
 
@@ -47,13 +32,13 @@ docker compose -f deploy/local/docker-compose.yml up -d --wait sqlserver redis r
 dotnet run --project src/Backend/Hosts/Dekovino.Api --launch-profile https -- --Storage:Provider=S3
 ```
 
-In Development the API creates the database tables, syncs permissions, creates
-the admin, then loads `src/Backend/Hosts/Dekovino.Api/Database/SampleData/sample-data.json`
+In Development the API creates the database (EF Core migrations), syncs permissions,
+creates the admin, then loads `src/Backend/Hosts/Dekovino.Api/Database/SampleData/sample-data.json`
 (`Database:SeedSampleData`). Sample data loads only into a database with no
-clients. To start over: `docker compose -f deploy/local/docker-compose.yml down -v`.
+clients. To start over, see "Reset the local database" in [`getting-started.md`](getting-started.md).
 
-If the database came from an earlier build, tables added since then are missing
-(the development bootstrap only creates tables for an empty schema). Reset it as above.
+New migrations are applied on the next start. A database created before the migrations
+existed must be reset once; startup says so.
 
 ## Sign in
 

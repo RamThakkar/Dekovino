@@ -30,6 +30,11 @@
     <ProjectReference Include="..\..\Modules\Notifications\Dekovino.Notifications.Api\Dekovino.Notifications.Api.csproj" />
   </ItemGroup>
 
+  <!-- Design-time only: lets `dotnet ef` build every module's DbContext from this host's DI. -->
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
+  </ItemGroup>
+
   <!-- Development sample data (loaded only when Database:SeedSampleData is true). -->
   <ItemGroup>
     <Content Update="Database\SampleData\sample-data.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />

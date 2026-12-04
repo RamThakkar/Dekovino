@@ -3,8 +3,11 @@
 ## Set up
 
 Follow [`docs/guides/getting-started.md`](docs/guides/getting-started.md). The short
-version is `./scripts/setup.sh` (macOS, Linux, WSL) or `.\scripts\setup.ps1` (Windows). Read [`docs/guides/project-structure.md`](docs/guides/project-structure.md)
-before adding code, so it lands in the right project.
+version is `./scripts/setup.sh` (macOS, Linux, WSL) or `.\scripts\setup.ps1` (Windows),
+with Docker or with your own SQL Server (`-NoData -ConnectionString "..."`). Read
+[`docs/guides/project-structure.md`](docs/guides/project-structure.md) before adding code,
+so it lands in the right project, and
+[`docs/guides/testing-with-swagger.md`](docs/guides/testing-with-swagger.md) to try the API.
 
 ## Workflow
 
@@ -30,8 +33,12 @@ Reference the issue in the body when there is one.
   exceptions are health checks and sign-in.
 - **Configuration** goes through typed options with validation. No secrets in code,
   config files or logs.
-- **Schema changes** need an EF Core migration in the same pull request. Do not edit a
-  migration that is already merged.
+- **Schema changes** need an EF Core migration in the same pull request:
+  `./scripts/migrations.sh add <Name>` (or `.\scripts\migrations.ps1 add <Name>`). CI fails
+  when a model change has no migration. Do not edit a migration that is already merged.
+- **Sample data** (`src/Backend/Hosts/Dekovino.Api/Database/SampleData/sample-data.json`)
+  goes through the real services. When you add a required field or rule, update the sample
+  data so a fresh database still starts.
 - **Frontend** follows the client-approved design in `docs/design/`. Shared UI lives in
   `@dekovino/portal-kit`, API access in `@dekovino/api-client`. Browser errors are
   reported through the logger, which posts to `POST /api/client-logs`.

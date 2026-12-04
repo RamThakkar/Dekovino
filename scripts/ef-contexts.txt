@@ -1,0 +1,13 @@
+# Every EF Core DbContext and the project that holds its migrations.
+# Read by scripts/migrations.sh, scripts/migrations.ps1 and CI. Add a line per new module.
+# <DbContext> <project folder>
+ServiceabilityDbContext   src/Backend/Modules/Serviceability/Dekovino.Serviceability.Infrastructure
+AccessDbContext           src/Backend/Modules/Access/Dekovino.Access.Infrastructure
+PartnersDbContext         src/Backend/Modules/Partners/Dekovino.Partners.Infrastructure
+CatalogueDbContext        src/Backend/Modules/Catalogue/Dekovino.Catalogue.Infrastructure
+MarketingDbContext        src/Backend/Modules/Marketing/Dekovino.Marketing.Infrastructure
+BillingDbContext          src/Backend/Modules/Billing/Dekovino.Billing.Infrastructure
+OrderingDbContext         src/Backend/Modules/Ordering/Dekovino.Ordering.Infrastructure
+EngagementDbContext       src/Backend/Modules/Engagement/Dekovino.Engagement.Infrastructure
+NotificationsDbContext    src/Backend/Modules/Notifications/Dekovino.Notifications.Infrastructure
+PlatformIdentityDbContext src/Backend/BuildingBlocks/Dekovino.BuildingBlocks.Identity

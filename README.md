@@ -80,28 +80,28 @@ Dekovino/
 
 ## Quick start
 
-Requires **.NET 10 SDK**, **Node 22**, **Docker** and git.
+Requires the **.NET 10 SDK**, **Node 22**, git, and **SQL Server**: your own install, or
+Docker to run it for you.
 
-```bash
+```powershell
 git clone https://github.com/RamThakkar/Dekovino.git
 cd Dekovino
-./scripts/setup.sh        # macOS, Linux, WSL
+
+# With Docker (starts SQL Server and Redis):
+.\scripts\setup.ps1                       # macOS / Linux / WSL: ./scripts/setup.sh
+
+# Or with your own SQL Server (no Docker):
+.\scripts\setup.ps1 -NoData -ConnectionString "Server=localhost;Database=Dekovino;Trusted_Connection=True;TrustServerCertificate=True;"
 ```
 
-On Windows, use PowerShell instead: `.\scripts\setup.ps1`. The script checks tools, starts
-SQL Server + Redis, builds and installs.
+Then run the API with `dotnet run --project src/Backend/Hosts/Dekovino.Api --launch-profile https`
+and open https://localhost:7443/swagger. The first start creates the database (EF Core
+migrations), the admin user (`admin@dekovino.local` / `ChangeMe!Dev12345`) and sample data.
+Run the apps with `cd src/Frontend && pnpm dev`.
 
-
-Then run the API (`dotnet run --project src/Backend/Hosts/Dekovino.Api --launch-profile https`)
-and the apps (`cd src/Frontend && pnpm dev`). The first API start creates the local database
-and the dev admin user. See [`docs/guides/getting-started.md`](docs/guides/getting-started.md)
-for URLs, configuration, migrations and troubleshooting.
-
-> The repo was authored in an environment without .NET 10 or network access, so the first
-> real build is yours to run. Report anything that breaks. See
-> [`docs/reports/verification.md`](docs/reports/verification.md).
-
-Contributing: [`CONTRIBUTING.md`](CONTRIBUTING.md). Security: [`SECURITY.md`](SECURITY.md).
+- Setup, reset and troubleshooting: [`docs/guides/getting-started.md`](docs/guides/getting-started.md)
+- Testing the API: [`docs/guides/testing-with-swagger.md`](docs/guides/testing-with-swagger.md)
+- Contributing: [`CONTRIBUTING.md`](CONTRIBUTING.md). Security: [`SECURITY.md`](SECURITY.md).
 
 ## The five applications
 
