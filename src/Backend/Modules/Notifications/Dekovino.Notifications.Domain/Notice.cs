@@ -30,7 +30,7 @@ public enum DeliveryStatus
 /// record it is about and, when it concerns one, the client, so the client portal
 /// shows the client its own notices. Nothing is sent until a delivery provider is chosen.
 /// </summary>
-public sealed class Notice : Entity, IAggregateRoot, IAuditableEntity
+public sealed class Notice : AuditableAggregate
 {
     public const int KindMaxLength = 64;
     public const int TextMaxLength = 1000;
@@ -75,14 +75,6 @@ public sealed class Notice : Entity, IAggregateRoot, IAuditableEntity
     public string Text { get; private set; }
 
     public DeliveryStatus Delivery { get; private set; }
-
-    public DateTimeOffset CreatedAtUtc { get; set; }
-
-    public string? CreatedBy { get; set; }
-
-    public DateTimeOffset? ModifiedAtUtc { get; set; }
-
-    public string? ModifiedBy { get; set; }
 
     public static Notice Log(
         string kind, RecipientKind recipient, string? recipientName, string subject, string? relatedType, Guid? relatedId, Guid? clientId,

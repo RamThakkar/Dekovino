@@ -45,7 +45,7 @@ public static partial class CodeSequences
     }
 
     public static string SequenceName(string kind) =>
-        Kind().IsMatch(kind)
+        Kind().IsMatch(kind ?? throw new ArgumentNullException(nameof(kind)))
             ? "Code_" + kind.Replace('-', '_')
             : throw new ArgumentException($"Code kind '{kind}' must be lower-case letters, digits and dashes.", nameof(kind));
 

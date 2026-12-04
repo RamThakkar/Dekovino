@@ -142,7 +142,46 @@ public abstract class PartnerServiceBase<TPartner>
 
     /// <summary>Presigned link to the ID proof (private file), or null.</summary>
     protected async Task<Uri?> IdProofUrlAsync(TPartner partner) =>
-        partner.IdProofKey is { } key ? await Deps.Files.GetDownloadUrlAsync(key).ConfigureAwait(false) : null;
+        (partner ?? throw new ArgumentNullException(nameof(partner))).IdProofKey is { } key ? await Deps.Files.GetDownloadUrlAsync(key).ConfigureAwait(false) : null;
+
+    /// <summary>
+    /// A CSV import in one save: for each row, a code, the partner and its sign-in account. If
+    /// anything fails, the accounts created so far are deleted and nothing is saved.
+    /// </summary>
+    protected async Task<ImportResult> ImportRowsAsync<TRow>(
+        IEnumerable<TRow> rows, string codeKind, Func<TRow, string, TPartner> onboard, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(rows);
+        ArgumentNullException.ThrowIfNull(onboard);
+        var createdUsers = new List<Guid>();
+        var codes = new List<string>();
+        try
+        {
+            foreach (var row in rows)
+            {
+                var code = await Deps.Codes.NextAsync(codeKind, cancellationToken).ConfigureAwait(false);
+                var partner = onboard(row, code);
+                var userId = await Deps.Accounts.CreateAsync(ToAccount(partner), null, cancellationToken).ConfigureAwait(false);
+                createdUsers.Add(userId);
+                partner.LinkAccount(userId);
+                await Repository.AddAsync(partner, cancellationToken).ConfigureAwait(false);
+                codes.Add(code);
+            }
+
+            await Deps.UnitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch
+        {
+            foreach (var userId in createdUsers)
+            {
+                await Deps.Accounts.DeleteAsync(userId, CancellationToken.None).ConfigureAwait(false);
+            }
+
+            throw;
+        }
+
+        return new ImportResult(codes.Count, codes);
+    }
 
     /// <summary>Saves; if that fails, deletes the account and file created for this change, then rethrows.</summary>
     protected async Task SaveOrUndoAsync(Guid? createdUserId, string? createdFileKey, CancellationToken cancellationToken)
@@ -179,6 +218,7 @@ public abstract class PartnerServiceBase<TPartner>
     /// <summary>Pushes the record's current state (name, login, end date, status) to its account.</summary>
     protected async Task SyncAccountAsync(TPartner partner, CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(partner);
         if (partner.UserId is { } userId)
         {
             await Deps.Accounts.UpdateAsync(userId, ToAccount(partner), cancellationToken).ConfigureAwait(false);

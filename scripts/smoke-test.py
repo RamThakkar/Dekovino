@@ -487,6 +487,9 @@ check("new profile: mobile, terms, nothing else", s == 200 and prof["mobile"] ==
 expect("a name is required", *call("PUT", "/api/customer/profile", customer, {"name": "", "email": None})[:1], 400)
 s, prof = call("PUT", "/api/customer/profile", customer, {"name": "Riya Mehta", "email": "Riya@Example.com"})
 check("profile completed", s == 200 and prof["profileComplete"] is True and prof["email"] == "riya@example.com", json.dumps(prof)[:300])
+s, staff_list = call("GET", "/api/access/users?search=Riya%20Mehta&pageSize=100", admin)
+check("customers never appear in Access Management", s == 200 and prof["userId"] not in [u["id"] for u in items(staff_list)], json.dumps(staff_list)[:300])
+expect("a customer's access can't be opened in Access Management", *call("GET", f"/api/access/users/{prof['userId']}/access", admin)[:1], 404)
 home = {"label": "Home", "recipientName": "Riya Mehta", "recipientMobile": CUSTOMER_MOBILE, "line": "12 Marine Drive",
         "city": "Mumbai", "state": "Maharashtra", "pincode": "400001"}
 s, prof = call("POST", "/api/customer/addresses", customer, home)

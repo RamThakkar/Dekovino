@@ -38,6 +38,7 @@ public sealed class AuditSaveChangesInterceptor : SaveChangesInterceptor
         IClock clock,
         IOptions<AuditOptions> options)
     {
+        ArgumentNullException.ThrowIfNull(options);
         _currentUser = currentUser;
         _auditContext = auditContext;
         _clock = clock;
@@ -49,6 +50,7 @@ public sealed class AuditSaveChangesInterceptor : SaveChangesInterceptor
         InterceptionResult<int> result,
         CancellationToken cancellationToken = default)
     {
+        ArgumentNullException.ThrowIfNull(eventData);
         var context = eventData.Context;
         if (context is not null)
         {
@@ -61,6 +63,7 @@ public sealed class AuditSaveChangesInterceptor : SaveChangesInterceptor
         DbContextEventData eventData,
         InterceptionResult<int> result)
     {
+        ArgumentNullException.ThrowIfNull(eventData);
         if (eventData.Context is not null)
         {
             AddAuditEntries(eventData.Context);

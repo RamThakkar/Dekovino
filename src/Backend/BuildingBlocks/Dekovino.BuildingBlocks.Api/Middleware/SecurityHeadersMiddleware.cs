@@ -15,6 +15,7 @@ public sealed class SecurityHeadersMiddleware
 
     public async Task InvokeAsync(HttpContext context)
     {
+        ArgumentNullException.ThrowIfNull(context);
         var headers = context.Response.Headers;
 
         context.Response.OnStarting(() =>
@@ -26,7 +27,7 @@ public sealed class SecurityHeadersMiddleware
             headers["X-Permitted-Cross-Domain-Policies"] = "none";
 
             // Don't override Swagger UI's own needs on its path.
-            if (!context.Request.Path.StartsWithSegments("/swagger"))
+            if (!context.Request.Path.StartsWithSegments("/swagger", StringComparison.OrdinalIgnoreCase))
             {
                 headers["Content-Security-Policy"] = "default-src 'none'; frame-ancestors 'none'";
             }

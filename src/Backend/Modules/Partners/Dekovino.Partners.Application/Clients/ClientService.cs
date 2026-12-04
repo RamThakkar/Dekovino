@@ -136,40 +136,15 @@ public sealed class ClientService : PartnerServiceBase<Client>
             throw new ValidationException(failures);
         }
 
-        var createdUsers = new List<Guid>();
-        var codes = new List<string>();
-        try
-        {
-            foreach (var row in request.Rows)
-            {
-                var code = await Deps.Codes.NextAsync(PartnerCodeKinds.Client, cancellationToken).ConfigureAwait(false);
-                var client = Client.Onboard(
-                    code,
-                    new ClientProfile(row.Name, row.Email, row.Gst, row.EnquiryMobile, row.SalesMobile),
-                    row.OnboardedOn ?? Today,
-                    row.AccessValidTill);
-
-                var userId = await Deps.Accounts.CreateAsync(ToAccount(client), null, cancellationToken).ConfigureAwait(false);
-                createdUsers.Add(userId);
-                client.LinkAccount(userId);
-
-                await Repository.AddAsync(client, cancellationToken).ConfigureAwait(false);
-                codes.Add(code);
-            }
-
-            await Deps.UnitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-        }
-        catch
-        {
-            foreach (var userId in createdUsers)
-            {
-                await Deps.Accounts.DeleteAsync(userId, CancellationToken.None).ConfigureAwait(false);
-            }
-
-            throw;
-        }
-
-        return new ImportResult(codes.Count, codes);
+        return await ImportRowsAsync(
+            request.Rows,
+            PartnerCodeKinds.Client,
+            (row, code) => Client.Onboard(
+                code,
+                new ClientProfile(row.Name, row.Email, row.Gst, row.EnquiryMobile, row.SalesMobile),
+                row.OnboardedOn ?? Today,
+                row.AccessValidTill),
+            cancellationToken).ConfigureAwait(false);
     }
 
     public override async Task RemoveAsync(Guid id, CancellationToken cancellationToken = default)

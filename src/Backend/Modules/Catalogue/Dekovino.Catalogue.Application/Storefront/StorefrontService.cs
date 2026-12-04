@@ -4,6 +4,7 @@ using Dekovino.BuildingBlocks.Abstractions.Persistence;
 using Dekovino.BuildingBlocks.Abstractions.Storage;
 using Dekovino.BuildingBlocks.Abstractions.Time;
 using Dekovino.Catalogue.Application.Categories;
+using Dekovino.Catalogue.Application.Products;
 using Dekovino.Catalogue.Contracts;
 using Dekovino.Catalogue.Domain;
 using Dekovino.Catalogue.Domain.Brands;
@@ -204,7 +205,7 @@ public sealed class StorefrontService : IStoreCatalogue
     private Task<IReadOnlyList<StorePlacementRow>> PlacementsAsync(StoreScope scope, Guid? categoryId, Guid? brandId, CancellationToken cancellationToken) =>
         _products.ListAsync(new StorePlacementsSpec(scope.BrandIds, scope.CategoryIds, categoryId, brandId), cancellationToken);
 
-    private async Task<List<StoreProductDto>> ToDtosAsync(StoreScope scope, IReadOnlyList<StoreProductRow> rows)
+    private async Task<List<StoreProductDto>> ToDtosAsync(StoreScope scope, IReadOnlyList<ProductRow> rows)
     {
         var result = new List<StoreProductDto>(rows.Count);
         foreach (var r in rows)

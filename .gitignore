@@ -54,3 +54,7 @@ Thumbs.db
 # ---- scripts/local-check.ps1 output ----
 api.log
 api.err.log
+
+# Python bytecode
+__pycache__/
+*.pyc

@@ -29,5 +29,5 @@ public static class ApiRouteExtensions
     }
 
     /// <summary>Builds an absolute API path (for Location headers), e.g. <c>/api/serviceability/pincodes/400001</c>.</summary>
-    public static string ApiPath(string path) => $"{Prefix}/{path.TrimStart('/')}";
+    public static string ApiPath(string path) => $"{Prefix}/{(path ?? throw new ArgumentNullException(nameof(path))).TrimStart('/')}";
 }

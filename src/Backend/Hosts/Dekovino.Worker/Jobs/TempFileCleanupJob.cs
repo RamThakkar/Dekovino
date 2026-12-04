@@ -29,6 +29,7 @@ public sealed class TempFileCleanupJob
         IOptions<S3StorageOptions> options,
         ILogger<TempFileCleanupJob> logger)
     {
+        ArgumentNullException.ThrowIfNull(options);
         _storage = storage;
         _clock = clock;
         _options = options.Value;

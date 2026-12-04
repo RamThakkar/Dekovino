@@ -21,6 +21,7 @@ public static class DevelopmentDatabaseInitializer
 {
     public static async Task InitializeDevelopmentDatabaseAsync(this WebApplication app)
     {
+        ArgumentNullException.ThrowIfNull(app);
         if (!app.Environment.IsDevelopment()
             || !app.Configuration.GetValue<bool>("Database:AutoInitialize"))
         {

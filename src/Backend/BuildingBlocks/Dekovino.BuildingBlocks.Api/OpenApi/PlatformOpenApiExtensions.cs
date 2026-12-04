@@ -83,6 +83,7 @@ public static class PlatformOpenApiExtensions
     /// </summary>
     public static WebApplication UsePlatformOpenApi(this WebApplication app)
     {
+        ArgumentNullException.ThrowIfNull(app);
         var enabled = app.Environment.IsDevelopment()
             || app.Configuration.GetValue("OpenApi:Enabled", false);
 

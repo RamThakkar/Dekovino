@@ -20,6 +20,7 @@ public sealed class FailedJobMonitorJob
 
     public FailedJobMonitorJob(IOptions<WorkerOptions> options, ILogger<FailedJobMonitorJob> logger)
     {
+        ArgumentNullException.ThrowIfNull(options);
         _options = options.Value;
         _logger = logger;
     }

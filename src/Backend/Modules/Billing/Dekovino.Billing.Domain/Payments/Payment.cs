@@ -20,7 +20,7 @@ public enum PaymentStatus
 /// platform currency. <see cref="FulfilledAtUtc"/>: the selling module has recorded it, so a
 /// captured payment is handed over again until that succeeds.
 /// </summary>
-public sealed class Payment : Entity, IAggregateRoot, IAuditableEntity
+public sealed class Payment : AuditableAggregate
 {
     public const int CodeMaxLength = 32;
     public const int PurposeMaxLength = 32;
@@ -73,14 +73,6 @@ public sealed class Payment : Entity, IAggregateRoot, IAuditableEntity
     public DateTimeOffset? PaidAtUtc { get; private set; }
 
     public DateTimeOffset? FulfilledAtUtc { get; private set; }
-
-    public DateTimeOffset CreatedAtUtc { get; set; }
-
-    public string? CreatedBy { get; set; }
-
-    public DateTimeOffset? ModifiedAtUtc { get; set; }
-
-    public string? ModifiedBy { get; set; }
 
     public static Payment Start(
         string code,

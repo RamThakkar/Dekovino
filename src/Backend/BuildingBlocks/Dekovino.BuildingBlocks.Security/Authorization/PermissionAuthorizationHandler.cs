@@ -16,6 +16,7 @@ public sealed class PermissionAuthorizationHandler
         AuthorizationHandlerContext context,
         PermissionRequirement requirement)
     {
+        ArgumentNullException.ThrowIfNull(context);
         var hasPermission = context.User.Claims.Any(c =>
             c.Type == Permissions.Permissions.ClaimType &&
             string.Equals(c.Value, requirement.Permission, StringComparison.Ordinal));

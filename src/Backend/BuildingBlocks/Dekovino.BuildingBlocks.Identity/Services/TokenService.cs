@@ -45,6 +45,8 @@ public sealed class TokenService : ITokenService
         IBusinessCalendar calendar,
         ILogger<TokenService> logger)
     {
+        ArgumentNullException.ThrowIfNull(jwt);
+        ArgumentNullException.ThrowIfNull(opts);
         _db = db;
         _userManager = userManager;
         _permissions = permissions;
@@ -55,7 +57,7 @@ public sealed class TokenService : ITokenService
     }
 
     public Task<TokenPair> IssueAsync(ApplicationUser user, CancellationToken cancellationToken = default) =>
-        IssueAsync(user, familyId: Guid.CreateVersion7(), cancellationToken);
+        IssueAsync(user ?? throw new ArgumentNullException(nameof(user)), familyId: Guid.CreateVersion7(), cancellationToken);
 
     private async Task<TokenPair> IssueAsync(ApplicationUser user, Guid familyId, CancellationToken cancellationToken)
     {

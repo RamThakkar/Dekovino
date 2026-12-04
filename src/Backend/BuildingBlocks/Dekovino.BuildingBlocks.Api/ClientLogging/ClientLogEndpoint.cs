@@ -79,14 +79,18 @@ public static class ClientLogEndpoint
         var cap = httpContext.User.Identity?.IsAuthenticated == true ? LogLevel.Error : LogLevel.Warning;
         var level = requested > cap ? cap : requested;
 
-        loggerFactory.CreateLogger(LoggerCategory).Log(
-            level,
-            "ClientLog: {ClientMessage} ClientCorrelationId={ClientCorrelationId} ClientTraceId={ClientTraceId} Source={Source} Url={Url}",
-            Clean(entry.Message, settings.MaxMessageLength) ?? "(no message)",
-            Clean(entry.Context?.CorrelationId, settings.MaxFieldLength),
-            Clean(entry.Context?.TraceId, settings.MaxFieldLength),
-            Clean(entry.Context?.Source, settings.MaxFieldLength),
-            Clean(entry.Context?.Url, settings.MaxFieldLength));
+        var logger = loggerFactory.CreateLogger(LoggerCategory);
+        if (logger.IsEnabled(level))
+        {
+            logger.Log(
+                level,
+                "ClientLog: {ClientMessage} ClientCorrelationId={ClientCorrelationId} ClientTraceId={ClientTraceId} Source={Source} Url={Url}",
+                Clean(entry.Message, settings.MaxMessageLength) ?? "(no message)",
+                Clean(entry.Context?.CorrelationId, settings.MaxFieldLength),
+                Clean(entry.Context?.TraceId, settings.MaxFieldLength),
+                Clean(entry.Context?.Source, settings.MaxFieldLength),
+                Clean(entry.Context?.Url, settings.MaxFieldLength));
+        }
 
         return Results.Accepted();
     }

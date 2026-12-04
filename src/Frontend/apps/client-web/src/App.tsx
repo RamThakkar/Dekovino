@@ -171,7 +171,8 @@ function Dealers({ dealers, selected, setSelected, nudge }: { dealers: Dealer[];
   const catalogue = useCatalogue()
   const [category,setCategory] = useState('')
   const [brand,setBrand] = useState('')
-  const [proof,setProof] = useState('')
+  // The ID proof link, resolved for the dealer shown (derived, so a stale link never shows for another dealer).
+  const [resolvedProof,setResolvedProof] = useState<{ key?: string; url: string }>({ url: '' })
   const [query,setQuery] = useState('')
   const shared = partners.dealers.filter(x=>x.clientId===companyId)
   const assigned = shared.map(x=>{
@@ -184,7 +185,9 @@ function Dealers({ dealers, selected, setSelected, nudge }: { dealers: Dealer[];
   const brands = [...new Set(assigned.filter(x=>(shared.find(d=>d.id===x.id)?.categoryId || 'laminates')===category).flatMap(x=>x.brand.split(',').map(v=>v.trim())))].filter(Boolean)
   const brandLabel = (name:string) => dealerBrands({id:'',name:'',status:'',brand:name},catalogue)
   const visibleDealers = assigned.filter(x=>(shared.find(d=>d.id===x.id)?.categoryId || 'laminates')===category && x.brand.split(',').map(v=>v.trim()).includes(brand) && `${x.name} ${x.id} ${x.contact} ${x.pincode} ${brandLabel(x.brand)}`.toLowerCase().includes(search))
-  useEffect(()=>{let active=true;setProof('');if(sharedDealer?.idProof)resolveAsset(sharedDealer.idProof).then(url=>{if(active)setProof(url)}).catch(()=>{});return()=>{active=false}},[sharedDealer?.idProof])
+  const proofKey = sharedDealer?.idProof
+  const proof = proofKey && resolvedProof.key === proofKey ? resolvedProof.url : ''
+  useEffect(()=>{let active=true;if(proofKey)resolveAsset(proofKey).then(url=>{if(active)setResolvedProof({ key: proofKey, url })}).catch(()=>{});return()=>{active=false}},[proofKey])
   function remind(id:string) {
     setPartners(current=>({...current, dealers:current.dealers.map(x=>x.id===id && x.clientId===companyId ? {...x,lastNudge:new Date().toLocaleString('en-IN')} : x)}))
     nudge(id)

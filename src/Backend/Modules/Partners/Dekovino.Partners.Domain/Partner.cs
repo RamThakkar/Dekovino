@@ -9,7 +9,7 @@ namespace Dekovino.Partners.Domain;
 /// access period with its status, an optional ID proof file and the sign-in
 /// account. The access rules (renew, revoke, restore) live here once.
 /// </summary>
-public abstract class Partner : Entity, IAggregateRoot, IAuditableEntity, ISoftDeletable
+public abstract class Partner : SoftDeletableAggregate
 {
     public const int CodeMaxLength = 32;
     public const int NameMaxLength = 200;
@@ -46,20 +46,6 @@ public abstract class Partner : Entity, IAggregateRoot, IAuditableEntity, ISoftD
 
     /// <summary>Storage key of the private ID proof file.</summary>
     public string? IdProofKey { get; private set; }
-
-    public DateTimeOffset CreatedAtUtc { get; set; }
-
-    public string? CreatedBy { get; set; }
-
-    public DateTimeOffset? ModifiedAtUtc { get; set; }
-
-    public string? ModifiedBy { get; set; }
-
-    public bool IsDeleted { get; set; }
-
-    public DateTimeOffset? DeletedAtUtc { get; set; }
-
-    public string? DeletedBy { get; set; }
 
     /// <summary>The account may sign in (status only; the end date is checked at sign-in).</summary>
     public bool CanSignIn() => Status == PartnerStatus.Active;

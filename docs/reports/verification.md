@@ -48,6 +48,10 @@ right role, and checks that the wrong role gets 403. It then walks every flow en
 - enquiries, a package purchase used for a custom design, and feedback;
 - background delivery of messages.
 
+A SonarQube-style static review (analyzers with every rule, security rules, secrets, duplication,
+complexity, vulnerable packages, architecture rules) and its fixes are in
+[code-quality.md](code-quality.md).
+
 To repeat it on your machine: `.\scripts\local-check.ps1 -ResetDatabase` (see
 [getting started](../guides/getting-started.md)), or in Swagger with
 [testing with Swagger](../guides/testing-with-swagger.md).

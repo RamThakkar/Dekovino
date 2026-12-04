@@ -104,7 +104,7 @@ public sealed class NoticeDelivery : Entity, IAggregateRoot
         };
     }
 
-    public static string Clip(string value, int max) => value.Length <= max ? value : value[..max];
+    public static string Clip(string value, int max) => (value ?? throw new ArgumentNullException(nameof(value))).Length <= max ? value : value[..max];
 }
 
 /// <summary>A device of a signed-in user that receives push notifications (an Expo push token).</summary>
@@ -138,7 +138,7 @@ public sealed class PushDevice : Entity, IAggregateRoot
                 Id = Guid.CreateVersion7(),
                 UserId = userId,
                 Token = token.Trim(),
-                Platform = platform.Trim().ToLowerInvariant(),
+                Platform = (platform ?? throw new ArgumentNullException(nameof(platform))).Trim().ToLowerInvariant(),
                 RegisteredAtUtc = now,
                 LastSeenAtUtc = now,
             };
@@ -146,6 +146,7 @@ public sealed class PushDevice : Entity, IAggregateRoot
     /// <summary>The same token signed in again (possibly as another user on a shared device).</summary>
     public void Refresh(Guid userId, string platform, DateTimeOffset now)
     {
+        ArgumentNullException.ThrowIfNull(platform);
         UserId = userId;
         Platform = platform.Trim().ToLowerInvariant();
         LastSeenAtUtc = now;

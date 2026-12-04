@@ -24,6 +24,7 @@ public sealed class AuditRetentionService<TContext> : IAuditRetentionService
         IOptions<AuditOptions> options,
         ILogger<AuditRetentionService<TContext>> logger)
     {
+        ArgumentNullException.ThrowIfNull(options);
         _context = context;
         _clock = clock;
         _options = options.Value;

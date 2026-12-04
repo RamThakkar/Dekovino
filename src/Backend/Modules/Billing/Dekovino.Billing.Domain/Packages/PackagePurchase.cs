@@ -7,7 +7,7 @@ namespace Dekovino.Billing.Domain.Packages;
 /// A package a customer paid for (e.g. "Professional custom design"): usable once, until
 /// <see cref="ValidUntil"/> (purchase date plus the package's validity days).
 /// </summary>
-public sealed class PackagePurchase : Entity, IAggregateRoot, IAuditableEntity
+public sealed class PackagePurchase : AuditableAggregate
 {
     public const int UsedForMaxLength = 32;
 
@@ -33,14 +33,6 @@ public sealed class PackagePurchase : Entity, IAggregateRoot, IAuditableEntity
     public string? UsedFor { get; private set; }
 
     public Guid? UsedForId { get; private set; }
-
-    public DateTimeOffset CreatedAtUtc { get; set; }
-
-    public string? CreatedBy { get; set; }
-
-    public DateTimeOffset? ModifiedAtUtc { get; set; }
-
-    public string? ModifiedBy { get; set; }
 
     /// <summary>Records the purchase under the id it was paid for (so recording it twice is noticed).</summary>
     public static PackagePurchase Record(

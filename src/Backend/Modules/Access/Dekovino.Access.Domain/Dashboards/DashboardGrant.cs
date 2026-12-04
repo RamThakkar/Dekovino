@@ -15,7 +15,7 @@ public enum DashboardGrantState
 /// <c>Access:Dashboards</c>, e.g. <c>sales-overview</c>) until a date. Owned by the
 /// user's client (tenant).
 /// </summary>
-public sealed class DashboardGrant : Entity, IAggregateRoot, IAuditableEntity, ISoftDeletable, ITenantOwned
+public sealed class DashboardGrant : SoftDeletableAggregate, ITenantOwned
 {
     public const int CodeMaxLength = 32;
     public const int DashboardKeyMaxLength = 64;
@@ -37,20 +37,6 @@ public sealed class DashboardGrant : Entity, IAggregateRoot, IAuditableEntity, I
     public string DashboardKey { get; private set; }
 
     public DateOnly ValidTill { get; private set; }
-
-    public DateTimeOffset CreatedAtUtc { get; set; }
-
-    public string? CreatedBy { get; set; }
-
-    public DateTimeOffset? ModifiedAtUtc { get; set; }
-
-    public string? ModifiedBy { get; set; }
-
-    public bool IsDeleted { get; set; }
-
-    public DateTimeOffset? DeletedAtUtc { get; set; }
-
-    public string? DeletedBy { get; set; }
 
     public static DashboardGrant Create(string code, Guid clientId, Guid userId, string dashboardKey, DateOnly validTill, DateOnly today)
     {

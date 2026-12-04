@@ -12,7 +12,7 @@ public enum EnquiryStatus
 }
 
 /// <summary>A customer's question to one client (tenant), optionally about a product. The client answers it.</summary>
-public sealed class Enquiry : Entity, IAggregateRoot, IAuditableEntity, ITenantOwned
+public sealed class Enquiry : AuditableAggregate, ITenantOwned
 {
     public const int CodeMaxLength = 32;
     public const int SubjectMaxLength = 200;
@@ -53,14 +53,6 @@ public sealed class Enquiry : Entity, IAggregateRoot, IAuditableEntity, ITenantO
     public DateTimeOffset RaisedAtUtc { get; private set; }
 
     public DateTimeOffset? AnsweredAtUtc { get; private set; }
-
-    public DateTimeOffset CreatedAtUtc { get; set; }
-
-    public string? CreatedBy { get; set; }
-
-    public DateTimeOffset? ModifiedAtUtc { get; set; }
-
-    public string? ModifiedBy { get; set; }
 
     public bool IsOpen => Status != EnquiryStatus.Closed;
 

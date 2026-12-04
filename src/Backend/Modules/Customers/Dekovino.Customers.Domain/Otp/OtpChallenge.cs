@@ -50,6 +50,7 @@ public sealed class OtpChallenge : Entity, IAggregateRoot
 
     public static OtpChallenge Issue(string mobile, string code, DateTimeOffset now, TimeSpan lifetime)
     {
+        ArgumentNullException.ThrowIfNull(code);
         if (!PhoneNumber.IsValid(mobile))
         {
             throw new DomainException("Enter a valid mobile number.", CustomersErrors.InvalidMobile);
@@ -69,6 +70,7 @@ public sealed class OtpChallenge : Entity, IAggregateRoot
     /// <summary>Checks a code; a wrong one counts as an attempt.</summary>
     public OtpCheck Check(string code, DateTimeOffset now, int maxAttempts)
     {
+        ArgumentNullException.ThrowIfNull(code);
         if (UsedAtUtc is not null || now > ExpiresAtUtc)
         {
             return OtpCheck.Expired;

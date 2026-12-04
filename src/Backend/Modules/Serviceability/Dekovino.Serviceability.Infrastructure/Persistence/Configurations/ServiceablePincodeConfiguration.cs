@@ -13,6 +13,7 @@ public sealed class ServiceablePincodeConfiguration
 {
     public void Configure(EntityTypeBuilder<ServiceablePincode> builder)
     {
+        ArgumentNullException.ThrowIfNull(builder);
         builder.ToTable("ServiceablePincodes");
 
         builder.HasKey(p => p.Id);

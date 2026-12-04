@@ -44,7 +44,7 @@ public sealed record OrderStatusChange(OrderStatus From, OrderStatus To, DateTim
 /// or directly. The total stays empty ("Quote pending") until a quote is set; payment
 /// can only be recorded once it is. Every status change is kept in the history.
 /// </summary>
-public sealed class Order : Entity, IAggregateRoot, IAuditableEntity, ITenantOwned
+public sealed class Order : AuditableAggregate, ITenantOwned
 {
     public const int CodeMaxLength = 32;
     public const int NameMaxLength = 200;
@@ -111,14 +111,6 @@ public sealed class Order : Entity, IAggregateRoot, IAuditableEntity, ITenantOwn
     public DateTimeOffset StatusChangedAtUtc { get; private set; }
 
     public IReadOnlyCollection<OrderStatusChange> History => _history;
-
-    public DateTimeOffset CreatedAtUtc { get; set; }
-
-    public string? CreatedBy { get; set; }
-
-    public DateTimeOffset? ModifiedAtUtc { get; set; }
-
-    public string? ModifiedBy { get; set; }
 
     public bool IsQuotePending => Total is null;
 
