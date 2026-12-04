@@ -1,5 +1,6 @@
 using Dekovino.Api.Auditing;
 using Dekovino.Api.Database;
+using Dekovino.Api.Database.SampleData;
 using Dekovino.BuildingBlocks.Abstractions.Time;
 using Dekovino.BuildingBlocks.Api.DependencyInjection;
 using Dekovino.BuildingBlocks.Api.Overview;
@@ -67,6 +68,12 @@ var app = builder.Build();
 
 // ---- Local-dev database bootstrap (no-op unless Development + Database:AutoInitialize) ----
 await app.InitializeDevelopmentDatabaseAsync();
+
+// ---- Permissions, Super Administrator role and first admin (every environment, idempotent) ----
+await app.SyncIdentityAsync();
+
+// ---- Sample data for Swagger testing (Development + Database:SeedSampleData only) ----
+await app.SeedSampleDataAsync();
 
 // ---- Shared middleware pipeline (exception handling, headers, auth, Swagger, health) ----
 app.UsePlatformApi();

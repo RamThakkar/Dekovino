@@ -39,6 +39,10 @@ public sealed class PlatformIdentityDbContext
             b.Property(u => u.WhatsAppNumber).HasMaxLength(20).IsUnicode(false);
             b.HasIndex(u => u.TenantId);
             b.HasIndex(u => u.ReferenceId);
+
+            // One account per email (Identity's own index is not unique, and RequireUniqueEmail
+            // is off because dealers may have no email). Login looks accounts up by email.
+            b.HasIndex(u => u.NormalizedEmail).HasDatabaseName("EmailIndex").IsUnique().HasFilter("[NormalizedEmail] IS NOT NULL");
         });
 
         builder.Entity<ApplicationRole>(b =>

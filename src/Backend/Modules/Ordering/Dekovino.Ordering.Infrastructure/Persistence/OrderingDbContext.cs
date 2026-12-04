@@ -36,7 +36,8 @@ public sealed class OrderingDbContext : AuditableDbContext
             b.Ignore(o => o.IsPaid);
             b.Property(o => o.Code).HasMaxLength(Order.CodeMaxLength).IsUnicode(false).IsRequired();
             b.Property(o => o.Route).HasConversion<string>().HasMaxLength(16).IsUnicode(false);
-            b.Property(o => o.Status).HasConversion<string>().HasMaxLength(32).IsUnicode(false);
+            // Stored as its number: queries compare statuses by flow order (>=, <), which strings would sort alphabetically.
+            b.Property(o => o.Status);
             b.Property(o => o.Total).HasPrecision(18, 2);
             b.Property(o => o.CreatedBy).HasMaxLength(256);
             b.Property(o => o.ModifiedBy).HasMaxLength(256);

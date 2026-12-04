@@ -1,5 +1,4 @@
 using Dekovino.BuildingBlocks.Identity.Persistence;
-using Dekovino.BuildingBlocks.Identity.Services;
 using Dekovino.BuildingBlocks.Persistence.EFCore.Modules;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
@@ -14,7 +13,6 @@ namespace Dekovino.Api.Database;
 /// <list type="bullet">
 /// <item>If a context has EF migrations, they are applied.</item>
 /// <item>Otherwise its tables are created from the model (only when its schema has no tables yet).</item>
-/// <item>Then the identity seed runs (permissions, Super Administrator role, seed admin).</item>
 /// </list>
 /// Production and staging never use this: schema changes ship as migrations and run
 /// in the dedicated migration step.
@@ -44,7 +42,6 @@ public static class DevelopmentDatabaseInitializer
         await InitializeAsync(scope.ServiceProvider.GetRequiredService<PlatformIdentityDbContext>(),
             PlatformIdentityDbContext.Schema, logger).ConfigureAwait(false);
 
-        await scope.ServiceProvider.GetRequiredService<IdentitySeeder>().SeedAsync().ConfigureAwait(false);
         logger.LogInformation("Development database is ready.");
     }
 

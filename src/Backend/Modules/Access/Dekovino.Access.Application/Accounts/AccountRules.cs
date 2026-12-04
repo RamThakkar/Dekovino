@@ -1,5 +1,6 @@
 using Dekovino.Access.Domain;
 using Dekovino.BuildingBlocks.Abstractions.Errors;
+using Dekovino.BuildingBlocks.Abstractions.Security;
 using Dekovino.BuildingBlocks.Abstractions.Values;
 using Dekovino.Partners.Contracts;
 using FluentValidation;
@@ -18,14 +19,17 @@ public sealed class AccountRules
     private readonly IUserAccounts _accounts;
     private readonly IClientDirectory _clients;
     private readonly IDealerDirectory _dealers;
+    private readonly ICurrentUser _caller;
     private readonly AccessOptions _options;
 
-    public AccountRules(IUserAccounts accounts, IClientDirectory clients, IDealerDirectory dealers, IOptions<AccessOptions> options)
+    public AccountRules(
+        IUserAccounts accounts, IClientDirectory clients, IDealerDirectory dealers, ICurrentUser caller, IOptions<AccessOptions> options)
     {
         ArgumentNullException.ThrowIfNull(options);
         _accounts = accounts;
         _clients = clients;
         _dealers = dealers;
+        _caller = caller;
         _options = options.Value;
     }
 
@@ -77,6 +81,12 @@ public sealed class AccountRules
                 }
 
                 break;
+        }
+
+        // Only platform staff place users outside their own tenant (or create platform staff).
+        if (!_caller.IsPlatformScope && (tenantId is null || tenantId != _caller.TenantId))
+        {
+            throw new UnauthorizedAccessException("You can only manage users of your own client.");
         }
 
         var normalizedEmail = string.IsNullOrWhiteSpace(email) ? null : email.Trim().ToLowerInvariant();

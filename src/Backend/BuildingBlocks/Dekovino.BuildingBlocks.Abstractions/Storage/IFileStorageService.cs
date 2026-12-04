@@ -63,6 +63,19 @@ public interface IFileStorageService
         string ownerId,
         CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Puts a server-made file where a browser upload for <paramref name="ownerId"/> would
+    /// land and returns its upload key, to pass to the same use cases a browser upload
+    /// feeds (imports, sample data). Validated on commit like any upload.
+    /// </summary>
+    Task<string> StageUploadAsync(
+        string purpose,
+        Stream content,
+        string fileName,
+        string contentType,
+        string ownerId,
+        CancellationToken cancellationToken = default);
+
     /// <summary>Server-side upload (files the backend creates, CSV exports, imports), validated like a browser upload.</summary>
     Task<StoredFile> UploadAsync(
         string purpose,

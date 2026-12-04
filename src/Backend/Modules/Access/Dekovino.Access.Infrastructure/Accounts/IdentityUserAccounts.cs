@@ -146,14 +146,25 @@ internal sealed class IdentityUserAccounts : IUserAccounts
             user.UserName = profile.Email ?? user.UserName;
         }
 
-        Apply(user, profile);
-        ThrowIfFailed(await _users.UpdateAsync(user).ConfigureAwait(false));
-
-        // One assignable role per user: replace the other non-system roles.
+        // One assignable role per user: replace the other non-system roles. The new
+        // role set goes through the grant rules first (a role can carry permissions,
+        // e.g. platform scope, the caller may not hand out).
         var target = await EnsureRoleAsync(profile.Role, cancellationToken).ConfigureAwait(false);
         var current = await _db.UserRoles.Where(ur => ur.UserId == userId)
-            .Join(_db.Roles, ur => ur.RoleId, r => r.Id, (_, r) => new { r.Name, r.IsSystemRole })
+            .Join(_db.Roles, ur => ur.RoleId, r => r.Id, (_, r) => new { r.Id, r.Name, r.IsSystemRole })
             .ToListAsync(cancellationToken).ConfigureAwait(false);
+        var targetRoleId = await _db.Roles.Where(r => r.Name == target).Select(r => r.Id).SingleAsync(cancellationToken).ConfigureAwait(false);
+        var targetRoleIds = current.Where(r => r.IsSystemRole).Select(r => r.Id).Append(targetRoleId).Distinct().ToList();
+        var overrides = await _db.UserPermissions.Where(up => up.UserId == userId)
+            .ToDictionaryAsync(up => up.PermissionId, up => up.IsGranted, cancellationToken).ConfigureAwait(false);
+        var errors = await _guard.ValidateAsync(userId, targetRoleIds, overrides, cancellationToken).ConfigureAwait(false);
+        if (errors.Count > 0)
+        {
+            throw new ValidationException(errors.SelectMany(e => e.Value.Select(m => new ValidationFailure("Role", m))));
+        }
+
+        Apply(user, profile);
+        ThrowIfFailed(await _users.UpdateAsync(user).ConfigureAwait(false));
 
         var remove = current.Where(r => !r.IsSystemRole && r.Name != target).Select(r => r.Name!).ToList();
         if (remove.Count > 0)
