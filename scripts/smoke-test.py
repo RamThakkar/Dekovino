@@ -217,6 +217,15 @@ if alpha_client:
     for b in items(brands)[:1]:
         expect("brand detail", *call("GET", f"/api/catalogue/brands/{b['id']}", admin)[:1], 200)
         expect("brand catalogues", *call("GET", f"/api/catalogue/brands/{b['id']}/catalogues", admin)[:1], 200)
+    gujarat = next((d for d in items(dealers) if d["name"] == "Gujarat Decor Hub"), None)
+    greenlam = next((b for b in items(brands) if b["name"] == "Greenlam"), None)
+    if gujarat and greenlam:
+        s, g = call("GET", f"/api/partners/dealers/{gujarat['id']}", admin)
+        if s == 200:
+            body = {k: g[k] for k in ("name", "mobile", "email", "referenceCode", "address", "gst", "servicePincodes", "onboardedOn", "accessValidTill")}
+            body.update(brandIds=[b["id"] for b in g["brands"]] + [greenlam["id"]], idProofUploadKey=None)
+            s, g2 = call("PUT", f"/api/partners/dealers/{gujarat['id']}", admin, body)
+            check("admin adds a brand to an existing dealer", s == 200 and greenlam["id"] in [b["id"] for b in g2["brands"]], f"{s} {json.dumps(g2)[:300]}")
     s, products = call("GET", f"/api/catalogue/clients/{cid}/products", admin)
     expect("client products", s, 200, products)
     for p in items(products)[:1]:

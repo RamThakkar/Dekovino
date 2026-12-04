@@ -17,6 +17,9 @@ public interface ICustomerAccounts
     /// <summary>Removes an account created by <see cref="EnsureAsync"/> when the sign-up could not be saved.</summary>
     Task DeleteAsync(Guid userId, CancellationToken cancellationToken = default);
 
+    /// <summary>Shows the customer's name on the sign-in account (tokens, audit trail) from the next sign-in or refresh.</summary>
+    Task SetNameAsync(Guid userId, string name, CancellationToken cancellationToken = default);
+
     /// <summary>Issues tokens; throws <see cref="UnauthorizedAccessException"/> when the account is disabled or locked.</summary>
     Task<CustomerTokens> SignInAsync(Guid userId, CancellationToken cancellationToken = default);
 }

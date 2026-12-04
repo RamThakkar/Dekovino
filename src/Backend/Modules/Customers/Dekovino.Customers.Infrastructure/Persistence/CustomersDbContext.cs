@@ -64,7 +64,7 @@ public sealed class CustomersDbContext : AuditableDbContext
             {
                 w.ToTable("WishlistItems");
                 w.WithOwner().HasForeignKey("CustomerId");
-                w.Property(x => x.ProductId);
+                w.Property(x => x.ProductId).ValueGeneratedNever(); // part of the key, set by the app
                 w.HasKey("CustomerId", nameof(WishlistItem.ProductId));
             });
             b.Navigation(c => c.Wishlist).UsePropertyAccessMode(PropertyAccessMode.Field);

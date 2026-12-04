@@ -23,7 +23,7 @@ internal sealed class DealerConfiguration : IEntityTypeConfiguration<Dealer>
         {
             brand.ToTable("DealerBrands");
             brand.WithOwner().HasForeignKey("DealerId");
-            brand.Property(b => b.BrandId);
+            brand.Property(b => b.BrandId).ValueGeneratedNever(); // part of the key, set by the app (else a new brand is saved as an update)
             brand.Property(b => b.ActivatedAtUtc);
             brand.Ignore(b => b.IsActive);
             brand.HasKey("DealerId", nameof(DealerBrand.BrandId));

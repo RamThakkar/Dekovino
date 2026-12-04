@@ -82,6 +82,15 @@ internal sealed class IdentityCustomerAccounts : ICustomerAccounts
         }
     }
 
+    public async Task SetNameAsync(Guid userId, string name, CancellationToken cancellationToken = default)
+    {
+        if (await _users.FindByIdAsync(userId.ToString()).ConfigureAwait(false) is { } user && user.FullName != name)
+        {
+            user.FullName = name;
+            ThrowIfFailed(await _users.UpdateAsync(user).ConfigureAwait(false));
+        }
+    }
+
     public async Task<CustomerTokens> SignInAsync(Guid userId, CancellationToken cancellationToken = default)
     {
         var user = await _users.FindByIdAsync(userId.ToString()).ConfigureAwait(false);

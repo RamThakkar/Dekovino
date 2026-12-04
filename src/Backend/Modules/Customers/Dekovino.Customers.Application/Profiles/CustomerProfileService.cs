@@ -4,6 +4,7 @@ using Dekovino.BuildingBlocks.Abstractions.Specifications;
 using Dekovino.BuildingBlocks.Abstractions.Time;
 using Dekovino.BuildingBlocks.Abstractions.Values;
 using Dekovino.Catalogue.Contracts;
+using Dekovino.Customers.Application.Accounts;
 using Dekovino.Customers.Domain;
 using Dekovino.Customers.Domain.Customers;
 using FluentValidation;
@@ -69,16 +70,23 @@ public sealed class CustomerProfileService
     private readonly IRepository<Customer> _customers;
     private readonly ICustomersUnitOfWork _unitOfWork;
     private readonly IStoreCatalogue _catalogue;
+    private readonly ICustomerAccounts _accounts;
     private readonly IClock _clock;
     private readonly CustomersOptions _options;
 
     public CustomerProfileService(
-        IRepository<Customer> customers, ICustomersUnitOfWork unitOfWork, IStoreCatalogue catalogue, IClock clock, IOptions<CustomersOptions> options)
+        IRepository<Customer> customers,
+        ICustomersUnitOfWork unitOfWork,
+        IStoreCatalogue catalogue,
+        ICustomerAccounts accounts,
+        IClock clock,
+        IOptions<CustomersOptions> options)
     {
         ArgumentNullException.ThrowIfNull(options);
         _customers = customers;
         _unitOfWork = unitOfWork;
         _catalogue = catalogue;
+        _accounts = accounts;
         _clock = clock;
         _options = options.Value;
     }
@@ -86,10 +94,12 @@ public sealed class CustomerProfileService
     public async Task<CustomerProfileDto> GetAsync(Guid userId, CancellationToken cancellationToken = default) =>
         ToDto(await LoadAsync(userId, cancellationToken).ConfigureAwait(false));
 
-    public Task<CustomerProfileDto> UpdateAsync(Guid userId, UpdateProfileRequest request, CancellationToken cancellationToken = default)
+    public async Task<CustomerProfileDto> UpdateAsync(Guid userId, UpdateProfileRequest request, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
-        return ChangeAsync(userId, c => c.UpdateProfile(request.Name, request.Email), cancellationToken);
+        var profile = await ChangeAsync(userId, c => c.UpdateProfile(request.Name, request.Email), cancellationToken).ConfigureAwait(false);
+        await _accounts.SetNameAsync(userId, profile.Name!, cancellationToken).ConfigureAwait(false);
+        return profile;
     }
 
     public Task<CustomerProfileDto> AddAddressAsync(Guid userId, SaveAddressRequest request, CancellationToken cancellationToken = default)
