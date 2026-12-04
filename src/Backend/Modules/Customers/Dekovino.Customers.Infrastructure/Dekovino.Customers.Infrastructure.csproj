@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Customers.Infrastructure: EF Core DbContext (schema "customers"), mappings, the customer
+    sign-in accounts on ASP.NET Core Identity and the background code sender.
+  -->
+  <PropertyGroup>
+    <RootNamespace>Dekovino.Customers.Infrastructure</RootNamespace>
+    <AssemblyName>Dekovino.Customers.Infrastructure</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Dekovino.Customers.Application\Dekovino.Customers.Application.csproj" />
+    <ProjectReference Include="..\Dekovino.Customers.Domain\Dekovino.Customers.Domain.csproj" />
+    <ProjectReference Include="..\..\..\BuildingBlocks\Dekovino.BuildingBlocks.Persistence.EFCore\Dekovino.BuildingBlocks.Persistence.EFCore.csproj" />
+    <ProjectReference Include="..\..\..\BuildingBlocks\Dekovino.BuildingBlocks.Auditing\Dekovino.BuildingBlocks.Auditing.csproj" />
+    <ProjectReference Include="..\..\..\BuildingBlocks\Dekovino.BuildingBlocks.Identity\Dekovino.BuildingBlocks.Identity.csproj" />
+    <ProjectReference Include="..\..\..\BuildingBlocks\Dekovino.BuildingBlocks.Messaging\Dekovino.BuildingBlocks.Messaging.csproj" />
+  </ItemGroup>
+
+</Project>

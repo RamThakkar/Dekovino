@@ -24,7 +24,16 @@ checks = 0
 
 
 def call(method, path, token=None, body=None, raw=None, headers=None, url=None):
-    """Returns (status, parsed JSON or text)."""
+    """Returns (status, parsed JSON or text). Waits out the sign-in rate limit (429) instead of failing."""
+    for _ in range(8):
+        status, payload = send(method, path, token, body, raw, headers, url)
+        if status != 429:
+            return status, payload
+        time.sleep(10)
+    return status, payload
+
+
+def send(method, path, token, body, raw, headers, url):
     data = raw if raw is not None else (json.dumps(body).encode() if body is not None else None)
     req = urllib.request.Request(url or BASE + path, data=data, method=method)
     if body is not None:
@@ -129,6 +138,35 @@ if not dealer:
     print("\nThe dealer cannot sign in; stopping.")
     sys.exit(1)
 
+# ---------------------------------------------------------------- customer sign-in with a one-time code
+CODE = "123456"  # Customers:Otp:FixedCode in Development
+CUSTOMER_MOBILE = "+9198" + str(int(time.time()))[-8:]  # a new number each run
+customer = None
+s, sent = call("POST", "/api/customer/auth/code", body={"mobile": CUSTOMER_MOBILE})
+if expect("customer asks for a sign-in code", s, 200, sent):
+    expect("an invalid number is rejected", *call("POST", "/api/customer/auth/code", body={"mobile": "12"})[:1], 400)
+    expect("a wrong code is rejected",
+           *call("POST", "/api/customer/auth/verify", body={"mobile": CUSTOMER_MOBILE, "code": "000000"})[:1], 400)
+    expect("a new customer must accept the terms",
+           *call("POST", "/api/customer/auth/verify", body={"mobile": CUSTOMER_MOBILE, "code": CODE})[:1], 422)
+    s, signed = call("POST", "/api/customer/auth/verify", body={"mobile": CUSTOMER_MOBILE, "code": CODE, "acceptTerms": True})
+    if expect("customer registers with the code", s, 200, signed):
+        check("registration: new, profile to complete", signed.get("isNewCustomer") is True and signed.get("profileComplete") is False,
+              json.dumps(signed)[:300])
+        customer = signed["accessToken"]
+        expect("a used code can't be used again",
+               *call("POST", "/api/customer/auth/verify", body={"mobile": CUSTOMER_MOBILE, "code": CODE, "acceptTerms": True})[:1], 400)
+    call("POST", "/api/customer/auth/code", body={"mobile": CUSTOMER_MOBILE})
+    s, again = call("POST", "/api/customer/auth/verify", body={"mobile": CUSTOMER_MOBILE, "code": CODE})
+    check("a returning customer signs in", s == 200 and again.get("isNewCustomer") is False, f"{s} {json.dumps(again)[:300]}")
+if not customer:
+    print("\nThe customer cannot sign in; stopping.")
+    sys.exit(1)
+s, me = call("GET", "/api/auth/me", customer)
+check("customer token: Customer role and customer permissions",
+      s == 200 and "Customer" in me.get("roles", []) and "EndUser.Account.Manage" in me.get("permissions", [])
+      and not any(p.startswith("SuperAdmin.") for p in me.get("permissions", [])), json.dumps(me)[:300])
+
 # ---------------------------------------------------------------- every parameterless GET
 paths = openapi.get("paths", {}) if isinstance(openapi, dict) else {}
 for path, ops in sorted(paths.items()):
@@ -142,6 +180,13 @@ for path, ops in sorted(paths.items()):
         s, b = call("GET", path, meera)
         expect(f"GET {path} (designer)", s, 200, b)
         expect(f"GET {path} (client gets 403)", *call("GET", path, alpha)[:1], 403)
+    elif path.startswith("/api/store/"):
+        s, b = call("GET", path)
+        expect(f"GET {path} (guest)", s, 200, b)
+    elif path.startswith("/api/customer/"):
+        s, b = call("GET", path, customer)
+        expect(f"GET {path} (customer)", s, 200, b)
+        expect(f"GET {path} (client gets 403)", *call("GET", path, alpha)[:1], 403)
     elif path.startswith("/api/dealer/"):
         s, b = call("GET", path, dealer)
         expect(f"GET {path} (dealer)", s, 200, b)
@@ -151,6 +196,8 @@ for path, ops in sorted(paths.items()):
         expect(f"GET {path} (admin)", s, 200, b)
 expect("client can't call admin endpoints", *call("GET", "/api/partners/clients", alpha)[:1], 403)
 expect("dealer can't call admin endpoints", *call("GET", "/api/ordering/orders", dealer)[:1], 403)
+expect("customer can't call admin endpoints", *call("GET", "/api/partners/clients", customer)[:1], 403)
+expect("customer can't open the dealer app", *call("GET", "/api/dealer/orders", customer)[:1], 403)
 
 # ---------------------------------------------------------------- admin details by id
 _, clients = call("GET", "/api/partners/clients?pageSize=100", admin)
@@ -170,6 +217,15 @@ if alpha_client:
     for b in items(brands)[:1]:
         expect("brand detail", *call("GET", f"/api/catalogue/brands/{b['id']}", admin)[:1], 200)
         expect("brand catalogues", *call("GET", f"/api/catalogue/brands/{b['id']}/catalogues", admin)[:1], 200)
+    gujarat = next((d for d in items(dealers) if d["name"] == "Gujarat Decor Hub"), None)
+    greenlam = next((b for b in items(brands) if b["name"] == "Greenlam"), None)
+    if gujarat and greenlam:
+        s, g = call("GET", f"/api/partners/dealers/{gujarat['id']}", admin)
+        if s == 200:
+            body = {k: g[k] for k in ("name", "mobile", "email", "referenceCode", "address", "gst", "servicePincodes", "onboardedOn", "accessValidTill")}
+            body.update(brandIds=[b["id"] for b in g["brands"]] + [greenlam["id"]], idProofUploadKey=None)
+            s, g2 = call("PUT", f"/api/partners/dealers/{gujarat['id']}", admin, body)
+            check("admin adds a brand to an existing dealer", s == 200 and greenlam["id"] in [b["id"] for b in g2["brands"]], f"{s} {json.dumps(g2)[:300]}")
     s, products = call("GET", f"/api/catalogue/clients/{cid}/products", admin)
     expect("client products", s, 200, products)
     for p in items(products)[:1]:
@@ -378,6 +434,77 @@ if royal_dealer_order:
     expect("dealer can't open another dealer's order",
            *call("GET", f"/api/dealer/orders/{royal_dealer_order['id']}", dealer)[:1], 404)
 expect("a client account isn't a dealer", *call("GET", "/api/dealer/profile", alpha)[:1], 403)
+
+# ---------------------------------------------------------------- storefront (guest)
+s, cats = call("GET", "/api/store/categories")
+laminates = next((c for c in cats if c["slug"] == "laminates"), None) if s == 200 else None
+check("storefront categories with counts", laminates and laminates["productCount"] >= 4 and laminates["brandCount"] >= 2, json.dumps(cats)[:300])
+s, brands = call("GET", "/api/store/brands")
+names = [b["name"] for b in brands] if s == 200 else []
+check("only active brands are shown", "Bravia" in names and "Merino" in names and "Royale Touche" not in names
+      and not any(n.startswith("Smoke Brand") for n in names), str(names))
+check("featured brands (with an e-catalogue) come first",
+      s == 200 and [b["catalogueCount"] > 0 for b in brands] == sorted([b["catalogueCount"] > 0 for b in brands], reverse=True), str(names))
+s, products = call("GET", "/api/store/products?pageSize=100")
+codes = {p["designCode"]: p for p in items(products)}
+check("only published products are shown", {"BRV-1001", "BRV-1002", "MER-3001"} <= set(codes) and "BRV-1003" not in codes, str(sorted(codes)))
+check("cards carry names, images and finishes",
+      all(p["brand"]["name"] and p["category"]["name"] and p["imageUrl"] and p["thumbnailUrl"] for p in items(products)), "")
+s, found = call("GET", "/api/store/products?search=BRV-1002")
+check("search by design code", s == 200 and [p["designCode"] for p in items(found)] == ["BRV-1002"], json.dumps(found)[:300])
+s, by_finish = call("GET", "/api/store/products?finish=Suede")
+check("filter by finish", s == 200 and [p["designCode"] for p in items(by_finish)] == ["BRV-1001"], json.dumps(by_finish)[:300])
+s, desc = call("GET", "/api/store/products?sort=NameDescending&pageSize=100")
+check("sort Z to A", s == 200 and [p["name"] for p in items(desc)] == sorted([p["name"] for p in items(desc)], reverse=True), "")
+s, filters = call("GET", "/api/store/products/filters?categoryId=" + (laminates["id"] if laminates else ""))
+check("filter options", s == 200 and "Suede" in filters.get("finishes", []) and "Wood grains" in filters.get("groups", []), json.dumps(filters)[:300])
+walnut = codes.get("BRV-1001")
+if walnut:
+    s, page = call("GET", f"/api/store/products/{walnut['id']}")
+    check("product page: catalogue and related samples",
+          s == 200 and page.get("catalogue") and page["catalogue"]["downloadUrl"] and len(page.get("related", [])) >= 1, json.dumps(page)[:300])
+s, hidden = call("GET", "/api/store/products?search=BRV-1003")
+check("a draft product can't be found", s == 200 and items(hidden) == [], json.dumps(hidden)[:300])
+s, banners = call("GET", "/api/store/banners")
+check("published banners in order", s == 200 and [b["name"] for b in banners] == ["Monsoon surfaces sale", "Try the room visualizer"],
+      json.dumps(banners)[:300])
+s, offers = call("GET", "/api/store/offers")
+check("offers: valid promo codes and ranges", s == 200 and {"IVORY10", "Bravia acrylic range"} <= {o["name"] for o in offers}, json.dumps(offers)[:300])
+s, packages = call("GET", "/api/store/packages")
+check("active packages", s == 200 and {"Room visualization", "Professional custom design"} <= {p["name"] for p in packages}, json.dumps(packages)[:300])
+s, pin = call("GET", "/api/store/pincodes/400001")
+check("a serviceable pincode", s == 200 and pin.get("isServiceable") is True, json.dumps(pin)[:200])
+s, pin = call("GET", "/api/store/pincodes/560001")
+check("a pincode not served", s == 200 and pin.get("isServiceable") is False, json.dumps(pin)[:200])
+expect("an invalid pincode", *call("GET", "/api/store/pincodes/12")[:1], 400)
+
+# ---------------------------------------------------------------- customer account
+s, prof = call("GET", "/api/customer/profile", customer)
+check("new profile: mobile, terms, nothing else", s == 200 and prof["mobile"] == CUSTOMER_MOBILE and prof["profileComplete"] is False
+      and prof["termsVersion"], json.dumps(prof)[:300])
+expect("a name is required", *call("PUT", "/api/customer/profile", customer, {"name": "", "email": None})[:1], 400)
+s, prof = call("PUT", "/api/customer/profile", customer, {"name": "Riya Mehta", "email": "Riya@Example.com"})
+check("profile completed", s == 200 and prof["profileComplete"] is True and prof["email"] == "riya@example.com", json.dumps(prof)[:300])
+home = {"label": "Home", "recipientName": "Riya Mehta", "recipientMobile": CUSTOMER_MOBILE, "line": "12 Marine Drive",
+        "city": "Mumbai", "state": "Maharashtra", "pincode": "400001"}
+s, prof = call("POST", "/api/customer/addresses", customer, home)
+check("first address is the default", s == 200 and len(prof["addresses"]) == 1 and prof["addresses"][0]["isDefault"], json.dumps(prof)[:300])
+s, prof = call("POST", "/api/customer/addresses", customer,
+               dict(home, label="Office", line="5 Hill Road", pincode="400050", recipientName="Arun Mehta", isDefault=True))
+default = next((a for a in prof.get("addresses", []) if a["isDefault"]), None) if s == 200 else None
+check("a new default address", default and default["label"] == "Office" and len(prof["addresses"]) == 2, json.dumps(prof)[:300])
+expect("an address needs a valid pincode", *call("POST", "/api/customer/addresses", customer, dict(home, pincode="12"))[:1], 400)
+if default:
+    s, prof = call("DELETE", f"/api/customer/addresses/{default['id']}", customer)
+    check("removing the default makes the other one default",
+          s == 200 and len(prof["addresses"]) == 1 and prof["addresses"][0]["isDefault"], json.dumps(prof)[:300])
+if walnut:
+    s, wish = call("PUT", f"/api/customer/wishlist/{walnut['id']}", customer)
+    check("save a design", s == 200 and [w["designCode"] for w in wish] == ["BRV-1001"] and wish[0]["isAvailable"], json.dumps(wish)[:300])
+    s, wish = call("DELETE", f"/api/customer/wishlist/{walnut['id']}", customer)
+    check("remove it again", s == 200 and wish == [], json.dumps(wish)[:300])
+expect("an unknown design can't be saved", *call("PUT", "/api/customer/wishlist/00000000-0000-0000-0000-000000000001", customer)[:1], 404)
+expect("staff are not customers", *call("GET", "/api/customer/profile", admin)[:1], 403)
 
 # ---------------------------------------------------------------- background delivery
 expect("register push device", *call("POST", "/api/me/push-devices", alpha, {"token": "ExponentPushToken[smoke]", "platform": "android"})[:1], 204)

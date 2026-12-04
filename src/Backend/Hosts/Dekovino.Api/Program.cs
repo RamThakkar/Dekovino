@@ -19,6 +19,7 @@ using Dekovino.BuildingBlocks.Storage.Http;
 using Dekovino.Access.Api;
 using Dekovino.Billing.Api;
 using Dekovino.Catalogue.Api;
+using Dekovino.Customers.Api;
 using Dekovino.Engagement.Api;
 using Dekovino.Marketing.Api;
 using Dekovino.Notifications.Api;
@@ -73,6 +74,7 @@ builder.Services.AddBillingModule(builder.Configuration);    // package prices
 builder.Services.AddOrderingModule(builder.Configuration);   // order console, billing queue
 builder.Services.AddEngagementModule(builder.Configuration); // custom designs, enquiries
 builder.Services.AddNotificationsModule(builder.Configuration); // notification log
+builder.Services.AddCustomersModule(builder.Configuration); // customer sign-in, account, addresses, wishlist
 
 var app = builder.Build();
 
@@ -101,6 +103,7 @@ app.MapBillingModule();
 app.MapOrderingModule();
 app.MapEngagementModule();
 app.MapNotificationsModule();
+app.MapCustomersModule();
 app.MapOverviewEndpoints(Permissions.SuperAdmin.OverviewView); // counts from every module's IOverviewProvider
 app.MapClientOverviewEndpoints(Permissions.Client.OverviewView); // the client portal's own counts (Overview:Client)
 app.MapDesignerOverviewEndpoints(Permissions.Designer.WorkspaceView); // the designer's work desk (Overview:Designer)

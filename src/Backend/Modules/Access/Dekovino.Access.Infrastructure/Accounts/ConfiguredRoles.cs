@@ -34,6 +34,11 @@ internal sealed class ConfiguredRoles : IRoleSync
         {
             await EnsureAsync(option, cancellationToken).ConfigureAwait(false);
         }
+
+        if (_options.CustomerRole is { } customer)
+        {
+            await EnsureAsync(customer, cancellationToken).ConfigureAwait(false);
+        }
     }
 
     /// <summary>Creates the role if missing and sets its permissions to the configured ones; returns its name.</summary>
@@ -47,7 +52,9 @@ internal sealed class ConfiguredRoles : IRoleSync
             {
                 Name = option.Name,
                 ModuleArea = option.Kind.ToString(),
-                Description = $"Assignable in User Management ({option.Kind}).",
+                Description = option.Kind == UserKind.Customer
+                    ? "Customer accounts (created by the customer app's sign-in)."
+                    : $"Assignable in User Management ({option.Kind}).",
             };
             var created = await _roles.CreateAsync(role).ConfigureAwait(false);
             if (!created.Succeeded)

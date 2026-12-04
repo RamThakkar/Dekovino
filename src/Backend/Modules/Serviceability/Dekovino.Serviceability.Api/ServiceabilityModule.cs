@@ -28,6 +28,7 @@ public static class ServiceabilityModule
     public static IEndpointRouteBuilder MapServiceabilityModule(this IEndpointRouteBuilder app)
     {
         app.MapPincodeEndpoints();
+        app.MapStorePincodeEndpoints();
         return app;
     }
 }

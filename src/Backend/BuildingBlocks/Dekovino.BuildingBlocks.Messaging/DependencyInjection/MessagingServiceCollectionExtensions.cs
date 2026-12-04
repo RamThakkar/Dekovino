@@ -54,6 +54,11 @@ public static class MessagingServiceCollectionExtensions
         }));
 
         services.TryAddSingleton<IMessageSenders, MessageSenders>();
+
+        // Background sending for short-lived messages that must not be stored (one-time codes).
+        services.TryAddSingleton<MessageQueue>();
+        services.TryAddSingleton<IMessageQueue>(sp => sp.GetRequiredService<MessageQueue>());
+        services.AddHostedService<QueuedMessageService>();
         return services;
     }
 
@@ -121,6 +126,11 @@ internal sealed class MessagingOptionsValidator : IValidateOptions<MessagingOpti
         if (Is(options.Push.Provider, MessagingProviders.Expo) && !Uri.TryCreate(options.Push.BaseUrl, UriKind.Absolute, out _))
         {
             failures.Add("Messaging:Push:BaseUrl must be an absolute URL.");
+        }
+
+        if (options.Queue is not { Capacity: >= 1, MaxAttempts: >= 1 and <= 10, RetryDelaySeconds: >= 1 and <= 60 })
+        {
+            failures.Add("Messaging:Queue needs Capacity of at least 1, MaxAttempts 1-10 and RetryDelaySeconds 1-60.");
         }
 
         return failures.Count == 0 ? ValidateOptionsResult.Success : ValidateOptionsResult.Fail(failures);

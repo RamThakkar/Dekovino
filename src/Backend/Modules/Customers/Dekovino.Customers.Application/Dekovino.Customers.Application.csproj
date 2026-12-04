@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Customers.Application: sign-in with a one-time code, profile, saved addresses and wishlist;
+    DTOs, validators, specifications and ports (interfaces Infrastructure implements).
+    No EF Core, no ASP.NET.
+  -->
+  <PropertyGroup>
+    <RootNamespace>Dekovino.Customers.Application</RootNamespace>
+    <AssemblyName>Dekovino.Customers.Application</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="FluentValidation" />
+    <PackageReference Include="FluentValidation.DependencyInjectionExtensions" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
+    <PackageReference Include="Microsoft.Extensions.Options.ConfigurationExtensions" />
+    <PackageReference Include="Microsoft.Extensions.Options.DataAnnotations" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Dekovino.Customers.Domain\Dekovino.Customers.Domain.csproj" />
+    <ProjectReference Include="..\..\Catalogue\Dekovino.Catalogue.Contracts\Dekovino.Catalogue.Contracts.csproj" />
+    <ProjectReference Include="..\..\..\BuildingBlocks\Dekovino.BuildingBlocks.Abstractions\Dekovino.BuildingBlocks.Abstractions.csproj" />
+  </ItemGroup>
+
+</Project>

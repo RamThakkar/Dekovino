@@ -38,6 +38,10 @@ public sealed class CatalogueOptions
     /// <summary>Most categories one brand can be in.</summary>
     [Range(1, 100)]
     public int MaxCategoriesPerBrand { get; set; } = 20;
+
+    /// <summary>"Related samples" shown on a storefront product page (same brand).</summary>
+    [Range(0, 24)]
+    public int StoreRelatedProducts { get; set; } = 4;
 }
 
 /// <summary>Code kinds (configured under <c>Codes</c>) issued by this module.</summary>

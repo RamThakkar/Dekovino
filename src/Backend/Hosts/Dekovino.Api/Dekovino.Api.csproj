@@ -30,6 +30,7 @@
     <ProjectReference Include="..\..\Modules\Ordering\Dekovino.Ordering.Api\Dekovino.Ordering.Api.csproj" />
     <ProjectReference Include="..\..\Modules\Engagement\Dekovino.Engagement.Api\Dekovino.Engagement.Api.csproj" />
     <ProjectReference Include="..\..\Modules\Notifications\Dekovino.Notifications.Api\Dekovino.Notifications.Api.csproj" />
+    <ProjectReference Include="..\..\Modules\Customers\Dekovino.Customers.Api\Dekovino.Customers.Api.csproj" />
   </ItemGroup>
 
   <!-- Design-time only: lets `dotnet ef` build every module's DbContext from this host's DI. -->

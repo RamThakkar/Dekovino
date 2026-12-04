@@ -197,10 +197,16 @@ public static class Permissions
         public const string DesignsEdit = "Designer.Designs.Edit";
     }
 
+    /// <summary>The customer (end user) web and app; held by the role in <c>Access:CustomerRole</c>.</summary>
     public static class EndUser
     {
+        /// <summary>Profile, saved addresses, wishlist, feedback and data requests.</summary>
+        public const string AccountManage = "EndUser.Account.Manage";
         public const string CartManage = "EndUser.Cart.Manage";
         public const string OrdersRead = "EndUser.Orders.Read";
+        public const string OrdersPay = "EndUser.Orders.Pay";
+        public const string EnquiriesManage = "EndUser.Enquiries.Manage";
+        public const string DesignsManage = "EndUser.Designs.Manage";
     }
 
     /// <summary>Claim type used to carry permissions in the access token.</summary>

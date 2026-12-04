@@ -111,6 +111,21 @@ Sign in as Shree Laminates Mumbai: `POST /api/auth/login` `{ "mobile": "+9198200
 | Delivery challan | `POST /api/files/uploads` `{ "purpose": "delivery-challan", "fileName": "challan.pdf", "contentType": "application/pdf", "sizeBytes": ... }`, PUT the file to the returned URL, then `PUT .../{id}/challan` `{ "uploadKey": "..." }`: Delivered, with `challanUrl` |
 | Completed orders | `GET /api/dealer/orders?stage=Completed` |
 
+## Customer storefront and account, in order
+
+The **Storefront** endpoints need no token.
+
+| Screen | Try |
+|---|---|
+| Home | `GET /api/store/banners` (2 published), `GET /api/store/offers` (`IVORY10`, the Bravia range, `DOORSKIN5`) |
+| Browse | `GET /api/store/categories`, `GET /api/store/brands` (Royale Touche is not active, so it's missing), `GET /api/store/catalogues` |
+| Designs | `GET /api/store/products?finish=Suede`, `?search=BRV-1002`, `?sort=NameDescending`; the draft BRV-1003 never shows. `GET /api/store/products/filters` |
+| Product page | `GET /api/store/products/{id}` for Walnut Grain: e-catalogue and related samples |
+| Pincode | `GET /api/store/pincodes/400001` (served), `/560001` (not served) |
+| Sign in | `POST /api/customer/auth/code` `{ "mobile": "+919876543210" }`, then `POST /api/customer/auth/verify` `{ "mobile": "+919876543210", "code": "123456", "acceptTerms": true }` (in Development every code is `123456`). **Authorize** with the `accessToken`. |
+| Account | `PUT /api/customer/profile` `{ "name": "Riya Mehta" }`, `POST /api/customer/addresses` `{ "recipientName": "Riya Mehta", "recipientMobile": "+919876543210", "line": "12 Marine Drive", "pincode": "400001" }` |
+| Wishlist | `PUT /api/customer/wishlist/{productId}`, `GET /api/customer/wishlist` |
+
 ## What's loaded
 
 - 10 product categories, 5 serviceable pincodes.

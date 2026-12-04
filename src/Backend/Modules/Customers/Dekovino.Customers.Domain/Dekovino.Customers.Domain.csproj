@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Customers.Domain: the customer (end user) account, saved addresses, wishlist and the
+    one-time sign-in codes. Depends ONLY on Abstractions. No EF Core, no ASP.NET.
+  -->
+  <PropertyGroup>
+    <RootNamespace>Dekovino.Customers.Domain</RootNamespace>
+    <AssemblyName>Dekovino.Customers.Domain</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\BuildingBlocks\Dekovino.BuildingBlocks.Abstractions\Dekovino.BuildingBlocks.Abstractions.csproj" />
+  </ItemGroup>
+
+</Project>

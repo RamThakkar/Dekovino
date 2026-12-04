@@ -179,7 +179,8 @@ public static class AuthEndpoints
     private static Ok<CurrentUserResponse> MeAsync(ClaimsPrincipal principal)
     {
         var id = principal.FindFirstValue(ClaimTypes.NameIdentifier) ?? principal.FindFirstValue("sub");
-        var roles = principal.FindAll("role").Select(c => c.Value).ToList();
+        // The JWT handler maps the "role" claim to ClaimTypes.Role on the way in; accept both.
+        var roles = principal.Claims.Where(c => c.Type is "role" or ClaimTypes.Role).Select(c => c.Value).Distinct().ToList();
         var perms = principal.FindAll(Permissions.ClaimType).Select(c => c.Value).ToList();
         var tenant = principal.FindFirstValue("tenant_id");
 

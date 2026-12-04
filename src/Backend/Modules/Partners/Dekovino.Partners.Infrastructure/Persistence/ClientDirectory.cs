@@ -1,4 +1,5 @@
 using Dekovino.Partners.Contracts;
+using Dekovino.Partners.Domain;
 using Microsoft.EntityFrameworkCore;
 
 namespace Dekovino.Partners.Infrastructure.Persistence;
@@ -29,4 +30,11 @@ internal sealed class ClientDirectory(PartnersDbContext db) : IClientDirectory
                 .Select(c => new ClientRef(c.Id, c.Code, c.Name, c.Email, c.SalesMobile))
                 .ToListAsync(cancellationToken)
                 .ConfigureAwait(false);
+
+    public async Task<IReadOnlyList<Guid>> ActiveIdsAsync(DateOnly today, CancellationToken cancellationToken = default) =>
+        await db.Clients.AsNoTracking()
+            .Where(c => c.Status == PartnerStatus.Active && (c.AccessValidTill == null || c.AccessValidTill >= today))
+            .Select(c => c.Id)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
 }
