@@ -12,7 +12,7 @@ is `artifacts/api-tests/index.html`.
 | | |
 |---|---|
 | Build | `feature/api-qa-suite`, CI run on pull request #44 |
-| Environment | API in Development mode on Linux (GitHub Actions), SQL Server 2022, Redis 7, local file storage, fake payment gateway, messages logged instead of sent |
+| Environment | API in Development mode on Linux (GitHub Actions), SQL Server 2022, Redis 7, local file storage, fake payment gateway, messages logged instead of sent. Also run twice on Windows (PowerShell 5.1, SQL Server LocalDB, no Redis, no Docker) through `scripts/local-check.ps1 -ResetDatabase`: same result |
 | Test data | Development sample data on a new database, plus records the run creates (named `QA ...`) |
 | Duration | about 6 minutes (most of it is waiting out the sign-in rate limit of 10 per minute) |
 | Requests | 1,274 API requests, 0 server errors |

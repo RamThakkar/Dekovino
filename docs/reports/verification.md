@@ -33,7 +33,7 @@ Every check runs the real code against SQL Server; nothing is mocked.
 | Frontend: `pnpm install`, typecheck and build of every app | CI | passes |
 | Docker images of the API and the Worker | CI | build |
 | Terraform format and validate | CI | passes |
-| `scripts/local-check.ps1 -ResetDatabase`, twice (new database, then dropped and created again) | Windows runner: Windows PowerShell 5.1, SQL Server LocalDB, Windows login, connection string in user secrets, no Docker | **273 checks, 0 failed** both times with the earlier smoke test (v0.2.0); the script now runs the API tests |
+| `scripts/local-check.ps1 -ResetDatabase`, twice (new database, then dropped and created again) | Windows runner: Windows PowerShell 5.1, SQL Server LocalDB, Windows login, connection string in user secrets, no Docker | **992 test cases, 0 failed** both times: "Everything is fine" |
 
 The API tests replaced the smoke test. They sign in as Super Admin, two clients, a designer,
 a dealer (first sign-in password change) and new customers (one-time code). For every
