@@ -63,6 +63,14 @@ CloudWatch log retention. Restore testing is part of Stage 15.
 
 ## Observability (§12)
 
-CloudWatch log groups per service, Container Insights on the cluster, and alarms
-(ALB 5xx/latency, ECS health, RDS CPU/storage, Redis) are added in the
-observability module / environment composition.
+- CloudWatch log groups per service (JSON log lines) and Container Insights on the cluster.
+- An ADOT collector sidecar in each task sends traces to X-Ray and metrics to
+  CloudWatch (`otel_collector_image`, `otel_collector_config` in `modules/ecs`).
+- Alarms to the SNS topic: ALB 5xx/latency, ECS running tasks, RDS CPU/storage,
+  Redis CPU, and log-event alarms (refresh-token reuse, sign-in failures, lockouts,
+  backup verification, failed jobs, error rate). Thresholds are variables of
+  `modules/observability`.
+- The worker verifies RDS backups daily (`Backup__DbInstanceIdentifier` is set from
+  `module.data.rds_instance_id`).
+
+Details: [`docs/architecture/observability.md`](../docs/architecture/observability.md).

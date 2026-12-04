@@ -64,6 +64,18 @@ variable "worker_desired_count" {
   default = 1
 }
 
+variable "otel_collector_image" {
+  description = "AWS Distro for OpenTelemetry collector image run as a sidecar (pin a version)."
+  type        = string
+  default     = "public.ecr.aws/aws-observability/aws-otel-collector:v0.40.0"
+}
+
+variable "otel_collector_config" {
+  description = "Config file bundled in the ADOT image: OTLP in, X-Ray traces and CloudWatch EMF metrics out."
+  type        = string
+  default     = "/etc/ecs/ecs-cloudwatch-xray.yaml"
+}
+
 variable "log_retention_days" {
   type    = number
   default = 30

@@ -112,9 +112,7 @@ public sealed class TokenService : ITokenService
             // A revoked token came back: someone holds a copy. End the whole session.
             var revoked = await RevokeFamilyAsync(stored.FamilyId, RefreshTokenRevocation.Reused, cancellationToken)
                 .ConfigureAwait(false);
-            _logger.LogWarning(
-                "Security: refresh token reuse detected for user {UserId}; revoked {Count} token(s) in session {FamilyId}.",
-                stored.UserId, revoked, stored.FamilyId);
+            SecurityEvents.RefreshTokenReused(_logger, stored.UserId, revoked, stored.FamilyId);
             throw new UnauthorizedAccessException("Refresh token is revoked.");
         }
 
@@ -167,6 +165,7 @@ public sealed class TokenService : ITokenService
         if (familyId is { } family)
         {
             await RevokeFamilyAsync(family, RefreshTokenRevocation.SignedOut, cancellationToken).ConfigureAwait(false);
+            SecurityEvents.SignedOut(_logger, userId, family);
         }
     }
 

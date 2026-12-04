@@ -22,6 +22,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Dekovino.BuildingBlocks.Security\Dekovino.BuildingBlocks.Security.csproj" />
+    <ProjectReference Include="..\Dekovino.BuildingBlocks.Persistence.EFCore\Dekovino.BuildingBlocks.Persistence.EFCore.csproj" />
   </ItemGroup>
 
 </Project>

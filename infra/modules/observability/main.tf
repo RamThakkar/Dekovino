@@ -129,6 +129,90 @@ resource "aws_cloudwatch_metric_alarm" "redis_cpu" {
   tags                = var.tags
 }
 
+# ---- Application log events ----
+# The apps write JSON logs (Logging:Console:FormatterName = json); security and
+# operational events carry fixed EventIds, defined in SecurityEvents.cs (1xxx)
+# and WorkerEvents.cs (2xxx). Each entry becomes a metric filter plus an alarm.
+locals {
+  log_event_namespace = "${var.name_prefix}/LogEvents"
+
+  log_event_alarms = {
+    "refresh-token-reuse" = {
+      log_group   = var.api_log_group_name
+      pattern     = "{ $.EventId = 1004 }"
+      threshold   = 0
+      description = "A revoked refresh token was replayed: a session token may be stolen. The session was revoked."
+    }
+    "sign-in-failures" = {
+      log_group   = var.api_log_group_name
+      pattern     = "{ $.EventId = 1002 }"
+      threshold   = var.sign_in_failure_threshold
+      description = "Unusual number of failed sign-ins (possible credential stuffing)."
+    }
+    "account-lockouts" = {
+      log_group   = var.api_log_group_name
+      pattern     = "{ $.EventId = 1003 }"
+      threshold   = var.account_lockout_threshold
+      description = "Unusual number of accounts locked out after failed sign-ins."
+    }
+    "backup-verification-failed" = {
+      log_group   = var.worker_log_group_name
+      pattern     = "{ $.EventId = 2001 }"
+      threshold   = 0
+      description = "The worker could not verify a recent, restorable RDS backup."
+    }
+    "failed-jobs" = {
+      log_group   = var.worker_log_group_name
+      pattern     = "{ $.EventId = 2002 }"
+      threshold   = 0
+      description = "Failed background jobs exceed the worker's threshold."
+    }
+    "api-errors" = {
+      log_group   = var.api_log_group_name
+      pattern     = "{ $.LogLevel = \"Error\" || $.LogLevel = \"Critical\" }"
+      threshold   = var.app_error_threshold
+      description = "The API logged an unusual number of errors."
+    }
+    "worker-errors" = {
+      log_group   = var.worker_log_group_name
+      pattern     = "{ $.LogLevel = \"Error\" || $.LogLevel = \"Critical\" }"
+      threshold   = var.app_error_threshold
+      description = "The worker logged an unusual number of errors."
+    }
+  }
+}
+
+resource "aws_cloudwatch_log_metric_filter" "log_event" {
+  for_each       = local.log_event_alarms
+  name           = "${var.name_prefix}-${each.key}"
+  log_group_name = each.value.log_group
+  pattern        = each.value.pattern
+
+  metric_transformation {
+    name          = each.key
+    namespace     = local.log_event_namespace
+    value         = "1"
+    default_value = "0"
+  }
+}
+
+resource "aws_cloudwatch_metric_alarm" "log_event" {
+  for_each            = local.log_event_alarms
+  alarm_name          = "${var.name_prefix}-${each.key}"
+  comparison_operator = "GreaterThanThreshold"
+  evaluation_periods  = 1
+  period              = var.log_event_alarm_period_seconds
+  threshold           = each.value.threshold
+  statistic           = "Sum"
+  namespace           = local.log_event_namespace
+  metric_name         = aws_cloudwatch_log_metric_filter.log_event[each.key].metric_transformation[0].name
+  alarm_description   = each.value.description
+  alarm_actions       = [aws_sns_topic.alerts.arn]
+  ok_actions          = [aws_sns_topic.alerts.arn]
+  treat_missing_data  = "notBreaching"
+  tags                = var.tags
+}
+
 # ---- Dashboard ----
 resource "aws_cloudwatch_dashboard" "main" {
   dashboard_name = "${var.name_prefix}-overview"

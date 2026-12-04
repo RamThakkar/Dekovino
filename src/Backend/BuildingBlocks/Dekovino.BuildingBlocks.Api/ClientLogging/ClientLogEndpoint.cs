@@ -1,62 +1,112 @@
+using System.ComponentModel.DataAnnotations;
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 
 namespace Dekovino.BuildingBlocks.Api.ClientLogging;
 
+/// <summary>Settings for the browser log relay, bound from <c>Api:ClientLogs</c>.</summary>
+public sealed class ClientLogOptions
+{
+    public const string SectionName = "Api:ClientLogs";
+
+    public bool Enabled { get; set; } = true;
+
+    /// <summary>Longer messages are cut to this length.</summary>
+    [Range(100, 20_000)]
+    public int MaxMessageLength { get; set; } = 2000;
+
+    /// <summary>Longer context values (url, source, ids) are cut to this length.</summary>
+    [Range(16, 4096)]
+    public int MaxFieldLength { get; set; } = 512;
+
+    /// <summary>Entries accepted per client IP per minute (own rate-limit policy).</summary>
+    [Range(1, 10_000)]
+    public int PermitPerMinute { get; set; } = 60;
+}
+
 /// <summary>
-/// Receives batched/sendBeacon log entries from the browser apps and re-emits
-/// them through the server ILogger, so client-side errors flow into the same
-/// OpenTelemetry -> CloudWatch pipeline as backend logs. This is how a frontend
-/// error becomes visible to operators.
+/// Receives log entries from the browser apps and re-emits them through the
+/// server logger, so frontend errors reach CloudWatch next to backend logs.
 /// <para>
-/// The endpoint is anonymous (errors can occur before/without auth) but is rate
-/// limited by the global limiter and caps the payload size. It NEVER trusts the
-/// client's severity to escalate beyond Warning for anonymous callers, to avoid
-/// log-flooding/alert abuse.
+/// The endpoint is anonymous (errors happen before sign-in), so it is hardened:
+/// its own per-IP rate limit, length caps, control characters stripped (no forged
+/// log lines), and anonymous callers can log at most Warning so they can't trip
+/// error alarms. Signed-in callers can log Error.
 /// </para>
 /// </summary>
 public static class ClientLogEndpoint
 {
     public const string Route = "/api/client-logs";
+    public const string RateLimitPolicy = "client-logs";
+    public const string LoggerCategory = "ClientApp";
 
-    public static RouteHandlerBuilder MapClientLogIngest(this IEndpointRouteBuilder app)
+    public static IEndpointRouteBuilder MapClientLogIngest(this IEndpointRouteBuilder app)
     {
-        return app.MapPost(Route, (ClientLogEntry entry, ILoggerFactory loggerFactory) =>
+        ArgumentNullException.ThrowIfNull(app);
+
+        app.MapPost(Route, Ingest)
+            .AllowAnonymous()
+            .RequireRateLimiting(RateLimitPolicy)
+            .WithTags("Diagnostics")
+            .WithSummary("Ingest client-side log entries and relay them to server logs.");
+
+        return app;
+    }
+
+    private static IResult Ingest(
+        ClientLogEntry entry,
+        HttpContext httpContext,
+        ILoggerFactory loggerFactory,
+        IOptions<ClientLogOptions> options)
+    {
+        var settings = options.Value;
+        if (!settings.Enabled)
         {
-            var logger = loggerFactory.CreateLogger("ClientApp");
+            return Results.NotFound();
+        }
 
-            // Clamp message length defensively.
-            var message = entry.Message is { Length: > 2000 }
-                ? entry.Message[..2000]
-                : entry.Message ?? "(no message)";
+        var requested = entry.Level?.ToUpperInvariant() switch
+        {
+            "ERROR" => LogLevel.Error,
+            "WARN" or "WARNING" => LogLevel.Warning,
+            "INFO" => LogLevel.Information,
+            _ => LogLevel.Debug,
+        };
+        var cap = httpContext.User.Identity?.IsAuthenticated == true ? LogLevel.Error : LogLevel.Warning;
+        var level = requested > cap ? cap : requested;
 
-            // Map client level -> server level (cap at Error; client cannot force Critical).
-            var level = entry.Level?.ToLowerInvariant() switch
+        loggerFactory.CreateLogger(LoggerCategory).Log(
+            level,
+            "ClientLog: {ClientMessage} ClientCorrelationId={ClientCorrelationId} ClientTraceId={ClientTraceId} Source={Source} Url={Url}",
+            Clean(entry.Message, settings.MaxMessageLength) ?? "(no message)",
+            Clean(entry.Context?.CorrelationId, settings.MaxFieldLength),
+            Clean(entry.Context?.TraceId, settings.MaxFieldLength),
+            Clean(entry.Context?.Source, settings.MaxFieldLength),
+            Clean(entry.Context?.Url, settings.MaxFieldLength));
+
+        return Results.Accepted();
+    }
+
+    /// <summary>Strips control characters (incl. CR/LF) and truncates.</summary>
+    private static string? Clean(string? value, int maxLength)
+    {
+        if (string.IsNullOrEmpty(value))
+        {
+            return value;
+        }
+
+        var cleaned = string.Create(Math.Min(value.Length, maxLength), value, static (span, source) =>
+        {
+            for (var i = 0; i < span.Length; i++)
             {
-                "error" => LogLevel.Error,
-                "warn" or "warning" => LogLevel.Warning,
-                "info" => LogLevel.Information,
-                _ => LogLevel.Debug,
-            };
-
-            logger.Log(
-                level,
-                "ClientLog: {ClientMessage} CorrelationId={CorrelationId} TraceId={TraceId} Source={Source} Url={Url}",
-                message,
-                entry.Context?.CorrelationId,
-                entry.Context?.TraceId,
-                entry.Context?.Source,
-                entry.Context?.Url);
-
-            return Results.Accepted();
-        })
-        .AllowAnonymous()
-        .WithTags("Diagnostics")
-        .WithSummary("Ingest client-side log entries and relay them to server logs.");
+                span[i] = char.IsControl(source[i]) ? ' ' : source[i];
+            }
+        });
+        return cleaned;
     }
 }
 

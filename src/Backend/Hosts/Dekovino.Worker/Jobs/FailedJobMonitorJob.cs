@@ -31,9 +31,7 @@ public sealed class FailedJobMonitorJob
 
         if (failedCount >= _options.FailedJobAlertThreshold)
         {
-            _logger.LogWarning(
-                "FailedJobMonitor: {FailedCount} failed jobs (threshold {Threshold}).",
-                failedCount, _options.FailedJobAlertThreshold);
+            WorkerEvents.FailedJobsAboveThreshold(_logger, failedCount, _options.FailedJobAlertThreshold);
         }
         else
         {

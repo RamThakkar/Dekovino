@@ -70,6 +70,7 @@
 
   <ItemGroup Label="AWS SDK">
     <PackageVersion Include="AWSSDK.S3" Version="$(AwsSdkCoreVersion)" />
+    <PackageVersion Include="AWSSDK.RDS" Version="$(AwsSdkCoreVersion)" />
     <PackageVersion Include="AWSSDK.Extensions.NETCore.Setup" Version="$(AwsSdkCoreVersion)" />
   </ItemGroup>
 

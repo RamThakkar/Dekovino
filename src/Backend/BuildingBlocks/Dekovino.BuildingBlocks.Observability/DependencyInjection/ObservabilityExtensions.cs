@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -11,63 +11,72 @@ using OpenTelemetry.Trace;
 namespace Dekovino.BuildingBlocks.Observability.DependencyInjection;
 
 /// <summary>
-/// Shared OpenTelemetry + structured logging wiring. Exports via OTLP to the AWS
-/// Distro for OpenTelemetry (ADOT) collector sidecar, which forwards to CloudWatch
-/// and X-Ray. Standard resource attributes (service name, environment) are set so
-/// every signal is consistently labelled.
+/// Shared OpenTelemetry + structured logging wiring for every host. Exports via
+/// OTLP to the AWS Distro for OpenTelemetry (ADOT) sidecar, which forwards to
+/// CloudWatch and X-Ray. All settings come from <see cref="ObservabilityOptions"/>.
 /// </summary>
 public static class ObservabilityExtensions
 {
-    public static IHostApplicationBuilder AddPlatformObservability(
-        this IHostApplicationBuilder builder,
-        string serviceName)
+    public static IHostApplicationBuilder AddPlatformObservability(this IHostApplicationBuilder builder)
     {
         ArgumentNullException.ThrowIfNull(builder);
-        ArgumentException.ThrowIfNullOrWhiteSpace(serviceName);
 
+        builder.Services.AddOptions<ObservabilityOptions>()
+            .Bind(builder.Configuration.GetSection(ObservabilityOptions.SectionName))
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+
+        var options = builder.Configuration.GetSection(ObservabilityOptions.SectionName).Get<ObservabilityOptions>()
+            ?? throw new InvalidOperationException($"Configuration section '{ObservabilityOptions.SectionName}' is missing.");
+        if (string.IsNullOrWhiteSpace(options.ServiceName))
+        {
+            throw new InvalidOperationException($"{ObservabilityOptions.SectionName}:ServiceName is required.");
+        }
+
+        var version = string.IsNullOrWhiteSpace(options.ServiceVersion) ? AssemblyVersion() : options.ServiceVersion;
         var environment = builder.Environment.EnvironmentName;
-        var otlpEndpoint = builder.Configuration["OpenTelemetry:OtlpEndpoint"];
+        Uri? otlp = string.IsNullOrWhiteSpace(options.OtlpEndpoint) ? null : new Uri(options.OtlpEndpoint);
 
-        var resource = ResourceBuilder.CreateDefault()
-            .AddService(serviceName: serviceName, serviceVersion: GetVersion())
-            .AddAttributes(new KeyValuePair<string, object>[]
-            {
-                new("deployment.environment", environment),
-            });
+        void ConfigureResource(ResourceBuilder resource) => resource
+            .AddService(serviceName: options.ServiceName, serviceVersion: version)
+            .AddAttributes([new KeyValuePair<string, object>("deployment.environment", environment)]);
 
-        // Structured logs through the OpenTelemetry logging pipeline.
+        // Structured logs through the OpenTelemetry pipeline. Scopes carry the
+        // correlation id, user and tenant pushed by the request middleware.
         builder.Logging.AddOpenTelemetry(logging =>
         {
             logging.IncludeScopes = true;
             logging.IncludeFormattedMessage = true;
+            var resource = ResourceBuilder.CreateDefault();
+            ConfigureResource(resource);
             logging.SetResourceBuilder(resource);
-            if (!string.IsNullOrWhiteSpace(otlpEndpoint))
+            if (otlp is not null)
             {
-                logging.AddOtlpExporter(o => o.Endpoint = new Uri(otlpEndpoint));
+                logging.AddOtlpExporter(o => o.Endpoint = otlp);
             }
         });
 
         builder.Services.AddOpenTelemetry()
-            .ConfigureResource(r => r
-                .AddService(serviceName: serviceName, serviceVersion: GetVersion())
-                .AddAttributes(new KeyValuePair<string, object>[]
-                {
-                    new("deployment.environment", environment),
-                }))
+            .ConfigureResource(ConfigureResource)
             .WithTracing(tracing =>
             {
                 tracing
-                    .AddAspNetCoreInstrumentation(o => o.RecordException = true)
-                    .AddHttpClientInstrumentation()
+                    .SetSampler(new ParentBasedSampler(new TraceIdRatioBasedSampler(options.TraceSampleRatio)))
+                    .AddAspNetCoreInstrumentation(o =>
+                    {
+                        o.RecordException = true;
+                        o.Filter = context => !IsUntraced(context.Request.Path, options.UntracedPathPrefixes);
+                    })
+                    .AddHttpClientInstrumentation(o => o.RecordException = true)
                     .AddSqlClientInstrumentation(o =>
                     {
-                        o.SetDbStatementForText = false; // never capture raw SQL/params by default
+                        o.SetDbStatementForText = options.RecordSqlText;
                         o.RecordException = true;
                     });
 
-                if (!string.IsNullOrWhiteSpace(otlpEndpoint))
+                if (otlp is not null)
                 {
-                    tracing.AddOtlpExporter(o => o.Endpoint = new Uri(otlpEndpoint));
+                    tracing.AddOtlpExporter(o => o.Endpoint = otlp);
                 }
             })
             .WithMetrics(metrics =>
@@ -75,17 +84,22 @@ public static class ObservabilityExtensions
                 metrics
                     .AddAspNetCoreInstrumentation()
                     .AddHttpClientInstrumentation()
-                    .AddRuntimeInstrumentation();
+                    .AddRuntimeInstrumentation()
+                    // Custom meters (cache hit/miss, security events, ...) all use the "Dekovino." prefix.
+                    .AddMeter($"{nameof(Dekovino)}.*");
 
-                if (!string.IsNullOrWhiteSpace(otlpEndpoint))
+                if (otlp is not null)
                 {
-                    metrics.AddOtlpExporter(o => o.Endpoint = new Uri(otlpEndpoint));
+                    metrics.AddOtlpExporter(o => o.Endpoint = otlp);
                 }
             });
 
         return builder;
     }
 
-    private static string GetVersion() =>
-        typeof(ObservabilityExtensions).Assembly.GetName().Version?.ToString() ?? "0.0.0";
+    private static bool IsUntraced(PathString path, string[] prefixes) =>
+        prefixes.Any(prefix => path.StartsWithSegments(prefix, StringComparison.OrdinalIgnoreCase));
+
+    private static string AssemblyVersion() =>
+        System.Reflection.Assembly.GetEntryAssembly()?.GetName().Version?.ToString() ?? "0.0.0";
 }

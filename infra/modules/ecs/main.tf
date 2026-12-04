@@ -16,6 +16,7 @@ terraform {
 }
 
 data "aws_region" "current" {}
+data "aws_caller_identity" "current" {}
 
 # ---- ECR repositories ----
 resource "aws_ecr_repository" "api" {
@@ -164,6 +165,44 @@ resource "aws_iam_role_policy" "worker_task" {
   policy = data.aws_iam_policy_document.worker_task.json
 }
 
+# Both tasks: the ADOT sidecar sends traces to X-Ray and metrics to CloudWatch
+# (as EMF log events in the collector's metrics log group).
+data "aws_iam_policy_document" "telemetry" {
+  statement {
+    actions = [
+      "xray:PutTraceSegments",
+      "xray:PutTelemetryRecords",
+      "xray:GetSamplingRules",
+      "xray:GetSamplingTargets",
+    ]
+    resources = ["*"] # X-Ray does not support resource-level permissions.
+  }
+  statement {
+    actions = [
+      "logs:CreateLogGroup",
+      "logs:CreateLogStream",
+      "logs:PutLogEvents",
+      "logs:DescribeLogStreams",
+    ]
+    resources = [
+      "arn:aws:logs:${data.aws_region.current.name}:${data.aws_caller_identity.current.account_id}:log-group:/aws/ecs/application/metrics",
+      "arn:aws:logs:${data.aws_region.current.name}:${data.aws_caller_identity.current.account_id}:log-group:/aws/ecs/application/metrics:*",
+    ]
+  }
+}
+
+resource "aws_iam_role_policy" "api_telemetry" {
+  name   = "${var.name_prefix}-api-telemetry"
+  role   = aws_iam_role.api_task.id
+  policy = data.aws_iam_policy_document.telemetry.json
+}
+
+resource "aws_iam_role_policy" "worker_telemetry" {
+  name   = "${var.name_prefix}-worker-telemetry"
+  role   = aws_iam_role.worker_task.id
+  policy = data.aws_iam_policy_document.telemetry.json
+}
+
 # ---- ALB ----
 resource "aws_lb" "this" {
   name               = "${var.name_prefix}-alb"
@@ -224,6 +263,35 @@ locals {
       valueFrom = s.value_from
     }
   ]
+
+  # Every app container sends telemetry to its ADOT sidecar (same task, so localhost)
+  # and reports the deployed image tag as its version.
+  telemetry_environment = {
+    Observability__OtlpEndpoint   = "http://localhost:4317"
+    Observability__ServiceVersion = var.image_tag
+  }
+
+  app_log_groups = {
+    api    = aws_cloudwatch_log_group.api.name
+    worker = aws_cloudwatch_log_group.worker.name
+  }
+
+  otel_sidecar = {
+    for app, log_group in local.app_log_groups : app => {
+      name      = "otel-collector"
+      image     = var.otel_collector_image
+      essential = false # losing telemetry must not stop the app
+      command   = ["--config=${var.otel_collector_config}"]
+      logConfiguration = {
+        logDriver = "awslogs"
+        options = {
+          "awslogs-group"         = log_group
+          "awslogs-region"        = data.aws_region.current.name
+          "awslogs-stream-prefix" = "otel"
+        }
+      }
+    }
+  }
 }
 
 resource "aws_ecs_task_definition" "api" {
@@ -241,8 +309,9 @@ resource "aws_ecs_task_definition" "api" {
       image        = "${aws_ecr_repository.api.repository_url}:${var.image_tag}"
       essential    = true
       portMappings = [{ containerPort = 8080, protocol = "tcp" }]
-      environment  = [for k, v in var.api_environment : { name = k, value = v }]
+      environment  = [for k, v in merge(local.telemetry_environment, var.api_environment) : { name = k, value = v }]
       secrets      = local.secret_env
+      dependsOn    = [{ containerName = "otel-collector", condition = "START" }]
       logConfiguration = {
         logDriver = "awslogs"
         options = {
@@ -252,8 +321,9 @@ resource "aws_ecs_task_definition" "api" {
         }
       }
       # No container healthCheck: the chiseled image has no shell or wget. The ALB
-      # target group health check (/health/live) replaces unhealthy tasks.
-    }
+      # target group health check (/health/ready) replaces unhealthy tasks.
+    },
+    local.otel_sidecar["api"],
   ])
   tags = var.tags
 }
@@ -272,8 +342,9 @@ resource "aws_ecs_task_definition" "worker" {
       name        = "worker"
       image       = "${aws_ecr_repository.worker.repository_url}:${var.image_tag}"
       essential   = true
-      environment = [for k, v in var.worker_environment : { name = k, value = v }]
+      environment = [for k, v in merge(local.telemetry_environment, var.worker_environment) : { name = k, value = v }]
       secrets     = local.secret_env
+      dependsOn   = [{ containerName = "otel-collector", condition = "START" }]
       logConfiguration = {
         logDriver = "awslogs"
         options = {
@@ -282,7 +353,8 @@ resource "aws_ecs_task_definition" "worker" {
           "awslogs-stream-prefix" = "worker"
         }
       }
-    }
+    },
+    local.otel_sidecar["worker"],
   ])
   tags = var.tags
 }

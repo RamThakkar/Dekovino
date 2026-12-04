@@ -5,9 +5,8 @@ using Microsoft.Extensions.Logging;
 namespace Dekovino.Worker.Jobs;
 
 /// <summary>
-/// Verifies the latest database backup. Logs a WARNING (which CloudWatch alarms
-/// on) when verification fails or is not configured — a backup strategy is not
-/// "done" until restoration is verifiable (Stage 15 covers restore testing).
+/// Verifies the latest database backup and logs <see cref="WorkerEvents.Ids.BackupVerificationFailed"/>
+/// (a CloudWatch alarm) when it fails.
 /// </summary>
 [DisableConcurrentExecution(timeoutInSeconds: 600)]
 [AutomaticRetry(Attempts = 2)]
@@ -33,7 +32,7 @@ public sealed class BackupVerificationJob
         }
         else
         {
-            _logger.LogWarning("BackupVerificationJob FAILED: {Detail}", result.Detail);
+            WorkerEvents.BackupVerificationFailed(_logger, result.Detail);
         }
     }
 }

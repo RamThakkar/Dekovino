@@ -10,8 +10,10 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.AspNetCore.Server.Kestrel.Core;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 
 namespace Dekovino.BuildingBlocks.Api.DependencyInjection;
 
@@ -44,16 +46,30 @@ public static class PlatformApiExtensions
         // OpenAPI document + (served later) Swagger UI.
         services.AddPlatformOpenApi(documentTitle);
 
-        // Request-size limit (default 10 MB; overridable).
+        // Request-size limit for every body (JSON and multipart), from Api:MaxRequestBodyBytes.
         var maxBytes = configuration.GetValue("Api:MaxRequestBodyBytes", 10L * 1024 * 1024);
+        services.Configure<KestrelServerOptions>(o => o.Limits.MaxRequestBodySize = maxBytes);
         services.Configure<Microsoft.AspNetCore.Http.Features.FormOptions>(o =>
             o.MultipartBodyLengthLimit = maxBytes);
+
+        // HSTS (applied outside Development): browsers keep to HTTPS for this long.
+        services.AddHsts(o =>
+        {
+            o.MaxAge = TimeSpan.FromDays(configuration.GetValue("Api:Hsts:MaxAgeDays", 365));
+            o.IncludeSubDomains = configuration.GetValue("Api:Hsts:IncludeSubDomains", true);
+        });
+
+        services.AddOptions<ClientLogOptions>()
+            .Bind(configuration.GetSection(ClientLogOptions.SectionName))
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
 
         AddForwardedHeaders(services, configuration);
         AddCors(services, configuration);
         AddRateLimiting(services, configuration);
 
-        // Health checks (modules add their own DB/cache checks).
+        // Health checks: modules and building blocks add their own readiness checks;
+        // the host maps the endpoints (MapPlatformHealthChecks).
         services.AddHealthChecks();
 
         return services;
@@ -76,6 +92,11 @@ public static class PlatformApiExtensions
         app.UseMiddleware<CorrelationIdMiddleware>();
         app.UseMiddleware<SecurityHeadersMiddleware>();
 
+        if (!app.Environment.IsDevelopment())
+        {
+            app.UseHsts();
+        }
+
         app.UseHttpsRedirection();
 
         app.UseCors(DefaultCorsPolicy);
@@ -83,17 +104,14 @@ public static class PlatformApiExtensions
         // 3. Authenticate before rate limiting, so signed-in callers are limited
         //    per user and anonymous callers per IP.
         app.UseAuthentication();
+        app.UseMiddleware<RequestContextLoggingMiddleware>();
         app.UseRateLimiter();
         app.UseAuthorization();
 
         // Swagger UI (gated by environment/config inside the extension).
         app.UsePlatformOpenApi();
 
-        // Liveness/readiness.
-        app.MapHealthChecks("/health/live");
-        app.MapHealthChecks("/health/ready");
-
-        // Client-side log ingest -> server logs -> CloudWatch (covered by the global limiter).
+        // Client-side log ingest -> server logs -> CloudWatch (own per-IP limit).
         app.MapClientLogIngest();
 
         return app;
@@ -177,6 +195,8 @@ public static class PlatformApiExtensions
     {
         var permitPerMinute = configuration.GetValue("Api:RateLimit:PermitPerMinute", 300);
         var authPermitPerMinute = configuration.GetValue("Api:RateLimit:AuthPermitPerMinute", 10);
+        var clientLogPermitPerMinute = configuration.GetValue(
+            $"{ClientLogOptions.SectionName}:{nameof(ClientLogOptions.PermitPerMinute)}", new ClientLogOptions().PermitPerMinute);
 
         services.AddRateLimiter(options =>
         {
@@ -193,6 +213,12 @@ public static class PlatformApiExtensions
                 RateLimitPartition.GetFixedWindowLimiter(
                     "ip:" + ClientIp(httpContext),
                     _ => FixedWindow(authPermitPerMinute)));
+
+            // Browser log relay: anonymous, so per IP and separate from the API budget.
+            options.AddPolicy(ClientLogEndpoint.RateLimitPolicy, httpContext =>
+                RateLimitPartition.GetFixedWindowLimiter(
+                    "ip:" + ClientIp(httpContext),
+                    _ => FixedWindow(clientLogPermitPerMinute)));
         });
     }
 
