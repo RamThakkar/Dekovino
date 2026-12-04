@@ -20,6 +20,7 @@ public static partial class SecurityEvents
         public const int RefreshTokenReused = 1004;
         public const int SignedOut = 1005;
         public const int AccessChanged = 1006;
+        public const int PasswordChanged = 1007;
     }
 
     [LoggerMessage(EventId = Ids.SignInSucceeded, Level = LogLevel.Information,
@@ -48,6 +49,10 @@ public static partial class SecurityEvents
     [LoggerMessage(EventId = Ids.AccessChanged, Level = LogLevel.Information,
         Message = "User {ActorId} changed access of user {TargetUserId}: {RoleCount} role(s), {OverrideCount} override(s); sessions revoked.")]
     public static partial void AccessChanged(ILogger logger, Guid? actorId, Guid targetUserId, int roleCount, int overrideCount);
+
+    [LoggerMessage(EventId = Ids.PasswordChanged, Level = LogLevel.Information,
+        Message = "User {UserId} changed their password (required change: {WasRequired}); other sessions revoked.")]
+    public static partial void PasswordChanged(ILogger logger, Guid userId, bool wasRequired);
 
     /// <summary>Failure reasons for <see cref="SignInFailed"/>.</summary>
     public static class SignInFailure

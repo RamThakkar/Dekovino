@@ -24,6 +24,8 @@ internal sealed class DealerConfiguration : IEntityTypeConfiguration<Dealer>
             brand.ToTable("DealerBrands");
             brand.WithOwner().HasForeignKey("DealerId");
             brand.Property(b => b.BrandId);
+            brand.Property(b => b.ActivatedAtUtc);
+            brand.Ignore(b => b.IsActive);
             brand.HasKey("DealerId", nameof(DealerBrand.BrandId));
             brand.HasIndex(b => b.BrandId).HasDatabaseName("IX_DealerBrands_BrandId");
         });

@@ -34,6 +34,9 @@ public sealed class OverviewOptions
     /// <summary>Designer portal "Work desk".</summary>
     public OverviewAudienceOptions Designer { get; set; } = new();
 
+    /// <summary>Dealer app "Overview".</summary>
+    public OverviewAudienceOptions Dealer { get; set; } = new();
+
     /// <summary>Most "needs attention" items per module.</summary>
     public int AttentionLimit { get; set; } = 5;
 }
@@ -80,6 +83,18 @@ public static class OverviewEndpoints
             .MapGet("/", (IEnumerable<IOverviewProvider> providers, IConfiguration configuration, CancellationToken cancellationToken) =>
                 GetAsync(providers, configuration, o => o.Designer, emptyShowsAll: false, cancellationToken))
             .WithName("GetDesignerOverview").WithSummary("Open requests, ready to return, overdue follow-ups and the priority queue (Overview:Designer).");
+        return app;
+    }
+
+    /// <summary><c>GET /api/dealer/overview</c>: the dealer's counts and next actions (own orders, active brands).</summary>
+    public static IEndpointRouteBuilder MapDealerOverviewEndpoints(this IEndpointRouteBuilder app, string permission)
+    {
+        ArgumentNullException.ThrowIfNull(app);
+
+        app.MapApiGroup("dealer/overview", "Dealer app").RequireAuthorization(permission)
+            .MapGet("/", (IEnumerable<IOverviewProvider> providers, IConfiguration configuration, CancellationToken cancellationToken) =>
+                GetAsync(providers, configuration, o => o.Dealer, emptyShowsAll: false, cancellationToken))
+            .WithName("GetDealerOverview").WithSummary("Need response, to fulfil, completed, overdue; next actions (Overview:Dealer).");
         return app;
     }
 

@@ -23,4 +23,6 @@ public static class OrderingErrors
     public const string PaymentRequired = "ordering.payment_required";
     public const string StatusNotAllowed = "ordering.status_not_allowed";
     public const string NotAwaitingDealer = "ordering.not_awaiting_dealer";
+    public const string NotOutForDelivery = "ordering.not_out_for_delivery";
+    public const string BrandNotActive = "ordering.brand_not_active";
 }

@@ -167,11 +167,20 @@ public static class Permissions
         public const string CatalogueManage = "Client.Catalogue.Manage";
     }
 
+    /// <summary>
+    /// The dealer app. Every dealer endpoint acts on the signed-in account's own dealer: its
+    /// brands, and the orders assigned to it for brands it has activated.
+    /// </summary>
     public static class Dealer
     {
-        public const string CatalogueRead = "Dealer.Catalogue.Read";
-        public const string OrdersProcess = "Dealer.Orders.Process";
-        public const string DispatchManage = "Dealer.Dispatch.Manage";
+        /// <summary>Overview, order lists and details, profile.</summary>
+        public const string WorkspaceView = "Dealer.Workspace.View";
+
+        /// <summary>Confirm availability, "delivered today", upload the delivery challan.</summary>
+        public const string OrdersEdit = "Dealer.Orders.Edit";
+
+        /// <summary>Activate or deactivate assigned brands.</summary>
+        public const string BrandsEdit = "Dealer.Brands.Edit";
     }
 
     /// <summary>

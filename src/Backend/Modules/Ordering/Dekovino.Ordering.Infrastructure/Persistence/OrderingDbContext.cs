@@ -39,6 +39,7 @@ public sealed class OrderingDbContext : AuditableDbContext
             // Stored as its number: queries compare statuses by flow order (>=, <), which strings would sort alphabetically.
             b.Property(o => o.Status);
             b.Property(o => o.Total).HasPrecision(18, 2);
+            b.Property(o => o.ChallanKey).HasMaxLength(512);
             b.Property(o => o.CreatedBy).HasMaxLength(256);
             b.Property(o => o.ModifiedBy).HasMaxLength(256);
 

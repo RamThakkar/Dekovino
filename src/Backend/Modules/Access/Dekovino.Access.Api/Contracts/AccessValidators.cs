@@ -7,6 +7,16 @@ namespace Dekovino.Access.Api.Contracts;
 /// Request-shape validation for the Access endpoints (run by WithValidation).
 /// Upper bounds keep oversized input away from password hashing and the database.
 /// </summary>
+public sealed class ChangePasswordRequestValidator : AbstractValidator<ChangePasswordRequest>
+{
+    public ChangePasswordRequestValidator()
+    {
+        RuleFor(x => x.CurrentPassword).NotEmpty();
+        RuleFor(x => x.NewPassword).NotEmpty().MaximumLength(128)
+            .NotEqual(x => x.CurrentPassword).WithMessage("Choose a password different from the current one.");
+    }
+}
+
 public sealed class LoginRequestValidator : AbstractValidator<LoginRequest>
 {
     public LoginRequestValidator()

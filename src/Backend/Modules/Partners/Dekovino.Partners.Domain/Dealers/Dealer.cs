@@ -13,8 +13,23 @@ public sealed record DealerProfile(
     string? Address,
     string? Gst);
 
-/// <summary>A brand a dealer sells (a Catalogue brand of the dealer's client).</summary>
-public sealed record DealerBrand(Guid BrandId);
+/// <summary>
+/// A brand a dealer sells (a Catalogue brand of the dealer's client), assigned by Admin.
+/// The dealer activates it in the app before its orders reach them (MS 4).
+/// </summary>
+public sealed class DealerBrand
+{
+    public DealerBrand(Guid brandId) => BrandId = brandId;
+
+    public Guid BrandId { get; private set; }
+
+    /// <summary>When the dealer activated the brand; null while not active.</summary>
+    public DateTimeOffset? ActivatedAtUtc { get; private set; }
+
+    public bool IsActive => ActivatedAtUtc is not null;
+
+    internal void SetActive(bool active, DateTimeOffset now) => ActivatedAtUtc = active ? ActivatedAtUtc ?? now : null;
+}
 
 /// <summary>A pincode the dealer delivers to.</summary>
 public sealed record DealerPincode(string Code);
@@ -101,6 +116,14 @@ public sealed class Dealer : Partner, ITenantOwned
         {
             _brands.Add(new DealerBrand(id));
         }
+    }
+
+    /// <summary>The dealer activates (or deactivates) one of its assigned brands.</summary>
+    public void SetBrandActive(Guid brandId, bool active, DateTimeOffset now)
+    {
+        var brand = _brands.Find(b => b.BrandId == brandId)
+            ?? throw new DomainException("This brand is not assigned to the dealer.", PartnerErrors.UnknownBrand);
+        brand.SetActive(active, now);
     }
 
     /// <summary>Replaces the service pincodes (at least one, each a valid pincode).</summary>

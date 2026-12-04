@@ -110,6 +110,34 @@ The designer's own workspace:
 - Designers can't create users (no `SuperAdmin.Users.*` work area) and can't confirm order
   quantities or deliveries (the orders work area is view only).
 
+## Dealer app
+
+Dealers use the mobile app only (the dealer-web screens are the design reference). A dealer
+signs in with the mobile number (`POST /auth/login` `{ mobile, password }`). The password
+Admin sets is temporary (`Partners:DealerMustChangePassword`): the response says
+`passwordChangeRequired: true` and that token carries no permissions until
+`POST /auth/change-password` `{ currentPassword, newPassword }`, which returns full tokens
+and ends the other sessions. Every list shows only the signed-in dealer's orders of brands
+it has activated.
+
+| Screen | Module | Endpoints | Permission | Status |
+|---|---|---|---|---|
+| First sign-in | Access | `POST /auth/change-password` | signed in | **built** |
+| Overview | all modules | `GET /dealer/overview` (`Overview:Dealer`: need response, to fulfil, completed, overdue responses; queue `dealer-order`) | `Dealer.Workspace.View` | **built** |
+| Access & brands | Partners | `GET /dealer/profile` (details, assigned brands, `activeBrandIds`), `PUT /dealer/brands/{brandId}` `{ active }` | `Dealer.Workspace.View`, `Dealer.Brands.Edit` | **built** |
+| Buy order requests | Ordering | `GET /dealer/orders?stage=Requests` (placed, and confirmed awaiting payment), `GET /dealer/orders/{id}` | `Dealer.Workspace.View` | **built** |
+| Confirm availability | Ordering | `POST /dealer/orders/{id}/confirm` `{ quantity, deliveryDays, total? }` (total only when the order has no quote); the customer gets `order-confirmed` | `Dealer.Orders.Edit` | **built** |
+| Pending fulfilment | Ordering | `GET /dealer/orders?stage=Fulfilment` (paid, out for delivery); `POST .../{id}/delivery-today`: Out for delivery | `Dealer.Orders.Edit` | **built** |
+| Delivery challan | Ordering | upload with purpose `delivery-challan` (PDF/JPEG/PNG, 2 MB, private), then `PUT .../{id}/challan` `{ uploadKey }`: Delivered, `challanUrl` | `Dealer.Orders.Edit` | **built** |
+| Completed orders | Ordering | `GET /dealer/orders?stage=Completed` | `Dealer.Workspace.View` | **built** |
+| Notifications (bell) | Notifications | `GET /me/notifications` (`order-paid`, `dealer-follow-up` reminders) | signed in | **built** |
+
+- The customer's name, mobile and address stay hidden (null) until the order is paid.
+- When Admin records the payment (`PaymentDone`), the dealer gets `order-paid` (WhatsApp, push).
+- Orders of a brand the dealer hasn't activated don't appear; acting on one gives 409
+  `ordering.brand_not_active`. Another dealer's order gives 404.
+- Admin keeps the dealer's details, brands and pincodes; the app shows them read only.
+
 ## How the screens map to the API
 
 **Clients**

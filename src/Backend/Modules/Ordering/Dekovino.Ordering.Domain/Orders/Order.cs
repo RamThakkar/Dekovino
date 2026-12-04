@@ -83,6 +83,11 @@ public sealed class Order : Entity, IAggregateRoot, IAuditableEntity, ITenantOwn
     /// <summary>The fulfiller's delivery estimate in days; null until confirmed.</summary>
     public int? DeliveryDays { get; private set; }
 
+    /// <summary>Storage key of the delivery challan the dealer uploaded on delivery (private).</summary>
+    public string? ChallanKey { get; private set; }
+
+    public DateTimeOffset? ChallanUploadedAtUtc { get; private set; }
+
     public OrderStatus Status { get; private set; }
 
     public DateTimeOffset PlacedAtUtc { get; private set; }
@@ -186,10 +191,10 @@ public sealed class Order : Entity, IAggregateRoot, IAuditableEntity, ITenantOwn
 
     /// <summary>
     /// The fulfiller confirms a newly placed order: the quantity it can supply (up to the
-    /// ordered quantity), a delivery estimate and the total. The order becomes Confirmed and
-    /// waits for the customer's payment.
+    /// ordered quantity), a delivery estimate and, when the order has no quoted total yet, the
+    /// total. The order becomes Confirmed and waits for the customer's payment.
     /// </summary>
-    public void Confirm(int quantity, int deliveryDays, decimal total, DateTimeOffset now, string? by)
+    public void Confirm(int quantity, int deliveryDays, decimal? total, DateTimeOffset now, string? by)
     {
         if (Status != OrderStatus.Placed)
         {
@@ -206,10 +211,34 @@ public sealed class Order : Entity, IAggregateRoot, IAuditableEntity, ITenantOwn
             throw new DomainException("The delivery estimate must be at least 1 day.", OrderingErrors.InvalidDeliveryDays);
         }
 
-        SetQuote(total);
+        if (total is { } quoted)
+        {
+            SetQuote(quoted);
+        }
+        else if (Total is null)
+        {
+            throw new DomainException("Enter the total: this order has no quoted price yet.", OrderingErrors.QuoteRequired);
+        }
+
         ConfirmedQuantity = quantity;
         DeliveryDays = deliveryDays;
         ChangeStatus(OrderStatus.Confirmed, now, by, $"Confirmed {quantity} of {Item.Quantity}, delivery in {deliveryDays} days.");
+    }
+
+    /// <summary>
+    /// The dealer's delivery: an order out for delivery is completed by uploading its delivery
+    /// challan (MS 4: "Delivered today", then the challan).
+    /// </summary>
+    public void CompleteWithChallan(string challanKey, DateTimeOffset now, string? by)
+    {
+        if (Status != OrderStatus.OutForDelivery)
+        {
+            throw new DomainException("Mark the order as delivered today before uploading the challan.", OrderingErrors.NotOutForDelivery);
+        }
+
+        ChallanKey = Required(challanKey, 512, "Delivery challan");
+        ChallanUploadedAtUtc = now;
+        ChangeStatus(OrderStatus.Delivered, now, by, "Delivery challan uploaded.");
     }
 
     /// <summary>Moves the order forward (steps may be skipped, never reversed). Payment needs a quote.</summary>

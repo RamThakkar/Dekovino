@@ -40,6 +40,12 @@ public sealed class ApplicationUser : IdentityUser<Guid>
 
     public DateTimeOffset? LastLoginAtUtc { get; set; }
 
+    /// <summary>
+    /// The password was set by someone else (e.g. Admin's temporary dealer password) and must
+    /// be changed before the account can do anything: its tokens carry no permissions until then.
+    /// </summary>
+    public bool MustChangePassword { get; set; }
+
     public ICollection<ApplicationUserRole> UserRoles { get; set; } = [];
 
     /// <summary>True when the account is active and its access has not ended.</summary>

@@ -25,6 +25,9 @@ namespace Dekovino.BuildingBlocks.Identity.Services;
 /// </summary>
 public sealed class TokenService : ITokenService
 {
+    /// <summary>Claim present while the account must change its password (see <see cref="ApplicationUser.MustChangePassword"/>).</summary>
+    public const string PasswordChangeClaim = "pwd_change";
+
     private readonly PlatformIdentityDbContext _db;
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly IPermissionResolver _permissions;
@@ -60,7 +63,10 @@ public sealed class TokenService : ITokenService
         var accessExpires = now.AddMinutes(_opts.AccessTokenMinutes);
 
         var roles = await _userManager.GetRolesAsync(user).ConfigureAwait(false);
-        var permissions = await _permissions.GetEffectivePermissionsAsync(user.Id, cancellationToken).ConfigureAwait(false);
+        // Until a temporary password is replaced the token proves identity only: no permissions.
+        IReadOnlyCollection<string> permissions = user.MustChangePassword
+            ? []
+            : await _permissions.GetEffectivePermissionsAsync(user.Id, cancellationToken).ConfigureAwait(false);
 
         var claims = new List<Claim>
         {
@@ -77,6 +83,11 @@ public sealed class TokenService : ITokenService
         {
             claims.Add(new Claim(HttpContextCurrentUser.TenantClaimType, tenantId.ToString()));
         }
+        if (user.MustChangePassword)
+        {
+            claims.Add(new Claim(PasswordChangeClaim, "true"));
+        }
+
         claims.AddRange(roles.Select(r => new Claim("role", r)));
         claims.AddRange(permissions.Select(p => new Claim(Permissions.ClaimType, p)));
 
@@ -93,7 +104,7 @@ public sealed class TokenService : ITokenService
         var accessToken = new JwtSecurityTokenHandler().WriteToken(jwt);
         var (refreshRaw, refreshExpires) = await CreateRefreshTokenAsync(user.Id, familyId, now, cancellationToken).ConfigureAwait(false);
 
-        return new TokenPair(accessToken, accessExpires, refreshRaw, refreshExpires);
+        return new TokenPair(accessToken, accessExpires, refreshRaw, refreshExpires, user.MustChangePassword);
     }
 
     public async Task<TokenPair> RefreshAsync(string refreshToken, CancellationToken cancellationToken = default)
@@ -171,6 +182,17 @@ public sealed class TokenService : ITokenService
             await RevokeFamilyAsync(family, RefreshTokenRevocation.SignedOut, cancellationToken).ConfigureAwait(false);
             SecurityEvents.SignedOut(_logger, userId, family);
         }
+    }
+
+    public Task RevokeAllAsync(Guid userId, CancellationToken cancellationToken = default)
+    {
+        var now = DateTimeOffset.UtcNow;
+        return _db.RefreshTokens
+            .Where(t => t.UserId == userId && t.RevokedAtUtc == null)
+            .ExecuteUpdateAsync(
+                s => s.SetProperty(t => t.RevokedAtUtc, now)
+                      .SetProperty(t => t.RevokedReason, RefreshTokenRevocation.AccessChanged),
+                cancellationToken);
     }
 
     private Task<int> RevokeFamilyAsync(Guid familyId, string reason, CancellationToken cancellationToken)

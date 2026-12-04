@@ -2,6 +2,7 @@ using Dekovino.BuildingBlocks.Abstractions.Errors;
 using Dekovino.BuildingBlocks.Abstractions.Paging;
 using Dekovino.BuildingBlocks.Abstractions.Persistence;
 using Dekovino.BuildingBlocks.Abstractions.Security;
+using Dekovino.BuildingBlocks.Abstractions.Storage;
 using Dekovino.BuildingBlocks.Abstractions.Time;
 using Dekovino.BuildingBlocks.Abstractions.Values;
 using Dekovino.Catalogue.Contracts;
@@ -32,6 +33,7 @@ public sealed class OrderService
     private readonly IClock _clock;
     private readonly ICurrentUser _currentUser;
     private readonly INotificationLog _notices;
+    private readonly IFileStorageService _files;
     private readonly OrderingOptions _options;
 
     public OrderService(
@@ -44,6 +46,7 @@ public sealed class OrderService
         IClock clock,
         ICurrentUser currentUser,
         INotificationLog notices,
+        IFileStorageService files,
         IOptions<OrderingOptions> options)
     {
         ArgumentNullException.ThrowIfNull(options);
@@ -56,6 +59,7 @@ public sealed class OrderService
         _clock = clock;
         _currentUser = currentUser;
         _notices = notices;
+        _files = files;
         _options = options.Value;
     }
 
@@ -74,7 +78,9 @@ public sealed class OrderService
         var summary = (await SummariesAsync([order], cancellationToken).ConfigureAwait(false))[0];
         return new OrderDetailDto(
             summary, order.Item.ProductId, order.Customer.Mobile, order.Customer.DeliveryAddress, order.Customer.DeliveryPincode,
-            order.History.OrderBy(h => h.AtUtc).Select(h => new OrderHistoryDto(h.From, h.To, h.AtUtc, h.By, h.Note)).ToList());
+            order.History.OrderBy(h => h.AtUtc).Select(h => new OrderHistoryDto(h.From, h.To, h.AtUtc, h.By, h.Note)).ToList(),
+            order.ChallanKey is null ? null : await _files.GetDownloadUrlAsync(order.ChallanKey).ConfigureAwait(false),
+            order.ChallanUploadedAtUtc);
     }
 
     public async Task<OrderDetailDto> PlaceAsync(PlaceOrderRequest request, CancellationToken cancellationToken = default)
@@ -137,8 +143,17 @@ public sealed class OrderService
     {
         ArgumentNullException.ThrowIfNull(request);
         var order = await LoadAsync(id, cancellationToken).ConfigureAwait(false);
+        var wasPaid = order.IsPaid;
         order.ChangeStatus(request.Status, _clock.UtcNow, Actor, request.Note);
         await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+
+        // "Payment done, with customer contact details" to the dealer.
+        if (!wasPaid && order.IsPaid && order.DealerId is { } dealerId)
+        {
+            var dealer = (await _dealers.FindManyAsync([dealerId], cancellationToken).ConfigureAwait(false)).FirstOrDefault();
+            await NotifyDealerAsync(_options.OrderPaidKind, order, dealer, cancellationToken).ConfigureAwait(false);
+        }
+
         return await GetAsync(id, cancellationToken).ConfigureAwait(false);
     }
 
@@ -150,6 +165,114 @@ public sealed class OrderService
     {
         ArgumentNullException.ThrowIfNull(request);
         var order = await LoadForAsync(id, route, cancellationToken).ConfigureAwait(false);
+        await ConfirmCoreAsync(order, request, cancellationToken).ConfigureAwait(false);
+        return await GetAsync(id, cancellationToken).ConfigureAwait(false);
+    }
+
+    // ---- Dealer app: the signed-in dealer's orders (assigned to it, of brands it has activated) ----
+
+    /// <summary>"Buy order requests", "Pending fulfilment" or "Completed orders" of the signed-in dealer.</summary>
+    public async Task<PagedResult<OrderSummaryDto>> SearchForDealerAsync(
+        Guid userId, DealerOrderStage stage, string? search, int pageNumber, int pageSize, CancellationToken cancellationToken = default)
+    {
+        var dealer = await DealerOfAsync(userId, cancellationToken).ConfigureAwait(false);
+        var page = await SearchAsync(
+            new SearchOrdersQuery(OrderRoute.Dealer, null, dealer.Id, null, null, null, BillingFilter.All, search, pageNumber, pageSize,
+                StatusesOf(stage), dealer.ActiveBrandIds ?? []),
+            cancellationToken).ConfigureAwait(false);
+        return new PagedResult<OrderSummaryDto>(page.Items.Select(ForDealer).ToList(), page.TotalCount, page.PageNumber, page.PageSize);
+    }
+
+    /// <summary>One of the dealer's orders; the customer's name, mobile and address only once paid.</summary>
+    public async Task<OrderDetailDto> GetForDealerAsync(Guid userId, Guid id, CancellationToken cancellationToken = default)
+    {
+        await LoadForDealerAsync(userId, id, cancellationToken).ConfigureAwait(false);
+        return ForDealer(await GetAsync(id, cancellationToken).ConfigureAwait(false));
+    }
+
+    /// <summary>"Confirm availability": quantity (up to the ordered one) and delivery days; the customer is told.</summary>
+    public async Task<OrderDetailDto> ConfirmForDealerAsync(Guid userId, Guid id, ConfirmOrderRequest request, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        var order = await LoadForDealerAsync(userId, id, cancellationToken).ConfigureAwait(false);
+        await ConfirmCoreAsync(order, request, cancellationToken).ConfigureAwait(false);
+        return await GetForDealerAsync(userId, id, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>"Order will be delivered today": a paid order goes out for delivery.</summary>
+    public async Task<OrderDetailDto> DeliverTodayAsync(Guid userId, Guid id, CancellationToken cancellationToken = default)
+    {
+        var order = await LoadForDealerAsync(userId, id, cancellationToken).ConfigureAwait(false);
+        if (order.Status != OrderStatus.PaymentDone)
+        {
+            throw new ConflictException("Only paid orders can go out for delivery.", OrderingErrors.PaymentRequired);
+        }
+
+        order.ChangeStatus(OrderStatus.OutForDelivery, _clock.UtcNow, Actor, "Delivery scheduled for today.");
+        await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        return await GetForDealerAsync(userId, id, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>"Upload delivery challan": verifies and stores the challan, and completes the order.</summary>
+    public async Task<OrderDetailDto> UploadChallanAsync(Guid userId, Guid id, UploadChallanRequest request, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        var order = await LoadForDealerAsync(userId, id, cancellationToken).ConfigureAwait(false);
+        if (order.Status != OrderStatus.OutForDelivery)
+        {
+            throw new ConflictException("Mark the order as delivered today before uploading the challan.", OrderingErrors.NotOutForDelivery);
+        }
+
+        var stored = await _files.CommitUploadAsync(_options.ChallanPurpose, request.UploadKey, userId.ToString(), cancellationToken).ConfigureAwait(false);
+        try
+        {
+            order.CompleteWithChallan(stored.Key, _clock.UtcNow, Actor);
+            await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch
+        {
+            await _files.DeleteAsync(stored.Key, CancellationToken.None).ConfigureAwait(false);
+            throw;
+        }
+
+        return await GetForDealerAsync(userId, id, cancellationToken).ConfigureAwait(false);
+    }
+
+    private static IReadOnlyCollection<OrderStatus> StatusesOf(DealerOrderStage stage) => stage switch
+    {
+        DealerOrderStage.Fulfilment => [OrderStatus.PaymentDone, OrderStatus.OutForDelivery],
+        DealerOrderStage.Completed => [OrderStatus.Delivered],
+        _ => [OrderStatus.Placed, OrderStatus.Confirmed],
+    };
+
+    /// <summary>Contact details are released to the dealer only after payment.</summary>
+    private static OrderSummaryDto ForDealer(OrderSummaryDto s) => s.IsPaid ? s : s with { CustomerName = null };
+
+    private static OrderDetailDto ForDealer(OrderDetailDto d) =>
+        d.Summary.IsPaid ? d : d with { Summary = ForDealer(d.Summary), CustomerMobile = null, DeliveryAddress = null };
+
+    private async Task<DealerRef> DealerOfAsync(Guid userId, CancellationToken cancellationToken) =>
+        await _dealers.FindByUserIdAsync(userId, cancellationToken).ConfigureAwait(false)
+        ?? throw new UnauthorizedAccessException("This is only available to dealer accounts.");
+
+    /// <summary>The dealer's own order of an active brand; any other order is reported as not found.</summary>
+    private async Task<Order> LoadForDealerAsync(Guid userId, Guid id, CancellationToken cancellationToken)
+    {
+        var dealer = await DealerOfAsync(userId, cancellationToken).ConfigureAwait(false);
+        var order = await LoadAsync(id, cancellationToken).ConfigureAwait(false);
+        if (order.Route != OrderRoute.Dealer || order.DealerId != dealer.Id)
+        {
+            throw new NotFoundException($"Order {id} was not found.", OrderingErrors.OrderNotFound);
+        }
+
+        return (dealer.ActiveBrandIds ?? []).Contains(order.Item.BrandId)
+            ? order
+            : throw new ConflictException("Activate this order's brand first.", OrderingErrors.BrandNotActive);
+    }
+
+    /// <summary>Confirms quantity, delivery days and (if not quoted yet) the total; tells the customer.</summary>
+    private async Task ConfirmCoreAsync(Order order, ConfirmOrderRequest request, CancellationToken cancellationToken)
+    {
         if (request.DeliveryDays > _options.MaxDeliveryDays)
         {
             throw new DomainException($"The delivery estimate can be at most {_options.MaxDeliveryDays} days.", OrderingErrors.InvalidDeliveryDays);
@@ -157,8 +280,19 @@ public sealed class OrderService
 
         order.Confirm(request.Quantity, request.DeliveryDays, request.Total, _clock.UtcNow, Actor);
         await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-        return await GetAsync(id, cancellationToken).ConfigureAwait(false);
+
+        // "Dealer confirmed the order" to the customer: quantity and delivery days, then pay.
+        await _notices.LogAsync(
+            new NoticeEntry(_options.OrderConfirmedKind, $"{order.Code} {order.Item.ProductName}", order.Customer.Name, "order", order.Id, order.ClientId,
+                $"{request.Quantity} sheets, delivery in {request.DeliveryDays} days.", new NoticeContact(null, order.Customer.Mobile)),
+            cancellationToken).ConfigureAwait(false);
     }
+
+    private Task<LoggedNotice> NotifyDealerAsync(string kind, Order order, DealerRef? dealer, CancellationToken cancellationToken) =>
+        _notices.LogAsync(
+            new NoticeEntry(kind, $"{order.Code} {order.Item.ProductName}", dealer?.Name, "order", order.Id, order.ClientId,
+                Contact: dealer is null ? null : new NoticeContact(dealer.Email, dealer.Mobile, dealer.UserId)),
+            cancellationToken);
 
     /// <summary>
     /// The fulfiller of <paramref name="route"/> orders moves a paid order to one of
@@ -195,10 +329,7 @@ public sealed class OrderService
         }
 
         var dealer = (await _dealers.FindManyAsync([order.DealerId!.Value], cancellationToken).ConfigureAwait(false)).FirstOrDefault();
-        return await _notices.LogAsync(
-            new NoticeEntry(_options.DealerReminderKind, $"{order.Code} {order.Item.ProductName}", dealer?.Name, "order", order.Id, order.ClientId,
-                Contact: dealer is null ? null : new NoticeContact(dealer.Email, dealer.Mobile)),
-            cancellationToken).ConfigureAwait(false);
+        return await NotifyDealerAsync(_options.DealerReminderKind, order, dealer, cancellationToken).ConfigureAwait(false);
     }
 
     private string? Actor => _currentUser.UserName ?? _currentUser.UserId;

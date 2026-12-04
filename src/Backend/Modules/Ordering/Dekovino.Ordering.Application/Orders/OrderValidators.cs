@@ -36,8 +36,13 @@ public sealed class ConfirmOrderRequestValidator : AbstractValidator<ConfirmOrde
         ArgumentNullException.ThrowIfNull(options);
         RuleFor(x => x.Quantity).InclusiveBetween(1, 1_000_000);
         RuleFor(x => x.DeliveryDays).InclusiveBetween(1, options.Value.MaxDeliveryDays);
-        RuleFor(x => x.Total).GreaterThan(0).PrecisionScale(18, 2, ignoreTrailingZeros: true);
+        RuleFor(x => x.Total).GreaterThan(0).PrecisionScale(18, 2, ignoreTrailingZeros: true).When(x => x.Total is not null);
     }
+}
+
+public sealed class UploadChallanRequestValidator : AbstractValidator<UploadChallanRequest>
+{
+    public UploadChallanRequestValidator() => RuleFor(x => x.UploadKey).NotEmpty().MaximumLength(512);
 }
 
 public sealed class ChangeOrderStatusRequestValidator : AbstractValidator<ChangeOrderStatusRequest>

@@ -22,7 +22,12 @@ public static class OrderingApplicationServiceCollectionExtensions
                 "Ordering:FulfilmentStatuses needs at least one status after PaymentDone (e.g. OutForDelivery, Delivered).")
             .ValidateOnStart();
         services.AddOptions<RequiredNoticeKinds>().Configure<IOptions<OrderingOptions>>((kinds, ordering) =>
-            kinds.Add(ordering.Value.DealerReminderKind, $"{OrderingOptions.SectionName}:{nameof(OrderingOptions.DealerReminderKind)}"));
+        {
+            var o = ordering.Value;
+            kinds.Add(o.DealerReminderKind, $"{OrderingOptions.SectionName}:{nameof(o.DealerReminderKind)}");
+            kinds.Add(o.OrderConfirmedKind, $"{OrderingOptions.SectionName}:{nameof(o.OrderConfirmedKind)}");
+            kinds.Add(o.OrderPaidKind, $"{OrderingOptions.SectionName}:{nameof(o.OrderPaidKind)}");
+        });
         services.AddValidatorsFromAssemblyContaining<OrderService>(ServiceLifetime.Scoped, includeInternalTypes: true);
         services.AddScoped<OrderService>();
         services.AddScoped<Dekovino.BuildingBlocks.Abstractions.Overview.IOverviewProvider, OrderingOverviewProvider>();

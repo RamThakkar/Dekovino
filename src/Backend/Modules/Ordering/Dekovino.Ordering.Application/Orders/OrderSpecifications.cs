@@ -27,6 +27,19 @@ internal sealed class SearchOrdersSpec : Specification<Order>
             AddCriteria(o => o.Status == status);
         }
 
+        if (query.Statuses is { } statuses)
+        {
+            var any = statuses.ToList();
+            AddCriteria(o => any.Contains(o.Status));
+        }
+
+        // The dealer app: only orders of the brands the dealer has activated.
+        if (query.BrandIds is { } brandIds)
+        {
+            var brands = brandIds.ToList();
+            AddCriteria(o => brands.Contains(o.Item.BrandId));
+        }
+
         // Mirrors Order.Awaiting() so the filter runs in SQL.
         switch (query.Awaiting)
         {

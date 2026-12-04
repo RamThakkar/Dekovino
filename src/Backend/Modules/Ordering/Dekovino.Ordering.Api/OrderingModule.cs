@@ -21,6 +21,7 @@ public static class OrderingModule
     {
         app.MapOrderEndpoints();
         app.MapOrderingClientPortalEndpoints();
+        app.MapOrderingDealerPortalEndpoints();
         return app;
     }
 }

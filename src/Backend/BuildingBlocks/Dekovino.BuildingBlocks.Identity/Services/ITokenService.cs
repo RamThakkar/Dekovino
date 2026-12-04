@@ -2,12 +2,13 @@ using Dekovino.BuildingBlocks.Identity.Entities;
 
 namespace Dekovino.BuildingBlocks.Identity.Services;
 
-/// <summary>Issued token pair returned to the client on login/refresh.</summary>
+/// <summary>A token pair. <see cref="PasswordChangeRequired"/>: the access token has no permissions until the password is changed.</summary>
 public sealed record TokenPair(
     string AccessToken,
     DateTimeOffset AccessTokenExpiresAtUtc,
     string RefreshToken,
-    DateTimeOffset RefreshTokenExpiresAtUtc);
+    DateTimeOffset RefreshTokenExpiresAtUtc,
+    bool PasswordChangeRequired = false);
 
 /// <summary>
 /// Mints JWT access tokens (stamped with the user's effective permissions, roles
@@ -28,4 +29,7 @@ public interface ITokenService
 
     /// <summary>Signs out the session the token belongs to, if it belongs to <paramref name="userId"/>.</summary>
     Task RevokeAsync(string refreshToken, Guid userId, CancellationToken cancellationToken = default);
+
+    /// <summary>Ends every session of the user (e.g. after a password change).</summary>
+    Task RevokeAllAsync(Guid userId, CancellationToken cancellationToken = default);
 }
