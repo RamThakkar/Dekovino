@@ -4,10 +4,12 @@ Dekovino is a **multi-application business platform**: a .NET 10 modular-monolit
 five React web apps (Super Admin, Client, Dealer, Designer & Visualizer, End-user), shared
 libraries, background processing, and Docker and Terraform/AWS infrastructure.
 
-> **Status:** the backend, the five web apps and the infrastructure code are in place. The
-> apps currently run on the client's demo data; connecting them to the API is the next phase.
-> See [`docs/reports/verification.md`](docs/reports/verification.md) for what has been checked and
-> what still has to be run in a .NET 10 + AWS environment.
+> **Status:** the backend is complete for every role (Super Admin, client, designer, dealer
+> app, customer web and app) and is locked at tag `v0.2.0` until the stakeholder answers
+> arrive. The web apps still run on the client's demo data; connecting them to the API is
+> the next phase. See [`docs/reports/verification.md`](docs/reports/verification.md) for what
+> was built, how it was checked (CI and a Windows local check, 273 end-to-end checks) and
+> which open questions change what.
 
 ---
 
