@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Catalogue.Domain: entities and rules for product categories and client brands (later: products, banners, e-catalogues).
+    Depends only on Abstractions. No EF Core, no ASP.NET.
+  -->
+  <PropertyGroup>
+    <RootNamespace>Dekovino.Catalogue.Domain</RootNamespace>
+    <AssemblyName>Dekovino.Catalogue.Domain</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\BuildingBlocks\Dekovino.BuildingBlocks.Abstractions\Dekovino.BuildingBlocks.Abstractions.csproj" />
+  </ItemGroup>
+
+</Project>

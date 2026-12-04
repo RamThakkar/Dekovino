@@ -15,6 +15,8 @@ public static class Permissions
         public const string PincodesRead = "SuperAdmin.Pincodes.Read";
         public const string ClientsManage = "SuperAdmin.Clients.Manage";
         public const string DealersManage = "SuperAdmin.Dealers.Manage";
+        public const string BrandsManage = "SuperAdmin.Brands.Manage";
+        public const string CategoriesManage = "SuperAdmin.Categories.Manage";
         public const string PricingManage = "SuperAdmin.Pricing.Manage";
         public const string SettlementsManage = "SuperAdmin.Settlements.Manage";
 

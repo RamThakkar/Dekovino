@@ -6,16 +6,18 @@ using Microsoft.EntityFrameworkCore.Storage;
 namespace Dekovino.BuildingBlocks.Persistence.EFCore.UnitOfWork;
 
 /// <summary>
-/// Unit of work backed by a single scoped <see cref="DbContext"/>. All repositories
-/// resolved in the same scope receive this same context (registered as the scoped
-/// DbContext in DI), so one SaveChanges commits every staged change atomically.
+/// Unit of work backed by one module's scoped <see cref="DbContext"/>. Each module
+/// derives a one-line class from it for its own interface (e.g.
+/// <c>PartnersUnitOfWork : EfUnitOfWork&lt;PartnersDbContext&gt;, IPartnersUnitOfWork</c>),
+/// so a use case commits exactly its module's changes. Repositories resolve the same
+/// scoped context, so one SaveChanges commits every staged change atomically.
 /// </summary>
-public sealed class EfUnitOfWork<TContext> : IUnitOfWork
+public abstract class EfUnitOfWork<TContext> : IUnitOfWork
     where TContext : DbContext
 {
     private readonly TContext _context;
 
-    public EfUnitOfWork(TContext context)
+    protected EfUnitOfWork(TContext context)
     {
         _context = context ?? throw new ArgumentNullException(nameof(context));
     }

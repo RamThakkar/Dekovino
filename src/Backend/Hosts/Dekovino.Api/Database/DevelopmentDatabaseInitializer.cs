@@ -1,6 +1,6 @@
 using Dekovino.BuildingBlocks.Identity.Persistence;
 using Dekovino.BuildingBlocks.Identity.Services;
-using Dekovino.SuperAdmin.Infrastructure.Persistence;
+using Dekovino.BuildingBlocks.Persistence.EFCore.Modules;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Storage;
@@ -33,8 +33,14 @@ public static class DevelopmentDatabaseInitializer
         var logger = scope.ServiceProvider.GetRequiredService<ILoggerFactory>()
             .CreateLogger("Dekovino.DatabaseInitializer");
 
-        await InitializeAsync(scope.ServiceProvider.GetRequiredService<SuperAdminDbContext>(),
-            SuperAdminDbContext.Schema, logger).ConfigureAwait(false);
+        // Every module context (each owns one schema), then Identity.
+        var registry = scope.ServiceProvider.GetRequiredService<DbContextRegistry>();
+        foreach (var contextType in registry.ContextTypes)
+        {
+            var db = (DbContext)scope.ServiceProvider.GetRequiredService(contextType);
+            await InitializeAsync(db, db.Model.GetDefaultSchema() ?? "dbo", logger).ConfigureAwait(false);
+        }
+
         await InitializeAsync(scope.ServiceProvider.GetRequiredService<PlatformIdentityDbContext>(),
             PlatformIdentityDbContext.Schema, logger).ConfigureAwait(false);
 

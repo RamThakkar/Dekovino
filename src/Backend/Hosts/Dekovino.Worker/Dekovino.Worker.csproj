@@ -28,7 +28,7 @@
     <ProjectReference Include="..\..\BuildingBlocks\Dekovino.BuildingBlocks.Auditing\Dekovino.BuildingBlocks.Auditing.csproj" />
     <ProjectReference Include="..\..\BuildingBlocks\Dekovino.BuildingBlocks.Storage\Dekovino.BuildingBlocks.Storage.csproj" />
     <ProjectReference Include="..\..\BuildingBlocks\Dekovino.BuildingBlocks.Observability\Dekovino.BuildingBlocks.Observability.csproj" />
-    <ProjectReference Include="..\..\Modules\SuperAdmin\Dekovino.SuperAdmin.Infrastructure\Dekovino.SuperAdmin.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Modules\Serviceability\Dekovino.Serviceability.Infrastructure\Dekovino.Serviceability.Infrastructure.csproj" />
   </ItemGroup>
 
 </Project>

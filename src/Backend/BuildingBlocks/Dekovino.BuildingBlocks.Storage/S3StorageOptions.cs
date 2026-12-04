@@ -1,3 +1,4 @@
+using Dekovino.BuildingBlocks.Abstractions.Storage;
 using System.ComponentModel.DataAnnotations;
 
 namespace Dekovino.BuildingBlocks.Storage;

@@ -1,3 +1,4 @@
+using Dekovino.BuildingBlocks.Abstractions.Storage;
 using Dekovino.BuildingBlocks.Abstractions.Security;
 using Dekovino.BuildingBlocks.Api.Routing;
 using Dekovino.BuildingBlocks.Api.Validation;

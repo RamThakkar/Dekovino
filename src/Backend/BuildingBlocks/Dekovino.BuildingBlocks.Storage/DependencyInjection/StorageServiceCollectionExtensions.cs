@@ -1,3 +1,4 @@
+using Dekovino.BuildingBlocks.Abstractions.Storage;
 using Amazon.Runtime;
 using Amazon.S3;
 using Dekovino.BuildingBlocks.Abstractions.Time;

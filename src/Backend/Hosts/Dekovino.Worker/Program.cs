@@ -8,7 +8,7 @@ using Dekovino.BuildingBlocks.Observability.DependencyInjection;
 using Dekovino.BuildingBlocks.Observability.HealthChecks;
 using Dekovino.BuildingBlocks.Persistence.EFCore.Configuration;
 using Dekovino.BuildingBlocks.Storage.DependencyInjection;
-using Dekovino.SuperAdmin.Infrastructure.DependencyInjection;
+using Dekovino.Serviceability.Infrastructure.DependencyInjection;
 using Dekovino.Worker.HealthChecks;
 using Dekovino.Worker.Jobs;
 using Dekovino.Worker.Services;
@@ -39,7 +39,7 @@ builder.Services.AddScoped<IAuditContext, WorkerAuditContext>();
 // Building blocks reused by jobs (no business logic duplicated here).
 builder.Services.AddPlatformAuditing(builder.Configuration);
 builder.Services.AddPlatformStorage(builder.Configuration);
-builder.Services.AddSuperAdminInfrastructure(builder.Configuration); // provides the audit DbContext + retention
+builder.Services.AddServiceabilityInfrastructure(builder.Configuration); // provides the audit DbContext + retention
 
 builder.Services.AddScoped<INotificationDispatcher, LoggingNotificationDispatcher>();
 builder.Services.AddOptions<BackupOptions>()

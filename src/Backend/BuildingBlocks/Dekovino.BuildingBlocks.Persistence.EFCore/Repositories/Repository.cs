@@ -3,14 +3,16 @@ using Dekovino.BuildingBlocks.Abstractions.Entities;
 using Dekovino.BuildingBlocks.Abstractions.Paging;
 using Dekovino.BuildingBlocks.Abstractions.Persistence;
 using Dekovino.BuildingBlocks.Abstractions.Specifications;
+using Dekovino.BuildingBlocks.Persistence.EFCore.Modules;
 using Dekovino.BuildingBlocks.Persistence.EFCore.Specifications;
 using Microsoft.EntityFrameworkCore;
 
 namespace Dekovino.BuildingBlocks.Persistence.EFCore.Repositories;
 
 /// <summary>
-/// Generic EF Core repository for an aggregate root. Shares the scoped DbContext
-/// with every other repository and the unit of work, so writes are staged and
+/// Generic EF Core repository for an aggregate root. Uses the scoped DbContext of
+/// the module that maps <typeparamref name="T"/> (<see cref="DbContextRegistry"/>),
+/// the same instance as that module's unit of work, so writes are staged and
 /// committed together by <see cref="IUnitOfWork.SaveChangesAsync"/>.
 /// <para>
 /// Write methods never call SaveChanges. Reads flow exclusively through
@@ -25,10 +27,11 @@ public class Repository<T, TId> : IRepository<T, TId>
 
     protected DbSet<T> Set { get; }
 
-    public Repository(DbContext dbContext)
+    public Repository(IDbContextResolver contexts)
     {
-        DbContext = dbContext ?? throw new ArgumentNullException(nameof(dbContext));
-        Set = dbContext.Set<T>();
+        ArgumentNullException.ThrowIfNull(contexts);
+        DbContext = contexts.ContextFor<T>();
+        Set = DbContext.Set<T>();
     }
 
     /// <summary>
@@ -161,8 +164,8 @@ public class Repository<T, TId> : IRepository<T, TId>
 public class Repository<T> : Repository<T, Guid>, IRepository<T>
     where T : class, IAggregateRoot, IEntity<Guid>
 {
-    public Repository(DbContext dbContext)
-        : base(dbContext)
+    public Repository(IDbContextResolver contexts)
+        : base(contexts)
     {
     }
 }

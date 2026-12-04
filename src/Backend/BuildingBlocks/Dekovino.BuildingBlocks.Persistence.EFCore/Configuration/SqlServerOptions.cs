@@ -59,6 +59,24 @@ public static class SqlServerDbContextOptionsExtensions
         });
     }
 
+    /// <summary>Connection string used by every module that has no entry of its own.</summary>
+    public const string DefaultConnectionStringName = "Default";
+
+    /// <summary>
+    /// The connection string for <paramref name="module"/>: <c>ConnectionStrings:&lt;module&gt;</c>
+    /// when set (a module moved to its own database), otherwise <c>ConnectionStrings:Default</c>.
+    /// </summary>
+    public static string GetModuleConnectionString(this IConfiguration configuration, string module)
+    {
+        ArgumentNullException.ThrowIfNull(configuration);
+        ArgumentException.ThrowIfNullOrWhiteSpace(module);
+
+        var own = configuration.GetConnectionString(module);
+        return string.IsNullOrWhiteSpace(own)
+            ? configuration.GetRequiredConnectionString(DefaultConnectionStringName)
+            : own;
+    }
+
     /// <summary>
     /// Reads a required connection string, failing at startup with a clear message when it is missing.
     /// </summary>

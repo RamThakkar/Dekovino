@@ -1,43 +1,54 @@
 using Dekovino.BuildingBlocks.Abstractions.Persistence;
+using Dekovino.BuildingBlocks.Persistence.EFCore.Codes;
+using Dekovino.BuildingBlocks.Persistence.EFCore.Modules;
 using Dekovino.BuildingBlocks.Persistence.EFCore.Repositories;
-using Dekovino.BuildingBlocks.Persistence.EFCore.UnitOfWork;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Dekovino.BuildingBlocks.Persistence.EFCore.DependencyInjection;
 
 /// <summary>
-/// Registration helpers that wire a module's DbContext so that the generic
-/// repository and unit of work all resolve the SAME scoped context instance.
+/// Wires a module's DbContext into the shared persistence building blocks.
+/// Call <c>AddDbContext&lt;TContext&gt;</c> first (the module picks provider and
+/// interceptors), then <see cref="AddModuleDbContext{TContext}"/>, then register the
+/// module's unit of work (<c>services.AddScoped&lt;IPartnersUnitOfWork, PartnersUnitOfWork&gt;()</c>).
 /// </summary>
 public static class PersistenceServiceCollectionExtensions
 {
     /// <summary>
-    /// Registers the base <see cref="DbContext"/> resolution and the unit of work
-    /// for <typeparamref name="TContext"/>. Call AddDbContext for TContext
-    /// separately (so the module controls the provider/options), then call this.
+    /// Registers <typeparamref name="TContext"/> with the repository registry and adds
+    /// the open generic repositories and the code generator (once per host).
     /// </summary>
-    public static IServiceCollection AddUnitOfWork<TContext>(this IServiceCollection services)
+    public static IServiceCollection AddModuleDbContext<TContext>(this IServiceCollection services, IConfiguration configuration)
         where TContext : DbContext
     {
-        // Expose the concrete module context as the base DbContext for the
-        // generic Repository<T>, bound to the same scoped instance.
-        services.AddScoped<DbContext>(sp => sp.GetRequiredService<TContext>());
-        services.AddScoped<IUnitOfWork, EfUnitOfWork<TContext>>();
+        ArgumentNullException.ThrowIfNull(services);
+        ArgumentNullException.ThrowIfNull(configuration);
+
+        Registry(services).Add(typeof(TContext));
+
+        services.TryAddScoped<IDbContextResolver, DbContextResolver>();
+        services.TryAddScoped(typeof(IRepository<,>), typeof(Repository<,>));
+        services.TryAddScoped(typeof(IReadRepository<,>), typeof(Repository<,>));
+        services.TryAddScoped(typeof(IRepository<>), typeof(Repository<>));
+        services.TryAddScoped(typeof(IReadRepository<>), typeof(Repository<>));
+
+        services.AddCodeGenerator(configuration);
         return services;
     }
 
-    /// <summary>
-    /// Registers the open generic repositories so any aggregate gets a repository
-    /// without a bespoke registration. Modules may still register specialized
-    /// repositories that override the generic ones.
-    /// </summary>
-    public static IServiceCollection AddGenericRepositories(this IServiceCollection services)
+    private static DbContextRegistry Registry(IServiceCollection services)
     {
-        services.AddScoped(typeof(IRepository<,>), typeof(Repository<,>));
-        services.AddScoped(typeof(IReadRepository<,>), typeof(Repository<,>));
-        services.AddScoped(typeof(IRepository<>), typeof(Repository<>));
-        services.AddScoped(typeof(IReadRepository<>), typeof(Repository<>));
-        return services;
+        var existing = services.FirstOrDefault(d => d.ServiceType == typeof(DbContextRegistry))?.ImplementationInstance;
+        if (existing is DbContextRegistry registry)
+        {
+            return registry;
+        }
+
+        registry = new DbContextRegistry();
+        services.AddSingleton(registry);
+        return registry;
     }
 }

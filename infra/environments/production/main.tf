@@ -126,7 +126,7 @@ module "ecs" {
 
   api_environment = merge(local.cors_environment, {
     ASPNETCORE_ENVIRONMENT                  = "Production"
-    ConnectionStrings__SuperAdminDb         = "Server=${module.data.rds_address},1433;Database=Dekovino;User Id=${module.data.db_master_username};TrustServerCertificate=True;"
+    ConnectionStrings__Default              = "Server=${module.data.rds_address},1433;Database=Dekovino;User Id=${module.data.db_master_username};TrustServerCertificate=True;"
     Redis__ConnectionString                 = "${module.data.redis_primary_endpoint}:6379,ssl=true"
     Storage__S3__BucketName                 = module.storage.assets_bucket_name
     Storage__S3__PublicBaseUrl              = "https://${module.cdn.assets_domain_name}"
@@ -134,12 +134,12 @@ module "ecs" {
     Api__ForwardedHeaders__KnownNetworks__0 = var.vpc_cidr
   })
   worker_environment = {
-    ASPNETCORE_ENVIRONMENT          = "Production"
-    ConnectionStrings__HangfireDb   = "Server=${module.data.rds_address},1433;Database=Dekovino_Hangfire;User Id=${module.data.db_master_username};TrustServerCertificate=True;"
-    ConnectionStrings__SuperAdminDb = "Server=${module.data.rds_address},1433;Database=Dekovino;User Id=${module.data.db_master_username};TrustServerCertificate=True;"
-    Storage__S3__BucketName         = module.storage.assets_bucket_name
-    Backup__Enabled                 = "true"
-    Backup__DbInstanceIdentifier    = module.data.rds_instance_id
+    ASPNETCORE_ENVIRONMENT        = "Production"
+    ConnectionStrings__HangfireDb = "Server=${module.data.rds_address},1433;Database=Dekovino_Hangfire;User Id=${module.data.db_master_username};TrustServerCertificate=True;"
+    ConnectionStrings__Default    = "Server=${module.data.rds_address},1433;Database=Dekovino;User Id=${module.data.db_master_username};TrustServerCertificate=True;"
+    Storage__S3__BucketName       = module.storage.assets_bucket_name
+    Backup__Enabled               = "true"
+    Backup__DbInstanceIdentifier  = module.data.rds_instance_id
   }
 
   api_cpu              = 1024

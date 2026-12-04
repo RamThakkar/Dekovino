@@ -12,7 +12,9 @@ using Dekovino.BuildingBlocks.Security.DependencyInjection;
 using Dekovino.BuildingBlocks.Storage.DependencyInjection;
 using Dekovino.BuildingBlocks.Storage.Http;
 using Dekovino.Access.Api;
-using Dekovino.SuperAdmin.Api;
+using Dekovino.Catalogue.Api;
+using Dekovino.Partners.Api;
+using Dekovino.Serviceability.Api;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -24,6 +26,10 @@ builder.AddPlatformObservability();
 
 // ---- Time: one UTC clock for audit stamps, tokens and storage expiries ----
 builder.Services.AddSingleton<IClock, SystemClock>();
+// "Today" for access-validity dates, in the business's time (Platform:UtcOffsetMinutes).
+var utcOffset = TimeSpan.FromMinutes(builder.Configuration.GetValue<int?>("Platform:UtcOffsetMinutes")
+    ?? throw new InvalidOperationException("Platform:UtcOffsetMinutes is not configured."));
+builder.Services.AddSingleton<IBusinessCalendar>(sp => new FixedOffsetBusinessCalendar(sp.GetRequiredService<IClock>(), utcOffset));
 
 // ---- Shared cross-cutting HTTP concerns (incl. OpenAPI/Swagger) ----
 builder.Services.AddPlatformApi(builder.Configuration, documentTitle: "Dekovino API");
@@ -41,7 +47,9 @@ builder.Services.AddScoped<IAuditContext, HttpAuditContext>();
 
 // ---- Business modules ----
 builder.Services.AddAccessModule(builder.Configuration);  // auth + access management
-builder.Services.AddSuperAdminModule(builder.Configuration);
+builder.Services.AddServiceabilityModule(builder.Configuration);
+builder.Services.AddPartnersModule(builder.Configuration);   // clients, dealers
+builder.Services.AddCatalogueModule(builder.Configuration);  // categories, brands
 
 var app = builder.Build();
 
@@ -56,7 +64,9 @@ app.MapPlatformHealthChecks();
 
 // ---- Module endpoints ----
 app.MapAccessModule();
-app.MapSuperAdminModule();
+app.MapServiceabilityModule();
+app.MapPartnersModule();
+app.MapCatalogueModule();
 app.MapFileUploadEndpoints();
 
 await app.RunAsync();

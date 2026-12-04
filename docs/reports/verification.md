@@ -85,7 +85,7 @@ dotnet build   Dekovino.sln -c Release     # must succeed from clean checkout
 # EF migrations (dedicated process; NOT at API startup)
 dotnet tool install --global dotnet-ef
 dotnet ef migrations add Initial \
-  -p src/Backend/Modules/SuperAdmin/Dekovino.SuperAdmin.Infrastructure \
+  -p src/Backend/Modules/Serviceability/Dekovino.Serviceability.Infrastructure \
   -s src/Backend/Hosts/Dekovino.Api
 
 # --- Frontend ---

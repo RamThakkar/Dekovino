@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Serviceability.Infrastructure: EF Core DbContext, entity configurations,
+    migrations and external-service implementations for the Serviceability context.
+    References the EF Core building block and the Domain layer.
+  -->
+  <PropertyGroup>
+    <RootNamespace>Dekovino.Serviceability.Infrastructure</RootNamespace>
+    <AssemblyName>Dekovino.Serviceability.Infrastructure</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Dekovino.Serviceability.Application\Dekovino.Serviceability.Application.csproj" />
+    <ProjectReference Include="..\Dekovino.Serviceability.Domain\Dekovino.Serviceability.Domain.csproj" />
+    <ProjectReference Include="..\..\..\BuildingBlocks\Dekovino.BuildingBlocks.Abstractions\Dekovino.BuildingBlocks.Abstractions.csproj" />
+    <ProjectReference Include="..\..\..\BuildingBlocks\Dekovino.BuildingBlocks.Persistence.EFCore\Dekovino.BuildingBlocks.Persistence.EFCore.csproj" />
+    <ProjectReference Include="..\..\..\BuildingBlocks\Dekovino.BuildingBlocks.Auditing\Dekovino.BuildingBlocks.Auditing.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -20,11 +20,20 @@ public sealed class ApplicationUser : IdentityUser<Guid>
 
     public bool IsActive { get; set; } = true;
 
+    /// <summary>
+    /// Last day (business calendar) the account may sign in; null = no end date.
+    /// Set from a client's or dealer's access validity.
+    /// </summary>
+    public DateOnly? AccessExpiresOn { get; set; }
+
     public DateTimeOffset CreatedAtUtc { get; set; }
 
     public DateTimeOffset? LastLoginAtUtc { get; set; }
 
     public ICollection<ApplicationUserRole> UserRoles { get; set; } = [];
+
+    /// <summary>True when the account is active and its access has not ended.</summary>
+    public bool CanSignIn(DateOnly today) => IsActive && (AccessExpiresOn is null || AccessExpiresOn >= today);
 
     /// <summary>Per-user permission overrides (grant or deny), layered over role permissions.</summary>
     public ICollection<UserPermission> UserPermissions { get; set; } = [];

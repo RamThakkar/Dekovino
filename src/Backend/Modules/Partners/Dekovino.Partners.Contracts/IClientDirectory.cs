@@ -1,0 +1,11 @@
+namespace Dekovino.Partners.Contracts;
+
+/// <summary>A client (tenant) as other modules see it.</summary>
+public sealed record ClientRef(Guid Id, string Code, string Name);
+
+/// <summary>Read access to clients for other modules (e.g. Catalogue checks a brand's client).</summary>
+public interface IClientDirectory
+{
+    /// <summary>The client, or null when it doesn't exist or was removed.</summary>
+    Task<ClientRef?> FindAsync(Guid clientId, CancellationToken cancellationToken = default);
+}
