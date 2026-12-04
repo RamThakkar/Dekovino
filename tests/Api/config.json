@@ -1,0 +1,48 @@
+{
+  "_comment": "Test settings for the Development environment and its sample data. Override any value with --config <file>.",
+  "accounts": {
+    "admin": { "email": "admin@dekovino.local" },
+    "alpha": { "email": "alpha.admin@sample.dekovino.local" },
+    "royal": { "email": "royal.admin@sample.dekovino.local" },
+    "meera": { "email": "meera.design@sample.dekovino.local" },
+    "priya": { "email": "priya.sales@sample.dekovino.local" },
+    "dealer": { "mobile": "+919820011001" }
+  },
+  "samplePassword": "ChangeMe!Dev12345",
+  "newPassword": "QaSuite!Pass2026",
+  "customerOtpCode": "123456",
+  "fakeGatewaySecret": "dev-only-fake-gateway-secret",
+  "businessUtcOffsetMinutes": 330,
+  "allowedOrigin": "http://localhost:5173",
+  "performance": { "p95Ms": 1500 },
+  "roles": {
+    "_comment": "Who owns each path prefix (checked in order; the last entry is the default) and a role that must be refused there.",
+    "areas": [
+      { "prefix": "/api/client/", "owner": "alpha", "refused": ["admin", "customer"] },
+      { "prefix": "/api/designer/", "owner": "meera", "refused": ["alpha", "customer"] },
+      { "prefix": "/api/dealer/", "owner": "dealer", "refused": ["alpha", "customer"] },
+      { "prefix": "/api/customer/auth/", "owner": null, "refused": [] },
+      { "prefix": "/api/customer/", "owner": "customer", "refused": ["admin", "alpha"] },
+      { "prefix": "/api/store/", "owner": null, "refused": [] },
+      { "prefix": "/api/me/", "owner": "alpha", "refused": [] },
+      { "prefix": "/api/auth/", "owner": "admin", "refused": [] },
+      { "prefix": "/api/files/", "owner": "admin", "refused": [] },
+      { "prefix": "/api/", "owner": "admin", "refused": ["customer", "dealer"] }
+    ]
+  },
+  "publicOperations": [
+    "POST /api/auth/login",
+    "POST /api/auth/refresh",
+    "POST /api/client-logs",
+    "POST /api/payments/webhook",
+    "POST /api/customer/auth/code",
+    "POST /api/customer/auth/verify",
+    "GET /api/store/*"
+  ],
+  "notFoundExceptions": {
+    "_comment": "Operations whose path parameter isn't a record id, with the value to use and the status a missing value gives.",
+    "GET /api/serviceability/pincodes/{code}": { "value": "799999", "status": 404 },
+    "DELETE /api/serviceability/pincodes/{code}": { "value": "799999", "status": 404 },
+    "GET /api/store/pincodes/{code}": { "value": "799999", "status": 200 }
+  }
+}

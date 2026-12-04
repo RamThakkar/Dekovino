@@ -1,0 +1,563 @@
+"""The storefront (guests) and the end-user journey: account, cart, checkout, payment, enquiries, custom designs."""
+from qa import data
+from qa.framework import FUNCTIONAL, NEGATIVE, P1, P2, P3, SECURITY, VALIDATION, Suite
+from qa.steps import notice_kinds, pay, upload_png
+
+# ====================================================================== Storefront
+STO = Suite("STO", "Storefront for guests", "End user", "End user: browse categories, brands, products, offers and packages")
+S = STO
+
+
+@S.case("Categories show brand and product counts", priority=P1, expected="Laminates has at least 4 products and 2 brands")
+def _(t):
+    r = t.status(t.get("/api/store/categories"), 200)
+    laminates = next((c for c in r.json if c["slug"] == "laminates"), None)
+    t.check(laminates and laminates["productCount"] >= 4 and laminates["brandCount"] >= 2, "counts for laminates", r.json)
+    t.ctx.laminates = laminates
+
+
+@S.case("Only active brands are shown, featured first", priority=P1,
+        expected="Bravia and Merino shown, Royale Touche (inactive) hidden; brands with an e-catalogue first")
+def _(t):
+    r = t.status(t.get("/api/store/brands"), 200)
+    names = [b["name"] for b in r.json]
+    t.check("Bravia" in names and "Merino" in names and "Royale Touche" not in names, "active brands only", names)
+    t.check(not any(n.startswith("QA ") for n in names), "brands not yet activated are hidden", names)
+    featured = [b["catalogueCount"] > 0 for b in r.json]
+    t.check(featured == sorted(featured, reverse=True), "featured brands first", names)
+
+
+@S.case("Brands can be filtered by category and searched", priority=P3, needs=("laminates",), expected="200 with matching brands only")
+def _(t):
+    r = t.status(t.get(f"/api/store/brands?categoryId={t.ctx.laminates['id']}"), 200)
+    t.check(all(t.ctx.laminates["id"] in b["categoryIds"] for b in r.json), "every brand sells laminates", r.json)
+    r = t.status(t.get("/api/store/brands?search=Brav"), 200)
+    t.check([b["name"] for b in r.json] == ["Bravia"], "search finds Bravia", r.json)
+
+
+@S.case("Only published products are shown", priority=P1, expected="BRV-1001, BRV-1002 and MER-3001 shown; draft BRV-1003 hidden")
+def _(t):
+    r = t.status(t.get("/api/store/products?pageSize=100"), 200)
+    codes = {p["designCode"]: p for p in r.items}
+    t.check({"BRV-1001", "BRV-1002", "MER-3001"} <= set(codes) and "BRV-1003" not in codes, "published only", sorted(codes))
+    t.check(all(p["brand"]["name"] and p["category"]["name"] and p["imageUrl"] and p["thumbnailUrl"] for p in r.items),
+            "cards carry names and images")
+    t.ctx.store_products = codes
+
+
+@S.case("Search by design code", priority=P2, expected="search=BRV-1002 returns exactly that design")
+def _(t):
+    r = t.status(t.get("/api/store/products?search=BRV-1002"), 200)
+    t.check([p["designCode"] for p in r.items] == ["BRV-1002"], "one match", r.json)
+
+
+@S.case("Filter by finish", priority=P2, expected="finish=Suede returns BRV-1001 only")
+def _(t):
+    r = t.status(t.get("/api/store/products?finish=Suede"), 200)
+    t.check([p["designCode"] for p in r.items] == ["BRV-1001"], "one match", r.json)
+
+
+@S.case("Discounted designs only", priority=P3, expected="discountedOnly=true returns designs with a discount")
+def _(t):
+    r = t.status(t.get("/api/store/products?discountedOnly=true&pageSize=100"), 200)
+    t.check(r.items and all(p["discountType"] for p in r.items), "every design has a discount", r.json)
+
+
+@S.case("Sort Z to A", priority=P3, expected="Names in descending order")
+def _(t):
+    r = t.status(t.get("/api/store/products?sort=NameDescending&pageSize=100"), 200)
+    names = [p["name"] for p in r.items]
+    t.check(names == sorted(names, reverse=True), "descending", names)
+
+
+@S.case("An unknown sort value is refused", kind=VALIDATION, priority=P3, expected="400")
+def _(t):
+    t.status(t.get("/api/store/products?sort=Sideways"), 400)
+
+
+@S.case("Filter options for a category", priority=P2, needs=("laminates",), expected="Suede among finishes, Wood grains among groups")
+def _(t):
+    r = t.status(t.get(f"/api/store/products/filters?categoryId={t.ctx.laminates['id']}"), 200)
+    t.check("Suede" in r.field("finishes", default=[]) and "Wood grains" in r.field("groups", default=[]), "options listed", r.json)
+
+
+@S.case("Product page with its catalogue and related designs", priority=P1, needs=("store_products",),
+        expected="BRV-1001 has a downloadable catalogue and at least one related design")
+def _(t):
+    walnut = t.ctx.store_products["BRV-1001"]
+    r = t.status(t.get(f"/api/store/products/{walnut['id']}"), 200)
+    t.check(r.field("catalogue", "downloadUrl") and len(r.field("related", default=[])) >= 1, "catalogue and related", r.json)
+
+
+@S.case("A draft product can't be found or opened", kind=SECURITY, priority=P1, needs=("alpha_client",),
+        expected="Search for BRV-1003 is empty and its page gives 404")
+def _(t):
+    r = t.status(t.get("/api/store/products?search=BRV-1003"), 200)
+    t.check(r.items == [], "no match", r.json)
+    admin = t.status(t.get(f"/api/catalogue/clients/{t.ctx.alpha_client['id']}/products?search=BRV-1003", "admin"), 200)
+    t.check(admin.items, "the draft exists for the admin")
+    t.status(t.get(f"/api/store/products/{admin.items[0]['id']}"), 404)
+
+
+@S.case("E-catalogues can be listed", priority=P3, expected="Bravia Acrylic Collection is listed with a download link")
+def _(t):
+    r = t.status(t.get("/api/store/catalogues"), 200)
+    t.check(any(c["name"] == "Bravia Acrylic Collection" and c["downloadUrl"] for c in r.json), "catalogue listed", r.json)
+
+
+@S.case("Published banners in sequence", priority=P2, expected="Monsoon surfaces sale, then Try the room visualizer; drafts hidden")
+def _(t):
+    r = t.status(t.get("/api/store/banners"), 200)
+    t.check([b["name"] for b in r.json] == ["Monsoon surfaces sale", "Try the room visualizer"], "the two published banners", r.json)
+
+
+@S.case("Offers list valid promo codes and ranges", priority=P2, expected="IVORY10 and Bravia acrylic range are listed")
+def _(t):
+    r = t.status(t.get("/api/store/offers"), 200)
+    t.check({"IVORY10", "Bravia acrylic range"} <= {o["name"] for o in r.json}, "offers listed", r.json)
+
+
+@S.case("Active packages are listed", priority=P2, expected="Room visualization and Professional custom design")
+def _(t):
+    r = t.status(t.get("/api/store/packages"), 200)
+    t.check({"Room visualization", "Professional custom design"} <= {p["name"] for p in r.json}, "packages listed", r.json)
+    t.ctx.store_packages = r.json
+
+
+@S.case("Pincode check: served, not served, invalid", priority=P1,
+        expected="400001 serviceable; 560001 not serviceable; 12 gives 400")
+def _(t):
+    r = t.status(t.get("/api/store/pincodes/400001"), 200)
+    t.check(r.field("isServiceable") is True, "400001 is served", r.json)
+    r = t.status(t.get("/api/store/pincodes/560001"), 200)
+    t.check(r.field("isServiceable") is False, "560001 is not served", r.json)
+    t.status(t.get("/api/store/pincodes/12"), 400)
+
+
+# ====================================================================== Customer account
+CUS = Suite("CUS", "Customer account", "End user", "End user: profile, addresses, wishlist")
+S = CUS
+
+
+@S.case("A new profile has only the mobile and the terms", priority=P1, needs=("customer_mobile",),
+        expected="mobile set, profileComplete = false, terms version recorded")
+def _(t):
+    r = t.status(t.get("/api/customer/profile", "customer"), 200)
+    t.check(r.field("mobile") == t.ctx.customer_mobile and r.field("profileComplete") is False and r.field("termsVersion"), "new profile", r.json)
+
+
+@S.case("A name is required", kind=VALIDATION, priority=P2, needs=("customer_mobile",), expected="400")
+def _(t):
+    t.status(t.put("/api/customer/profile", "customer", {"name": "", "email": None}), 400)
+
+
+@S.case("An invalid email is refused", kind=VALIDATION, priority=P3, needs=("customer_mobile",), expected="400")
+def _(t):
+    t.status(t.put("/api/customer/profile", "customer", {"name": "Riya Mehta", "email": "not-an-email"}), 400)
+
+
+@S.case("Complete the profile", priority=P1, needs=("customer_mobile",), expected="200; profileComplete = true; email lower-cased")
+def _(t):
+    r = t.status(t.put("/api/customer/profile", "customer", {"name": "Riya Mehta", "email": "Riya@Example.com"}), 200)
+    t.check(r.field("profileComplete") is True and r.field("email") == "riya@example.com", "profile complete", r.json)
+    t.ctx.customer_user_id = r.field("userId")
+
+
+@S.case("Customers never appear in Access Management", kind=SECURITY, priority=P1, needs=("customer_user_id",),
+        expected="Not in the staff user list; their access page gives 404")
+def _(t):
+    r = t.status(t.get("/api/access/users?search=Riya%20Mehta&pageSize=100", "admin"), 200)
+    t.check(t.ctx.customer_user_id not in [u["id"] for u in r.items], "not listed", r.json)
+    t.status(t.get(f"/api/access/users/{t.ctx.customer_user_id}/access", "admin"), 404)
+
+
+@S.case("Add addresses; the newest default wins", priority=P1, needs=("customer_user_id",),
+        expected="First address is the default; a second one marked default takes over")
+def _(t):
+    home = {"label": "Home", "recipientName": "Riya Mehta", "recipientMobile": t.ctx.customer_mobile, "line": "12 Marine Drive",
+            "city": "Mumbai", "state": "Maharashtra", "pincode": "400001"}
+    r = t.status(t.post("/api/customer/addresses", "customer", home), 200)
+    t.check(len(r.field("addresses", default=[])) == 1 and r.field("addresses", 0, "isDefault"), "first is default", r.json)
+    r = t.status(t.post("/api/customer/addresses", "customer",
+                        dict(home, label="Office", line="5 Hill Road", pincode="400050", recipientName="Arun Mehta", isDefault=True)), 200)
+    default = next((a for a in r.field("addresses", default=[]) if a["isDefault"]), None)
+    t.check(default and default["label"] == "Office" and len(r.field("addresses")) == 2, "Office is the default", r.json)
+    t.ctx.home, t.ctx.office = home, default
+
+
+@S.case("An address needs a valid pincode", kind=VALIDATION, priority=P2, needs=("home",), expected="400")
+def _(t):
+    t.status(t.post("/api/customer/addresses", "customer", dict(t.ctx.home, pincode="12")), 400)
+
+
+@S.case("Edit an address", priority=P2, needs=("office",), expected="PUT changes the line and keeps it the default")
+def _(t):
+    o = t.ctx.office
+    body = {k: o[k] for k in ("label", "recipientName", "recipientMobile", "line", "city", "state", "pincode")}
+    r = t.status(t.put(f"/api/customer/addresses/{o['id']}", "customer", dict(body, line="7 Hill Road", isDefault=True)), 200)
+    edited = next((a for a in r.field("addresses", default=[]) if a["id"] == o["id"]), {})
+    t.check(edited.get("line") == "7 Hill Road" and edited.get("isDefault"), "the line changed", r.json)
+
+
+@S.case("Removing the default makes the other address the default", priority=P2, needs=("office",),
+        expected="One address left, and it is the default")
+def _(t):
+    r = t.status(t.delete(f"/api/customer/addresses/{t.ctx.office['id']}", "customer"), 200)
+    t.check(len(r.field("addresses", default=[])) == 1 and r.field("addresses", 0, "isDefault"), "the other is default", r.json)
+
+
+@S.case("Another customer's address can't be changed", kind=SECURITY, priority=P1, needs=("home",), expected="404")
+def _(t):
+    mine = t.status(t.get("/api/customer/profile", "customer"), 200).field("addresses", default=[])
+    t.check(mine, "the customer has an address")
+    t.status(t.delete(f"/api/customer/addresses/{mine[0]['id']}", "customer2"), 404)
+
+
+@S.case("Save and remove a design in the wishlist", priority=P2, needs=("store_products", "customer_mobile"),
+        expected="PUT adds BRV-1001 (available); GET lists it; DELETE empties the list")
+def _(t):
+    walnut = t.ctx.store_products["BRV-1001"]
+    r = t.status(t.put(f"/api/customer/wishlist/{walnut['id']}", "customer"), 200)
+    t.check([w["designCode"] for w in r.json] == ["BRV-1001"] and r.json[0]["isAvailable"], "saved", r.json)
+    r = t.status(t.get("/api/customer/wishlist", "customer"), 200)
+    t.check(len(r.json) == 1, "listed", r.json)
+    r = t.status(t.delete(f"/api/customer/wishlist/{walnut['id']}", "customer"), 200)
+    t.check(r.json == [], "removed", r.json)
+
+
+@S.case("An unknown design can't be saved", kind=NEGATIVE, priority=P3, needs=("customer_mobile",), expected="404")
+def _(t):
+    t.status(t.put(f"/api/customer/wishlist/{data.UNKNOWN_ID}", "customer"), 404)
+
+
+@S.case("Staff are not customers", kind=SECURITY, priority=P1, needs=("tokens",), expected="GET /api/customer/profile as admin gives 403")
+def _(t):
+    t.status(t.get("/api/customer/profile", "admin"), 403)
+
+
+# ====================================================================== Cart, checkout and payment
+CHK = Suite("CHK", "Cart, checkout and payment", "End user", "End user: cart, checkout, order confirmation, online payment")
+S = CHK
+
+
+@S.case("The cart refuses a finish the design doesn't have", kind=NEGATIVE, priority=P2, needs=("store_products", "customer_mobile"),
+        expected="422")
+def _(t):
+    t.status(t.put(f"/api/customer/cart/{t.ctx.store_products['BRV-1002']['id']}", "customer", {"quantity": 12, "finish": "Velvet"}), 422)
+
+
+@S.case("A design that isn't for sale can't be added", kind=NEGATIVE, priority=P3, needs=("customer_mobile",), expected="404")
+def _(t):
+    t.status(t.put(f"/api/customer/cart/{data.UNKNOWN_ID}", "customer", {"quantity": 1, "finish": None}), 404)
+
+
+@S.case("A quantity of zero is refused", kind=VALIDATION, priority=P3, needs=("store_products", "customer_mobile"), expected="400")
+def _(t):
+    t.status(t.put(f"/api/customer/cart/{t.ctx.store_products['MER-3001']['id']}", "customer", {"quantity": 0, "finish": None}), 400)
+
+
+@S.case("Add, change and remove cart lines", priority=P1, needs=("store_products", "customer_mobile"),
+        expected="Two designs and 17 sheets; removing a line updates the totals; the line can be added back")
+def _(t):
+    ivory, merino, walnut = (t.ctx.store_products[c] for c in ("BRV-1002", "MER-3001", "BRV-1001"))
+    t.status(t.put(f"/api/customer/cart/{walnut['id']}", "customer", {"quantity": 3, "finish": "Matte"}), 200)
+    r = t.status(t.delete(f"/api/customer/cart/{walnut['id']}", "customer"), 200)
+    t.check(r.field("designCount") == 0, "the removed line is gone", r.json)
+    t.status(t.put(f"/api/customer/cart/{ivory['id']}", "customer", {"quantity": 12, "finish": "High gloss"}), 200)
+    r = t.status(t.put(f"/api/customer/cart/{merino['id']}", "customer", {"quantity": 5, "finish": None}), 200)
+    t.check(r.field("designCount") == 2 and r.field("itemCount") == 17, "2 designs, 17 sheets", r.json)
+    r = t.status(t.get("/api/customer/cart", "customer"), 200)
+    t.check(r.field("itemCount") == 17, "GET shows the same cart", r.json)
+    t.ctx.cart_ready = True
+
+
+def delivery(t):
+    return {"recipientName": "Riya Mehta", "recipientMobile": t.ctx.customer_mobile, "line": "12 Marine Drive", "city": "Mumbai",
+            "state": "Maharashtra", "pincode": "400001"}
+
+
+@S.case("Checkout needs the terms", kind=VALIDATION, priority=P2, needs=("cart_ready",), expected="400")
+def _(t):
+    t.status(t.post("/api/customer/checkout", "customer", {"address": delivery(t), "acceptTerms": False}), 400)
+
+
+@S.case("Checkout to a pincode that isn't served is refused", kind=NEGATIVE, priority=P1, needs=("cart_ready",), expected="422")
+def _(t):
+    t.status(t.post("/api/customer/checkout", "customer", {"address": dict(delivery(t), pincode="560001"), "acceptTerms": True}), 422)
+
+
+@S.case("Checkout places one order per design, routed by pincode", priority=P1, needs=("cart_ready",),
+        expected="BRV-1002 goes to the dealer serving 400001; MER-3001 (no dealer there) becomes a direct order; the cart empties")
+def _(t):
+    r = t.status(t.post("/api/customer/checkout", "customer", {"address": delivery(t), "acceptTerms": True}), 200)
+    by_code = {o["designCode"]: o for o in r.json} if isinstance(r.json, list) else {}
+    dealer_order, direct_order = by_code.get("BRV-1002"), by_code.get("MER-3001")
+    t.check(dealer_order and direct_order, "two orders", r.json)
+    t.check(dealer_order["route"] == "Dealer" and dealer_order["awaiting"] == "Dealer" and dealer_order["finish"] == "High gloss",
+            "the dealer order", dealer_order)
+    t.check(direct_order["route"] == "Direct" and direct_order["awaiting"] == "Client", "the direct order", direct_order)
+    t.ctx.placed, t.ctx.dealer_order, t.ctx.direct_order = r.json, dealer_order, direct_order
+    cart = t.status(t.get("/api/customer/cart", "customer"), 200)
+    t.check(cart.field("designCount") == 0, "the cart is empty", cart.json)
+
+
+@S.case("An empty cart can't be checked out", kind=NEGATIVE, priority=P2, needs=("placed",), expected="422")
+def _(t):
+    t.status(t.post("/api/customer/checkout", "customer", {"address": delivery(t), "acceptTerms": True}), 422)
+
+
+@S.case("My orders list the new orders", priority=P1, needs=("placed",), expected="Both order codes are listed; detail opens")
+def _(t):
+    r = t.status(t.get("/api/customer/orders", "customer"), 200)
+    t.check({o["code"] for o in r.items} >= {o["code"] for o in t.ctx.placed}, "both listed", r.json)
+    t.status(t.get(f"/api/customer/orders/{t.ctx.dealer_order['id']}", "customer"), 200)
+
+
+@S.case("Payment can't start before the order is confirmed", kind=NEGATIVE, priority=P1, needs=("dealer_order",), expected="409")
+def _(t):
+    t.status(t.get(f"/api/customer/orders/{t.ctx.dealer_order['id']}/payment", "customer"), 409)
+
+
+@S.case("The dealer confirms part of the quantity; the customer is told", priority=P1, needs=("dealer_order",),
+        expected="Dealer gets the order request; confirms 10 of 12; the customer sees Confirmed, awaiting the customer")
+def _(t):
+    oid = t.ctx.dealer_order["id"]
+    t.check("order-request" in notice_kinds(t, "dealer", oid), "the dealer got the order request")
+    t.status(t.post(f"/api/dealer/orders/{oid}/confirm", "dealer", {"quantity": 10, "deliveryDays": 4, "total": 6000}), 200)
+    o = t.status(t.get(f"/api/customer/orders/{oid}", "customer"), 200)
+    t.check(o.field("status") == "Confirmed" and o.field("awaiting") == "Customer" and o.field("confirmedQuantity") == 10
+            and o.field("deliveryDays") == 4 and o.field("total") == 6000, "confirmed quantity, days and total", o.json)
+    t.check("order-confirmed" in notice_kinds(t, "customer", oid), "the customer is told")
+    t.ctx.dealer_order_confirmed = True
+
+
+@S.case("Payment quote and promo codes", priority=P1, needs=("dealer_order_confirmed",),
+        expected="6000 payable with IVORY10 offered; ivory10 takes 600 off; another product's code gives 422")
+def _(t):
+    oid = t.ctx.dealer_order["id"]
+    q = t.status(t.get(f"/api/customer/orders/{oid}/payment", "customer"), 200)
+    t.check(q.field("payable") == 6000 and "IVORY10" in [x["code"] for x in q.field("offers", default=[])], "the quote", q.json)
+    q = t.status(t.get(f"/api/customer/orders/{oid}/payment?promoCode=ivory10", "customer"), 200)
+    t.check(q.field("discount") == 600 and q.field("payable") == 5400, "10% off, case-insensitive code", q.json)
+    t.status(t.get(f"/api/customer/orders/{oid}/payment?promoCode=DOORSKIN5", "customer"), 422)
+    t.status(t.get(f"/api/customer/orders/{oid}/payment?promoCode=NOSUCHCODE", "customer"), 422)
+
+
+@S.case("Paying needs the terms", kind=VALIDATION, priority=P2, needs=("dealer_order_confirmed",), expected="400")
+def _(t):
+    t.status(t.post(f"/api/customer/orders/{t.ctx.dealer_order['id']}/payment", "customer", {"promoCode": "IVORY10", "acceptTerms": False}), 400)
+
+
+@S.case("Open the online payment for the discounted amount", priority=P1, needs=("dealer_order_confirmed",),
+        expected="A Fake gateway session for 5400")
+def _(t):
+    r = t.status(t.post(f"/api/customer/orders/{t.ctx.dealer_order['id']}/payment", "customer", {"promoCode": "IVORY10", "acceptTerms": True}), 200)
+    t.check(r.field("amount") == 5400 and r.field("gateway") == "Fake", "the session", r.json)
+    t.ctx.order_session = r.json
+
+
+@S.case("A forged gateway signature is refused", kind=SECURITY, priority=P1, needs=("order_session",), expected="400; the payment stays unpaid")
+def _(t):
+    t.status(pay(t, "customer", t.ctx.order_session, signature="0" * 64), 400)
+    p = t.status(t.get(f"/api/customer/payments/{t.ctx.order_session['paymentId']}", "customer"), 200)
+    t.check(p.field("status") != "Paid", "not paid", p.json)
+
+
+@S.case("Another customer can't see or verify my payment", kind=SECURITY, priority=P1, needs=("order_session",), expected="404 for both")
+def _(t):
+    t.status(t.get(f"/api/customer/payments/{t.ctx.order_session['paymentId']}", "customer2"), 404)
+    t.status(pay(t, "customer2", t.ctx.order_session), 404)
+
+
+@S.case("A signed payment is verified and the order is paid", priority=P1, needs=("order_session",),
+        expected="Payment Paid; order PaymentDone with 5400 paid, IVORY10 and a 600 discount")
+def _(t):
+    r = t.status(pay(t, "customer", t.ctx.order_session), 200)
+    t.check(r.field("status") == "Paid", "paid", r.json)
+    o = t.status(t.get(f"/api/customer/orders/{t.ctx.dealer_order['id']}", "customer"), 200)
+    t.check(o.field("status") == "PaymentDone" and o.field("amountPaid") == 5400 and o.field("promoCode") == "IVORY10"
+            and o.field("discountAmount") == 600, "the order is paid with the code", o.json)
+    t.ctx.order_paid = True
+
+
+@S.case("Verifying again changes nothing", priority=P2, needs=("order_paid",), expected="200 Paid, idempotent")
+def _(t):
+    r = t.status(pay(t, "customer", t.ctx.order_session), 200)
+    t.check(r.field("status") == "Paid", "still paid", r.json)
+
+
+@S.case("A paid order can't be paid again", kind=NEGATIVE, priority=P1, needs=("order_paid",), expected="409")
+def _(t):
+    t.status(t.post(f"/api/customer/orders/{t.ctx.dealer_order['id']}/payment", "customer", {"promoCode": None, "acceptTerms": True}), 409)
+
+
+@S.case("Payment notices and the admin payment list", priority=P1, needs=("order_paid",),
+        expected="Dealer: order-paid and the address; customer: payment-received; admin sees the payment as Paid")
+def _(t):
+    oid = t.ctx.dealer_order["id"]
+    t.check("order-paid" in notice_kinds(t, "dealer", oid), "the dealer is told")
+    t.check("payment-received" in notice_kinds(t, "customer", oid), "the customer gets a receipt")
+    d = t.status(t.get(f"/api/dealer/orders/{oid}", "dealer"), 200)
+    t.check(d.field("deliveryAddress"), "the dealer sees the address", d.json)
+    p = t.status(t.get("/api/billing/payments?search=" + t.ctx.order_session["code"], "admin"), 200)
+    t.check([x["status"] for x in p.items] == ["Paid"], "the admin sees it", p.json)
+
+
+@S.case("The company confirms the direct order", priority=P1, needs=("direct_order",),
+        expected="Royal confirms 5 sheets; the customer sees Confirmed, awaiting the customer")
+def _(t):
+    did = t.ctx.direct_order["id"]
+    t.status(t.post(f"/api/client/orders/{did}/confirm", "royal", {"quantity": 5, "deliveryDays": 6, "total": 4000}), 200)
+    o = t.status(t.get(f"/api/customer/orders/{did}", "customer"), 200)
+    t.check(o.field("status") == "Confirmed" and o.field("awaiting") == "Customer", "confirmed", o.json)
+
+
+@S.case("Gateway webhooks need the gateway's signature", kind=SECURITY, priority=P1, expected="401 without a valid signature")
+def _(t):
+    t.status(t.post("/api/payments/webhook", raw=b'{"eventId":"x"}', headers={"Content-Type": "application/json"}), 401)
+
+
+@S.case("A customer can't open someone else's order", kind=SECURITY, priority=P1, needs=("placed",), expected="404")
+def _(t):
+    r = t.status(t.get("/api/ordering/orders?pageSize=100", "admin"), 200)
+    mine = {o["id"] for o in t.ctx.placed}
+    other = next((o for o in r.items if o["id"] not in mine), None)
+    t.check(other, "another order exists")
+    t.status(t.get(f"/api/customer/orders/{other['id']}", "customer"), 404)
+    t.status(t.get(f"/api/customer/orders/{t.ctx.dealer_order['id']}", "customer2"), 404)
+
+
+# ====================================================================== Enquiries, packages, custom designs, requests
+CED = Suite("CED", "Enquiries, packages and custom designs", "End user",
+            "End user: enquiries, design packages, custom design requests; photo privacy")
+S = CED
+
+
+@S.case("An enquiry needs consent to be contacted", kind=VALIDATION, priority=P2, needs=("store_products", "customer_user_id"), expected="400")
+def _(t):
+    t.status(t.post("/api/customer/enquiries", "customer", {"productId": t.ctx.store_products["BRV-1001"]["id"],
+                                                           "question": "Is this available in 1 mm?", "contactConsent": False}), 400)
+
+
+@S.case("Raise an enquiry about a design", priority=P1, needs=("store_products", "customer_user_id"),
+        expected="200 AwaitingClient, prefilled with the customer's name and the design code; the company sees it")
+def _(t):
+    r = t.status(t.post("/api/customer/enquiries", "customer", {"productId": t.ctx.store_products["BRV-1001"]["id"],
+                                                               "question": "Is this available in 1 mm thickness?", "contactConsent": True}), 200)
+    t.check(r.field("status") == "AwaitingClient" and r.field("customerName") == "Riya Mehta" and "BRV-1001" in (r.field("subject") or ""),
+            "prefilled enquiry", r.json)
+    mine = t.status(t.get("/api/customer/enquiries", "customer"), 200)
+    t.check(len(mine.json) == 1, "one enquiry", mine.json)
+    t.status(t.get(f"/api/customer/enquiries/{r.field('id')}", "customer"), 200)
+    t.status(t.get(f"/api/customer/enquiries/{r.field('id')}", "customer2"), 404)
+    company = t.status(t.get("/api/client/enquiries?pageSize=100", "alpha"), 200)
+    t.check(r.field("code") in [e["code"] for e in company.items], "Alpha sees it", company.json)
+
+
+@S.case("A custom design needs a package", kind=NEGATIVE, priority=P1, needs=("store_packages", "customer_user_id"), expected="409")
+def _(t):
+    pro = next(p for p in t.ctx.store_packages if p["name"] == "Professional custom design")
+    t.ctx.pro_package = pro
+    t.status(t.post("/api/customer/design-requests", "customer",
+                    {"packageId": pro["id"], "title": "Kitchen shutters", "brief": "Warm wood tones.", "referenceImageUploadKey": None}), 409)
+
+
+@S.case("Buy a design package", priority=P1, needs=("pro_package",), expected="Session for the package price; paid; usable")
+def _(t):
+    pro = t.ctx.pro_package
+    s = t.status(t.post(f"/api/customer/packages/{pro['id']}/purchase", "customer"), 200)
+    t.check(s.field("amount") == pro["price"], "the package price", s.json)
+    t.check(t.status(pay(t, "customer", s.json), 200).field("status") == "Paid", "paid")
+    b = t.status(t.get("/api/customer/packages", "customer"), 200)
+    t.check(len(b.json) == 1 and b.json[0]["isUsable"], "usable", b.json)
+    t.ctx.package_bought = True
+
+
+@S.case("Raise a custom design with a room photo", priority=P1, needs=("package_bought",),
+        expected="Photo uploaded; request New with the customer's name; the package is used up and can't be reused (409)")
+def _(t):
+    key = upload_png(t, "customer", "design-reference", "my-kitchen.png")
+    design = {"packageId": t.ctx.pro_package["id"], "title": "Kitchen shutters", "brief": "Warm wood tones, matte finish.",
+              "referenceImageUploadKey": key}
+    r = t.status(t.post("/api/customer/design-requests", "customer", design), 200)
+    t.check(r.field("status") == "New" and r.field("customerName") == "Riya Mehta", "the request", r.json)
+    t.ctx.design_id = r.field("id")
+    b = t.status(t.get("/api/customer/packages", "customer"), 200)
+    t.check(not b.json[0]["isUsable"], "used up", b.json)
+    t.status(t.post("/api/customer/design-requests", "customer", dict(design, referenceImageUploadKey=None)), 409)
+    mine = t.status(t.get("/api/customer/design-requests", "customer"), 200)
+    t.check(len(mine.json) == 1, "listed", mine.json)
+
+
+@S.case("Privacy: the customer sees their own room photo", kind=SECURITY, priority=P1, needs=("design_id",),
+        expected="A photo link that downloads")
+def _(t):
+    r = t.status(t.get(f"/api/customer/design-requests/{t.ctx.design_id}", "customer"), 200)
+    t.check(r.field("referenceImageUrl"), "a photo link", r.json)
+    t.status(t.get(None, url=r.field("referenceImageUrl")), 200)
+
+
+@S.case("Privacy: the admin sees that a photo exists, not the photo", kind=SECURITY, priority=P1, needs=("design_id",),
+        expected="hasReferenceImage = true, referenceImageUrl = null")
+def _(t):
+    r = t.status(t.get(f"/api/engagement/design-requests/{t.ctx.design_id}", "admin"), 200)
+    t.check(r.field("hasReferenceImage") and r.field("referenceImageUrl") is None, "no link for the admin", r.json)
+
+
+@S.case("Privacy: the assigned designer sees the photo", kind=SECURITY, priority=P1, needs=("design_id", "meera_id"),
+        expected="After assignment, Meera gets the link on her desk and in the console")
+def _(t):
+    rid = t.ctx.design_id
+    t.status(t.put(f"/api/engagement/design-requests/{rid}/designer", "admin", {"designerId": t.ctx.meera_id}), 200)
+    t.check(t.status(t.get(f"/api/designer/design-requests/{rid}", "meera"), 200).field("referenceImageUrl"), "on the desk")
+    t.check(t.status(t.get(f"/api/engagement/design-requests/{rid}", "meera"), 200).field("referenceImageUrl"), "in the console")
+    t.ctx.design_assigned = True
+
+
+@S.case("Privacy: the result reaches the customer only when returned", kind=SECURITY, priority=P1, needs=("design_assigned",),
+        expected="Before return: hasResultImage but no link; after return: Delivered with a link; design-ready notice")
+def _(t):
+    rid = t.ctx.design_id
+    t.status(t.post(f"/api/designer/design-requests/{rid}/start", "meera"), 200)
+    key = upload_png(t, "meera", "design-result", "kitchen-final.png")
+    t.status(t.put(f"/api/designer/design-requests/{rid}/result", "meera", {"uploadKey": key}), 200)
+    before = t.status(t.get(f"/api/customer/design-requests/{rid}", "customer"), 200)
+    t.check(before.field("hasResultImage") and before.field("resultImageUrl") is None, "not yet visible", before.json)
+    t.status(t.post(f"/api/designer/design-requests/{rid}/return", "meera"), 200)
+    after = t.status(t.get(f"/api/customer/design-requests/{rid}", "customer"), 200)
+    t.check(after.field("status") == "Delivered" and after.field("resultImageUrl"), "visible after return", after.json)
+    t.status(t.get(None, url=after.field("resultImageUrl")), 200)
+    t.check("design-ready" in notice_kinds(t, "customer", rid), "the customer is told")
+    t.ctx.design_returned = True
+
+
+@S.case("Privacy: the admin never sees the customer's photo or design", kind=SECURITY, priority=P1, needs=("design_returned",),
+        expected="Both links are null for the admin")
+def _(t):
+    r = t.status(t.get(f"/api/engagement/design-requests/{t.ctx.design_id}", "admin"), 200)
+    t.check(r.field("resultImageUrl") is None and r.field("referenceImageUrl") is None, "no links", r.json)
+
+
+@S.case("Privacy: another customer can't open or list the request", kind=SECURITY, priority=P1, needs=("design_id",),
+        expected="404 for the request; an empty list")
+def _(t):
+    t.status(t.get(f"/api/customer/design-requests/{t.ctx.design_id}", "customer2"), 404)
+    r = t.status(t.get("/api/customer/design-requests", "customer2"), 200)
+    t.check(r.json == [], "nothing listed", r.json)
+
+
+@S.case("Share feedback; the admin sees it", priority=P2, needs=("customer_user_id",), expected="200; a customer-feedback notice for the admin")
+def _(t):
+    t.status(t.post("/api/customer/requests/feedback", "customer", {"topic": "Checkout", "note": "Smooth, but show delivery dates earlier."}), 200)
+    r = t.status(t.get("/api/notifications?kind=customer-feedback", "admin"), 200)
+    t.check(r.items, "the admin sees it", r.json)
+
+
+@S.case("Ask for a copy of my data", priority=P2, needs=("customer_user_id",), expected="200")
+def _(t):
+    t.status(t.post("/api/customer/requests/data", "customer", {"kind": "Copy", "note": None}), 200)
+
+
+@S.case("An unknown data request kind is refused", kind=VALIDATION, priority=P3, needs=("customer_user_id",), expected="400")
+def _(t):
+    t.status(t.post("/api/customer/requests/data", "customer", {"kind": "Sell", "note": None}), 400)

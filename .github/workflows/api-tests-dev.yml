@@ -1,17 +1,17 @@
-name: OpenAPI dump (temporary)
+name: API tests (temporary)
 
 on:
   push:
     branches: [feature/api-qa-suite]
-    paths: ['.github/workflows/openapi-dump.yml']
+    paths: ['.github/workflows/api-tests-dev.yml', 'tests/Api/**']
 
 permissions:
   contents: read
 
 jobs:
-  dump:
+  api-tests:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
     services:
       mssql:
         image: mcr.microsoft.com/mssql/server:2022-latest
@@ -37,22 +37,20 @@ jobs:
         with:
           global-json-file: global.json
       - run: dotnet build Dekovino.sln -c Release
-      - name: Start the API and dump the documents
+      - name: Start the API
         env:
           ASPNETCORE_URLS: http://127.0.0.1:5080
           Storage__Disk__BaseUrl: http://127.0.0.1:5080
         run: |
           nohup dotnet run --no-build -c Release --no-launch-profile --project src/Backend/Hosts/Dekovino.Api > api.log 2>&1 &
           for i in $(seq 1 120); do curl -fs http://127.0.0.1:5080/health/live > /dev/null && break; sleep 2; done
-          mkdir out
-          curl -fs http://127.0.0.1:5080/openapi/v1.json -o out/openapi.json
-          TOKEN=$(curl -s -X POST http://127.0.0.1:5080/api/auth/login -H 'Content-Type: application/json' -d '{"email":"admin@dekovino.local","password":"ChangeMe!Dev12345"}' | python3 -c 'import json,sys;print(json.load(sys.stdin)["accessToken"])')
-          for p in partners/clients ordering/orders engagement/design-requests catalogue/categories access/users access/roles; do
-            curl -s "http://127.0.0.1:5080/api/$p?pageSize=3" -H "Authorization: Bearer $TOKEN" > "out/$(echo $p | tr / _).json"
-          done
-          cp api.log out/
-          cp src/Backend/Hosts/Dekovino.Api/Database/SampleData/sample-data.json out/ || true
+          curl -fs http://127.0.0.1:5080/health/live
+      - name: API tests
+        run: python3 tests/Api/run_api_tests.py http://127.0.0.1:5080 --out artifacts/api-tests
+      - if: always()
+        run: cp api.log artifacts/api-tests/ || true
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
-          name: openapi
-          path: out
+          name: api-test-report
+          path: artifacts/api-tests
