@@ -45,3 +45,13 @@ def notice_kinds(t, as_, related_id):
 
 def today(t):
     return data.today(t.config["businessUtcOffsetMinutes"])
+
+
+def webhook(t, event):
+    """Posts a gateway event signed the way the fake gateway signs it (HMAC-SHA256 of the body, X-Fake-Signature)."""
+    import hashlib
+    import hmac
+    import json
+    body = json.dumps(event).encode()
+    signature = hmac.new(t.config["fakeGatewaySecret"].encode(), body, hashlib.sha256).hexdigest()
+    return t.post("/api/payments/webhook", raw=body, headers={"Content-Type": "application/json", "X-Fake-Signature": signature})

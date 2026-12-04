@@ -1,7 +1,7 @@
 """The storefront (guests) and the end-user journey: account, cart, checkout, payment, enquiries, custom designs."""
 from qa import data
 from qa.framework import FUNCTIONAL, NEGATIVE, P1, P2, P3, SECURITY, VALIDATION, Suite
-from qa.steps import notice_kinds, pay, upload_png
+from qa.steps import notice_kinds, pay, upload_png, webhook
 
 # ====================================================================== Storefront
 STO = Suite("STO", "Storefront for guests", "End user", "End user: browse categories, brands, products, offers and packages")
@@ -544,6 +544,45 @@ def _(t):
     t.status(t.get(f"/api/customer/design-requests/{t.ctx.design_id}", "customer2"), 404)
     r = t.status(t.get("/api/customer/design-requests", "customer2"), 200)
     t.check(r.json == [], "nothing listed", r.json)
+
+
+def captured(session, event_id):
+    return {"eventId": event_id, "type": 0, "gatewayOrderId": session["gatewayOrderId"], "gatewayPaymentId": "pay_hook_" + event_id,
+            "amountMinor": int(round(session["amount"] * 100)), "currency": session["currency"], "method": 1,
+            "occurredAtUtc": "2026-01-01T00:00:00Z"}
+
+
+@S.case("A signed gateway webhook completes a payment", priority=P1, needs=("store_packages",),
+        expected="A second customer buys a package; the signed Captured event returns 204; the payment is Paid and the package usable")
+def _(t):
+    t.need("tokens")
+    room = next(p for p in t.ctx.store_packages if p["name"] == "Room visualization")
+    s = t.status(t.post(f"/api/customer/packages/{room['id']}/purchase", "customer2"), 200)
+    t.status(webhook(t, captured(s.json, "evt_qa_" + data.RUN)), 204)
+    p = t.status(t.get(f"/api/customer/payments/{s.field('paymentId')}", "customer2"), 200)
+    t.check(p.field("status") == "Paid", "paid by the webhook", p.json)
+    b = t.status(t.get("/api/customer/packages", "customer2"), 200)
+    t.check(len(b.json) == 1 and b.json[0]["isUsable"], "the package is usable", b.json)
+    t.ctx.hook_session = s.json
+
+
+@S.case("A repeated webhook changes nothing", priority=P2, needs=("hook_session",),
+        expected="The same event again returns 204; still one package")
+def _(t):
+    t.status(webhook(t, captured(t.ctx.hook_session, "evt_qa_" + data.RUN)), 204)
+    b = t.status(t.get("/api/customer/packages", "customer2"), 200)
+    t.check(len(b.json) == 1, "one package", b.json)
+
+
+@S.case("A webhook body changed after signing is refused", kind=SECURITY, priority=P1, needs=("hook_session",),
+        expected="401 when the signature doesn't match the body")
+def _(t):
+    import hashlib, hmac, json
+    event = captured(t.ctx.hook_session, "evt_qa_tamper_" + data.RUN)
+    signature = hmac.new(t.config["fakeGatewaySecret"].encode(), json.dumps(event).encode(), hashlib.sha256).hexdigest()
+    event["amountMinor"] = 1
+    t.status(t.post("/api/payments/webhook", raw=json.dumps(event).encode(),
+                    headers={"Content-Type": "application/json", "X-Fake-Signature": signature}), 401)
 
 
 @S.case("Share feedback; the admin sees it", priority=P2, needs=("customer_user_id",), expected="200; a customer-feedback notice for the admin")

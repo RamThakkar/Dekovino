@@ -40,10 +40,11 @@ def _(t):
         t.observe(f"{len(no_summary)} of {len(ops)} operations have no summary in Swagger, for example: {', '.join(no_summary[:5])}.")
 
 
-@S.case("An unknown route returns a problem response", kind=NEGATIVE, priority=P3,
-        expected="GET /api/does-not-exist returns 404 as application/problem+json")
+@S.case("An unknown route returns a problem response", kind=NEGATIVE, priority=P3, needs=("tokens",),
+        expected="GET /api/does-not-exist: 401 for a guest (routes aren't revealed), 404 problem document when signed in")
 def _(t):
-    r = t.status(t.get("/api/does-not-exist"), 404)
+    t.status(t.get("/api/does-not-exist"), 401)
+    r = t.status(t.get("/api/does-not-exist", "admin"), 404)
     t.check(isinstance(r.json, dict) and r.json.get("status") == 404, "the body is a problem document", r.json)
 
 

@@ -7,8 +7,8 @@ from . import admin, auth, customer, final, generated, platform, portals
 
 def all_suites(catalogue, config):
     return [
-        platform.PLATFORM,
         auth.AUTH,
+        platform.PLATFORM,
         *generated.build(catalogue, config),
         portals.ADM, portals.CLP, portals.ISO, portals.DSG, portals.DLR,
         customer.STO, customer.CUS, customer.CHK, customer.CED,
