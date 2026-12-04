@@ -21,7 +21,10 @@ public sealed record DesignerDto(Guid Id, string? Name, string? EmployeeId);
 
 /// <summary>
 /// A row of "Custom designs" and of the designer's request board. <see cref="IsReadyToReturn"/>:
-/// in progress with the final image attached ("Ready to return").
+/// in progress with the final image attached ("Ready to return"). A customer's images are
+/// private: <see cref="ReferenceImageUrl"/> and <see cref="ResultImageUrl"/> are null for anyone
+/// but that customer and the assigned designer (the customer sees the result once returned);
+/// <see cref="HasReferenceImage"/> and <see cref="HasResultImage"/> still tell staff they exist.
 /// </summary>
 public sealed record DesignRequestDto(
     Guid Id,
@@ -39,7 +42,9 @@ public sealed record DesignRequestDto(
     Uri? ResultImageUrl,
     bool IsReadyToReturn,
     DateTimeOffset? StartedAtUtc,
-    DateTimeOffset? DeliveredAtUtc);
+    DateTimeOffset? DeliveredAtUtc,
+    bool HasReferenceImage,
+    bool HasResultImage);
 
 /// <summary>Filters of "Custom designs" and the request board; newest raised first unless <see cref="OldestFirst"/>.</summary>
 public sealed record SearchDesignRequestsQuery(
@@ -480,6 +485,7 @@ public sealed class DesignRequestService
         var designers = (await _designers.FindManyAsync(requests.Where(r => r.DesignerId is not null).Select(r => r.DesignerId!.Value).Distinct().ToList(), cancellationToken)
             .ConfigureAwait(false)).ToDictionary(d => d.Id);
 
+        var viewer = Guid.TryParse(_currentUser.UserId, out var id) ? id : (Guid?)null;
         var result = new List<DesignRequestDto>(requests.Count);
         foreach (var r in requests)
         {
@@ -492,10 +498,10 @@ public sealed class DesignRequestService
 
             result.Add(new DesignRequestDto(
                 r.Id, r.Code, r.Title, r.Brief, r.CustomerName, r.CustomerMobile, r.PackageId, designer, r.Status,
-                r.ReferenceImageKey is null ? null : await _files.GetDownloadUrlAsync(r.ReferenceImageKey).ConfigureAwait(false),
+                r.ReferenceImageKey is not null && r.IsReferenceVisibleTo(viewer) ? await _files.GetDownloadUrlAsync(r.ReferenceImageKey).ConfigureAwait(false) : null,
                 r.RaisedAtUtc, r.StatusChangedAtUtc,
-                r.ResultImageKey is null ? null : await _files.GetDownloadUrlAsync(r.ResultImageKey).ConfigureAwait(false),
-                r.IsReadyToReturn, r.StartedAtUtc, r.DeliveredAtUtc));
+                r.ResultImageKey is not null && r.IsResultVisibleTo(viewer) ? await _files.GetDownloadUrlAsync(r.ResultImageKey).ConfigureAwait(false) : null,
+                r.IsReadyToReturn, r.StartedAtUtc, r.DeliveredAtUtc, r.ReferenceImageKey is not null, r.ResultImageKey is not null));
         }
 
         return result;
