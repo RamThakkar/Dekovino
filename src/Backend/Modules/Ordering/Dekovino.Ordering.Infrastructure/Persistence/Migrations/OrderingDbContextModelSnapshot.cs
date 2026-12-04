@@ -84,10 +84,50 @@ namespace Dekovino.Ordering.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Dekovino.Ordering.Domain.Carts.Cart", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<Guid>("CustomerUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset?>("ModifiedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("ModifiedBy")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CustomerUserId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_Carts_CustomerUserId");
+
+                    b.ToTable("Carts", "ordering");
+                });
+
             modelBuilder.Entity("Dekovino.Ordering.Domain.Orders.Order", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal?>("AmountPaid")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
 
                     b.Property<string>("ChallanKey")
                         .HasMaxLength(512)
@@ -112,11 +152,18 @@ namespace Dekovino.Ordering.Infrastructure.Persistence.Migrations
                         .HasMaxLength(256)
                         .HasColumnType("nvarchar(256)");
 
+                    b.Property<Guid?>("CustomerUserId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<Guid?>("DealerId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<int?>("DeliveryDays")
                         .HasColumnType("int");
+
+                    b.Property<decimal?>("DiscountAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
 
                     b.Property<DateTimeOffset?>("ModifiedAtUtc")
                         .HasColumnType("datetimeoffset");
@@ -125,8 +172,20 @@ namespace Dekovino.Ordering.Infrastructure.Persistence.Migrations
                         .HasMaxLength(256)
                         .HasColumnType("nvarchar(256)");
 
+                    b.Property<DateTimeOffset?>("PaidAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("PaymentReference")
+                        .HasMaxLength(32)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(32)");
+
                     b.Property<DateTimeOffset>("PlacedAtUtc")
                         .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("PromoCode")
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
 
                     b.Property<string>("Route")
                         .IsRequired()
@@ -161,6 +220,9 @@ namespace Dekovino.Ordering.Infrastructure.Persistence.Migrations
                     b.HasIndex("DealerId")
                         .HasDatabaseName("IX_Orders_DealerId");
 
+                    b.HasIndex("CustomerUserId", "PlacedAtUtc")
+                        .HasDatabaseName("IX_Orders_Customer_Placed");
+
                     b.HasIndex("Status", "StatusChangedAtUtc")
                         .HasDatabaseName("IX_Orders_Status_Changed");
 
@@ -168,6 +230,37 @@ namespace Dekovino.Ordering.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("IX_Orders_Tenant_Placed");
 
                     b.ToTable("Orders", "ordering");
+                });
+
+            modelBuilder.Entity("Dekovino.Ordering.Domain.Carts.Cart", b =>
+                {
+                    b.OwnsMany("Dekovino.Ordering.Domain.Carts.CartLine", "Lines", b1 =>
+                        {
+                            b1.Property<Guid>("CartId")
+                                .HasColumnType("uniqueidentifier");
+
+                            b1.Property<Guid>("ProductId")
+                                .HasColumnType("uniqueidentifier");
+
+                            b1.Property<DateTimeOffset>("AddedAtUtc")
+                                .HasColumnType("datetimeoffset");
+
+                            b1.Property<string>("Finish")
+                                .HasMaxLength(100)
+                                .HasColumnType("nvarchar(100)");
+
+                            b1.Property<int>("Quantity")
+                                .HasColumnType("int");
+
+                            b1.HasKey("CartId", "ProductId");
+
+                            b1.ToTable("CartLines", "ordering");
+
+                            b1.WithOwner()
+                                .HasForeignKey("CartId");
+                        });
+
+                    b.Navigation("Lines");
                 });
 
             modelBuilder.Entity("Dekovino.Ordering.Domain.Orders.Order", b =>
@@ -230,6 +323,11 @@ namespace Dekovino.Ordering.Infrastructure.Persistence.Migrations
                                 .HasMaxLength(64)
                                 .HasColumnType("nvarchar(64)")
                                 .HasColumnName("DesignCode");
+
+                            b1.Property<string>("Finish")
+                                .HasMaxLength(100)
+                                .HasColumnType("nvarchar(100)")
+                                .HasColumnName("Finish");
 
                             b1.Property<Guid>("ProductId")
                                 .HasColumnType("uniqueidentifier")

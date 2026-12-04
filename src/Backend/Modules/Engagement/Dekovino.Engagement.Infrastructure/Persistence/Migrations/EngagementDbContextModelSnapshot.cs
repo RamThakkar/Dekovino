@@ -118,6 +118,9 @@ namespace Dekovino.Engagement.Infrastructure.Persistence.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
 
+                    b.Property<Guid?>("CustomerUserId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<DateTimeOffset?>("DeliveredAtUtc")
                         .HasColumnType("datetimeoffset");
 
@@ -176,6 +179,9 @@ namespace Dekovino.Engagement.Infrastructure.Persistence.Migrations
                         .IsUnique()
                         .HasDatabaseName("UX_DesignRequests_Code");
 
+                    b.HasIndex("CustomerUserId")
+                        .HasDatabaseName("IX_DesignRequests_CustomerUserId");
+
                     b.HasIndex("DesignerId")
                         .HasDatabaseName("IX_DesignRequests_DesignerId");
 
@@ -220,6 +226,9 @@ namespace Dekovino.Engagement.Infrastructure.Persistence.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
 
+                    b.Property<Guid?>("CustomerUserId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<DateTimeOffset?>("ModifiedAtUtc")
                         .HasColumnType("datetimeoffset");
 
@@ -262,6 +271,9 @@ namespace Dekovino.Engagement.Infrastructure.Persistence.Migrations
                     b.HasIndex("Code")
                         .IsUnique()
                         .HasDatabaseName("UX_Enquiries_Code");
+
+                    b.HasIndex("CustomerUserId")
+                        .HasDatabaseName("IX_Enquiries_CustomerUserId");
 
                     b.HasIndex("TenantId", "Status", "RaisedAtUtc")
                         .HasDatabaseName("IX_Enquiries_Tenant_Status_Raised");
