@@ -21,8 +21,10 @@ public enum DeliveryStatus
 
 /// <summary>
 /// One entry of the notification log: a "Log … request" action from a portal
-/// screen (password reset, login email, escalation, follow-up, reminder). It names
-/// the record it is about; nothing is sent until a delivery provider is chosen.
+/// screen (password reset, login email, escalation, follow-up, reminder) or an
+/// event another module records (password changed, account created). It names the
+/// record it is about and, when it concerns one, the client, so the client portal
+/// shows the client its own notices. Nothing is sent until a delivery provider is chosen.
 /// </summary>
 public sealed class Notice : Entity, IAggregateRoot, IAuditableEntity
 {
@@ -55,6 +57,14 @@ public sealed class Notice : Entity, IAggregateRoot, IAuditableEntity
 
     public Guid? RelatedId { get; private set; }
 
+    /// <summary>The client this notice concerns (not a tenant filter: Admin notices have none).</summary>
+    public Guid? ClientId { get; private set; }
+
+    /// <summary>When the recipient acknowledged it in their portal; null while pending.</summary>
+    public DateTimeOffset? AcknowledgedAtUtc { get; private set; }
+
+    public string? AcknowledgedBy { get; private set; }
+
     public string Text { get; private set; }
 
     public DeliveryStatus Delivery { get; private set; }
@@ -68,7 +78,8 @@ public sealed class Notice : Entity, IAggregateRoot, IAuditableEntity
     public string? ModifiedBy { get; set; }
 
     public static Notice Log(
-        string kind, RecipientKind recipient, string? recipientName, string subject, string? relatedType, Guid? relatedId, string text) =>
+        string kind, RecipientKind recipient, string? recipientName, string subject, string? relatedType, Guid? relatedId, Guid? clientId,
+        string text) =>
         new()
         {
             Id = Guid.CreateVersion7(),
@@ -78,9 +89,22 @@ public sealed class Notice : Entity, IAggregateRoot, IAuditableEntity
             Subject = Required(subject, SubjectMaxLength, "Subject"),
             RelatedType = Optional(relatedType, TypeMaxLength, "Related type"),
             RelatedId = relatedId,
+            ClientId = clientId,
             Text = Required(text, TextMaxLength, "Text"),
             Delivery = DeliveryStatus.Logged,
         };
+
+    /// <summary>Marks the notice as seen by its recipient (idempotent: the first acknowledgement is kept).</summary>
+    public void Acknowledge(DateTimeOffset now, string? by)
+    {
+        if (AcknowledgedAtUtc is not null)
+        {
+            return;
+        }
+
+        AcknowledgedAtUtc = now;
+        AcknowledgedBy = Optional(by, NameMaxLength, "Acknowledged by");
+    }
 
     private static string Required(string? value, int max, string field) =>
         Optional(value, max, field) ?? throw new DomainException($"{field} is required.", "notifications.required_field");

@@ -46,10 +46,10 @@ public static class DealerEndpoints
     }
 
     private static async Task<Ok<PagedResponse<DealerSummaryDto>>> SearchAsync(
-        DealerService service, Guid clientId, [AsParameters] PageRequest page, string? search, PartnerStatus? status,
+        DealerService service, Guid clientId, [AsParameters] PageRequest page, string? search, PartnerStatus? status, Guid? brandId,
         CancellationToken cancellationToken) =>
         TypedResults.Ok((await service.SearchAsync(
-            new SearchDealersQuery(clientId, search, status, page.PageNumber, page.PageSize), cancellationToken)).ToResponse());
+            new SearchDealersQuery(clientId, search, status, page.PageNumber, page.PageSize, brandId), cancellationToken)).ToResponse());
 
     private static async Task<Created<DealerDetailDto>> OnboardAsync(
         DealerService service, Guid clientId, OnboardDealerRequest request, CancellationToken cancellationToken)

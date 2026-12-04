@@ -185,8 +185,9 @@
     { "client": "royal", "subject": "Door skin sizes", "question": "Do you have 7 x 2.5 ft door skins?", "customer": "Kavya Nair", "mobile": "+919900000005", "product": "VRG-4001", "reply": null }
   ],
   "notices": [
-    { "kind": "client-escalation", "subject": "Alpha Design Surfaces", "recipientName": "Alpha Design Surfaces", "note": null },
+    { "kind": "client-escalation", "subject": "Alpha Design Surfaces", "recipientName": "Alpha Design Surfaces", "note": null, "client": "alpha" },
+    { "kind": "login-email-request", "subject": "Alpha Design Surfaces", "recipientName": "Alpha Design Surfaces", "note": null, "client": "alpha" },
     { "kind": "designer-reminder", "subject": "Living room feature wall", "recipientName": "Meera Iyer", "note": null },
-    { "kind": "password-reset-request", "subject": "Royal Laminates Pvt. Ltd.", "recipientName": null, "note": null }
+    { "kind": "password-reset-request", "subject": "Royal Laminates Pvt. Ltd.", "recipientName": null, "note": null, "client": "royal" }
   ]
 }

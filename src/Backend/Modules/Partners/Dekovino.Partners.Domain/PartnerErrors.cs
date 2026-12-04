@@ -20,4 +20,5 @@ public static class PartnerErrors
     public const string NoServiceArea = "partner.dealer_needs_pincode";
     public const string InvalidPincode = "partner.invalid_pincode";
     public const string NoAccount = "partner.no_account";
+    public const string NotPendingActivation = "partner.not_pending_activation";
 }

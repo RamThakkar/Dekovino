@@ -8,13 +8,26 @@ using Microsoft.Extensions.Configuration;
 
 namespace Dekovino.BuildingBlocks.Api.Overview;
 
+/// <summary>What one dashboard shows: metric keys in order, and which "needs attention" kinds.</summary>
+public sealed class OverviewAudienceOptions
+{
+    /// <summary>Metric keys to show, in order. Empty shows every metric the modules report.</summary>
+    public string[] Metrics { get; set; } = [];
+
+    /// <summary>Attention item kinds to show (e.g. <c>order</c>, <c>enquiry</c>). Empty shows every kind.</summary>
+    public string[] AttentionKinds { get; set; } = [];
+}
+
 /// <summary>Overview settings, bound from <c>Overview</c>.</summary>
 public sealed class OverviewOptions
 {
     public const string SectionName = "Overview";
 
-    /// <summary>Metric keys to show, in order. Empty shows every metric the modules report.</summary>
+    /// <summary>Super Admin overview: metric keys to show, in order. Empty shows every metric.</summary>
     public string[] Metrics { get; set; } = [];
+
+    /// <summary>Client portal "Operations overview".</summary>
+    public OverviewAudienceOptions Client { get; set; } = new();
 
     /// <summary>Most "needs attention" items per module.</summary>
     public int AttentionLimit { get; set; } = 5;
@@ -22,22 +35,45 @@ public sealed class OverviewOptions
 
 public sealed record OverviewDto(IReadOnlyList<OverviewMetric> Metrics, IReadOnlyList<AttentionItem> Attention);
 
-/// <summary><c>GET /api/overview</c>: dashboard counts and the "needs attention" list from every module.</summary>
+/// <summary>
+/// Dashboard counts and the "needs attention" list from every module's
+/// <see cref="IOverviewProvider"/>. Providers count through the tenant-filtered
+/// repositories, so a client caller only ever gets numbers about its own data.
+/// </summary>
 public static class OverviewEndpoints
 {
+    /// <summary><c>GET /api/overview</c>: the Super Admin overview.</summary>
     public static IEndpointRouteBuilder MapOverviewEndpoints(this IEndpointRouteBuilder app, string permission)
     {
         ArgumentNullException.ThrowIfNull(app);
 
         app.MapApiGroup("overview", "Overview").RequireAuthorization(permission)
-            .MapGet("/", GetAsync).WithName("GetOverview").WithSummary("Counts and items that need attention, across modules.");
+            .MapGet("/", (IEnumerable<IOverviewProvider> providers, IConfiguration configuration, CancellationToken cancellationToken) =>
+                GetAsync(providers, configuration, o => new OverviewAudienceOptions { Metrics = o.Metrics }, cancellationToken))
+            .WithName("GetOverview").WithSummary("Counts and items that need attention, across modules.");
+        return app;
+    }
+
+    /// <summary><c>GET /api/client/overview</c>: the client portal's "Operations overview" (own data only).</summary>
+    public static IEndpointRouteBuilder MapClientOverviewEndpoints(this IEndpointRouteBuilder app, string permission)
+    {
+        ArgumentNullException.ThrowIfNull(app);
+
+        app.MapApiGroup("client/overview", "Client portal").RequireAuthorization(permission)
+            .MapGet("/", (IEnumerable<IOverviewProvider> providers, IConfiguration configuration, CancellationToken cancellationToken) =>
+                GetAsync(providers, configuration, o => o.Client, cancellationToken))
+            .WithName("GetClientOverview").WithSummary("The company's action queue: counts and the items to act on first (Overview:Client).");
         return app;
     }
 
     private static async Task<Ok<OverviewDto>> GetAsync(
-        IEnumerable<IOverviewProvider> providers, IConfiguration configuration, CancellationToken cancellationToken)
+        IEnumerable<IOverviewProvider> providers,
+        IConfiguration configuration,
+        Func<OverviewOptions, OverviewAudienceOptions> audienceOf,
+        CancellationToken cancellationToken)
     {
         var options = configuration.GetSection(OverviewOptions.SectionName).Get<OverviewOptions>() ?? new OverviewOptions();
+        var audience = audienceOf(options);
         var limit = Math.Clamp(options.AttentionLimit, 0, 50);
 
         var metrics = new List<OverviewMetric>();
@@ -50,11 +86,13 @@ public static class OverviewEndpoints
             attention.AddRange(part.Attention);
         }
 
-        var shown = options.Metrics.Length == 0
+        var shown = audience.Metrics.Length == 0
             ? metrics
-            : options.Metrics.Select(k => metrics.Find(m => string.Equals(m.Key, k, StringComparison.OrdinalIgnoreCase)))
+            : audience.Metrics.Select(k => metrics.Find(m => string.Equals(m.Key, k, StringComparison.OrdinalIgnoreCase)))
                 .OfType<OverviewMetric>().ToList();
+        var kinds = audience.AttentionKinds;
+        var items = attention.Where(a => kinds.Length == 0 || kinds.Contains(a.Kind, StringComparer.OrdinalIgnoreCase));
 
-        return TypedResults.Ok(new OverviewDto(shown, attention.OrderBy(a => a.SinceUtc).ToList()));
+        return TypedResults.Ok(new OverviewDto(shown, items.OrderBy(a => a.SinceUtc).ToList()));
     }
 }

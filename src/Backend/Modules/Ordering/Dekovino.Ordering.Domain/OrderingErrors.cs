@@ -17,4 +17,10 @@ public static class OrderingErrors
     public const string OrderNotFound = "ordering.order_not_found";
     public const string ClientNotFound = "ordering.client_not_found";
     public const string InvalidPincode = "ordering.invalid_pincode";
+    public const string NotConfirmable = "ordering.not_confirmable";
+    public const string InvalidDeliveryDays = "ordering.invalid_delivery_days";
+    public const string NotYourRoute = "ordering.not_your_route";
+    public const string PaymentRequired = "ordering.payment_required";
+    public const string StatusNotAllowed = "ordering.status_not_allowed";
+    public const string NotAwaitingDealer = "ordering.not_awaiting_dealer";
 }

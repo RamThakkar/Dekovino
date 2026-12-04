@@ -1,8 +1,12 @@
 using Dekovino.BuildingBlocks.Abstractions.Errors;
 using Dekovino.BuildingBlocks.Abstractions.Paging;
 using Dekovino.BuildingBlocks.Abstractions.Persistence;
+using Dekovino.BuildingBlocks.Abstractions.Security;
 using Dekovino.BuildingBlocks.Abstractions.Specifications;
+using Dekovino.BuildingBlocks.Abstractions.Time;
+using Dekovino.Notifications.Contracts;
 using Dekovino.Notifications.Domain;
+using Dekovino.Partners.Contracts;
 using FluentValidation;
 using Microsoft.Extensions.Options;
 
@@ -27,6 +31,9 @@ public sealed class NotificationsOptions
     public const string SectionName = "Notifications";
 
     public List<RequestKindOption> RequestKinds { get; set; } = [];
+
+    /// <summary>Request kinds a client may send to Admin from the client portal (e.g. password reset, contact change).</summary>
+    public List<string> ClientRequestKinds { get; set; } = [];
 }
 
 /// <summary>Commits changes to the Notifications module's data.</summary>
@@ -34,7 +41,8 @@ public interface INotificationsUnitOfWork : IUnitOfWork;
 
 public sealed record NoticeDto(
     Guid Id, string Kind, string KindLabel, RecipientKind Recipient, string? RecipientName, string Subject,
-    string? RelatedType, Guid? RelatedId, string Text, DeliveryStatus Delivery, string? LoggedBy, DateTimeOffset CreatedAtUtc);
+    string? RelatedType, Guid? RelatedId, Guid? ClientId, string Text, DeliveryStatus Delivery, string? LoggedBy, DateTimeOffset CreatedAtUtc,
+    DateTimeOffset? AcknowledgedAtUtc);
 
 public sealed record RequestKindDto(string Key, string Label, RecipientKind Recipient);
 
@@ -43,9 +51,14 @@ public sealed record SearchNoticesQuery(RecipientKind? Recipient, string? Kind, 
 /// <summary>
 /// "Log … request" from any screen. <see cref="Kind"/> is a configured request kind;
 /// <see cref="Subject"/> names the record (e.g. "ORD-00012"); <see cref="RelatedType"/>
-/// and <see cref="RelatedId"/> link back to it.
+/// and <see cref="RelatedId"/> link back to it. <see cref="ClientId"/> names the client
+/// it concerns (defaults to <see cref="RelatedId"/> when <see cref="RelatedType"/> is
+/// <c>client</c>), so client-facing notices show in that client's portal.
 /// </summary>
-public sealed record LogRequest(string Kind, string Subject, string? RecipientName, string? RelatedType, Guid? RelatedId, string? Note);
+public sealed record LogRequest(string Kind, string Subject, string? RecipientName, string? RelatedType, Guid? RelatedId, string? Note, Guid? ClientId = null);
+
+/// <summary>A client's request to Admin from the client portal (kind from <c>Notifications:ClientRequestKinds</c>).</summary>
+public sealed record ClientRequest(string Kind, string? Note);
 
 public sealed class LogRequestValidator : AbstractValidator<LogRequest>
 {
@@ -57,7 +70,18 @@ public sealed class LogRequestValidator : AbstractValidator<LogRequest>
         RuleFor(x => x.Subject).NotEmpty().MaximumLength(Notice.SubjectMaxLength);
         RuleFor(x => x.RecipientName).MaximumLength(Notice.NameMaxLength);
         RuleFor(x => x.RelatedType).MaximumLength(Notice.TypeMaxLength).Matches("^[a-z][a-z0-9-]*$").When(x => !string.IsNullOrWhiteSpace(x.RelatedType));
-        RuleFor(x => x.Note).MaximumLength(500);
+        RuleFor(x => x.Note).MaximumLength(NoticeService.NoteMaxLength);
+    }
+}
+
+public sealed class ClientRequestValidator : AbstractValidator<ClientRequest>
+{
+    public ClientRequestValidator(IOptions<NotificationsOptions> options)
+    {
+        ArgumentNullException.ThrowIfNull(options);
+        var kinds = options.Value.ClientRequestKinds.ToHashSet(StringComparer.OrdinalIgnoreCase);
+        RuleFor(x => x.Kind).NotEmpty().Must(kinds.Contains).WithMessage($"Use one of: {string.Join(", ", kinds)}.");
+        RuleFor(x => x.Note).MaximumLength(NoticeService.NoteMaxLength);
     }
 }
 
@@ -100,22 +124,75 @@ internal sealed class SearchNoticesSpec : Specification<Notice>
     }
 }
 
-/// <summary>The Notifications screen (newest first) and the "Log … request" buttons.</summary>
-public sealed class NoticeService
+/// <summary>Notices for a client, from Admin or the platform (the client portal's "Notifications").</summary>
+internal sealed class ClientNoticesSpec : Specification<Notice>
 {
+    public ClientNoticesSpec(Guid clientId, bool? pendingOnly, int pageNumber, int pageSize)
+    {
+        AddCriteria(n => n.ClientId == clientId && n.Recipient == RecipientKind.Client);
+        if (pendingOnly is true)
+        {
+            AddCriteria(n => n.AcknowledgedAtUtc == null);
+        }
+
+        AddOrderByDescending(n => n.CreatedAtUtc);
+        AddOrderBy(n => n.Id);
+        ApplyNoTracking();
+        ApplyPaging(pageNumber, pageSize);
+    }
+}
+
+internal sealed class LastLoggedSpec : Specification<Notice, LastLoggedRow>
+{
+    public LastLoggedSpec(string kind, IReadOnlyCollection<Guid> relatedIds)
+    {
+        AddCriteria(n => n.Kind == kind && n.RelatedId != null && relatedIds.Contains(n.RelatedId.Value));
+        ApplySelector(n => new LastLoggedRow(n.RelatedId!.Value, n.CreatedAtUtc));
+        ApplyNoTracking();
+    }
+}
+
+internal sealed record LastLoggedRow(Guid RelatedId, DateTimeOffset CreatedAtUtc);
+
+/// <summary>
+/// The notification log: the Super Admin "Notifications" screen and its "Log … request"
+/// buttons, the client portal's notices and requests to Admin, and
+/// <see cref="INotificationLog"/> for other modules' events.
+/// </summary>
+public sealed class NoticeService : INotificationLog
+{
+    public const int NoteMaxLength = 500;
+    public const string ClientRelatedType = "client";
+
     private readonly IRepository<Notice> _notices;
     private readonly INotificationsUnitOfWork _unitOfWork;
+    private readonly IClientDirectory _clients;
+    private readonly IClock _clock;
+    private readonly ICurrentUser _currentUser;
     private readonly NotificationsOptions _options;
 
-    public NoticeService(IRepository<Notice> notices, INotificationsUnitOfWork unitOfWork, IOptions<NotificationsOptions> options)
+    public NoticeService(
+        IRepository<Notice> notices,
+        INotificationsUnitOfWork unitOfWork,
+        IClientDirectory clients,
+        IClock clock,
+        ICurrentUser currentUser,
+        IOptions<NotificationsOptions> options)
     {
         ArgumentNullException.ThrowIfNull(options);
         _notices = notices;
         _unitOfWork = unitOfWork;
+        _clients = clients;
+        _clock = clock;
+        _currentUser = currentUser;
         _options = options.Value;
     }
 
-    public IReadOnlyList<RequestKindDto> Kinds() => _options.RequestKinds.Select(k => new RequestKindDto(k.Key, k.Label, k.Recipient)).ToList();
+    public IReadOnlyList<RequestKindDto> Kinds() => _options.RequestKinds.Select(ToKindDto).ToList();
+
+    /// <summary>The request kinds a client may send to Admin.</summary>
+    public IReadOnlyList<RequestKindDto> ClientRequestKinds() =>
+        _options.ClientRequestKinds.Select(Find).OfType<RequestKindOption>().Select(ToKindDto).ToList();
 
     public async Task<PagedResult<NoticeDto>> SearchAsync(SearchNoticesQuery query, CancellationToken cancellationToken = default)
     {
@@ -124,28 +201,98 @@ public sealed class NoticeService
         return new PagedResult<NoticeDto>(page.Items.Select(ToDto).ToList(), page.TotalCount, page.PageNumber, page.PageSize);
     }
 
-    public async Task<NoticeDto> LogAsync(LogRequest request, CancellationToken cancellationToken = default)
+    public Task<NoticeDto> LogAsync(LogRequest request, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
-        var kind = Find(request.Kind) ?? throw new BadRequestException($"Unknown request kind '{request.Kind}'.", "notifications.unknown_kind");
+        var clientId = request.ClientId
+            ?? (string.Equals(request.RelatedType?.Trim(), ClientRelatedType, StringComparison.Ordinal) ? request.RelatedId : null);
+        return AddAsync(request.Kind, request.Subject, request.RecipientName, request.RelatedType, request.RelatedId, clientId, request.Note, cancellationToken);
+    }
+
+    /// <summary>The client's own notices (Admin's messages and platform events for the client), newest first.</summary>
+    public async Task<PagedResult<NoticeDto>> SearchForClientAsync(
+        Guid clientId, bool? pendingOnly, int pageNumber, int pageSize, CancellationToken cancellationToken = default)
+    {
+        var page = await _notices.PageAsync(new ClientNoticesSpec(clientId, pendingOnly, pageNumber, pageSize), pageNumber, pageSize, cancellationToken)
+            .ConfigureAwait(false);
+        return new PagedResult<NoticeDto>(page.Items.Select(ToDto).ToList(), page.TotalCount, page.PageNumber, page.PageSize);
+    }
+
+    /// <summary>"Acknowledge": only the client's own client-facing notices; others are reported as not found.</summary>
+    public async Task<NoticeDto> AcknowledgeForClientAsync(Guid clientId, Guid id, CancellationToken cancellationToken = default)
+    {
+        var notice = await _notices.GetByIdAsync(id, cancellationToken).ConfigureAwait(false);
+        if (notice is null || notice.ClientId != clientId || notice.Recipient != RecipientKind.Client)
+        {
+            throw new NotFoundException($"Notification {id} was not found.", "notifications.not_found");
+        }
+
+        notice.Acknowledge(_clock.UtcNow, _currentUser.UserName ?? _currentUser.UserId);
+        await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        return ToDto(notice);
+    }
+
+    /// <summary>A client's request to Admin (e.g. reset our password, change our email), logged against the client.</summary>
+    public async Task<NoticeDto> RequestFromClientAsync(Guid clientId, ClientRequest request, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        if (!_options.ClientRequestKinds.Contains(request.Kind?.Trim() ?? string.Empty, StringComparer.OrdinalIgnoreCase))
+        {
+            throw new BadRequestException($"Clients can't send '{request.Kind}' requests.", "notifications.unknown_kind");
+        }
+
+        var client = await _clients.FindAsync(clientId, cancellationToken).ConfigureAwait(false)
+            ?? throw new NotFoundException($"Client {clientId} was not found.", "notifications.client_not_found");
+        return await AddAsync(request.Kind!, $"{client.Code} {client.Name}", null, ClientRelatedType, client.Id, client.Id, request.Note, cancellationToken)
+            .ConfigureAwait(false);
+    }
+
+    async Task<LoggedNotice> INotificationLog.LogAsync(NoticeEntry entry, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(entry);
+        var notice = await AddAsync(entry.Kind, entry.Subject, entry.RecipientName, entry.RelatedType, entry.RelatedId, entry.ClientId, entry.Note,
+            cancellationToken).ConfigureAwait(false);
+        return new LoggedNotice(notice.Id, notice.Kind, notice.Text, notice.CreatedAtUtc, notice.LoggedBy);
+    }
+
+    public async Task<IReadOnlyDictionary<Guid, DateTimeOffset>> LastLoggedAsync(
+        string kind, IReadOnlyCollection<Guid> relatedIds, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(relatedIds);
+        if (relatedIds.Count == 0 || string.IsNullOrWhiteSpace(kind))
+        {
+            return new Dictionary<Guid, DateTimeOffset>();
+        }
+
+        var rows = await _notices.ListAsync(new LastLoggedSpec(kind.Trim(), relatedIds.Distinct().ToList()), cancellationToken).ConfigureAwait(false);
+        return rows.GroupBy(r => r.RelatedId).ToDictionary(g => g.Key, g => g.Max(r => r.CreatedAtUtc));
+    }
+
+    private async Task<NoticeDto> AddAsync(
+        string kindKey, string subject, string? recipientName, string? relatedType, Guid? relatedId, Guid? clientId, string? note,
+        CancellationToken cancellationToken)
+    {
+        var kind = Find(kindKey) ?? throw new BadRequestException($"Unknown request kind '{kindKey}'.", "notifications.unknown_kind");
 
         var text = kind.Template
             .Replace("{label}", kind.Label, StringComparison.Ordinal)
-            .Replace("{subject}", request.Subject.Trim(), StringComparison.Ordinal)
-            .Replace("{recipient}", request.RecipientName?.Trim() ?? kind.Recipient.ToString(), StringComparison.Ordinal)
-            .Replace("{note}", request.Note?.Trim() ?? string.Empty, StringComparison.Ordinal)
+            .Replace("{subject}", subject.Trim(), StringComparison.Ordinal)
+            .Replace("{recipient}", recipientName?.Trim() ?? kind.Recipient.ToString(), StringComparison.Ordinal)
+            .Replace("{note}", note?.Trim() ?? string.Empty, StringComparison.Ordinal)
             .Trim();
 
-        var notice = Notice.Log(kind.Key, kind.Recipient, request.RecipientName, request.Subject, request.RelatedType, request.RelatedId, text);
+        var notice = Notice.Log(kind.Key, kind.Recipient, recipientName, subject, relatedType, relatedId, clientId, text);
         await _notices.AddAsync(notice, cancellationToken).ConfigureAwait(false);
         await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return ToDto(notice);
     }
 
-    private RequestKindOption? Find(string key) =>
+    private RequestKindOption? Find(string? key) =>
         _options.RequestKinds.Find(k => string.Equals(k.Key, key?.Trim(), StringComparison.OrdinalIgnoreCase));
 
+    private static RequestKindDto ToKindDto(RequestKindOption k) => new(k.Key, k.Label, k.Recipient);
+
     private NoticeDto ToDto(Notice n) => new(
-        n.Id, n.Kind, Find(n.Kind)?.Label ?? n.Kind, n.Recipient, n.RecipientName, n.Subject, n.RelatedType, n.RelatedId, n.Text,
-        n.Delivery, n.CreatedBy, n.CreatedAtUtc);
+        n.Id, n.Kind, Find(n.Kind)?.Label ?? n.Kind, n.Recipient, n.RecipientName, n.Subject, n.RelatedType, n.RelatedId, n.ClientId, n.Text,
+        n.Delivery, n.CreatedBy, n.CreatedAtUtc, n.AcknowledgedAtUtc);
 }

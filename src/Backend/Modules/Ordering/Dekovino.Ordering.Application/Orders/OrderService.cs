@@ -5,6 +5,7 @@ using Dekovino.BuildingBlocks.Abstractions.Security;
 using Dekovino.BuildingBlocks.Abstractions.Time;
 using Dekovino.BuildingBlocks.Abstractions.Values;
 using Dekovino.Catalogue.Contracts;
+using Dekovino.Notifications.Contracts;
 using Dekovino.Ordering.Domain;
 using Dekovino.Ordering.Domain.Orders;
 using Dekovino.Partners.Contracts;
@@ -15,9 +16,10 @@ using Microsoft.Extensions.Options;
 namespace Dekovino.Ordering.Application.Orders;
 
 /// <summary>
-/// The order console (Dealer and Direct orders: list, detail, status changes, quotes)
-/// and the Payments billing queue. Orders are placed through <see cref="PlaceAsync"/>,
-/// which the customer and dealer apps will call too.
+/// The order console (Dealer and Direct orders: list, detail, status changes, quotes),
+/// the Payments billing queue, and the fulfiller's actions (confirm, fulfil, remind)
+/// used by the client portal now and the dealer app later. Orders are placed through
+/// <see cref="PlaceAsync"/>, which the customer and dealer apps will call too.
 /// </summary>
 public sealed class OrderService
 {
@@ -29,6 +31,7 @@ public sealed class OrderService
     private readonly ICodeGenerator _codes;
     private readonly IClock _clock;
     private readonly ICurrentUser _currentUser;
+    private readonly INotificationLog _notices;
     private readonly OrderingOptions _options;
 
     public OrderService(
@@ -40,6 +43,7 @@ public sealed class OrderService
         ICodeGenerator codes,
         IClock clock,
         ICurrentUser currentUser,
+        INotificationLog notices,
         IOptions<OrderingOptions> options)
     {
         ArgumentNullException.ThrowIfNull(options);
@@ -51,6 +55,7 @@ public sealed class OrderService
         _codes = codes;
         _clock = clock;
         _currentUser = currentUser;
+        _notices = notices;
         _options = options.Value;
     }
 
@@ -132,9 +137,82 @@ public sealed class OrderService
     {
         ArgumentNullException.ThrowIfNull(request);
         var order = await LoadAsync(id, cancellationToken).ConfigureAwait(false);
-        order.ChangeStatus(request.Status, _clock.UtcNow, _currentUser.UserName ?? _currentUser.UserId, request.Note);
+        order.ChangeStatus(request.Status, _clock.UtcNow, Actor, request.Note);
         await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return await GetAsync(id, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// The fulfiller of <paramref name="route"/> orders confirms a placed order: quantity,
+    /// delivery estimate and total. The order then waits for the customer's payment.
+    /// </summary>
+    public async Task<OrderDetailDto> ConfirmAsync(Guid id, ConfirmOrderRequest request, OrderRoute route, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        var order = await LoadForAsync(id, route, cancellationToken).ConfigureAwait(false);
+        if (request.DeliveryDays > _options.MaxDeliveryDays)
+        {
+            throw new DomainException($"The delivery estimate can be at most {_options.MaxDeliveryDays} days.", OrderingErrors.InvalidDeliveryDays);
+        }
+
+        order.Confirm(request.Quantity, request.DeliveryDays, request.Total, _clock.UtcNow, Actor);
+        await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        return await GetAsync(id, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// The fulfiller of <paramref name="route"/> orders moves a paid order to one of
+    /// <c>Ordering:FulfilmentStatuses</c> (e.g. out for delivery, delivered). Payment
+    /// itself is recorded by the payment side, never by the fulfiller.
+    /// </summary>
+    public async Task<OrderDetailDto> FulfilAsync(Guid id, ChangeOrderStatusRequest request, OrderRoute route, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        var order = await LoadForAsync(id, route, cancellationToken).ConfigureAwait(false);
+        if (!order.IsPaid)
+        {
+            throw new ConflictException("Fulfilment starts once the customer has paid.", OrderingErrors.PaymentRequired);
+        }
+
+        if (!_options.FulfilmentStatuses.Contains(request.Status))
+        {
+            throw new BadRequestException(
+                $"Choose one of: {string.Join(", ", _options.FulfilmentStatuses)}.", OrderingErrors.StatusNotAllowed);
+        }
+
+        order.ChangeStatus(request.Status, _clock.UtcNow, Actor, request.Note);
+        await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        return await GetAsync(id, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>"Remind the dealer" about a dealer order that waits for the dealer. Logged; nothing is sent yet.</summary>
+    public async Task<LoggedNotice> RemindDealerAsync(Guid id, CancellationToken cancellationToken = default)
+    {
+        var order = await LoadForAsync(id, OrderRoute.Dealer, cancellationToken).ConfigureAwait(false);
+        if (order.Awaiting() != AwaitingParty.Dealer)
+        {
+            throw new ConflictException("This order is not waiting for the dealer.", OrderingErrors.NotAwaitingDealer);
+        }
+
+        var dealer = (await _dealers.FindManyAsync([order.DealerId!.Value], cancellationToken).ConfigureAwait(false)).FirstOrDefault();
+        return await _notices.LogAsync(
+            new NoticeEntry(_options.DealerReminderKind, $"{order.Code} {order.Item.ProductName}", dealer?.Name, "order", order.Id, order.ClientId),
+            cancellationToken).ConfigureAwait(false);
+    }
+
+    private string? Actor => _currentUser.UserName ?? _currentUser.UserId;
+
+    /// <summary>Loads an order the caller fulfils: it must be a <paramref name="route"/> order.</summary>
+    private async Task<Order> LoadForAsync(Guid id, OrderRoute route, CancellationToken cancellationToken)
+    {
+        var order = await LoadAsync(id, cancellationToken).ConfigureAwait(false);
+        return order.Route == route
+            ? order
+            : throw new ConflictException(
+                route == OrderRoute.Direct
+                    ? "This is a dealer order: the dealer confirms and fulfils it."
+                    : "This is a direct order: it has no dealer.",
+                OrderingErrors.NotYourRoute);
     }
 
     private async Task<List<OrderSummaryDto>> SummariesAsync(IReadOnlyList<Order> orders, CancellationToken cancellationToken)
@@ -143,6 +221,8 @@ public sealed class OrderService
             .ToDictionary(c => c.Id);
         var dealers = (await _dealers.FindManyAsync(orders.Where(o => o.DealerId is not null).Select(o => o.DealerId!.Value).Distinct().ToList(), cancellationToken)
             .ConfigureAwait(false)).ToDictionary(d => d.Id);
+        var reminded = await _notices.LastLoggedAsync(
+            _options.DealerReminderKind, orders.Where(o => o.Route == OrderRoute.Dealer).Select(o => o.Id).ToList(), cancellationToken).ConfigureAwait(false);
         var now = _clock.UtcNow;
 
         return orders.Select(o =>
@@ -159,7 +239,8 @@ public sealed class OrderService
                 o.Id, o.Code, o.Route, new PartyRef(o.ClientId, client?.Code, client?.Name), dealer,
                 o.Customer.Name, o.Item.ProductName, o.Item.DesignCode, o.Item.BrandName, o.Item.Quantity,
                 o.Total, _options.Currency, o.IsQuotePending, o.Status, o.Awaiting(),
-                o.IsOverdue(now, _options.Turnaround(o.Status)), o.IsPaid, o.PlacedAtUtc, o.StatusChangedAtUtc);
+                o.IsOverdue(now, _options.Turnaround(o.Status)), o.IsPaid, o.PlacedAtUtc, o.StatusChangedAtUtc,
+                o.ConfirmedQuantity, o.DeliveryDays, reminded.TryGetValue(o.Id, out var at) ? at : null);
         }).ToList();
     }
 

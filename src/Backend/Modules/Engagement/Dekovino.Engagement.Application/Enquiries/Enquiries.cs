@@ -10,6 +10,7 @@ using Dekovino.Engagement.Domain.Enquiries;
 using Dekovino.Partners.Contracts;
 using FluentValidation;
 using FluentValidation.Results;
+using Microsoft.Extensions.Options;
 
 namespace Dekovino.Engagement.Application.Enquiries;
 
@@ -54,7 +55,14 @@ public sealed class RaiseEnquiryRequestValidator : AbstractValidator<RaiseEnquir
 
 public sealed class ReplyEnquiryRequestValidator : AbstractValidator<ReplyEnquiryRequest>
 {
-    public ReplyEnquiryRequestValidator() => RuleFor(x => x.Answer).NotEmpty().MaximumLength(Enquiry.TextMaxLength);
+    public ReplyEnquiryRequestValidator(IOptions<EngagementOptions> options)
+    {
+        ArgumentNullException.ThrowIfNull(options);
+        var min = options.Value.MinAnswerLength;
+        RuleFor(x => x.Answer).NotEmpty().MaximumLength(Enquiry.TextMaxLength)
+            .Must(a => a is null || a.Trim().Length >= min)
+            .WithMessage($"Write an answer of at least {min} characters so the customer has useful context.");
+    }
 }
 
 internal sealed class SearchEnquiriesSpec : Specification<Enquiry>

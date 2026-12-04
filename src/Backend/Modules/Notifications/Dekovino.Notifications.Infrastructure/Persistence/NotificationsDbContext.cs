@@ -43,6 +43,11 @@ public sealed class NotificationsDbContext : AuditableDbContext
             b.Property(n => n.ModifiedBy).HasMaxLength(256);
             b.HasIndex(n => n.CreatedAtUtc).HasDatabaseName("IX_Notices_Created");
             b.HasIndex(n => new { n.RelatedType, n.RelatedId }).HasDatabaseName("IX_Notices_Related");
+            b.Property(n => n.AcknowledgedBy).HasMaxLength(Notice.NameMaxLength);
+            // The client portal's list: a client's notices for the client, newest first.
+            b.HasIndex(n => new { n.ClientId, n.Recipient, n.CreatedAtUtc }).HasDatabaseName("IX_Notices_Client");
+            // "Last reminder sent" lookups.
+            b.HasIndex(n => new { n.Kind, n.RelatedId, n.CreatedAtUtc }).HasDatabaseName("IX_Notices_Kind_Related");
         });
         ApplyGlobalConventions(modelBuilder);
         base.OnModelCreating(modelBuilder);

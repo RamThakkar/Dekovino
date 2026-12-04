@@ -127,6 +127,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Dekovino.Engagement.Api", "
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Notifications", "Notifications", "{90A7A242-EB01-A0D5-8A5E-BDB97D057DD0}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Dekovino.Notifications.Contracts", "src\Backend\Modules\Notifications\Dekovino.Notifications.Contracts\Dekovino.Notifications.Contracts.csproj", "{4B9C18C5-6B64-4705-925D-333112BF4688}"
+EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Dekovino.Notifications.Domain", "src\Backend\Modules\Notifications\Dekovino.Notifications.Domain\Dekovino.Notifications.Domain.csproj", "{DF9C1185-142C-4CFE-A269-56E181658452}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Dekovino.Notifications.Application", "src\Backend\Modules\Notifications\Dekovino.Notifications.Application\Dekovino.Notifications.Application.csproj", "{F8F12199-233B-4882-A9AF-CD2741DFC079}"
@@ -145,6 +147,18 @@ Global
 		Release|x86 = Release|x86
 	EndGlobalSection
 	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{4B9C18C5-6B64-4705-925D-333112BF4688}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{4B9C18C5-6B64-4705-925D-333112BF4688}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{4B9C18C5-6B64-4705-925D-333112BF4688}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{4B9C18C5-6B64-4705-925D-333112BF4688}.Debug|x64.Build.0 = Debug|Any CPU
+		{4B9C18C5-6B64-4705-925D-333112BF4688}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{4B9C18C5-6B64-4705-925D-333112BF4688}.Debug|x86.Build.0 = Debug|Any CPU
+		{4B9C18C5-6B64-4705-925D-333112BF4688}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{4B9C18C5-6B64-4705-925D-333112BF4688}.Release|Any CPU.Build.0 = Release|Any CPU
+		{4B9C18C5-6B64-4705-925D-333112BF4688}.Release|x64.ActiveCfg = Release|Any CPU
+		{4B9C18C5-6B64-4705-925D-333112BF4688}.Release|x64.Build.0 = Release|Any CPU
+		{4B9C18C5-6B64-4705-925D-333112BF4688}.Release|x86.ActiveCfg = Release|Any CPU
+		{4B9C18C5-6B64-4705-925D-333112BF4688}.Release|x86.Build.0 = Release|Any CPU
 		{CF3D4C50-49F4-44FC-BB37-45A063E4BBC9}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
 		{CF3D4C50-49F4-44FC-BB37-45A063E4BBC9}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{CF3D4C50-49F4-44FC-BB37-45A063E4BBC9}.Debug|x64.ActiveCfg = Debug|Any CPU
@@ -762,6 +776,7 @@ Global
 		HideSolutionNode = FALSE
 	EndGlobalSection
 	GlobalSection(NestedProjects) = preSolution
+		{4B9C18C5-6B64-4705-925D-333112BF4688} = {90A7A242-EB01-A0D5-8A5E-BDB97D057DD0}
 		{FE360695-3F2B-1049-3887-35FBB5135923} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
 		{3FD16084-F755-B976-948D-738989990C4F} = {FE360695-3F2B-1049-3887-35FBB5135923}
 		{5C07EC3A-2E81-EAFE-886E-06A26F43D47E} = {3FD16084-F755-B976-948D-738989990C4F}

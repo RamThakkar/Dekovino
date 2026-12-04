@@ -20,6 +20,7 @@ public static class OrderingModule
     public static IEndpointRouteBuilder MapOrderingModule(this IEndpointRouteBuilder app)
     {
         app.MapOrderEndpoints();
+        app.MapOrderingClientPortalEndpoints();
         return app;
     }
 }

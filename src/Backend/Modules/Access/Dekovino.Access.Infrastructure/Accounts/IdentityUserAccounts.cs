@@ -26,7 +26,7 @@ namespace Dekovino.Access.Infrastructure.Accounts;
 internal sealed class IdentityUserAccounts : IUserAccounts
 {
     private readonly UserManager<ApplicationUser> _users;
-    private readonly RoleManager<ApplicationRole> _roles;
+    private readonly ConfiguredRoles _configuredRoles;
     private readonly PlatformIdentityDbContext _db;
     private readonly AccessGrantGuard _guard;
     private readonly ICurrentUser _caller;
@@ -35,7 +35,7 @@ internal sealed class IdentityUserAccounts : IUserAccounts
 
     public IdentityUserAccounts(
         UserManager<ApplicationUser> users,
-        RoleManager<ApplicationRole> roles,
+        ConfiguredRoles configuredRoles,
         PlatformIdentityDbContext db,
         AccessGrantGuard guard,
         ICurrentUser caller,
@@ -44,7 +44,7 @@ internal sealed class IdentityUserAccounts : IUserAccounts
     {
         ArgumentNullException.ThrowIfNull(loggerFactory);
         _users = users;
-        _roles = roles;
+        _configuredRoles = configuredRoles;
         _db = db;
         _guard = guard;
         _caller = caller;
@@ -121,7 +121,7 @@ internal sealed class IdentityUserAccounts : IUserAccounts
 
         try
         {
-            var role = await EnsureRoleAsync(profile.Role, cancellationToken).ConfigureAwait(false);
+            var role = await _configuredRoles.EnsureAsync(profile.Role, cancellationToken).ConfigureAwait(false);
             ThrowIfFailed(await _users.AddToRoleAsync(user, role).ConfigureAwait(false));
         }
         catch
@@ -149,7 +149,7 @@ internal sealed class IdentityUserAccounts : IUserAccounts
         // One assignable role per user: replace the other non-system roles. The new
         // role set goes through the grant rules first (a role can carry permissions,
         // e.g. platform scope, the caller may not hand out).
-        var target = await EnsureRoleAsync(profile.Role, cancellationToken).ConfigureAwait(false);
+        var target = await _configuredRoles.EnsureAsync(profile.Role, cancellationToken).ConfigureAwait(false);
         var current = await _db.UserRoles.Where(ur => ur.UserId == userId)
             .Join(_db.Roles, ur => ur.RoleId, r => r.Id, (_, r) => new { r.Id, r.Name, r.IsSystemRole })
             .ToListAsync(cancellationToken).ConfigureAwait(false);
@@ -281,38 +281,6 @@ internal sealed class IdentityUserAccounts : IUserAccounts
 
         return await _guard.ManageableUsers().FirstOrDefaultAsync(u => u.Id == userId, cancellationToken).ConfigureAwait(false)
             ?? throw new NotFoundException($"User {userId} was not found.", AccessErrors.UserNotFound);
-    }
-
-    /// <summary>Creates the role if missing and makes sure it carries its configured permissions.</summary>
-    private async Task<string> EnsureRoleAsync(UserRoleOption option, CancellationToken cancellationToken)
-    {
-        var role = await _roles.FindByNameAsync(option.Name).ConfigureAwait(false);
-        if (role is null)
-        {
-            role = new ApplicationRole
-            {
-                Name = option.Name,
-                ModuleArea = option.Kind.ToString(),
-                Description = $"Assignable in User Management ({option.Kind}).",
-            };
-            ThrowIfFailed(await _roles.CreateAsync(role).ConfigureAwait(false));
-        }
-
-        if (option.Permissions.Length > 0)
-        {
-            var wanted = option.Permissions.ToList();
-            var missing = await _db.Permissions
-                .Where(p => wanted.Contains(p.Name) && !_db.RolePermissions.Any(rp => rp.RoleId == role.Id && rp.PermissionId == p.Id))
-                .Select(p => p.Id)
-                .ToListAsync(cancellationToken).ConfigureAwait(false);
-            if (missing.Count > 0)
-            {
-                _db.RolePermissions.AddRange(missing.Select(id => new RolePermission { RoleId = role.Id, PermissionId = id }));
-                await _db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-            }
-        }
-
-        return option.Name;
     }
 
     private async Task<List<UserAccount>> LoadAsync(IReadOnlyList<Guid> ids, CancellationToken cancellationToken)

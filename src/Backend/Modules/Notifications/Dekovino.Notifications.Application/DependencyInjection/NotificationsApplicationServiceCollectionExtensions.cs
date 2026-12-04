@@ -1,3 +1,4 @@
+using Dekovino.Notifications.Contracts;
 using FluentValidation;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -15,9 +16,12 @@ public static class NotificationsApplicationServiceCollectionExtensions
                     && o.RequestKinds.All(k => !string.IsNullOrWhiteSpace(k.Key) && !string.IsNullOrWhiteSpace(k.Label) && Enum.IsDefined(k.Recipient))
                     && o.RequestKinds.GroupBy(k => k.Key, StringComparer.OrdinalIgnoreCase).All(g => g.Count() == 1),
                 "Notifications:RequestKinds needs at least one kind, each with a unique Key, a Label and a valid Recipient.")
+            .Validate(o => o.ClientRequestKinds.All(c => o.RequestKinds.Exists(k => string.Equals(k.Key, c, StringComparison.OrdinalIgnoreCase))),
+                "Notifications:ClientRequestKinds may only list keys of Notifications:RequestKinds.")
             .ValidateOnStart();
         services.AddValidatorsFromAssemblyContaining<NoticeService>(ServiceLifetime.Scoped, includeInternalTypes: true);
         services.AddScoped<NoticeService>();
+        services.AddScoped<INotificationLog>(sp => sp.GetRequiredService<NoticeService>());
         return services;
     }
 }

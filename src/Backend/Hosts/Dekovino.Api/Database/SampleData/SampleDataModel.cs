@@ -106,4 +106,5 @@ internal sealed record SampleDesignRequest(string Title, string? Brief, string C
 
 internal sealed record SampleEnquiry(string Client, string Subject, string Question, string Customer, string? Mobile, string? Product, string? Reply);
 
-internal sealed record SampleNotice(string Kind, string Subject, string? RecipientName, string? Note);
+/// <summary>A logged notice; <see cref="Client"/> (a client key) links it to that client's portal.</summary>
+internal sealed record SampleNotice(string Kind, string Subject, string? RecipientName, string? Note, string? Client = null);

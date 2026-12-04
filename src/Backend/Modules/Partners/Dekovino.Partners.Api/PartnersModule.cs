@@ -21,6 +21,7 @@ public static class PartnersModule
     {
         app.MapClientEndpoints();
         app.MapDealerEndpoints();
+        app.MapPartnersClientPortalEndpoints();
         return app;
     }
 }

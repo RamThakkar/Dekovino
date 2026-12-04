@@ -38,6 +38,12 @@ public sealed class ClientService : PartnerServiceBase<Client>
 
     protected override string NotFoundCode => PartnerErrors.ClientNotFound;
 
+    protected override string NoticeRelatedType => "client";
+
+    protected override string PasswordChangedNoticeKind => _options.ClientPasswordChangedKind;
+
+    protected override Guid ClientIdOf(Client partner) => partner.Id;
+
     public Task<PagedResult<ClientSummaryDto>> SearchAsync(SearchClientsQuery query, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(query);
@@ -74,6 +80,7 @@ public sealed class ClientService : PartnerServiceBase<Client>
 
         await Repository.AddAsync(client, cancellationToken).ConfigureAwait(false);
         await SaveOrUndoAsync(userId, fileKey, cancellationToken).ConfigureAwait(false);
+        await LogNoticeAsync(_options.ClientAccountCreatedKind, client, cancellationToken).ConfigureAwait(false);
 
         return await GetAsync(client.Id, cancellationToken).ConfigureAwait(false);
     }

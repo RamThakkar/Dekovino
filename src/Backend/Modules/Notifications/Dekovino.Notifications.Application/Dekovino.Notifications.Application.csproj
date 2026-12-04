@@ -18,6 +18,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Dekovino.Notifications.Domain\Dekovino.Notifications.Domain.csproj" />
+    <ProjectReference Include="..\Dekovino.Notifications.Contracts\Dekovino.Notifications.Contracts.csproj" />
+    <ProjectReference Include="..\..\Partners\Dekovino.Partners.Contracts\Dekovino.Partners.Contracts.csproj" />
     <ProjectReference Include="..\..\..\BuildingBlocks\Dekovino.BuildingBlocks.Abstractions\Dekovino.BuildingBlocks.Abstractions.csproj" />
     <ProjectReference Include="..\..\..\BuildingBlocks\Dekovino.BuildingBlocks.Contracts\Dekovino.BuildingBlocks.Contracts.csproj" />
   </ItemGroup>

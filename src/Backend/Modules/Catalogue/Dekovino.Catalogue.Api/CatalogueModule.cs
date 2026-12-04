@@ -24,6 +24,7 @@ public static class CatalogueModule
         app.MapProductEndpoints();
         app.MapBannerEndpoints();
         app.MapECatalogueEndpoints();
+        app.MapCatalogueClientPortalEndpoints();
         return app;
     }
 }

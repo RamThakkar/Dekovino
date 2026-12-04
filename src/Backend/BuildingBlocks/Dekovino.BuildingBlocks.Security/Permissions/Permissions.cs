@@ -123,11 +123,48 @@ public static class Permissions
         public const string TenantsAccessAll = "SuperAdmin.Tenants.AccessAll";
     }
 
+    /// <summary>
+    /// The Client (company) portal, per screen. Every client endpoint acts on the
+    /// caller's own client (the tenant in the token). View opens the screen; Edit
+    /// allows its actions. Assigned to the client roles in <c>Access:UserRoles</c>.
+    /// </summary>
     public static class Client
     {
+        /// <summary>"Operations overview" and the brand scope panel.</summary>
+        public const string OverviewView = "Client.Overview.View";
+
+        /// <summary>"Dealer activation": the client's dealers by category and brand.</summary>
+        public const string DealersView = "Client.Dealers.View";
+
+        /// <summary>Send a dealer an activation reminder.</summary>
+        public const string DealersEdit = "Client.Dealers.Edit";
+
+        /// <summary>"Customer enquiries".</summary>
+        public const string EnquiriesView = "Client.Enquiries.View";
+
+        /// <summary>Answer and close enquiries.</summary>
+        public const string EnquiriesEdit = "Client.Enquiries.Edit";
+
+        /// <summary>"Dealer orders" and "Direct orders".</summary>
+        public const string OrdersView = "Client.Orders.View";
+
+        /// <summary>Remind a dealer about an order; confirm and fulfil direct orders.</summary>
+        public const string OrdersEdit = "Client.Orders.Edit";
+
+        /// <summary>"Notifications" for the client.</summary>
+        public const string NotificationsView = "Client.Notifications.View";
+
+        /// <summary>Acknowledge notifications.</summary>
+        public const string NotificationsEdit = "Client.Notifications.Edit";
+
+        /// <summary>The company profile and requests to Admin (password reset, contact change).</summary>
+        public const string AccountView = "Client.Account.View";
+
+        /// <summary>Send a request to Admin.</summary>
+        public const string AccountEdit = "Client.Account.Edit";
+
+        /// <summary>Upload catalogue files (accepted by the product-image and e-catalogue upload policies).</summary>
         public const string CatalogueManage = "Client.Catalogue.Manage";
-        public const string OrdersRead = "Client.Orders.Read";
-        public const string InvoicesRead = "Client.Invoices.Read";
     }
 
     public static class Dealer

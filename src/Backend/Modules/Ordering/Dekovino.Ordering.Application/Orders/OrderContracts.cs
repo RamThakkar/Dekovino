@@ -24,7 +24,10 @@ public sealed record OrderSummaryDto(
     bool IsOverdue,
     bool IsPaid,
     DateTimeOffset PlacedAtUtc,
-    DateTimeOffset StatusChangedAtUtc);
+    DateTimeOffset StatusChangedAtUtc,
+    int? ConfirmedQuantity,
+    int? DeliveryDays,
+    DateTimeOffset? LastReminderAtUtc);
 
 public sealed record OrderHistoryDto(OrderStatus From, OrderStatus To, DateTimeOffset AtUtc, string? By, string? Note);
 
@@ -76,3 +79,9 @@ public sealed record SetQuoteRequest(decimal Total);
 
 /// <summary>The console's status dropdown: a later status, with an optional note for the history.</summary>
 public sealed record ChangeOrderStatusRequest(OrderStatus Status, string? Note);
+
+/// <summary>
+/// "Confirm terms" by the fulfiller: the quantity it can supply (up to the ordered one),
+/// the delivery estimate in days and the total the customer will pay.
+/// </summary>
+public sealed record ConfirmOrderRequest(int Quantity, int DeliveryDays, decimal Total);
