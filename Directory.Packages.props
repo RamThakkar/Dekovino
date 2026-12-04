@@ -23,7 +23,7 @@
     <ExtensionsVersion>10.0.0</ExtensionsVersion>
     <AspNetCoreVersion>10.0.0</AspNetCoreVersion>
     <OpenTelemetryVersion>1.11.0</OpenTelemetryVersion>
-    <AwsSdkCoreVersion>4.0.0</AwsSdkCoreVersion>
+    <AwsSdkCoreVersion>4.1.0.4</AwsSdkCoreVersion>
   </PropertyGroup>
 
   <ItemGroup Label="EF Core (SQL Server)">
