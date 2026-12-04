@@ -1,7 +1,9 @@
 """HTTP client for the API tests. Standard library only, so it runs anywhere Python 3.10+ runs."""
+import http.client
 import json
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from dataclasses import dataclass, field
 
@@ -65,13 +67,16 @@ class HttpClient:
     exchanges: list = field(default_factory=list)
 
     def send(self, method, path=None, token=None, body=None, raw=None, headers=None, url=None, actor="anonymous",
-             case_id="", wait_on_rate_limit=True):
+             case_id="", wait_on_rate_limit=True, declared_length=None):
         """Sends a request and records it. Waits out 429s (the API's rate limits) unless told not to;
-        the time recorded is the final attempt's, so waiting never counts as slowness."""
+        the time recorded is the final attempt's, so waiting never counts as slowness.
+        declared_length sends a Content-Length larger than raw (see _declared)."""
         full_url = url or self.base_url + path
         retries = 0
         while True:
-            status, payload, response_headers, elapsed = self._once(method, full_url, token, body, raw, headers)
+            status, payload, response_headers, elapsed = (
+                self._declared(method, full_url, token, raw, headers, declared_length) if declared_length
+                else self._once(method, full_url, token, body, raw, headers))
             if status != 429 or not wait_on_rate_limit or retries >= self.max_rate_limit_waits:
                 break
             retries += 1
@@ -101,20 +106,48 @@ class HttpClient:
             status, content, response_headers = error.code, error.read(), error.headers
         except (urllib.error.URLError, TimeoutError, ConnectionError) as error:
             return 0, f"<no response: {error}>", {}, (time.perf_counter() - started) * 1000
-        elapsed = (time.perf_counter() - started) * 1000
-        text = content.decode("utf-8", "replace")
-        content_type = (response_headers.get("Content-Type") or "").lower()
-        payload = text
-        if text and ("json" in content_type or text[:1] in "[{"):
-            try:
-                payload = json.loads(text)
-            except ValueError:
-                pass
-        elif not text:
-            payload = None
-        if not ("json" in content_type or "text" in content_type) and content:
-            payload = f"<{len(content)} bytes {content_type}>"
-        return status, payload, {k.lower(): v for k, v in response_headers.items()}, elapsed
+        return _result(status, content, response_headers, started)
+
+    def _declared(self, method, full_url, token, raw, headers, declared_length):
+        """Declares a body of declared_length bytes but sends only raw. A server that refuses the
+        size from Content-Length answers at once; uploading the whole body instead races the
+        server closing the connection, which the client sees as a reset rather than the 413."""
+        parts = urllib.parse.urlsplit(full_url)
+        connection_type = http.client.HTTPSConnection if parts.scheme == "https" else http.client.HTTPConnection
+        connection = connection_type(parts.hostname, parts.port, timeout=self.timeout_seconds)
+        started = time.perf_counter()
+        try:
+            connection.putrequest(method, parts.path + (f"?{parts.query}" if parts.query else ""))
+            connection.putheader("Content-Length", str(declared_length))
+            if token:
+                connection.putheader("Authorization", "Bearer " + token)
+            for key, value in (headers or {}).items():
+                connection.putheader(key, value)
+            connection.endheaders(raw or b"")
+            response = connection.getresponse()
+            return _result(response.status, response.read(), response.headers, started)
+        except (OSError, http.client.HTTPException) as error:
+            return 0, f"<no response: {error}>", {}, (time.perf_counter() - started) * 1000
+        finally:
+            connection.close()
+
+
+def _result(status, content, response_headers, started):
+    """Status, parsed body, lower-cased headers and elapsed milliseconds."""
+    elapsed = (time.perf_counter() - started) * 1000
+    text = content.decode("utf-8", "replace")
+    content_type = (response_headers.get("Content-Type") or "").lower()
+    payload = text
+    if text and ("json" in content_type or text[:1] in "[{"):
+        try:
+            payload = json.loads(text)
+        except ValueError:
+            pass
+    elif not text:
+        payload = None
+    if not ("json" in content_type or "text" in content_type) and content:
+        payload = f"<{len(content)} bytes {content_type}>"
+    return status, payload, {k.lower(): v for k, v in response_headers.items()}, elapsed
 
 
 def _path_of(full_url, base_url):

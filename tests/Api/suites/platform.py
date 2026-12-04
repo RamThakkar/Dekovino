@@ -108,8 +108,7 @@ def _(t):
 @S.case("A request body over the size limit is refused", kind=NEGATIVE, priority=P3,
         expected="An 11 MB body (limit 10 MB) returns 413")
 def _(t):
-    big = b'{"x":"' + b"a" * (11 * 1024 * 1024) + b'"}'
-    r = t.post("/api/client-logs", raw=big, headers={"Content-Type": "application/json"})
-    t.check(r.status in (0, 400, 413), "the oversized body is refused (413, 400 or the connection is closed)", r.status)
-    if r.status != 413:
-        t.observe(f"An oversized body returned {r.status}; 413 Payload Too Large would be clearer.")
+    # Declares 11 MB but sends a few bytes: the API refuses from Content-Length, before the upload.
+    r = t.post("/api/client-logs", raw=b'{"x":"', headers={"Content-Type": "application/json"},
+               declared_length=11 * 1024 * 1024)
+    t.status(r, 413)

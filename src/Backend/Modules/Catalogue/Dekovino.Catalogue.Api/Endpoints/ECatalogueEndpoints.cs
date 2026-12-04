@@ -20,12 +20,14 @@ public static class ECatalogueEndpoints
     {
         var byClient = app.MapApiGroup("catalogue/clients/{clientId:guid}/e-catalogues", "E-catalogues")
             .RequireAuthorization(Permissions.SuperAdmin.CataloguesView);
-        byClient.MapGet("/", SearchAsync).WithName("SearchECatalogues");
+        byClient.MapGet("/", SearchAsync).WithName("SearchECatalogues")
+            .WithSummary("Search the client's e-catalogues.");
         byClient.MapPost("/", UploadAsync).RequireAuthorization(Permissions.SuperAdmin.CataloguesAdd).WithValidation<UploadECatalogueRequest>().WithName("UploadECatalogue")
             .WithSummary("Save an uploaded PDF (purpose e-catalogue) under a category and brand.");
 
         app.MapApiGroup(Path, "E-catalogues").RequireAuthorization(Permissions.SuperAdmin.CataloguesView)
-            .MapGet("/{id:guid}", GetAsync).WithName("GetECatalogue");
+            .MapGet("/{id:guid}", GetAsync).WithName("GetECatalogue")
+            .WithSummary("Get an e-catalogue.");
 
         app.MapApiGroup("catalogue/brands", "Brands").RequireAuthorization(Permissions.SuperAdmin.BrandsView)
             .MapGet("/{brandId:guid}/catalogues", ListForBrandAsync).WithName("ListBrandCatalogues")

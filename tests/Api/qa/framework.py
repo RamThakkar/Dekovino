@@ -100,9 +100,11 @@ class T:
         self.case, self.client, self.ctx, self.config = case, client, ctx, config
 
     # ------------------------------------------------------------ requests
-    def call(self, method, path=None, as_=None, body=None, raw=None, headers=None, url=None, wait_on_rate_limit=True):
+    def call(self, method, path=None, as_=None, body=None, raw=None, headers=None, url=None, wait_on_rate_limit=True,
+             declared_length=None):
         actor, token = self._actor(as_)
-        exchange = self.client.send(method, path, token, body, raw, headers, url, actor, self.case.id, wait_on_rate_limit)
+        exchange = self.client.send(method, path, token, body, raw, headers, url, actor, self.case.id, wait_on_rate_limit,
+                                    declared_length)
         target = path if path else _short_url(url)
         text = f"{method} {target} as {actor}" + (" with a JSON body" if body is not None else "")
         outcome = f"HTTP {exchange.status} in {exchange.elapsed_ms:.0f} ms"

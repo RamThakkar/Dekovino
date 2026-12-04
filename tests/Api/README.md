@@ -45,6 +45,7 @@ summary page.
 | `junit.xml` | For CI test reporting tools |
 | `summary.md` | A short summary |
 | `results.json` | Everything above, machine-readable |
+| `openapi.json` | The OpenAPI document the run was checked against |
 
 Passwords, tokens and signatures are masked in the report.
 

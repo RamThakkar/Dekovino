@@ -23,6 +23,7 @@ internal sealed class PlatformOperationTransformer : IOpenApiOperationTransforme
 {
     public const string BearerScheme = "Bearer";
     private const string ProblemContentType = "application/problem+json";
+    private const string ProblemSchema = nameof(ProblemDetails);
 
     public async Task TransformAsync(
         OpenApiOperation operation,
@@ -45,8 +46,11 @@ internal sealed class PlatformOperationTransformer : IOpenApiOperationTransforme
             });
         }
 
-        var problem = await context.GetOrCreateSchemaAsync(typeof(ProblemDetails), null, cancellationToken)
+        // One shared component, referenced from every error response (inline copies would add megabytes).
+        var schema = await context.GetOrCreateSchemaAsync(typeof(ProblemDetails), null, cancellationToken)
             .ConfigureAwait(false);
+        context.Document?.AddComponent(ProblemSchema, schema);
+        var problem = new OpenApiSchemaReference(ProblemSchema, context.Document);
         operation.Responses ??= new OpenApiResponses();
 
         foreach (var status in ErrorStatuses(operation, context.Description.HttpMethod, anonymous))
@@ -139,9 +143,10 @@ internal sealed class PlatformOperationTransformer : IOpenApiOperationTransforme
                 text.Append(' ');
             }
 
-            // Keep acronyms (two or more capitals in a row) as they are.
-            var inAcronym = char.IsUpper(c)
-                && ((i + 1 < name.Length && char.IsUpper(name[i + 1])) || (i > 0 && char.IsUpper(name[i - 1])));
+            // Keep acronyms (two or more capitals in a row) as they are; "PDFFile" is "PDF file".
+            var nextIsUpper = i + 1 < name.Length && char.IsUpper(name[i + 1]);
+            var nextIsLower = i + 1 < name.Length && char.IsLower(name[i + 1]);
+            var inAcronym = char.IsUpper(c) && (nextIsUpper || (i > 0 && char.IsUpper(name[i - 1]) && !nextIsLower));
             text.Append(i == 0 || inAcronym ? c : char.ToLowerInvariant(c));
         }
 
