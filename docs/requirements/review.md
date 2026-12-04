@@ -239,6 +239,32 @@ are Admin, Designer, Client and Customer.
 21. **Designs.** Is https://dekovino.vercel.app/ a new design that replaces the approved
     `dekovino-1.vercel.app`? Please share its source or a zip so we can compare them.
 
+## 4a. Client answers (October 2026)
+
+| Q | Answer | Status |
+|---|---|---|
+| 1 | Dealers use the mobile app only. `dealer-web` is not built as a product. | Answered |
+| 2 | React Native/Expo for Android and iOS. Phase and minimum OS versions not given. | Partly answered |
+| 3 | Customers get both a mobile app and a web portal. | Answered |
+| 4 | Focus on the Admin portal for now. Phases 1–3 not defined. | Partly answered |
+| 5 | Not answered. | Open |
+| 6 | The enquiry/order goes to every party that serves the pincode and brand (client's tentative view). Who fulfils it is not yet decided. | Needs confirmation |
+| 7 | No COD. Online payment only, by card or UPI. Gateway, merchant of record, settlement, refunds and GST invoicing need a stakeholder discussion. | Partly answered |
+| 8 | No self-service reset. The platform owner (Admin) changes or resets a client's or dealer's password at their request, and also changes their mobile number or email on request. | Answered |
+| 9 | Status changes are automatic. Once the dealer confirms, the order is Order confirmed, then dispatched / In transit, or "Order will be delivered today". | Needs confirmation |
+| 10 | Dashboard means an overall view for a client. | Answered |
+| 11 | Not answered. | Open |
+| 12 | Mostly WhatsApp and email. Providers not chosen. | Partly answered |
+| 13 | Not answered. | Open |
+| 14 | Yes, the apps always get push notifications. | Answered |
+| 15 | "Yes you are right." | Needs confirmation |
+| 16 | Not answered. | Open |
+| 17 | Not answered ("yes" was given under the Data and compliance heading). | Needs confirmation |
+| 18 | Not applicable: there is no COD. Contact details are released after online payment. | Answered |
+| 19 | Yes, DPDP is in scope. The details are not known yet. | Partly answered |
+| 20 | Audit logs: 10 days for now. Retention for orders and invoices not given. | Partly answered |
+| 21 | Not answered. | Open |
+
 ## 5. Recommended next steps
 1. Get answers to Q1, Q2, Q5–Q9, Q12 and Q15 first. They change the data model and the architecture.
 2. Write a **domain model**: Client, Brand, Category, Product/Design, Texture, Dealer, coverage
