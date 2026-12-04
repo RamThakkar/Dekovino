@@ -28,3 +28,9 @@ public sealed class ApplicationUserRole : IdentityUserRole<Guid>
     public ApplicationUser User { get; set; } = null!;
     public ApplicationRole Role { get; set; } = null!;
 }
+
+/// <summary>Names of the built-in roles created by the identity seeder.</summary>
+public static class SystemRoles
+{
+    public const string SuperAdministrator = "Super Administrator";
+}

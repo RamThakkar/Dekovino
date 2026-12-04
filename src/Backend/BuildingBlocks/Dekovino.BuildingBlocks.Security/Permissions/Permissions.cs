@@ -17,6 +17,12 @@ public static class Permissions
         public const string DealersManage = "SuperAdmin.Dealers.Manage";
         public const string PricingManage = "SuperAdmin.Pricing.Manage";
         public const string SettlementsManage = "SuperAdmin.Settlements.Manage";
+
+        /// <summary>
+        /// Work across all tenants (clients). Grants platform scope: tenant-owned
+        /// data is not filtered to the caller's tenant. Platform staff only.
+        /// </summary>
+        public const string TenantsAccessAll = "SuperAdmin.Tenants.AccessAll";
     }
 
     public static class Client

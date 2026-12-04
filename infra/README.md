@@ -31,8 +31,15 @@ values (sizing, HA, backup retention, CloudFront price class). CIDRs: dev
 - **IAM is least-privilege**: separate execution vs task roles; the API task may
   only touch the assets bucket + KMS; the worker additionally gets RDS Describe
   for backup verification.
-- **Secrets** (DB password, JWT key) live in Secrets Manager and are injected as
-  container env vars at task start — never baked into images.
+- **Secrets** live in Secrets Manager and are injected as container secrets at task
+  start, never baked into images or task definitions. RDS generates and stores the
+  database master password itself (`manage_master_user_password`), so Terraform
+  never reads it. The tasks receive it as `Database__Password`, and the app adds it
+  to every connection string. The JWT signing key is a secret you set out of band.
+- **CORS**: the API allows exactly the CloudFront domains of the deployed frontends
+  plus `extra_allowed_origins` (custom domains).
+- **Worker** tasks run in their own security group with no ingress, so the Hangfire
+  dashboard is unreachable from the network (it is only mapped in Development).
 - **ECR** repos are immutable + scan-on-push + KMS-encrypted.
 
 ## Usage (dev)

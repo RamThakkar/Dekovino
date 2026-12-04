@@ -20,6 +20,9 @@ public sealed class SystemCurrentUser : ICurrentUser
 
     public Guid? TenantId => null;
 
+    // Background jobs (retention, cleanup) operate across all tenants.
+    public bool IsPlatformScope => true;
+
     public bool IsInRole(string role) => false;
 
     public bool HasPermission(string permission) => false;

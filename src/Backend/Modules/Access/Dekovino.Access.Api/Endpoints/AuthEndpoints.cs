@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using Dekovino.Access.Api.Contracts;
+using Dekovino.BuildingBlocks.Api.DependencyInjection;
 using Dekovino.BuildingBlocks.Identity.Entities;
 using Dekovino.BuildingBlocks.Identity.Services;
 using Dekovino.BuildingBlocks.Security.Permissions;
@@ -22,8 +23,11 @@ public static class AuthEndpoints
     {
         var group = app.MapGroup("/api/auth").WithTags("Auth");
 
-        group.MapPost("/login", LoginAsync).AllowAnonymous().WithName("Login");
-        group.MapPost("/refresh", RefreshAsync).AllowAnonymous().WithName("Refresh");
+        // Sign-in and refresh are anonymous, so they get the strict per-IP limit.
+        group.MapPost("/login", LoginAsync).AllowAnonymous()
+            .RequireRateLimiting(RateLimitPolicies.Auth).WithName("Login");
+        group.MapPost("/refresh", RefreshAsync).AllowAnonymous()
+            .RequireRateLimiting(RateLimitPolicies.Auth).WithName("Refresh");
         group.MapPost("/logout", LogoutAsync).RequireAuthorization().WithName("Logout");
         group.MapGet("/me", MeAsync).RequireAuthorization().WithName("Me");
 
@@ -76,10 +80,17 @@ public static class AuthEndpoints
 
     private static async Task<NoContent> LogoutAsync(
         RefreshRequest request,
+        ClaimsPrincipal principal,
         ITokenService tokenService,
         CancellationToken cancellationToken)
     {
-        await tokenService.RevokeAsync(request.RefreshToken, cancellationToken);
+        // Only the caller's own session can be signed out with this endpoint.
+        var userId = principal.FindFirstValue(ClaimTypes.NameIdentifier) ?? principal.FindFirstValue("sub");
+        if (Guid.TryParse(userId, out var id))
+        {
+            await tokenService.RevokeAsync(request.RefreshToken, id, cancellationToken);
+        }
+
         return TypedResults.NoContent();
     }
 

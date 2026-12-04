@@ -41,6 +41,9 @@ public sealed class HttpContextCurrentUser : ICurrentUser
         }
     }
 
+    public bool IsPlatformScope =>
+        IsAuthenticated && HasPermission(Permissions.Permissions.SuperAdmin.TenantsAccessAll);
+
     public bool IsInRole(string role) => _principal?.IsInRole(role) ?? false;
 
     public bool HasPermission(string permission) =>

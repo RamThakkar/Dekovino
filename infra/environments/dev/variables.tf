@@ -40,3 +40,9 @@ variable "alert_emails" {
   type        = list(string)
   default     = []
 }
+
+variable "extra_allowed_origins" {
+  description = "Additional browser origins for the API (custom frontend domains), e.g. https://admin.dekovino.com."
+  type        = list(string)
+  default     = []
+}

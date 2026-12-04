@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using Dekovino.BuildingBlocks.Abstractions.Entities;
 using Dekovino.BuildingBlocks.Abstractions.Paging;
 using Dekovino.BuildingBlocks.Abstractions.Persistence;
@@ -30,8 +31,12 @@ public class Repository<T, TId> : IRepository<T, TId>
         Set = dbContext.Set<T>();
     }
 
-    public virtual async Task<T?> GetByIdAsync(TId id, CancellationToken cancellationToken = default) =>
-        await Set.FindAsync([id], cancellationToken).ConfigureAwait(false);
+    /// <summary>
+    /// Loads by primary key through a query (not FindAsync), so the soft-delete
+    /// and tenant filters always apply, even to entities already being tracked.
+    /// </summary>
+    public virtual Task<T?> GetByIdAsync(TId id, CancellationToken cancellationToken = default) =>
+        Set.FirstOrDefaultAsync(ByIdPredicate(id), cancellationToken);
 
     public virtual Task<T?> FirstOrDefaultAsync(
         ISpecification<T> specification,
@@ -128,6 +133,15 @@ public class Repository<T, TId> : IRepository<T, TId>
     {
         ArgumentNullException.ThrowIfNull(entities);
         Set.RemoveRange(entities);
+    }
+
+    // e => e.Id == id, with id captured from a closure so EF Core sends it as a parameter.
+    private static Expression<Func<T, bool>> ByIdPredicate(TId id)
+    {
+        var entity = Expression.Parameter(typeof(T), "e");
+        Expression<Func<TId>> captured = () => id;
+        var body = Expression.Equal(Expression.Property(entity, nameof(IEntity<TId>.Id)), captured.Body);
+        return Expression.Lambda<Func<T, bool>>(body, entity);
     }
 
     private IQueryable<T> ApplySpecification(ISpecification<T> specification)

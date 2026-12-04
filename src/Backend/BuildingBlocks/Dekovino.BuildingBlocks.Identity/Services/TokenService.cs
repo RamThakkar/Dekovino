@@ -9,6 +9,7 @@ using Dekovino.BuildingBlocks.Security.Authentication;
 using Dekovino.BuildingBlocks.Security.Permissions;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 
@@ -18,7 +19,8 @@ namespace Dekovino.BuildingBlocks.Identity.Services;
 /// Issues HS256 JWTs whose claims EXACTLY match what the Security building block
 /// validates: sub/NameIdentifier, name, email, role (per role), permission (per
 /// effective permission), tenant_id. Refresh tokens are random, stored hashed,
-/// and rotated on use.
+/// rotated on use, grouped per sign-in session, and revoked as a session when
+/// reuse is detected.
 /// </summary>
 public sealed class TokenService : ITokenService
 {
@@ -27,22 +29,28 @@ public sealed class TokenService : ITokenService
     private readonly IPermissionResolver _permissions;
     private readonly JwtOptions _jwt;
     private readonly IdentityTokenOptions _opts;
+    private readonly ILogger<TokenService> _logger;
 
     public TokenService(
         PlatformIdentityDbContext db,
         UserManager<ApplicationUser> userManager,
         IPermissionResolver permissions,
         IOptions<JwtOptions> jwt,
-        IOptions<IdentityTokenOptions> opts)
+        IOptions<IdentityTokenOptions> opts,
+        ILogger<TokenService> logger)
     {
         _db = db;
         _userManager = userManager;
         _permissions = permissions;
         _jwt = jwt.Value;
         _opts = opts.Value;
+        _logger = logger;
     }
 
-    public async Task<TokenPair> IssueAsync(ApplicationUser user, CancellationToken cancellationToken = default)
+    public Task<TokenPair> IssueAsync(ApplicationUser user, CancellationToken cancellationToken = default) =>
+        IssueAsync(user, familyId: Guid.CreateVersion7(), cancellationToken);
+
+    private async Task<TokenPair> IssueAsync(ApplicationUser user, Guid familyId, CancellationToken cancellationToken)
     {
         var now = DateTimeOffset.UtcNow;
         var accessExpires = now.AddMinutes(_opts.AccessTokenMinutes);
@@ -79,53 +87,109 @@ public sealed class TokenService : ITokenService
             signingCredentials: creds);
 
         var accessToken = new JwtSecurityTokenHandler().WriteToken(jwt);
-        var (refreshRaw, refreshExpires) = await CreateRefreshTokenAsync(user.Id, now, cancellationToken).ConfigureAwait(false);
+        var (refreshRaw, refreshExpires) = await CreateRefreshTokenAsync(user.Id, familyId, now, cancellationToken).ConfigureAwait(false);
 
         return new TokenPair(accessToken, accessExpires, refreshRaw, refreshExpires);
     }
 
     public async Task<TokenPair> RefreshAsync(string refreshToken, CancellationToken cancellationToken = default)
     {
+        if (string.IsNullOrWhiteSpace(refreshToken))
+        {
+            throw new UnauthorizedAccessException("Invalid refresh token.");
+        }
+
         var hash = Hash(refreshToken);
         var stored = await _db.RefreshTokens
+            .AsNoTracking()
             .Include(t => t.User)
             .SingleOrDefaultAsync(t => t.TokenHash == hash, cancellationToken)
             .ConfigureAwait(false)
             ?? throw new UnauthorizedAccessException("Invalid refresh token.");
 
-        if (!stored.IsActive)
+        if (stored.RevokedAtUtc is not null)
         {
-            throw new UnauthorizedAccessException("Refresh token is expired or revoked.");
+            // A revoked token came back: someone holds a copy. End the whole session.
+            var revoked = await RevokeFamilyAsync(stored.FamilyId, RefreshTokenRevocation.Reused, cancellationToken)
+                .ConfigureAwait(false);
+            _logger.LogWarning(
+                "Security: refresh token reuse detected for user {UserId}; revoked {Count} token(s) in session {FamilyId}.",
+                stored.UserId, revoked, stored.FamilyId);
+            throw new UnauthorizedAccessException("Refresh token is revoked.");
         }
 
-        // Rotate: revoke the used token, issue a fresh pair.
-        stored.RevokedAtUtc = DateTimeOffset.UtcNow;
-        await _db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        if (stored.ExpiresAtUtc <= DateTimeOffset.UtcNow)
+        {
+            throw new UnauthorizedAccessException("Refresh token is expired.");
+        }
 
-        return await IssueAsync(stored.User, cancellationToken).ConfigureAwait(false);
+        var user = stored.User;
+        if (!user.IsActive || await _userManager.IsLockedOutAsync(user).ConfigureAwait(false))
+        {
+            await RevokeFamilyAsync(stored.FamilyId, RefreshTokenRevocation.UserInactive, cancellationToken)
+                .ConfigureAwait(false);
+            throw new UnauthorizedAccessException("User is inactive or locked out.");
+        }
+
+        // Rotate atomically: only one concurrent request can revoke this token.
+        var now = DateTimeOffset.UtcNow;
+        var rotated = await _db.RefreshTokens
+            .Where(t => t.Id == stored.Id && t.RevokedAtUtc == null)
+            .ExecuteUpdateAsync(
+                s => s.SetProperty(t => t.RevokedAtUtc, now)
+                      .SetProperty(t => t.RevokedReason, RefreshTokenRevocation.Rotated),
+                cancellationToken)
+            .ConfigureAwait(false);
+        if (rotated == 0)
+        {
+            // Another request rotated it a moment ago (e.g. two tabs). Reject this one
+            // without ending the session; a later replay of this token is caught above.
+            throw new UnauthorizedAccessException("Refresh token was already used.");
+        }
+
+        return await IssueAsync(user, stored.FamilyId, cancellationToken).ConfigureAwait(false);
     }
 
-    public async Task RevokeAsync(string refreshToken, CancellationToken cancellationToken = default)
+    public async Task RevokeAsync(string refreshToken, Guid userId, CancellationToken cancellationToken = default)
     {
-        var hash = Hash(refreshToken);
-        var stored = await _db.RefreshTokens
-            .SingleOrDefaultAsync(t => t.TokenHash == hash, cancellationToken)
-            .ConfigureAwait(false);
-        if (stored is { RevokedAtUtc: null })
+        if (string.IsNullOrWhiteSpace(refreshToken))
         {
-            stored.RevokedAtUtc = DateTimeOffset.UtcNow;
-            await _db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+            return;
         }
+
+        var hash = Hash(refreshToken);
+        var familyId = await _db.RefreshTokens
+            .Where(t => t.TokenHash == hash && t.UserId == userId)
+            .Select(t => (Guid?)t.FamilyId)
+            .SingleOrDefaultAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+        if (familyId is { } family)
+        {
+            await RevokeFamilyAsync(family, RefreshTokenRevocation.SignedOut, cancellationToken).ConfigureAwait(false);
+        }
+    }
+
+    private Task<int> RevokeFamilyAsync(Guid familyId, string reason, CancellationToken cancellationToken)
+    {
+        var now = DateTimeOffset.UtcNow;
+        return _db.RefreshTokens
+            .Where(t => t.FamilyId == familyId && t.RevokedAtUtc == null)
+            .ExecuteUpdateAsync(
+                s => s.SetProperty(t => t.RevokedAtUtc, now)
+                      .SetProperty(t => t.RevokedReason, reason),
+                cancellationToken);
     }
 
     private async Task<(string Raw, DateTimeOffset Expires)> CreateRefreshTokenAsync(
-        Guid userId, DateTimeOffset now, CancellationToken cancellationToken)
+        Guid userId, Guid familyId, DateTimeOffset now, CancellationToken cancellationToken)
     {
         var raw = Convert.ToBase64String(RandomNumberGenerator.GetBytes(48));
         var expires = now.AddDays(_opts.RefreshTokenDays);
         _db.RefreshTokens.Add(new RefreshToken
         {
             UserId = userId,
+            FamilyId = familyId,
             TokenHash = Hash(raw),
             CreatedAtUtc = now,
             ExpiresAtUtc = expires,

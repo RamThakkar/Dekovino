@@ -1,4 +1,5 @@
 using Dekovino.Access.Api.Endpoints;
+using Dekovino.Access.Api.Services;
 using Dekovino.BuildingBlocks.Identity.DependencyInjection;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Routing;
@@ -18,6 +19,7 @@ public static class AccessModule
         IConfiguration configuration)
     {
         services.AddPlatformIdentity(configuration);
+        services.AddScoped<AccessGrantGuard>();
         return services;
     }
 

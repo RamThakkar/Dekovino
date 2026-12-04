@@ -37,6 +37,8 @@ public sealed class SuperAdminDbContextFactory : IDesignTimeDbContextFactory<Sup
 
         public Guid? TenantId => null;
 
+        public bool IsPlatformScope => true;
+
         public bool IsInRole(string role) => false;
 
         public bool HasPermission(string permission) => false;

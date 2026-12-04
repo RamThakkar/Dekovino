@@ -23,6 +23,14 @@ public interface ICurrentUser
     /// </summary>
     Guid? TenantId { get; }
 
+    /// <summary>
+    /// True only for callers explicitly allowed to work across every tenant
+    /// (platform staff, the background worker). Tenant-owned data is filtered to
+    /// <see cref="TenantId"/> for everyone else; a caller with neither a tenant nor
+    /// platform scope sees no tenant-owned rows (fail closed).
+    /// </summary>
+    bool IsPlatformScope { get; }
+
     bool IsInRole(string role);
 
     bool HasPermission(string permission);

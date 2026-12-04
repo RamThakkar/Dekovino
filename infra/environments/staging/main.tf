@@ -56,20 +56,10 @@ resource "aws_kms_alias" "main" {
 }
 
 # ---- Secrets (values set out-of-band; Terraform manages the containers) ----
-resource "aws_secretsmanager_secret" "db_password" {
-  name       = "${local.name_prefix}/db-password"
-  kms_key_id = aws_kms_key.main.arn
-  tags       = local.tags
-}
-
 resource "aws_secretsmanager_secret" "jwt_signing_key" {
   name       = "${local.name_prefix}/jwt-signing-key"
   kms_key_id = aws_kms_key.main.arn
   tags       = local.tags
-}
-
-data "aws_secretsmanager_secret_version" "db_password" {
-  secret_id = aws_secretsmanager_secret.db_password.id
 }
 
 module "network" {
@@ -95,7 +85,6 @@ module "data" {
   rds_security_group_id   = module.network.rds_security_group_id
   redis_security_group_id = module.network.redis_security_group_id
   kms_key_arn             = aws_kms_key.main.arn
-  db_master_password      = data.aws_secretsmanager_secret_version.db_password.secret_string
 
   # Staging sizing: production-like topology, smaller instances.
   rds_instance_class    = "db.t3.xlarge"
@@ -109,37 +98,41 @@ module "data" {
 }
 
 module "ecs" {
-  source                = "../../modules/ecs"
-  name_prefix           = local.name_prefix
-  vpc_id                = module.network.vpc_id
-  public_subnet_ids     = module.network.public_subnet_ids
-  private_subnet_ids    = module.network.private_subnet_ids
-  alb_security_group_id = module.network.alb_security_group_id
-  ecs_security_group_id = module.network.ecs_security_group_id
-  certificate_arn       = var.certificate_arn
-  kms_key_arn           = aws_kms_key.main.arn
-  assets_bucket_arn     = module.storage.assets_bucket_arn
-  image_tag             = var.image_tag
+  source                   = "../../modules/ecs"
+  name_prefix              = local.name_prefix
+  vpc_id                   = module.network.vpc_id
+  public_subnet_ids        = module.network.public_subnet_ids
+  private_subnet_ids       = module.network.private_subnet_ids
+  alb_security_group_id    = module.network.alb_security_group_id
+  ecs_security_group_id    = module.network.ecs_security_group_id
+  worker_security_group_id = module.network.worker_security_group_id
+  certificate_arn          = var.certificate_arn
+  kms_key_arn              = aws_kms_key.main.arn
+  assets_bucket_arn        = module.storage.assets_bucket_arn
+  image_tag                = var.image_tag
 
   secret_arns = [
-    aws_secretsmanager_secret.db_password.arn,
+    module.data.db_master_secret_arn,
     aws_secretsmanager_secret.jwt_signing_key.arn,
   ]
   container_secrets = [
     { name = "Jwt__SigningKey", value_from = aws_secretsmanager_secret.jwt_signing_key.arn },
+    # The app adds Database__Password to every connection string at startup.
+    { name = "Database__Password", value_from = "${module.data.db_master_secret_arn}:password::" },
   ]
 
-  api_environment = {
-    ASPNETCORE_ENVIRONMENT          = "Staging"
-    ConnectionStrings__SuperAdminDb = "Server=${module.data.rds_address},1433;Database=Dekovino;User Id=dkadmin;Password=${data.aws_secretsmanager_secret_version.db_password.secret_string};TrustServerCertificate=True;"
-    Redis__ConnectionString         = "${module.data.redis_primary_endpoint}:6379,ssl=true"
-    Storage__S3__BucketName         = module.storage.assets_bucket_name
-    OpenApi__Enabled                = "true"
-  }
+  api_environment = merge(local.cors_environment, {
+    ASPNETCORE_ENVIRONMENT                  = "Staging"
+    ConnectionStrings__SuperAdminDb         = "Server=${module.data.rds_address},1433;Database=Dekovino;User Id=${module.data.db_master_username};TrustServerCertificate=True;"
+    Redis__ConnectionString                 = "${module.data.redis_primary_endpoint}:6379,ssl=true"
+    Storage__S3__BucketName                 = module.storage.assets_bucket_name
+    OpenApi__Enabled                        = "true"
+    Api__ForwardedHeaders__KnownNetworks__0 = var.vpc_cidr
+  })
   worker_environment = {
     ASPNETCORE_ENVIRONMENT          = "Staging"
-    ConnectionStrings__HangfireDb   = "Server=${module.data.rds_address},1433;Database=Dekovino_Hangfire;User Id=dkadmin;Password=${data.aws_secretsmanager_secret_version.db_password.secret_string};TrustServerCertificate=True;"
-    ConnectionStrings__SuperAdminDb = "Server=${module.data.rds_address},1433;Database=Dekovino;User Id=dkadmin;Password=${data.aws_secretsmanager_secret_version.db_password.secret_string};TrustServerCertificate=True;"
+    ConnectionStrings__HangfireDb   = "Server=${module.data.rds_address},1433;Database=Dekovino_Hangfire;User Id=${module.data.db_master_username};TrustServerCertificate=True;"
+    ConnectionStrings__SuperAdminDb = "Server=${module.data.rds_address},1433;Database=Dekovino;User Id=${module.data.db_master_username};TrustServerCertificate=True;"
     Storage__S3__BucketName         = module.storage.assets_bucket_name
   }
 
@@ -168,4 +161,13 @@ module "observability" {
   rds_instance_id            = module.data.rds_instance_id
   redis_replication_group_id = module.data.redis_replication_group_id
   tags                       = local.tags
+}
+
+# ---- CORS: the API accepts browser calls only from the deployed frontends ----
+locals {
+  allowed_origins = concat(
+    [for domain in values(module.cdn.distribution_domain_names) : "https://${domain}"],
+    var.extra_allowed_origins,
+  )
+  cors_environment = { for i, origin in local.allowed_origins : "Api__AllowedOrigins__${i}" => origin }
 }

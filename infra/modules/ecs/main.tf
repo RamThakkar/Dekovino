@@ -251,13 +251,8 @@ resource "aws_ecs_task_definition" "api" {
           "awslogs-stream-prefix" = "api"
         }
       }
-      healthCheck = {
-        command     = ["CMD-SHELL", "wget -qO- http://localhost:8080/health/live || exit 1"]
-        interval    = 30
-        timeout     = 5
-        retries     = 3
-        startPeriod = 30
-      }
+      # No container healthCheck: the chiseled image has no shell or wget. The ALB
+      # target group health check (/health/live) replaces unhealthy tasks.
     }
   ])
   tags = var.tags
@@ -330,7 +325,7 @@ resource "aws_ecs_service" "worker" {
 
   network_configuration {
     subnets          = var.private_subnet_ids
-    security_groups  = [var.ecs_security_group_id]
+    security_groups  = [var.worker_security_group_id]
     assign_public_ip = false
   }
 
