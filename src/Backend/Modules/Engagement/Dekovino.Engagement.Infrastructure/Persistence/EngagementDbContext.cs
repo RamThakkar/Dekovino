@@ -42,6 +42,7 @@ public sealed class EngagementDbContext : AuditableDbContext
             b.Property(d => d.CustomerName).HasMaxLength(DesignRequest.NameMaxLength).IsRequired();
             b.Property(d => d.CustomerMobile).HasMaxLength(20).IsUnicode(false);
             b.Property(d => d.ReferenceImageKey).HasMaxLength(DesignRequest.FileKeyMaxLength);
+            b.Property(d => d.ResultImageKey).HasMaxLength(DesignRequest.FileKeyMaxLength);
             b.Property(d => d.Status).HasConversion<string>().HasMaxLength(32).IsUnicode(false);
             b.Property(d => d.CreatedBy).HasMaxLength(256);
             b.Property(d => d.ModifiedBy).HasMaxLength(256);

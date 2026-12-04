@@ -98,6 +98,5 @@ public sealed class DeliveryService
             d.CreatedAtUtc, d.CompletedAtUtc))
         .ToList();
 
-    private Guid CurrentUserId() =>
-        Guid.TryParse(_currentUser.UserId, out var id) ? id : throw new UnauthorizedAccessException("Sign in to register a device.");
+    private Guid CurrentUserId() => _currentUser.RequireUserId();
 }

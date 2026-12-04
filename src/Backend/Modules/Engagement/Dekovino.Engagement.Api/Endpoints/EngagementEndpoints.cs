@@ -7,6 +7,7 @@ using Dekovino.Engagement.Application.Designs;
 using Dekovino.Engagement.Application.Enquiries;
 using Dekovino.Engagement.Domain.Designs;
 using Dekovino.Engagement.Domain.Enquiries;
+using Dekovino.Notifications.Contracts;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -45,7 +46,13 @@ public static class DesignRequestEndpoints
         group.MapPost("/{id:guid}/status", async Task<Ok<DesignRequestDto>> (
                 DesignRequestService service, Guid id, ChangeDesignStatusRequest request, CancellationToken cancellationToken) =>
                 TypedResults.Ok(await service.ChangeStatusAsync(id, request, cancellationToken)))
-            .WithValidation<ChangeDesignStatusRequest>().RequireAuthorization(edit).WithName("ChangeDesignRequestStatus");
+            .WithValidation<ChangeDesignStatusRequest>().RequireAuthorization(edit).WithName("ChangeDesignRequestStatus")
+            .WithSummary("Admin status change; Delivered needs the designer's final image.");
+        group.MapPost("/{id:guid}/reminders", async Task<Ok<LoggedNotice>> (
+                DesignRequestService service, Guid id, CancellationToken cancellationToken) =>
+                TypedResults.Ok(await service.RemindDesignerAsync(id, cancellationToken)))
+            .RequireAuthorization(edit).WithName("RemindDesigner")
+            .WithSummary("Log designer reminder: notifies the assigned designer (WhatsApp, email, push).");
         return app;
     }
 }

@@ -128,6 +128,24 @@ internal sealed class SearchNoticesSpec : Specification<Notice>
     }
 }
 
+/// <summary>A user's own notices (designer, dealer, customer), newest first.</summary>
+internal sealed class UserNoticesSpec : Specification<Notice>
+{
+    public UserNoticesSpec(Guid userId, bool? pendingOnly, int pageNumber, int pageSize)
+    {
+        AddCriteria(n => n.RecipientUserId == userId);
+        if (pendingOnly is true)
+        {
+            AddCriteria(n => n.AcknowledgedAtUtc == null);
+        }
+
+        AddOrderByDescending(n => n.CreatedAtUtc);
+        AddOrderBy(n => n.Id);
+        ApplyNoTracking();
+        ApplyPaging(pageNumber, pageSize);
+    }
+}
+
 /// <summary>Notices for a client, from Admin or the platform (the client portal's "Notifications").</summary>
 internal sealed class ClientNoticesSpec : Specification<Notice>
 {
@@ -248,6 +266,29 @@ public sealed class NoticeService : INotificationLog
         return ToDto(notice);
     }
 
+    /// <summary>The signed-in user's own notices (the bell of the designer portal and the apps).</summary>
+    public async Task<PagedResult<NoticeDto>> SearchForUserAsync(
+        Guid userId, bool? pendingOnly, int pageNumber, int pageSize, CancellationToken cancellationToken = default)
+    {
+        var page = await _notices.PageAsync(new UserNoticesSpec(userId, pendingOnly, pageNumber, pageSize), pageNumber, pageSize, cancellationToken)
+            .ConfigureAwait(false);
+        return new PagedResult<NoticeDto>(page.Items.Select(ToDto).ToList(), page.TotalCount, page.PageNumber, page.PageSize);
+    }
+
+    /// <summary>Acknowledges one of the user's own notices; any other notice is reported as not found.</summary>
+    public async Task<NoticeDto> AcknowledgeForUserAsync(Guid userId, Guid id, CancellationToken cancellationToken = default)
+    {
+        var notice = await _notices.GetByIdAsync(id, cancellationToken).ConfigureAwait(false);
+        if (notice is null || notice.RecipientUserId != userId)
+        {
+            throw new NotFoundException($"Notification {id} was not found.", "notifications.not_found");
+        }
+
+        notice.Acknowledge(_clock.UtcNow, _currentUser.UserName ?? _currentUser.UserId);
+        await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        return ToDto(notice);
+    }
+
     /// <summary>A client's request to Admin (e.g. reset our password, change our email), logged against the client.</summary>
     public async Task<NoticeDto> RequestFromClientAsync(Guid clientId, ClientRequest request, CancellationToken cancellationToken = default)
     {
@@ -299,7 +340,7 @@ public sealed class NoticeService : INotificationLog
 
         var values = new TemplateValues(kind.Label, subject, recipientName?.Trim() ?? kind.Recipient.ToString(), note?.Trim() ?? string.Empty);
         var notice = Notice.Log(kind.Key, kind.Recipient, recipientName, subject, relatedType, relatedId, clientId,
-            NoticeDelivery.Clip(values.Render(kind.Template), Notice.TextMaxLength));
+            NoticeDelivery.Clip(values.Render(kind.Template), Notice.TextMaxLength), contact?.UserId);
         await _notices.AddAsync(notice, cancellationToken).ConfigureAwait(false);
 
         // Outbox: the messages are saved with the notice (one transaction) and sent in the background.

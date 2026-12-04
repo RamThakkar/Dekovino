@@ -12,6 +12,26 @@ public sealed class EngagementOptions
     [Required]
     public string DesignReferencePurpose { get; set; } = "design-reference";
 
+    /// <summary>Upload purpose (Storage:UploadPolicies) for the designer's final image.</summary>
+    [Required]
+    public string DesignResultPurpose { get; set; } = "design-result";
+
+    /// <summary>Notice kind (Notifications:RequestKinds) sent to a designer when a request is assigned.</summary>
+    [Required]
+    public string DesignAssignedKind { get; set; } = "design-request-assigned";
+
+    /// <summary>Notice kind for Admin's "Log designer reminder".</summary>
+    [Required]
+    public string DesignerReminderKind { get; set; } = "designer-reminder";
+
+    /// <summary>Notice kind sent to the customer when the design is returned.</summary>
+    [Required]
+    public string DesignReadyKind { get; set; } = "design-ready";
+
+    /// <summary>Notice kind for the designer's "Nudge end user".</summary>
+    [Required]
+    public string CustomerFollowUpKind { get; set; } = "customer-follow-up";
+
     /// <summary>Shortest accepted answer to an enquiry, so the customer gets a useful reply.</summary>
     [Range(1, 1000)]
     public int MinAnswerLength { get; set; } = 20;

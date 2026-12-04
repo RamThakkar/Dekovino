@@ -15,7 +15,8 @@ public enum DesignRequestStatus
 /// <summary>
 /// A customer's custom design request (platform-wide), optionally for a paid
 /// package, worked on by one designer. Flow: New → Assigned → InProgress →
-/// Delivered; Cancelled from any open state.
+/// Delivered; Cancelled from any open state. While in progress the designer attaches
+/// the final image (<see cref="IsReadyToReturn"/>); delivering needs that image.
 /// </summary>
 public sealed class DesignRequest : Entity, IAggregateRoot, IAuditableEntity
 {
@@ -52,6 +53,17 @@ public sealed class DesignRequest : Entity, IAggregateRoot, IAuditableEntity
 
     public DesignRequestStatus Status { get; private set; }
 
+    /// <summary>Storage key of the designer's final image (private); required to deliver.</summary>
+    public string? ResultImageKey { get; private set; }
+
+    public DateTimeOffset? ResultAttachedAtUtc { get; private set; }
+
+    /// <summary>When the designer started ("Design in progress").</summary>
+    public DateTimeOffset? StartedAtUtc { get; private set; }
+
+    /// <summary>When the design was returned to the customer.</summary>
+    public DateTimeOffset? DeliveredAtUtc { get; private set; }
+
     public DateTimeOffset RaisedAtUtc { get; private set; }
 
     public DateTimeOffset StatusChangedAtUtc { get; private set; }
@@ -65,6 +77,9 @@ public sealed class DesignRequest : Entity, IAggregateRoot, IAuditableEntity
     public string? ModifiedBy { get; set; }
 
     public bool IsOpen => Status is not (DesignRequestStatus.Delivered or DesignRequestStatus.Cancelled);
+
+    /// <summary>"Ready to return": in progress with the final image attached.</summary>
+    public bool IsReadyToReturn => Status == DesignRequestStatus.InProgress && ResultImageKey is not null;
 
     public static DesignRequest Raise(
         string code, string title, string? brief, string customerName, string? customerMobile, Guid? packageId, string? referenceImageKey,
@@ -111,7 +126,38 @@ public sealed class DesignRequest : Entity, IAggregateRoot, IAuditableEntity
             throw new DomainException($"A design request can't move from {Status} to {to}.", EngagementErrors.InvalidTransition);
         }
 
+        if (to == DesignRequestStatus.Delivered && ResultImageKey is null)
+        {
+            throw new DomainException("Attach the final image before returning the design.", EngagementErrors.ResultRequired);
+        }
+
         Move(to, now);
+        if (to == DesignRequestStatus.InProgress)
+        {
+            StartedAtUtc ??= now;
+        }
+        else if (to == DesignRequestStatus.Delivered)
+        {
+            DeliveredAtUtc = now;
+        }
+    }
+
+    /// <summary>
+    /// Attaches (or replaces) the final image while the request is in progress; returns the
+    /// replaced image's key so the caller can delete it once saved.
+    /// </summary>
+    public string? AttachResult(string imageKey, DateTimeOffset now)
+    {
+        EnsureOpen();
+        if (Status != DesignRequestStatus.InProgress)
+        {
+            throw new DomainException("Start the design before attaching the final image.", EngagementErrors.InvalidTransition);
+        }
+
+        var replaced = ResultImageKey;
+        ResultImageKey = EngagementErrors.Required(imageKey, FileKeyMaxLength, "Final image");
+        ResultAttachedAtUtc = now;
+        return replaced;
     }
 
     private void EnsureOpen()

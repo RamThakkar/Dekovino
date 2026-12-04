@@ -64,6 +64,9 @@ public sealed class Notice : Entity, IAggregateRoot, IAuditableEntity
     /// <summary>The client this notice concerns (not a tenant filter: Admin notices have none).</summary>
     public Guid? ClientId { get; private set; }
 
+    /// <summary>The user account it is for (a designer, dealer or customer), for their own notification list.</summary>
+    public Guid? RecipientUserId { get; private set; }
+
     /// <summary>When the recipient acknowledged it in their portal; null while pending.</summary>
     public DateTimeOffset? AcknowledgedAtUtc { get; private set; }
 
@@ -83,7 +86,7 @@ public sealed class Notice : Entity, IAggregateRoot, IAuditableEntity
 
     public static Notice Log(
         string kind, RecipientKind recipient, string? recipientName, string subject, string? relatedType, Guid? relatedId, Guid? clientId,
-        string text) =>
+        string text, Guid? recipientUserId = null) =>
         new()
         {
             Id = Guid.CreateVersion7(),
@@ -94,6 +97,7 @@ public sealed class Notice : Entity, IAggregateRoot, IAuditableEntity
             RelatedType = Optional(relatedType, TypeMaxLength, "Related type"),
             RelatedId = relatedId,
             ClientId = clientId,
+            RecipientUserId = recipientUserId,
             Text = Required(text, TextMaxLength, "Text"),
             Delivery = DeliveryStatus.Logged,
         };

@@ -99,7 +99,8 @@ expect("anonymous call is rejected", status, 401, body)
 admin = login("admin@dekovino.local")
 alpha = login("alpha.admin@sample.dekovino.local")
 royal = login("royal.admin@sample.dekovino.local")
-if not (admin and alpha and royal):
+meera = login("meera.design@sample.dekovino.local")
+if not (admin and alpha and royal and meera):
     print("\nCannot sign in; stopping.")
     sys.exit(1)
 
@@ -114,6 +115,10 @@ for path, ops in sorted(paths.items()):
         s, b = call("GET", path, alpha)
         expect(f"GET {path} (client)", s, 200, b)
         expect(f"GET {path} (admin gets 403)", *call("GET", path, admin)[:1], 403)
+    elif path.startswith("/api/designer/"):
+        s, b = call("GET", path, meera)
+        expect(f"GET {path} (designer)", s, 200, b)
+        expect(f"GET {path} (client gets 403)", *call("GET", path, alpha)[:1], 403)
     else:
         s, b = call("GET", path, admin)
         expect(f"GET {path} (admin)", s, 200, b)
@@ -227,6 +232,48 @@ for o in items(royal_orders)[:1]:
 s, royal_dealers = call("GET", "/api/client/dealers", royal)
 for d in items(royal_dealers)[:1]:
     expect("Alpha can't remind Royal's dealer", *call("POST", f"/api/client/dealers/{d['id']}/reminders", alpha)[:1], 404)
+
+# ---------------------------------------------------------------- designer portal (Meera)
+s, me = call("GET", "/api/auth/me", meera)
+meera_id = me.get("id") if isinstance(me, dict) else None
+s, desk = call("GET", "/api/designer/overview", meera)
+desk_keys = {m["key"] for m in desk.get("metrics", [])} if s == 200 else set()
+check("work desk has the designer metrics", {"my-open-design-requests", "my-designs-ready-to-return"} <= desk_keys, str(desk_keys))
+s, mine = call("GET", "/api/designer/design-requests?openOnly=true", meera)
+expect("my design requests", s, 200, mine)
+check("only my requests are listed", all((r.get("designer") or {}).get("id") == meera_id for r in items(mine)), json.dumps(items(mine))[:300])
+in_progress = next((r for r in items(mine) if r["status"] == "InProgress"), None)
+if check("an in-progress request is assigned to me", in_progress is not None, json.dumps(items(mine))[:300]):
+    rid = in_progress["id"]
+    expect("return without the final image is refused", *call("POST", f"/api/designer/design-requests/{rid}/return", meera)[:1], 422)
+    s, ticket = call("POST", "/api/files/uploads", meera,
+                     {"purpose": "design-result", "fileName": "final.png", "contentType": "image/png", "sizeBytes": len(image)})
+    if expect("design result upload ticket", s, 200, ticket):
+        s, _ = call(ticket["method"], None, raw=image, headers=ticket.get("headers") or {}, url=ticket["url"])
+        expect("upload the final image", s, [200, 204])
+        s, b = call("PUT", f"/api/designer/design-requests/{rid}/result", meera, {"uploadKey": ticket["uploadKey"]})
+        check("attached: ready to return", s == 200 and b.get("isReadyToReturn") and b.get("resultImageUrl"), f"{s} {json.dumps(b)[:300]}")
+        expect("nudge the customer", *call("POST", f"/api/designer/design-requests/{rid}/nudge", meera)[:1], 200)
+        s, b = call("POST", f"/api/designer/design-requests/{rid}/return", meera)
+        check("returned to the customer", s == 200 and b.get("status") == "Delivered" and b.get("deliveredAtUtc"), f"{s} {json.dumps(b)[:300]}")
+        expect("nudge after delivery is a conflict", *call("POST", f"/api/designer/design-requests/{rid}/nudge", meera)[:1], 409)
+
+s, all_designs = call("GET", "/api/engagement/design-requests?pageSize=100", admin)
+unassigned = next((r for r in items(all_designs) if not r.get("designer")), None)
+someone_else = next((r for r in items(all_designs) if r.get("designer") and r["designer"]["id"] != meera_id), None)
+if unassigned and meera_id:
+    s, b = call("PUT", f"/api/engagement/design-requests/{unassigned['id']}/designer", admin, {"designerId": meera_id})
+    expect("admin assigns a request to Meera", s, 200, b)
+    expect("Meera starts it", *call("POST", f"/api/designer/design-requests/{unassigned['id']}/start", meera)[:1], 200)
+    expect("admin reminds the designer", *call("POST", f"/api/engagement/design-requests/{unassigned['id']}/reminders", admin)[:1], 200)
+if someone_else:
+    expect("Meera can't open another designer's request",
+           *call("GET", f"/api/designer/design-requests/{someone_else['id']}", meera)[:1], 404)
+s, my_notices = call("GET", "/api/me/notifications", meera)
+check("Meera has notifications (assignments, reminder)", s == 200 and len(items(my_notices)) >= 2, json.dumps(my_notices)[:300])
+for n in items(my_notices)[:1]:
+    expect("acknowledge my notification", *call("POST", f"/api/me/notifications/{n['id']}/acknowledge", meera)[:1], 200)
+    expect("someone else can't acknowledge it", *call("POST", f"/api/me/notifications/{n['id']}/acknowledge", alpha)[:1], 404)
 
 # ---------------------------------------------------------------- background delivery
 expect("register push device", *call("POST", "/api/me/push-devices", alpha, {"token": "ExponentPushToken[smoke]", "platform": "android"})[:1], 204)

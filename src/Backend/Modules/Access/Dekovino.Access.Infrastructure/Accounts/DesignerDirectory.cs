@@ -13,14 +13,14 @@ internal sealed class DesignerDirectory(PlatformIdentityDbContext db, IOptions<A
 
     public Task<DesignerRef?> FindActiveAsync(Guid userId, CancellationToken cancellationToken = default) =>
         Designers().Where(u => u.Id == userId && u.IsActive)
-            .Select(u => new DesignerRef(u.Id, u.FullName ?? u.UserName ?? string.Empty, u.ReferenceId))
+            .Select(u => new DesignerRef(u.Id, u.FullName ?? u.UserName ?? string.Empty, u.ReferenceId, u.Email, u.WhatsAppNumber))
             .FirstOrDefaultAsync(cancellationToken);
 
     public async Task<IReadOnlyList<DesignerRef>> FindManyAsync(IReadOnlyCollection<Guid> userIds, CancellationToken cancellationToken = default) =>
         userIds.Count == 0
             ? []
             : await Designers().Where(u => userIds.Contains(u.Id))
-                .Select(u => new DesignerRef(u.Id, u.FullName ?? u.UserName ?? string.Empty, u.ReferenceId))
+                .Select(u => new DesignerRef(u.Id, u.FullName ?? u.UserName ?? string.Empty, u.ReferenceId, u.Email, u.WhatsAppNumber))
                 .ToListAsync(cancellationToken).ConfigureAwait(false);
 
     private IQueryable<Dekovino.BuildingBlocks.Identity.Entities.ApplicationUser> Designers() =>

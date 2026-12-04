@@ -10,7 +10,9 @@ namespace Dekovino.Engagement.Application;
 
 /// <summary>
 /// Overview metrics: open enquiries and enquiries awaiting the client's reply (a client
-/// caller counts only its own), plus open design requests for platform staff only.
+/// caller counts only its own), open design requests for platform staff only, and the
+/// signed-in designer's own queue (<c>my-open-design-requests</c>,
+/// <c>my-designs-ready-to-return</c>; attention kind <c>my-design-request</c>, ready first).
 /// </summary>
 internal sealed class EngagementOverviewProvider(
     IReadRepository<DesignRequest> designs, IReadRepository<Enquiry> enquiries, ICurrentUser currentUser) : IOverviewProvider
@@ -34,6 +36,25 @@ internal sealed class EngagementOverviewProvider(
         }
 
         // Design requests are not tenant-owned rows, so only platform staff may see them.
+        if (currentUser.IsPlatformScope && Guid.TryParse(currentUser.UserId, out var me))
+        {
+            var mine = await designs.ListAsync(new DesignerRequestsSpec(me, take: attentionLimit > 0 ? 50 : 0), cancellationToken).ConfigureAwait(false);
+            metrics.Add(new("my-open-design-requests", "Open requests",
+                await designs.CountAsync(new DesignerRequestsSpec(me), cancellationToken).ConfigureAwait(false)));
+            metrics.Add(new("my-designs-ready-to-return", "Ready to return",
+                await designs.CountAsync(new DesignerRequestsSpec(me, readyOnly: true), cancellationToken).ConfigureAwait(false)));
+            if (attentionLimit > 0)
+            {
+                // The work desk's queue: ready-to-return first, then the newest (the reason tells the app which is which).
+                foreach (var d in mine.OrderByDescending(d => d.IsReadyToReturn).ThenByDescending(d => d.RaisedAtUtc).Take(attentionLimit))
+                {
+                    attention.Add(new AttentionItem("my-design-request", d.Id, d.Code, d.Title,
+                        d.IsReadyToReturn ? "Ready to return" : d.Status == DesignRequestStatus.InProgress ? "In progress" : "Not started",
+                        d.ResultAttachedAtUtc ?? d.RaisedAtUtc));
+                }
+            }
+        }
+
         if (currentUser.IsPlatformScope)
         {
             metrics.Add(new("open-design-requests", "Design requests",
