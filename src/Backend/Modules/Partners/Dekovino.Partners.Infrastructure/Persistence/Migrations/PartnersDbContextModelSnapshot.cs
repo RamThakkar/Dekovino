@@ -323,6 +323,9 @@ namespace Dekovino.Partners.Infrastructure.Persistence.Migrations
                                 .ValueGeneratedOnAdd()
                                 .HasColumnType("uniqueidentifier");
 
+                            b1.Property<DateTimeOffset?>("ActivatedAtUtc")
+                                .HasColumnType("datetimeoffset");
+
                             b1.HasKey("DealerId", "BrandId");
 
                             b1.HasIndex("BrandId")
