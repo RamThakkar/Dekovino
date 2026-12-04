@@ -24,3 +24,4 @@ jobs:
           path: |
             src/Backend/**/Persistence/Migrations/*CustomerOrders*
             src/Backend/**/Persistence/Migrations/*ModelSnapshot.cs
+# run 2
