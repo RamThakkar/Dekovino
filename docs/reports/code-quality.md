@@ -36,7 +36,7 @@ vulnerabilities, duplication at most 3%, and no high-complexity hot spots.
 | Average cyclomatic complexity | 2.3 over 1,445 functions | 2.3 over 1,459 functions |
 | Highest C# complexity | 49 (`SearchOrdersSpec`) | 19 (`AccountRules.ProfileAsync`) |
 | Architecture rule violations | not checked | **0** (checked on every PR) |
-| End-to-end smoke test | 273 checks | 295 checks |
+| End-to-end checks | 273 smoke checks | 992 API test cases, 194 of 194 endpoints ([report](api-test-report.md)) |
 
 ## Findings and fixes
 
@@ -56,7 +56,7 @@ vulnerabilities, duplication at most 3%, and no high-complexity hot spots.
 2. **Customer accounts could appear in Access Management.** For Super Admin, the list included
    every account, so a customer's account could have been given staff permissions. The access
    guard now leaves customer accounts out of Access Management and User Management entirely
-   (`AccessGrantGuard.ManageableUsers`). This is covered by the smoke test.
+   (`AccessGrantGuard.ManageableUsers`). This is covered by the API tests (`CUS-005`).
 3. **Customer photos and designs were visible to staff.** Fixed in #40: only the customer and the
    assigned designer get links. See the module map.
 4. Semgrep flagged `CodeGenerator` for SQL built from a string. This is a **false positive**: the
@@ -151,7 +151,7 @@ Today: 62 projects, 208 references, 0 violations.
 - **Frontend duplication** (most of the 6.57%): each demo app has its own copy of the UI
   components, theme provider, error boundary and icon script. The fix is a shared `@dekovino/ui`
   package, best done when the apps are connected to the API (the next phase).
-- **No unit or integration test projects**, as agreed. SonarQube would report 0% coverage; the
-  295-check end-to-end smoke test runs on every pull request instead.
+- **No unit or integration test projects**, as agreed. SonarQube would report 0% line coverage;
+  the API tests (992 cases over all 194 endpoints) run on every pull request instead.
 - Semgrep can't parse some newer C# syntax (primary constructors, collection expressions) in 26
   files. The .NET analyzers cover those files.

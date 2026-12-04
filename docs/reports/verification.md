@@ -29,15 +29,17 @@ Every check runs the real code against SQL Server; nothing is mocked.
 |---|---|---|
 | `dotnet build Dekovino.sln -c Release` (compiler warnings are errors) | CI, Linux | passes |
 | `scripts/migrations.sh check`: every model change has a migration | CI | passes, 11 contexts |
-| API and Worker start on a new database (migrations, sample data); `scripts/smoke-test.py`; log scan for `fail:`, `crit:` and split-query warnings | CI, Linux, SQL Server 2022 container | **273 checks, 0 failed**, clean logs |
+| API and Worker start on a new database (migrations, sample data); API tests (`tests/Api`, [report](api-test-report.md)); log scan for `fail:`, `crit:` and split-query warnings | CI, Linux, SQL Server 2022 container | **992 test cases, 0 failed; 194 of 194 endpoints**, clean logs |
 | Frontend: `pnpm install`, typecheck and build of every app | CI | passes |
 | Docker images of the API and the Worker | CI | build |
 | Terraform format and validate | CI | passes |
-| `scripts/local-check.ps1 -ResetDatabase`, twice (new database, then dropped and created again) | Windows runner: Windows PowerShell 5.1, SQL Server LocalDB, Windows login, connection string in user secrets, no Docker | **273 checks, 0 failed** both times: "Everything is fine" |
+| `scripts/local-check.ps1 -ResetDatabase`, twice (new database, then dropped and created again) | Windows runner: Windows PowerShell 5.1, SQL Server LocalDB, Windows login, connection string in user secrets, no Docker | **273 checks, 0 failed** both times with the earlier smoke test (v0.2.0); the script now runs the API tests |
 
-The smoke test signs in as Super Admin, two clients, a designer, a dealer (first sign-in
-password change) and a new customer (one-time code). It calls every list endpoint with the
-right role, and checks that the wrong role gets 403. It then walks every flow end to end:
+The API tests replaced the smoke test. They sign in as Super Admin, two clients, a designer,
+a dealer (first sign-in password change) and new customers (one-time code). For every
+endpoint they check 401 for guests, 403 for other roles, 404 for unknown ids and 400 for bad
+bodies. They then walk every flow end to end (below) and every Super Admin screen on records
+they create; see [the API test report](api-test-report.md). The flows:
 - uploads;
 - the client portal and tenant isolation;
 - the designer request board;
@@ -81,7 +83,7 @@ plug into these places. Most are configuration; the rest are one class or one ru
 ## Known gaps (by decision)
 
 - The six web apps still run on demo data; connecting them to the API is the next phase.
-- No test projects, as agreed. `scripts/smoke-test.py` is the end-to-end check in CI.
+- No .NET test projects, as agreed. The API tests (`tests/Api`) are the end-to-end check in CI.
 - Admin and designer order nudges and escalations from the shared order console are only
   logged; they are not sent to anyone yet.
 - Messaging providers default to `Log` (nothing is sent) until providers are chosen.
