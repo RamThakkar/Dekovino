@@ -47,3 +47,6 @@ override.tf.json
 Thumbs.db
 *.swp
 .idea/
+
+# ---- Local disk file storage (Storage:Provider=Disk) ----
+.local-storage/

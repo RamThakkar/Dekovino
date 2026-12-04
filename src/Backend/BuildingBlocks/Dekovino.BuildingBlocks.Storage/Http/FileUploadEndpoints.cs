@@ -44,6 +44,12 @@ public static class FileUploadEndpoints
             .WithName("CreateUpload")
             .WithSummary("Get a presigned URL to upload one file for a purpose.");
 
+        // Local-disk storage serves its own upload/download URLs.
+        if (app.ServiceProvider.GetService(typeof(DiskFileStorageService)) is not null)
+        {
+            DiskFileEndpoints.Map(app);
+        }
+
         return app;
     }
 
