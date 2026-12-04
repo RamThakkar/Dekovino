@@ -2,9 +2,12 @@ using Dekovino.BuildingBlocks.Persistence.EFCore.Configuration;
 using Dekovino.BuildingBlocks.Persistence.EFCore.DependencyInjection;
 using Dekovino.BuildingBlocks.Persistence.EFCore.HealthChecks;
 using Dekovino.Notifications.Application;
+using Dekovino.Notifications.Application.Delivery;
+using Dekovino.Notifications.Infrastructure.Delivery;
 using Dekovino.Notifications.Infrastructure.Persistence;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Dekovino.Notifications.Infrastructure.DependencyInjection;
 
@@ -22,6 +25,30 @@ public static class NotificationsInfrastructureServiceCollectionExtensions
         services.AddModuleDbContext<NotificationsDbContext>(configuration);
         services.AddScoped<INotificationsUnitOfWork, NotificationsUnitOfWork>();
         services.AddHealthChecks().AddDbContextReadinessCheck<NotificationsDbContext>();
+        services.AddNotificationsDelivery(configuration);
+        return services;
+    }
+
+    /// <summary>
+    /// The delivery dispatcher (outbox → senders) as a background service. Hosts that only
+    /// send (the Worker) call this with the persistence registration; it runs only when
+    /// <c>Notifications:Delivery:Enabled</c> is true. Senders come from <c>AddPlatformMessaging</c>.
+    /// </summary>
+    public static IServiceCollection AddNotificationsDelivery(this IServiceCollection services, IConfiguration configuration)
+    {
+        ArgumentNullException.ThrowIfNull(configuration);
+        services.AddOptions<DeliveryOptions>()
+            .Bind(configuration.GetSection(DeliveryOptions.SectionName))
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+        services.TryAddSingleton<DeliverySignal>();
+        services.TryAddScoped<IDeliveryQueue, DeliveryQueue>();
+        services.TryAddScoped<DeliveryDispatcher>();
+        if (!services.Any(d => d.ImplementationType == typeof(DeliveryBackgroundService)))
+        {
+            services.AddHostedService<DeliveryBackgroundService>();
+        }
+
         return services;
     }
 }

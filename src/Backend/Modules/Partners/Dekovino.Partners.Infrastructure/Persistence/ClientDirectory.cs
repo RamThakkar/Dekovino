@@ -9,7 +9,7 @@ internal sealed class ClientDirectory(PartnersDbContext db) : IClientDirectory
     public Task<ClientRef?> FindAsync(Guid clientId, CancellationToken cancellationToken = default) =>
         db.Clients.AsNoTracking()
             .Where(c => c.Id == clientId)
-            .Select(c => new ClientRef(c.Id, c.Code, c.Name))
+            .Select(c => new ClientRef(c.Id, c.Code, c.Name, c.Email, c.SalesMobile))
             .FirstOrDefaultAsync(cancellationToken);
 
     public Task<ClientRef?> FindByCodeAsync(string code, CancellationToken cancellationToken = default)
@@ -17,7 +17,7 @@ internal sealed class ClientDirectory(PartnersDbContext db) : IClientDirectory
         var normalized = code.Trim().ToUpperInvariant();
         return db.Clients.AsNoTracking()
             .Where(c => c.Code == normalized)
-            .Select(c => new ClientRef(c.Id, c.Code, c.Name))
+            .Select(c => new ClientRef(c.Id, c.Code, c.Name, c.Email, c.SalesMobile))
             .FirstOrDefaultAsync(cancellationToken);
     }
 
@@ -26,7 +26,7 @@ internal sealed class ClientDirectory(PartnersDbContext db) : IClientDirectory
             ? []
             : await db.Clients.AsNoTracking()
                 .Where(c => clientIds.Contains(c.Id))
-                .Select(c => new ClientRef(c.Id, c.Code, c.Name))
+                .Select(c => new ClientRef(c.Id, c.Code, c.Name, c.Email, c.SalesMobile))
                 .ToListAsync(cancellationToken)
                 .ConfigureAwait(false);
 }

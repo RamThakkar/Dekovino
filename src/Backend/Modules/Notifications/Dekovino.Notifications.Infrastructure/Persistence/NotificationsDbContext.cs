@@ -9,8 +9,9 @@ using Microsoft.EntityFrameworkCore;
 namespace Dekovino.Notifications.Infrastructure.Persistence;
 
 /// <summary>
-/// EF Core context for the notification log, schema "notifications". Notices are
-/// themselves a log, so they are not copied into the audit trail.
+/// EF Core context for the notification log, schema "notifications": notices, their
+/// deliveries (the outbox) and push devices. Notices are themselves a log, so they are
+/// not copied into the audit trail.
 /// </summary>
 public sealed class NotificationsDbContext : AuditableDbContext
 {
@@ -22,6 +23,10 @@ public sealed class NotificationsDbContext : AuditableDbContext
     }
 
     public DbSet<Notice> Notices => Set<Notice>();
+
+    public DbSet<NoticeDelivery> Deliveries => Set<NoticeDelivery>();
+
+    public DbSet<PushDevice> PushDevices => Set<PushDevice>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -48,6 +53,39 @@ public sealed class NotificationsDbContext : AuditableDbContext
             b.HasIndex(n => new { n.ClientId, n.Recipient, n.CreatedAtUtc }).HasDatabaseName("IX_Notices_Client");
             // "Last reminder sent" lookups.
             b.HasIndex(n => new { n.Kind, n.RelatedId, n.CreatedAtUtc }).HasDatabaseName("IX_Notices_Kind_Related");
+        });
+        modelBuilder.Entity<NoticeDelivery>(b =>
+        {
+            b.ToTable("NoticeDeliveries");
+            b.HasKey(d => d.Id);
+            b.Property(d => d.Id).ValueGeneratedNever();
+            b.Property(d => d.Channel).HasConversion<string>().HasMaxLength(16).IsUnicode(false);
+            b.Property(d => d.Address).HasMaxLength(NoticeDelivery.AddressMaxLength).IsRequired();
+            b.Property(d => d.Subject).HasMaxLength(NoticeDelivery.SubjectMaxLength);
+            b.Property(d => d.Body).HasMaxLength(NoticeDelivery.BodyMaxLength).IsRequired();
+            b.Property(d => d.TemplateName).HasMaxLength(NoticeDelivery.TemplateMaxLength).IsUnicode(false);
+            b.Property(d => d.TemplateLanguage).HasMaxLength(16).IsUnicode(false);
+            b.Property(d => d.TemplateParameters).HasMaxLength(NoticeDelivery.BodyMaxLength);
+            b.Property(d => d.Data).HasMaxLength(NoticeDelivery.BodyMaxLength);
+            b.Property(d => d.State).HasConversion<string>().HasMaxLength(16).IsUnicode(false);
+            b.Property(d => d.Provider).HasMaxLength(32).IsUnicode(false);
+            b.Property(d => d.ProviderMessageId).HasMaxLength(256);
+            b.Property(d => d.LastError).HasMaxLength(NoticeDelivery.ErrorMaxLength);
+            b.HasOne<Notice>().WithMany().HasForeignKey(d => d.NoticeId).OnDelete(DeleteBehavior.Cascade);
+            b.HasIndex(d => d.NoticeId).HasDatabaseName("IX_NoticeDeliveries_Notice");
+            // The dispatcher's claim: due pending rows.
+            b.HasIndex(d => new { d.State, d.NextAttemptAtUtc }).HasDatabaseName("IX_NoticeDeliveries_Due");
+            b.HasIndex(d => d.LeaseToken).HasDatabaseName("IX_NoticeDeliveries_Lease");
+        });
+        modelBuilder.Entity<PushDevice>(b =>
+        {
+            b.ToTable("PushDevices");
+            b.HasKey(d => d.Id);
+            b.Property(d => d.Id).ValueGeneratedNever();
+            b.Property(d => d.Token).HasMaxLength(PushDevice.TokenMaxLength).IsRequired();
+            b.Property(d => d.Platform).HasMaxLength(PushDevice.PlatformMaxLength).IsUnicode(false).IsRequired();
+            b.HasIndex(d => d.Token).IsUnique().HasDatabaseName("UX_PushDevices_Token");
+            b.HasIndex(d => d.UserId).HasDatabaseName("IX_PushDevices_User");
         });
         ApplyGlobalConventions(modelBuilder);
         base.OnModelCreating(modelBuilder);

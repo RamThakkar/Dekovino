@@ -7,8 +7,10 @@ using Dekovino.BuildingBlocks.Api.Overview;
 using Dekovino.BuildingBlocks.Auditing;
 using Dekovino.BuildingBlocks.Auditing.DependencyInjection;
 using Dekovino.BuildingBlocks.Caching.DependencyInjection;
+using Dekovino.BuildingBlocks.Messaging.DependencyInjection;
 using Dekovino.BuildingBlocks.Observability.DependencyInjection;
 using Dekovino.BuildingBlocks.Observability.HealthChecks;
+using Dekovino.BuildingBlocks.Payments.DependencyInjection;
 using Dekovino.BuildingBlocks.Persistence.EFCore.Configuration;
 using Dekovino.BuildingBlocks.Security.DependencyInjection;
 using Dekovino.BuildingBlocks.Security.Permissions;
@@ -48,6 +50,14 @@ builder.Services.AddPlatformSecurity(builder.Configuration);
 // ---- Caching (Redis / ElastiCache) and Storage (S3) ----
 builder.Services.AddPlatformCaching(builder.Configuration);
 builder.Services.AddPlatformStorage(builder.Configuration);
+
+// ---- Messaging (email, SMS, WhatsApp, push; provider per channel in "Messaging") ----
+// Requests only queue messages (Notifications outbox); the delivery dispatcher sends them in
+// the background: in the Worker in AWS, in this host when Notifications:Delivery:Enabled.
+builder.Services.AddPlatformMessaging(builder.Configuration);
+
+// ---- Payments (gateway chosen by Payments:Provider; synchronous with the checkout) ----
+builder.Services.AddPlatformPayments(builder.Configuration);
 
 // ---- Auditing (transactional audit trail + 10-day retention) ----
 builder.Services.AddPlatformAuditing(builder.Configuration);

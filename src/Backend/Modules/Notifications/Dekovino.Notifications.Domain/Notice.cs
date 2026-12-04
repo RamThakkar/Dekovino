@@ -13,10 +13,14 @@ public enum RecipientKind
     Customer = 4,
 }
 
-/// <summary>Logged = recorded only (no message sent). Sending comes with a provider decision.</summary>
+/// <summary>
+/// Logged: recorded only (no channel configured for the kind, or no address).
+/// Queued: messages were queued for delivery (see the notice's deliveries for each one's state).
+/// </summary>
 public enum DeliveryStatus
 {
     Logged = 0,
+    Queued = 1,
 }
 
 /// <summary>
@@ -93,6 +97,9 @@ public sealed class Notice : Entity, IAggregateRoot, IAuditableEntity
             Text = Required(text, TextMaxLength, "Text"),
             Delivery = DeliveryStatus.Logged,
         };
+
+    /// <summary>Messages were queued for this notice.</summary>
+    public void MarkQueued() => Delivery = DeliveryStatus.Queued;
 
     /// <summary>Marks the notice as seen by its recipient (idempotent: the first acknowledgement is kept).</summary>
     public void Acknowledge(DateTimeOffset now, string? by)

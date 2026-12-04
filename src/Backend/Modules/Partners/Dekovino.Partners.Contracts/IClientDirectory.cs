@@ -1,7 +1,7 @@
 namespace Dekovino.Partners.Contracts;
 
-/// <summary>A client (tenant) as other modules see it.</summary>
-public sealed record ClientRef(Guid Id, string Code, string Name);
+/// <summary>A client (tenant) as other modules see it. <see cref="Mobile"/> is the sales (direct order) number.</summary>
+public sealed record ClientRef(Guid Id, string Code, string Name, string? Email = null, string? Mobile = null);
 
 /// <summary>Read access to clients for other modules (e.g. Catalogue checks a brand's client).</summary>
 public interface IClientDirectory

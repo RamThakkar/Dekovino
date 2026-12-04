@@ -1,7 +1,7 @@
 namespace Dekovino.Partners.Contracts;
 
 /// <summary>A dealer as other modules see it.</summary>
-public sealed record DealerRef(Guid Id, string Code, string Name, Guid ClientId, string Mobile = "");
+public sealed record DealerRef(Guid Id, string Code, string Name, Guid ClientId, string Mobile = "", string? Email = null);
 
 /// <summary>Read access to dealers for other modules (e.g. Access links a user to a dealer).</summary>
 public interface IDealerDirectory

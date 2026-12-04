@@ -4,10 +4,12 @@ using Dekovino.BuildingBlocks.Abstractions.Security;
 using Dekovino.BuildingBlocks.Abstractions.Time;
 using Dekovino.BuildingBlocks.Auditing.DependencyInjection;
 using Dekovino.BuildingBlocks.Auditing;
+using Dekovino.BuildingBlocks.Messaging.DependencyInjection;
 using Dekovino.BuildingBlocks.Observability.DependencyInjection;
 using Dekovino.BuildingBlocks.Observability.HealthChecks;
 using Dekovino.BuildingBlocks.Persistence.EFCore.Configuration;
 using Dekovino.BuildingBlocks.Storage.DependencyInjection;
+using Dekovino.Notifications.Infrastructure.DependencyInjection;
 using Dekovino.Serviceability.Infrastructure.DependencyInjection;
 using Dekovino.Worker.HealthChecks;
 using Dekovino.Worker.Jobs;
@@ -41,7 +43,11 @@ builder.Services.AddPlatformAuditing(builder.Configuration);
 builder.Services.AddPlatformStorage(builder.Configuration);
 builder.Services.AddServiceabilityInfrastructure(builder.Configuration); // provides the audit DbContext + retention
 
-builder.Services.AddScoped<INotificationDispatcher, LoggingNotificationDispatcher>();
+// Notification delivery: the outbox dispatcher sends queued email, SMS, WhatsApp and push
+// messages in the background (Notifications:Delivery, providers in Messaging).
+builder.Services.AddPlatformMessaging(builder.Configuration);
+builder.Services.AddNotificationsInfrastructure(builder.Configuration);
+
 builder.Services.AddOptions<BackupOptions>()
     .Bind(builder.Configuration.GetSection(BackupOptions.SectionName))
     .ValidateDataAnnotations()
@@ -54,7 +60,6 @@ builder.Services.AddScoped<IBackupVerifier, RdsBackupVerifier>();
 // Jobs.
 builder.Services.AddScoped<AuditRetentionJob>();
 builder.Services.AddScoped<TempFileCleanupJob>();
-builder.Services.AddScoped<NotificationDispatchJob>();
 builder.Services.AddScoped<BackupVerificationJob>();
 builder.Services.AddScoped<FailedJobMonitorJob>();
 

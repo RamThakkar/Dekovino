@@ -37,6 +37,10 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Dekovino.Api", "src\Backend
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Dekovino.BuildingBlocks.Caching", "src\Backend\BuildingBlocks\Dekovino.BuildingBlocks.Caching\Dekovino.BuildingBlocks.Caching.csproj", "{FD0CCD1C-0F70-4A62-95DE-074C6438CEA8}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Dekovino.BuildingBlocks.Messaging", "src\Backend\BuildingBlocks\Dekovino.BuildingBlocks.Messaging\Dekovino.BuildingBlocks.Messaging.csproj", "{1BE69C64-9A93-4987-A13A-5415963E7724}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Dekovino.BuildingBlocks.Payments", "src\Backend\BuildingBlocks\Dekovino.BuildingBlocks.Payments\Dekovino.BuildingBlocks.Payments.csproj", "{0707981C-D3F5-414D-B11E-7A0BDF535F0B}"
+EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Dekovino.BuildingBlocks.Storage", "src\Backend\BuildingBlocks\Dekovino.BuildingBlocks.Storage\Dekovino.BuildingBlocks.Storage.csproj", "{FA79F19F-E7CD-48AA-9BB8-5FD692F3D778}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Dekovino.BuildingBlocks.Auditing", "src\Backend\BuildingBlocks\Dekovino.BuildingBlocks.Auditing\Dekovino.BuildingBlocks.Auditing.csproj", "{ED2F3C1F-A0B3-4C66-AFFC-D4188C75853F}"
@@ -147,6 +151,30 @@ Global
 		Release|x86 = Release|x86
 	EndGlobalSection
 	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{0707981C-D3F5-414D-B11E-7A0BDF535F0B}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{0707981C-D3F5-414D-B11E-7A0BDF535F0B}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{0707981C-D3F5-414D-B11E-7A0BDF535F0B}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{0707981C-D3F5-414D-B11E-7A0BDF535F0B}.Debug|x64.Build.0 = Debug|Any CPU
+		{0707981C-D3F5-414D-B11E-7A0BDF535F0B}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{0707981C-D3F5-414D-B11E-7A0BDF535F0B}.Debug|x86.Build.0 = Debug|Any CPU
+		{0707981C-D3F5-414D-B11E-7A0BDF535F0B}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{0707981C-D3F5-414D-B11E-7A0BDF535F0B}.Release|Any CPU.Build.0 = Release|Any CPU
+		{0707981C-D3F5-414D-B11E-7A0BDF535F0B}.Release|x64.ActiveCfg = Release|Any CPU
+		{0707981C-D3F5-414D-B11E-7A0BDF535F0B}.Release|x64.Build.0 = Release|Any CPU
+		{0707981C-D3F5-414D-B11E-7A0BDF535F0B}.Release|x86.ActiveCfg = Release|Any CPU
+		{0707981C-D3F5-414D-B11E-7A0BDF535F0B}.Release|x86.Build.0 = Release|Any CPU
+		{1BE69C64-9A93-4987-A13A-5415963E7724}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{1BE69C64-9A93-4987-A13A-5415963E7724}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{1BE69C64-9A93-4987-A13A-5415963E7724}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{1BE69C64-9A93-4987-A13A-5415963E7724}.Debug|x64.Build.0 = Debug|Any CPU
+		{1BE69C64-9A93-4987-A13A-5415963E7724}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{1BE69C64-9A93-4987-A13A-5415963E7724}.Debug|x86.Build.0 = Debug|Any CPU
+		{1BE69C64-9A93-4987-A13A-5415963E7724}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{1BE69C64-9A93-4987-A13A-5415963E7724}.Release|Any CPU.Build.0 = Release|Any CPU
+		{1BE69C64-9A93-4987-A13A-5415963E7724}.Release|x64.ActiveCfg = Release|Any CPU
+		{1BE69C64-9A93-4987-A13A-5415963E7724}.Release|x64.Build.0 = Release|Any CPU
+		{1BE69C64-9A93-4987-A13A-5415963E7724}.Release|x86.ActiveCfg = Release|Any CPU
+		{1BE69C64-9A93-4987-A13A-5415963E7724}.Release|x86.Build.0 = Release|Any CPU
 		{4B9C18C5-6B64-4705-925D-333112BF4688}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
 		{4B9C18C5-6B64-4705-925D-333112BF4688}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{4B9C18C5-6B64-4705-925D-333112BF4688}.Debug|x64.ActiveCfg = Debug|Any CPU
@@ -776,6 +804,8 @@ Global
 		HideSolutionNode = FALSE
 	EndGlobalSection
 	GlobalSection(NestedProjects) = preSolution
+		{0707981C-D3F5-414D-B11E-7A0BDF535F0B} = {1F27AE91-AB80-590E-03BE-DC8A6BA540DD}
+		{1BE69C64-9A93-4987-A13A-5415963E7724} = {1F27AE91-AB80-590E-03BE-DC8A6BA540DD}
 		{4B9C18C5-6B64-4705-925D-333112BF4688} = {90A7A242-EB01-A0D5-8A5E-BDB97D057DD0}
 		{FE360695-3F2B-1049-3887-35FBB5135923} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
 		{3FD16084-F755-B976-948D-738989990C4F} = {FE360695-3F2B-1049-3887-35FBB5135923}

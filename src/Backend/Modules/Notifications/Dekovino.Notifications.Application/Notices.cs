@@ -4,6 +4,7 @@ using Dekovino.BuildingBlocks.Abstractions.Persistence;
 using Dekovino.BuildingBlocks.Abstractions.Security;
 using Dekovino.BuildingBlocks.Abstractions.Specifications;
 using Dekovino.BuildingBlocks.Abstractions.Time;
+using Dekovino.Notifications.Application.Delivery;
 using Dekovino.Notifications.Contracts;
 using Dekovino.Notifications.Domain;
 using Dekovino.Partners.Contracts;
@@ -22,8 +23,11 @@ public sealed class RequestKindOption
     /// <summary>Who the request is for.</summary>
     public RecipientKind Recipient { get; set; }
 
-    /// <summary>Text template; <c>{label}</c>, <c>{subject}</c>, <c>{recipient}</c> and <c>{note}</c> are filled in.</summary>
-    public string Template { get; set; } = "{label} for {subject}. No message was sent.";
+    /// <summary>The log line; <c>{label}</c>, <c>{subject}</c>, <c>{recipient}</c> and <c>{note}</c> are filled in.</summary>
+    public string Template { get; set; } = "{label} for {subject}.";
+
+    /// <summary>The messages this kind sends, per channel (none: the notice is only logged).</summary>
+    public ChannelTemplates? Channels { get; set; }
 }
 
 public sealed class NotificationsOptions
@@ -157,7 +161,9 @@ internal sealed record LastLoggedRow(Guid RelatedId, DateTimeOffset CreatedAtUtc
 /// <summary>
 /// The notification log: the Super Admin "Notifications" screen and its "Log … request"
 /// buttons, the client portal's notices and requests to Admin, and
-/// <see cref="INotificationLog"/> for other modules' events.
+/// <see cref="INotificationLog"/> for other modules' events. Logging a notice also queues
+/// its messages (email, SMS, WhatsApp, push) in the same transaction; the delivery
+/// dispatcher sends them in the background, so no request waits for a provider.
 /// </summary>
 public sealed class NoticeService : INotificationLog
 {
@@ -165,6 +171,9 @@ public sealed class NoticeService : INotificationLog
     public const string ClientRelatedType = "client";
 
     private readonly IRepository<Notice> _notices;
+    private readonly IRepository<NoticeDelivery> _deliveries;
+    private readonly DeliveryPlanner _planner;
+    private readonly DeliverySignal _signal;
     private readonly INotificationsUnitOfWork _unitOfWork;
     private readonly IClientDirectory _clients;
     private readonly IClock _clock;
@@ -173,6 +182,9 @@ public sealed class NoticeService : INotificationLog
 
     public NoticeService(
         IRepository<Notice> notices,
+        IRepository<NoticeDelivery> deliveries,
+        DeliveryPlanner planner,
+        DeliverySignal signal,
         INotificationsUnitOfWork unitOfWork,
         IClientDirectory clients,
         IClock clock,
@@ -181,6 +193,9 @@ public sealed class NoticeService : INotificationLog
     {
         ArgumentNullException.ThrowIfNull(options);
         _notices = notices;
+        _deliveries = deliveries;
+        _planner = planner;
+        _signal = signal;
         _unitOfWork = unitOfWork;
         _clients = clients;
         _clock = clock;
@@ -206,7 +221,8 @@ public sealed class NoticeService : INotificationLog
         ArgumentNullException.ThrowIfNull(request);
         var clientId = request.ClientId
             ?? (string.Equals(request.RelatedType?.Trim(), ClientRelatedType, StringComparison.Ordinal) ? request.RelatedId : null);
-        return AddAsync(request.Kind, request.Subject, request.RecipientName, request.RelatedType, request.RelatedId, clientId, request.Note, cancellationToken);
+        return AddAsync(request.Kind, request.Subject, request.RecipientName, request.RelatedType, request.RelatedId, clientId, request.Note, null,
+            cancellationToken);
     }
 
     /// <summary>The client's own notices (Admin's messages and platform events for the client), newest first.</summary>
@@ -243,15 +259,15 @@ public sealed class NoticeService : INotificationLog
 
         var client = await _clients.FindAsync(clientId, cancellationToken).ConfigureAwait(false)
             ?? throw new NotFoundException($"Client {clientId} was not found.", "notifications.client_not_found");
-        return await AddAsync(request.Kind!, $"{client.Code} {client.Name}", null, ClientRelatedType, client.Id, client.Id, request.Note, cancellationToken)
-            .ConfigureAwait(false);
+        return await AddAsync(request.Kind!, $"{client.Code} {client.Name}", null, ClientRelatedType, client.Id, client.Id, request.Note, null,
+            cancellationToken).ConfigureAwait(false);
     }
 
     async Task<LoggedNotice> INotificationLog.LogAsync(NoticeEntry entry, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(entry);
         var notice = await AddAsync(entry.Kind, entry.Subject, entry.RecipientName, entry.RelatedType, entry.RelatedId, entry.ClientId, entry.Note,
-            cancellationToken).ConfigureAwait(false);
+            entry.Contact, cancellationToken).ConfigureAwait(false);
         return new LoggedNotice(notice.Id, notice.Kind, notice.Text, notice.CreatedAtUtc, notice.LoggedBy);
     }
 
@@ -270,7 +286,7 @@ public sealed class NoticeService : INotificationLog
 
     private async Task<NoticeDto> AddAsync(
         string kindKey, string subject, string? recipientName, string? relatedType, Guid? relatedId, Guid? clientId, string? note,
-        CancellationToken cancellationToken)
+        NoticeContact? contact, CancellationToken cancellationToken)
     {
         var kind = Find(kindKey) ?? throw new BadRequestException($"Unknown request kind '{kindKey}'.", "notifications.unknown_kind");
 
@@ -281,16 +297,29 @@ public sealed class NoticeService : INotificationLog
             subject = subject[..Notice.SubjectMaxLength];
         }
 
-        var text = kind.Template
-            .Replace("{label}", kind.Label, StringComparison.Ordinal)
-            .Replace("{subject}", subject, StringComparison.Ordinal)
-            .Replace("{recipient}", recipientName?.Trim() ?? kind.Recipient.ToString(), StringComparison.Ordinal)
-            .Replace("{note}", note?.Trim() ?? string.Empty, StringComparison.Ordinal)
-            .Trim();
-
-        var notice = Notice.Log(kind.Key, kind.Recipient, recipientName, subject, relatedType, relatedId, clientId, text);
+        var values = new TemplateValues(kind.Label, subject, recipientName?.Trim() ?? kind.Recipient.ToString(), note?.Trim() ?? string.Empty);
+        var notice = Notice.Log(kind.Key, kind.Recipient, recipientName, subject, relatedType, relatedId, clientId,
+            NoticeDelivery.Clip(values.Render(kind.Template), Notice.TextMaxLength));
         await _notices.AddAsync(notice, cancellationToken).ConfigureAwait(false);
+
+        // Outbox: the messages are saved with the notice (one transaction) and sent in the background.
+        var deliveries = await _planner.PlanAsync(notice, kind.Channels, values, contact, cancellationToken).ConfigureAwait(false);
+        foreach (var delivery in deliveries)
+        {
+            await _deliveries.AddAsync(delivery, cancellationToken).ConfigureAwait(false);
+        }
+
+        if (deliveries.Count > 0)
+        {
+            notice.MarkQueued();
+        }
+
         await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        if (deliveries.Count > 0)
+        {
+            _signal.Notify();
+        }
+
         return ToDto(notice);
     }
 

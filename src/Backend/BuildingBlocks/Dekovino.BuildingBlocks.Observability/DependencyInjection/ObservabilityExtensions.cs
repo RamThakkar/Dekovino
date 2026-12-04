@@ -72,7 +72,9 @@ public static class ObservabilityExtensions
                     {
                         o.SetDbStatementForText = options.RecordSqlText;
                         o.RecordException = true;
-                    });
+                    })
+                    // Custom spans (messaging sends, payment gateway calls) use the "Dekovino." prefix.
+                    .AddSource($"{nameof(Dekovino)}.*");
 
                 if (otlp is not null)
                 {

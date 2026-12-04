@@ -18,6 +18,8 @@
     <ProjectReference Include="..\..\BuildingBlocks\Dekovino.BuildingBlocks.Observability\Dekovino.BuildingBlocks.Observability.csproj" />
     <ProjectReference Include="..\..\BuildingBlocks\Dekovino.BuildingBlocks.Caching\Dekovino.BuildingBlocks.Caching.csproj" />
     <ProjectReference Include="..\..\BuildingBlocks\Dekovino.BuildingBlocks.Storage\Dekovino.BuildingBlocks.Storage.csproj" />
+    <ProjectReference Include="..\..\BuildingBlocks\Dekovino.BuildingBlocks.Messaging\Dekovino.BuildingBlocks.Messaging.csproj" />
+    <ProjectReference Include="..\..\BuildingBlocks\Dekovino.BuildingBlocks.Payments\Dekovino.BuildingBlocks.Payments.csproj" />
     <ProjectReference Include="..\..\BuildingBlocks\Dekovino.BuildingBlocks.Auditing\Dekovino.BuildingBlocks.Auditing.csproj" />
     <ProjectReference Include="..\..\Modules\Serviceability\Dekovino.Serviceability.Api\Dekovino.Serviceability.Api.csproj" />
     <ProjectReference Include="..\..\Modules\Access\Dekovino.Access.Api\Dekovino.Access.Api.csproj" />

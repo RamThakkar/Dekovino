@@ -5,6 +5,7 @@ using Dekovino.BuildingBlocks.Api.Validation;
 using Dekovino.BuildingBlocks.Contracts.Paging;
 using Dekovino.BuildingBlocks.Security.Permissions;
 using Dekovino.Notifications.Application;
+using Dekovino.Notifications.Application.Delivery;
 using Dekovino.Notifications.Application.DependencyInjection;
 using Dekovino.Notifications.Domain;
 using Dekovino.Notifications.Infrastructure.DependencyInjection;
@@ -45,6 +46,27 @@ public static class NotificationsModule
             })
             .WithValidation<LogRequest>().RequireAuthorization(Permissions.SuperAdmin.NotificationsAdd).WithName("LogRequest")
             .WithSummary("Record a 'Log … request' action (reset, login email, escalation, follow-up, reminder). Nothing is sent yet.");
+
+        group.MapGet("/{id:guid}/deliveries", async Task<Ok<IReadOnlyList<DeliveryDto>>> (
+                DeliveryService service, Guid id, CancellationToken cancellationToken) =>
+                TypedResults.Ok(await service.DeliveriesOfAsync(id, cancellationToken)))
+            .WithName("ListNoticeDeliveries").WithSummary("The notice's messages per channel: state, attempts, provider id, last error.");
+
+        // Any signed-in app user registers its device for push notifications.
+        var devices = app.MapApiGroup("me/push-devices", "Push devices").RequireAuthorization();
+        devices.MapPost("/", async Task<NoContent> (DeliveryService service, RegisterPushDeviceRequest request, CancellationToken cancellationToken) =>
+            {
+                await service.RegisterDeviceAsync(request, cancellationToken);
+                return TypedResults.NoContent();
+            })
+            .WithValidation<RegisterPushDeviceRequest>().WithName("RegisterPushDevice")
+            .WithSummary("After sign-in: the app's Expo push token (idempotent; moves the token to this user).");
+        devices.MapDelete("/", async Task<NoContent> (DeliveryService service, string token, CancellationToken cancellationToken) =>
+            {
+                await service.RemoveDeviceAsync(token, cancellationToken);
+                return TypedResults.NoContent();
+            })
+            .WithName("RemovePushDevice").WithSummary("On sign-out: stop push notifications to this device (?token=...).");
 
         MapClientEndpoints(app);
         return app;

@@ -196,7 +196,8 @@ public sealed class OrderService
 
         var dealer = (await _dealers.FindManyAsync([order.DealerId!.Value], cancellationToken).ConfigureAwait(false)).FirstOrDefault();
         return await _notices.LogAsync(
-            new NoticeEntry(_options.DealerReminderKind, $"{order.Code} {order.Item.ProductName}", dealer?.Name, "order", order.Id, order.ClientId),
+            new NoticeEntry(_options.DealerReminderKind, $"{order.Code} {order.Item.ProductName}", dealer?.Name, "order", order.Id, order.ClientId,
+                Contact: dealer is null ? null : new NoticeContact(dealer.Email, dealer.Mobile)),
             cancellationToken).ConfigureAwait(false);
     }
 

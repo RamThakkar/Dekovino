@@ -1,3 +1,4 @@
+using Dekovino.Notifications.Application.Delivery;
 using Dekovino.Notifications.Contracts;
 using FluentValidation;
 using Microsoft.Extensions.Options;
@@ -22,6 +23,9 @@ public static class NotificationsApplicationServiceCollectionExtensions
             .ValidateOnStart();
         services.AddSingleton<IValidateOptions<NotificationsOptions>, RequiredNoticeKindsValidator>();
         services.AddValidatorsFromAssemblyContaining<NoticeService>(ServiceLifetime.Scoped, includeInternalTypes: true);
+        services.AddOptions<AdminContactOptions>().Bind(configuration.GetSection("Notifications:AdminContact"));
+        services.AddScoped<DeliveryPlanner>();
+        services.AddScoped<DeliveryService>();
         services.AddScoped<NoticeService>();
         services.AddScoped<INotificationLog>(sp => sp.GetRequiredService<NoticeService>());
         return services;

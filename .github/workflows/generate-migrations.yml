@@ -1,0 +1,31 @@
+# TEMPORARY: generates this branch's EF Core migration (the authoring sandbox has no
+# .NET 10). Removed in the same pull request once the migration is committed.
+name: Generate migration (temporary)
+
+on:
+  push:
+    branches: [feat/messaging-payments]
+    paths: ['.github/workflows/generate-migrations.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - run: dotnet build Dekovino.sln -c Release
+      - run: ./scripts/migrations.sh add NotificationDelivery
+      - name: Build with the migration
+        run: dotnet build Dekovino.sln -c Release
+      - run: ./scripts/migrations.sh check
+      - uses: actions/upload-artifact@v4
+        with:
+          name: migrations
+          path: |
+            src/Backend/**/Persistence/Migrations/*NotificationDelivery*
+            src/Backend/**/Persistence/Migrations/*ModelSnapshot.cs

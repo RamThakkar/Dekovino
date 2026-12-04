@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Messaging building block: one provider-independent sender per channel (email, SMS,
+    WhatsApp, push), with the provider chosen per channel in configuration
+    (Messaging:<Channel>:Provider). Senders only send; queuing, retries and
+    recipients belong to the caller (the Notifications module's delivery outbox).
+  -->
+  <PropertyGroup>
+    <RootNamespace>Dekovino.BuildingBlocks.Messaging</RootNamespace>
+    <AssemblyName>Dekovino.BuildingBlocks.Messaging</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Dekovino.BuildingBlocks.Abstractions\Dekovino.BuildingBlocks.Abstractions.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="AWSSDK.SimpleEmailV2" />
+    <PackageReference Include="AWSSDK.SimpleNotificationService" />
+    <PackageReference Include="AWSSDK.Extensions.NETCore.Setup" />
+  </ItemGroup>
+
+</Project>
