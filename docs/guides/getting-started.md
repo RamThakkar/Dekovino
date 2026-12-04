@@ -9,13 +9,18 @@ Local setup for Dekovino. Plan for about 15 minutes on a clean machine.
 | .NET SDK | **10.0.x** (pinned in `global.json`) | backend |
 | Node.js | **22+** (see `.nvmrc`) | frontend |
 | pnpm | 9 (installed through `corepack enable`) | frontend workspace |
-| Docker | recent | local SQL Server, Redis and S3-compatible storage (RustFS) |
+| SQL Server | 2019 or newer: your own install, **or** Docker | database |
+| Docker | optional | runs SQL Server and Redis for you |
 | git | any | |
 
-Windows: use PowerShell and `scripts\setup.ps1`. Docker Desktop must be running in Linux
-containers mode. macOS, Linux and WSL use `scripts/setup.sh`.
+Redis and S3 storage are optional locally. Without Redis the API runs without a cache.
+In Development, uploaded files are kept on disk (`Storage:Provider=Disk`).
 
 ## Quick start
+
+Pick one of the two setups. Both end with the same API and the same sample data.
+
+### A. With Docker (SQL Server and Redis in containers)
 
 ```bash
 git clone https://github.com/RamThakkar/Dekovino.git
@@ -24,33 +29,60 @@ cd Dekovino
 ```
 
 ```powershell
-# Windows PowerShell
 git clone https://github.com/RamThakkar/Dekovino.git
 cd Dekovino
-.\scripts\setup.ps1
+.\scripts\setup.ps1         # Windows PowerShell
 ```
+
+Docker Desktop must be running (Linux containers on Windows). The API's default
+connection string already points at the container.
+
+### B. Without Docker (your own SQL Server)
+
+Pass your connection string. The script stores it in .NET user secrets, outside the
+repository, so it is never committed.
+
+```powershell
+# Windows, signed in with your Windows account
+.\scripts\setup.ps1 -NoData -ConnectionString "Server=localhost;Database=Dekovino;Trusted_Connection=True;TrustServerCertificate=True;"
+```
+
+```bash
+# macOS / Linux (SQL login; Windows authentication is not available there)
+./scripts/setup.sh --no-data --connection-string "Server=localhost;Database=Dekovino;User Id=sa;Password=<your password>;TrustServerCertificate=True;"
+```
+
+- SQL Server Express: use `Server=localhost\SQLEXPRESS`.
+- The login must be allowed to create databases. The API creates `Dekovino` on first start.
+- To change it later: `dotnet user-secrets set "ConnectionStrings:Default" "<value>" --project src/Backend/Hosts/Dekovino.Api`.
+
+### What the script does
+
+It checks your tools and versions, starts the Docker services (setup A), saves the
+connection string (setup B), trusts the HTTPS dev certificate, restores the `dotnet-ef`
+tool, builds the backend and installs the frontend packages. It stops with a clear
+message if something is missing.
 
 If PowerShell refuses to run the script, run
 `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once and try again. Windows shows a
 dialog when the HTTPS dev certificate is trusted; click Yes.
 
-The script checks your tools, starts SQL Server, Redis and RustFS (local S3) in Docker, trusts the HTTPS
-dev certificate, builds the backend and installs the frontend packages. It stops with a
-clear message if a tool is missing or has the wrong version.
-
-Then run the two halves in separate terminals:
+### Run
 
 ```bash
-# Terminal 1: API (creates the local database and the admin user on first run)
+# Terminal 1: API. The first start creates the database and loads sample data (about a minute).
 dotnet run --project src/Backend/Hosts/Dekovino.Api --launch-profile https
 
 # Terminal 2: all five apps
 cd src/Frontend && pnpm dev
 ```
 
+`dotnet run` does not open a browser. When the console shows
+`Now listening on: https://localhost:7443`, open:
+
 | What | URL |
 |---|---|
-| API Swagger UI | https://localhost:7443/swagger |
+| API Swagger UI | https://localhost:7443/swagger (the root URL redirects there) |
 | super-admin-web | http://localhost:5173 |
 | client-web | http://localhost:5174 |
 | dealer-web | http://localhost:5175 |
@@ -58,10 +90,19 @@ cd src/Frontend && pnpm dev
 | end-user-web | http://localhost:5177 |
 
 Local admin account (development only): `admin@dekovino.local` / `ChangeMe!Dev12345`.
+Sample client, dealer, user and designer accounts use the same password; see
+[`testing-with-swagger.md`](testing-with-swagger.md) for the accounts and a first test pass.
 
 The apps currently run on demo data in the browser. Real sign-in and API wiring are
 phase 2 (see `docs/design/client-ui-adoption.md`). In dev, Vite proxies `/api` to
 `https://localhost:7443`, so there is no CORS setup.
+
+To make the API console easier to read, lower the log level for one session:
+
+```powershell
+$env:Logging__LogLevel__Default = "Information"
+${env:Logging__LogLevel__Microsoft.EntityFrameworkCore} = "Warning"
+```
 
 ## See the frontend exactly as the client delivered it (no backend needed)
 
@@ -77,44 +118,65 @@ separate ports, so they do not share records and the catalogue images are missin
 
 ## How the local database is created
 
-`appsettings.Development.json` sets `Database:AutoInitialize` to `true`. On startup in the
-Development environment only, the API:
+`appsettings.Development.json` sets `Database:AutoInitialize` and `Database:SeedSampleData`
+to `true`. On startup in the Development environment only, the API:
 
 1. creates the `Dekovino` database if it does not exist;
-2. applies EF Core migrations if the project has any, otherwise creates the tables from
-   the model (only when a schema has no tables yet);
-3. seeds permissions, the Super Administrator role and the admin user.
+2. applies the EF Core migrations of every module (each module has its own schema);
+3. syncs permissions, the Super Administrator role and the admin user;
+4. loads `Database/SampleData/sample-data.json` through the real services, if the
+   database has no clients yet.
 
-Staging and production never do this. They apply migrations in a dedicated step.
+After you pull changes that include new migrations, just start the API: they are applied.
 
-To reset your local database: `docker compose -f deploy/local/docker-compose.yml down -v`,
-then start the data services again.
+Staging and production never run this bootstrap. Applying migrations there belongs to the
+deployment pipeline, which is not built yet.
 
-## Migrations (one person creates them, everyone else pulls)
+### Reset the local database
 
-Creating the first migration is a one-time job. Agree who does it, merge it, and have the
-others pull. Two people creating migrations in parallel produce conflicting snapshots.
+Stop the API first, then:
+
+| Setup | Reset |
+|---|---|
+| A (Docker) | `docker compose -f deploy/local/docker-compose.yml down -v`, then `up -d --wait sqlserver redis` |
+| B (own SQL Server) | In SSMS: `USE master; ALTER DATABASE Dekovino SET SINGLE_USER WITH ROLLBACK IMMEDIATE; DROP DATABASE Dekovino;` |
+
+Also delete the uploaded files: `src/Backend/Hosts/Dekovino.Api/.local-storage`.
+
+Reset when:
+- the sample data stopped partway (the log says "Sample data failed to load" or
+  "has categories but no clients");
+- startup says a schema "has tables that were not created by migrations" (a database
+  from before the migrations existed).
+
+## Migrations
+
+Every schema change ships as an EF Core migration in the same pull request. You don't
+need to know which project owns a DbContext; the script finds the contexts whose model
+changed (from `scripts/ef-contexts.txt`):
 
 ```bash
-dotnet tool restore            # installs dotnet-ef from .config/dotnet-tools.json
-dotnet ef migrations add Initial \
-  -p src/Backend/Modules/Serviceability/Dekovino.Serviceability.Infrastructure \
-  -s src/Backend/Hosts/Dekovino.Api \
-  -c ServiceabilityDbContext
-
-dotnet ef migrations add Initial \
-  -p src/Backend/BuildingBlocks/Dekovino.BuildingBlocks.Identity \
-  -s src/Backend/Hosts/Dekovino.Api \
-  -c PlatformIdentityDbContext
+./scripts/migrations.sh add AddBannerColour      # macOS, Linux, WSL
+./scripts/migrations.sh check                    # what CI runs: fails if a model change has no migration
+./scripts/migrations.sh list
 ```
 
-Once migrations exist, delete your local database (see above) so the API applies them.
-The design-time factory reads `SERVICEABILITY_DB_CONNECTION` if set.
+```powershell
+.\scripts\migrations.ps1 add AddBannerColour
+.\scripts\migrations.ps1 check
+```
+
+No database is needed to create a migration. Review the generated `Up`/`Down` code before
+committing, and never edit a migration that is already merged into `main`. If two pull
+requests both add a migration to the same module, the second one to merge must re-create
+its migration on top of `main` (remove it, pull, run `add` again) so the snapshot stays linear.
+
+A new module context: add a line to `scripts/ef-contexts.txt`, then run `add Initial`.
 
 ## Configuration and secrets
 
 Development defaults are in `src/Backend/Hosts/Dekovino.Api/appsettings.Development.json`.
-They are throwaway values for your machine only. For anything personal, use user-secrets:
+They are throwaway values for your machine only. Anything personal goes in user secrets:
 
 ```bash
 dotnet user-secrets set "Jwt:SigningKey" "<32+ byte random string>" \
@@ -125,16 +187,22 @@ Never commit real secrets. In AWS they come from Secrets Manager.
 
 | Key | Local default |
 |---|---|
-| `ConnectionStrings:Default` | SQL Server in Docker on `localhost,1433` |
-| `Redis:ConnectionString` | `localhost:6379` |
-| `Storage:S3:ServiceUrl` | RustFS in Docker on `http://localhost:9000` (bucket `dekovino-local`, created on first API start) |
+| `ConnectionStrings:Default` | SQL Server in Docker on `localhost,1433` (setup A), or your user secret (setup B) |
+| `Redis:ConnectionString` | `localhost:6379`; optional, the API runs without it |
+| `Storage:Provider` | `Disk`: files under `.local-storage` in the API folder |
+| `Storage:Disk:BaseUrl` | `https://localhost:7443`, the address upload and download links point to |
 | `Jwt:SigningKey` | dev-only key in `appsettings.Development.json` |
+| `SampleData:Password` | password of every sample account |
+
+To test against S3-compatible storage instead, start RustFS
+(`docker compose -f deploy/local/docker-compose.yml up -d rustfs`) and run the API with
+`-- --Storage:Provider=S3`.
 
 ## Run everything in Docker instead
 
 ```bash
 docker compose -f deploy/local/docker-compose.yml up --build
-# API + Swagger: http://localhost:8080/swagger
+# API + Swagger: http://localhost:8080/swagger   (uses RustFS for files)
 # Worker (Hangfire dashboard): http://localhost:8081/hangfire
 ```
 
@@ -142,6 +210,7 @@ docker compose -f deploy/local/docker-compose.yml up --build
 
 ```bash
 dotnet build Dekovino.sln -c Release
+./scripts/migrations.sh check
 cd src/Frontend && pnpm typecheck && pnpm lint && pnpm build
 ```
 
@@ -152,9 +221,14 @@ CI runs the same checks. See [`CONTRIBUTING.md`](../../CONTRIBUTING.md).
 | Symptom | Fix |
 |---|---|
 | `dotnet` cannot find SDK 10 | Install the .NET 10 SDK. `global.json` pins `10.0.100` and allows newer feature bands. |
-| SQL Server container unhealthy | Give it about 30 seconds on first start. `setup.sh` waits for it. |
-| `Login failed for user 'sa'` | The password must match `MSSQL_SA_PASSWORD` in `deploy/local/docker-compose.yml`. After changing it, run `down -v`. |
-| Browser warns about the HTTPS certificate | Run `dotnet dev-certs https --trust`. |
+| `Cannot open database "Dekovino"` / login failed | Check the connection string (`dotnet user-secrets list --project src/Backend/Hosts/Dekovino.Api`). The login needs permission to create databases. |
+| `Login failed for user 'sa'` (Docker) | The password must match `MSSQL_SA_PASSWORD` in `deploy/local/docker-compose.yml`. After changing it, run `down -v`. |
+| SQL Server container unhealthy | Give it about 30 seconds on first start. The setup script waits for it. |
+| `Cannot drop database "Dekovino" because it is currently in use` | Stop the API, and run `USE master;` first in SSMS. |
+| Startup stops with "Sample data failed to load" | Send the error after the `crit:` line to the team, then reset the database (above). |
+| Swagger returns 401 for a call | Sign in with `POST /api/auth/login`, click **Authorize**, paste the `accessToken`. Tokens last 15 minutes. |
+| Browser warns about the HTTPS certificate | Run `dotnet dev-certs https --trust` and restart the browser. |
+| PowerShell: `The property 'EntityFrameworkCore' cannot be found` | Use braces for variable names with dots: `${env:Logging__LogLevel__Microsoft.EntityFrameworkCore} = "Warning"`. |
 | `pnpm: command not found` | Run `corepack enable`. On Windows this needs an Administrator PowerShell, or run `npm install -g pnpm@9`. |
 | `docker compose` cannot connect | Start Docker Desktop and wait until it reports it is running. |
 | Port 5173-5177, 7443 or 1433 already in use | Stop the other process, or change the port in the app's `vite.config.ts` or `launchSettings.json`. |

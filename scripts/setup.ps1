@@ -1,8 +1,10 @@
 # One-command local setup for Dekovino on Windows (PowerShell 5.1 or 7+).
-#   .\scripts\setup.ps1             check tools, start SQL Server + Redis, restore, install
-#   .\scripts\setup.ps1 -NoData     skip starting the Docker data services
+#   .\scripts\setup.ps1                 check tools, start SQL Server + Redis in Docker, restore, install
+#   .\scripts\setup.ps1 -NoData -ConnectionString "Server=localhost;Database=Dekovino;Trusted_Connection=True;TrustServerCertificate=True;"
+#                                       use your own SQL Server instead of Docker (no Docker needed)
+# The connection string is stored in user secrets (never in Git). Redis is optional.
 # If PowerShell blocks the script, run once:  Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
-param([switch]$NoData)
+param([switch]$NoData, [string]$ConnectionString)
 
 $ErrorActionPreference = 'Stop'
 Set-Location (Join-Path $PSScriptRoot '..')
@@ -26,7 +28,7 @@ Write-Host "== Checking tools =="
 Test-Tool '.NET SDK' 'dotnet' 'install the .NET 10 SDK from https://dotnet.microsoft.com/download (version pinned in global.json)'
 Test-Tool 'Node.js'  'node'   'install Node 22 (see .nvmrc), e.g. from https://nodejs.org or with fnm / nvm-windows'
 if (-not $NoData) {
-    Test-Tool 'Docker' 'docker' 'install Docker Desktop and start it (or re-run with -NoData if you provide SQL Server and Redis yourself)'
+    Test-Tool 'Docker' 'docker' 'install Docker Desktop and start it (or re-run with -NoData -ConnectionString "..." to use your own SQL Server)'
 }
 Test-Tool 'git'      'git'    'install Git for Windows'
 
@@ -62,8 +64,23 @@ if (-not (Get-Command pnpm -ErrorAction SilentlyContinue)) {
 }
 
 if (-not $NoData) {
-    Invoke-Step 'Starting SQL Server, Redis and RustFS (Docker)' {
-        docker compose -f deploy/local/docker-compose.yml up -d --wait sqlserver redis rustfs
+    Invoke-Step 'Starting SQL Server and Redis (Docker)' {
+        docker compose -f deploy/local/docker-compose.yml up -d --wait sqlserver redis
+    }
+}
+
+$api = 'src/Backend/Hosts/Dekovino.Api'
+if ($ConnectionString) {
+    Invoke-Step 'Saving the connection string in user secrets' {
+        dotnet user-secrets set 'ConnectionStrings:Default' $ConnectionString --project $api | Out-Null
+    }
+} elseif ($NoData) {
+    $saved = (& dotnet user-secrets list --project $api 2>$null) -match '^ConnectionStrings:Default'
+    if (-not $saved) {
+        Write-Host ""
+        Write-Host "No connection string set. Point the API at your SQL Server with:"
+        Write-Host "  dotnet user-secrets set ""ConnectionStrings:Default"" ""Server=localhost;Database=Dekovino;Trusted_Connection=True;TrustServerCertificate=True;"" --project $api"
+        Write-Host ""
     }
 }
 
@@ -74,6 +91,7 @@ if ($LASTEXITCODE -ne 0) {
 }
 
 Invoke-Step 'Restoring the backend'  { dotnet restore Dekovino.sln }
+Invoke-Step 'Restoring dotnet tools (dotnet-ef)' { dotnet tool restore }
 Invoke-Step 'Building the backend'   { dotnet build Dekovino.sln -c Debug --no-restore }
 
 Push-Location src/Frontend

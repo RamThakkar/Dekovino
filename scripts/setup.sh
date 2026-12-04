@@ -1,13 +1,23 @@
 #!/usr/bin/env bash
 # One-command local setup for Dekovino.
-#   ./scripts/setup.sh            check tools, start SQL Server + Redis, restore, install
-#   ./scripts/setup.sh --no-data  skip starting the Docker data services
+#   ./scripts/setup.sh            check tools, start SQL Server + Redis in Docker, restore, install
+#   ./scripts/setup.sh --no-data --connection-string "Server=localhost;Database=Dekovino;User Id=sa;Password=...;TrustServerCertificate=True;"
+#                                 use your own SQL Server instead of Docker (no Docker needed)
+# The connection string is stored in user secrets (never in Git). Redis is optional.
 # Works on macOS, Linux, WSL and Git Bash.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
 START_DATA=1
-[[ "${1:-}" == "--no-data" ]] && START_DATA=0
+CONNECTION_STRING=""
+while (( $# )); do
+  case "$1" in
+    --no-data) START_DATA=0 ;;
+    --connection-string) CONNECTION_STRING="${2:?--connection-string needs a value}"; shift ;;
+    *) echo "Unknown option: $1"; exit 2 ;;
+  esac
+  shift
+done
 
 fail=0
 need() { # name, command, hint
@@ -17,7 +27,7 @@ need() { # name, command, hint
 echo "== Checking tools =="
 need ".NET SDK"  dotnet "install .NET 10 SDK from https://dotnet.microsoft.com/download (version is pinned in global.json)"
 need "Node.js"   node   "install Node 22 (see .nvmrc), e.g. with nvm or fnm"
-if (( START_DATA )); then need "Docker" docker "install Docker Desktop or Docker Engine (or re-run with --no-data)"; fi
+if (( START_DATA )); then need "Docker" docker "install Docker Desktop or Docker Engine (or re-run with --no-data --connection-string \"...\" to use your own SQL Server)"; fi
 need "git"       git    "install git"
 
 if command -v dotnet >/dev/null 2>&1; then
@@ -39,8 +49,19 @@ if ! command -v pnpm >/dev/null 2>&1; then
 fi
 
 if (( START_DATA )); then
-  echo "== Starting SQL Server, Redis and RustFS (Docker) =="
-  docker compose -f deploy/local/docker-compose.yml up -d --wait sqlserver redis rustfs
+  echo "== Starting SQL Server and Redis (Docker) =="
+  docker compose -f deploy/local/docker-compose.yml up -d --wait sqlserver redis
+fi
+
+API=src/Backend/Hosts/Dekovino.Api
+if [[ -n "$CONNECTION_STRING" ]]; then
+  echo "== Saving the connection string in user secrets =="
+  dotnet user-secrets set "ConnectionStrings:Default" "$CONNECTION_STRING" --project "$API" >/dev/null
+elif (( ! START_DATA )) && ! dotnet user-secrets list --project "$API" 2>/dev/null | grep -q '^ConnectionStrings:Default'; then
+  echo
+  echo "No connection string set. Point the API at your SQL Server with:"
+  echo "  dotnet user-secrets set \"ConnectionStrings:Default\" \"Server=localhost;Database=Dekovino;User Id=sa;Password=...;TrustServerCertificate=True;\" --project $API"
+  echo
 fi
 
 echo "== Trusting the local HTTPS dev certificate =="
@@ -48,6 +69,7 @@ dotnet dev-certs https --trust || echo "Could not trust the dev certificate auto
 
 echo "== Restoring and building the backend =="
 dotnet restore Dekovino.sln
+dotnet tool restore
 dotnet build Dekovino.sln -c Debug --no-restore
 
 echo "== Installing frontend dependencies =="

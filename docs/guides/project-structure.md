@@ -46,7 +46,7 @@ Each module has up to five projects.
 A module may reference another module's `Contracts` project only (e.g. Partners
 uses `Catalogue.Contracts.IBrandDirectory` to check a dealer's brands). Each module
 owns one database schema, its own `DbContext` and unit of work interface
-(`IPartnersUnitOfWork`), and its EF migrations (`Infrastructure/Migrations`). The
+(`IPartnersUnitOfWork`), and its EF migrations (`Infrastructure/Persistence/Migrations`). The
 generic `IRepository<T>` finds the module context that maps `T` automatically.
 Cross-module data has no foreign keys; it is referenced by id.
 
@@ -67,7 +67,7 @@ Cross-module data has no foreign keys; it is referenced by id.
    to `appsettings.json` and any code kinds under `Codes`.
 5. Reference its `Api` project from `Hosts/Dekovino.Api` and call its
    `Add<Name>Module` / `Map<Name>Module` in `Program.cs`.
-6. Generate its EF migration from its `Infrastructure` project.
+6. Add it to `scripts/ef-contexts.txt` and run `./scripts/migrations.sh add Initial`.
 
 ## Frontend: `src/Frontend`
 

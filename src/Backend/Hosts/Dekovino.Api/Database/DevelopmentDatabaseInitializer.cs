@@ -54,18 +54,27 @@ public static class DevelopmentDatabaseInitializer
             await creator.CreateAsync().ConfigureAwait(false);
         }
 
+        var tables = await db.Database
+            .SqlQueryRaw<int>(
+                "SELECT COUNT(*) AS [Value] FROM sys.tables t JOIN sys.schemas s ON s.schema_id = t.schema_id WHERE s.name = {0} AND t.name <> '__EFMigrationsHistory'",
+                schema)
+            .SingleAsync().ConfigureAwait(false);
+
         if (db.Database.GetMigrations().Any())
         {
+            // Tables created from the model before migrations existed have no history,
+            // so applying migrations would fail with "There is already an object named ...".
+            if (tables > 0 && !(await db.Database.GetAppliedMigrationsAsync().ConfigureAwait(false)).Any())
+            {
+                throw new InvalidOperationException(
+                    $"{name}: schema '{schema}' has tables that were not created by migrations. "
+                    + "Drop the local database (and delete the local storage folder) and start again.");
+            }
+
             await db.Database.MigrateAsync().ConfigureAwait(false);
             logger.LogInformation("{Context}: migrations applied.", name);
             return;
         }
-
-        var tables = await db.Database
-            .SqlQueryRaw<int>(
-                "SELECT COUNT(*) AS [Value] FROM sys.tables t JOIN sys.schemas s ON s.schema_id = t.schema_id WHERE s.name = {0}",
-                schema)
-            .SingleAsync().ConfigureAwait(false);
 
         if (tables == 0)
         {

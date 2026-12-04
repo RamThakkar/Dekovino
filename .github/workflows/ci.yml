@@ -23,6 +23,11 @@ jobs:
           global-json-file: global.json
       - run: dotnet restore Dekovino.sln
       - run: dotnet build Dekovino.sln -c Release --no-restore
+      - name: Every model change has a migration
+        run: ./scripts/migrations.sh check
+        env:
+          NO_BUILD: '1'
+          CONFIGURATION: Release
       - name: Check for vulnerable packages
         run: dotnet list Dekovino.sln package --vulnerable --include-transitive
 
