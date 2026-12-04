@@ -60,6 +60,7 @@ services:
       Database__AutoInitialize: "true"
       IdentityTokens__SeedAdminPassword: "ChangeMe!Dev12345"
       # The API reaches storage as rustfs:9000; browsers use the published localhost:9000.
+      Storage__Provider: "S3"
       Storage__S3__ServiceUrl: "http://rustfs:9000"
       Storage__S3__PresignServiceUrl: "http://localhost:9000"
     ports:
@@ -81,6 +82,7 @@ services:
       ConnectionStrings__HangfireDb: "Server=sqlserver,1433;Database=Dekovino_Hangfire;User Id=sa;Password=Your_strong_password123;TrustServerCertificate=True;"
       ConnectionStrings__Default: "Server=sqlserver,1433;Database=Dekovino;User Id=sa;Password=Your_strong_password123;TrustServerCertificate=True;"
       Redis__ConnectionString: "redis:6379"
+      Storage__Provider: "S3"
       Storage__S3__ServiceUrl: "http://rustfs:9000"
     ports:
       - "8081:8080"

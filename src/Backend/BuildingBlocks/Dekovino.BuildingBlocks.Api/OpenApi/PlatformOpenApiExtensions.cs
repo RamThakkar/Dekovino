@@ -16,6 +16,8 @@ namespace Dekovino.BuildingBlocks.Api.OpenApi;
 /// </summary>
 public static class PlatformOpenApiExtensions
 {
+    private const string SwaggerPath = "swagger";
+
     /// <summary>Registers OpenAPI document generation with a JWT bearer security scheme.</summary>
     public static IServiceCollection AddPlatformOpenApi(
         this IServiceCollection services,
@@ -93,13 +95,17 @@ public static class PlatformOpenApiExtensions
         // Anonymous: the API's fallback policy requires sign-in, but Swagger UI loads the document first.
         app.MapOpenApi().AllowAnonymous();
 
+        // Middleware, so it must run before UseAuthorization (see UsePlatformApi).
         app.UseSwaggerUI(ui =>
         {
             ui.SwaggerEndpoint("/openapi/v1.json", "v1");
-            ui.RoutePrefix = "swagger";
+            ui.RoutePrefix = SwaggerPath;
             ui.DocumentTitle = "API Docs";
             ui.EnablePersistAuthorization();
         });
+
+        // Opening the API's root address shows the docs.
+        app.MapGet("/", () => Results.Redirect($"/{SwaggerPath}")).AllowAnonymous().ExcludeFromDescription();
 
         return app;
     }

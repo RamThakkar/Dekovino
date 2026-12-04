@@ -94,3 +94,18 @@ S3-compatible server (MinIO is no longer published as a Docker image), on
 bucket on start (`CreateBucketIfMissing`), and leaves `PublicBaseUrl` empty so
 public files get presigned URLs too. Inside compose the API reaches storage as
 `rustfs:9000` and signs browser URLs for `localhost:9000` (`PresignServiceUrl`).
+
+### Without an S3 server (`Storage:Provider=Disk`)
+
+`Storage:Provider` picks the implementation of `IFileStorageService`: `S3` (the
+default, used in AWS and by docker compose) or `Disk`. `appsettings.Development.json`
+sets `Disk`, so `dotnet run` works with only SQL Server. `DiskFileStorageService`
+keeps files under `Storage:Disk:RootPath` (relative to the API's content root) with a
+`.meta.json` sidecar holding the content type and original name. It uses the same
+upload policies, checks (`UploadRules`) and key layout as S3.
+
+Instead of S3 presigned URLs it returns URLs to `PUT`/`GET /api/files/local/{token}`
+on `Storage:Disk:BaseUrl`. The token is a time-limited ASP.NET Core Data Protection
+payload naming one key and verb, so, like a presigned URL, it is the only credential.
+These endpoints exist only with the `Disk` provider, and the provider refuses to start
+outside Development.

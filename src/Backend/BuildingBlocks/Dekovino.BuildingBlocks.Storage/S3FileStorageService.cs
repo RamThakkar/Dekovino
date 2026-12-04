@@ -54,10 +54,7 @@ public sealed partial class S3FileStorageService : IFileStorageService
             : Protocol.HTTPS;
     }
 
-    public UploadPolicyOptions GetPolicy(string purpose) =>
-        !string.IsNullOrWhiteSpace(purpose) && _policies.TryGetValue(purpose, out var policy)
-            ? policy
-            : throw new FileValidationException($"Unknown upload purpose '{purpose}'.", FileValidationException.Codes.UnknownPurpose);
+    public UploadPolicyOptions GetPolicy(string purpose) => UploadRules.Policy(_policies, purpose);
 
     public async Task<UploadTicket> CreateUploadAsync(
         string purpose,
@@ -70,8 +67,8 @@ public sealed partial class S3FileStorageService : IFileStorageService
         ArgumentException.ThrowIfNullOrWhiteSpace(ownerId);
 
         var policy = GetPolicy(purpose);
-        EnsureTypeAllowed(policy, contentType);
-        EnsureSize(policy, sizeBytes);
+        UploadRules.EnsureTypeAllowed(policy, contentType);
+        UploadRules.EnsureSize(policy, sizeBytes);
 
         var key = ObjectKey.Create(fileName, _options.TempPrefix, purpose, ownerId);
         var expires = _clock.UtcNow.AddMinutes(_options.UploadUrlExpiryMinutes);
@@ -111,12 +108,7 @@ public sealed partial class S3FileStorageService : IFileStorageService
         var policy = GetPolicy(purpose);
         var tempKey = Normalize(uploadKey);
 
-        // Only the uploader's own pending files for this purpose can be committed.
-        var ownPrefix = ObjectKey.Prefix(_options.TempPrefix, purpose, ownerId);
-        if (!tempKey.StartsWith(ownPrefix, StringComparison.Ordinal) || tempKey[ownPrefix.Length..].Contains('/', StringComparison.Ordinal))
-        {
-            throw new FileValidationException("This upload does not belong to you.", FileValidationException.Codes.NotOwner);
-        }
+        UploadRules.EnsureOwnPendingUpload(_options, purpose, ownerId, tempKey);
 
         GetObjectMetadataResponse metadata;
         try
@@ -136,8 +128,8 @@ public sealed partial class S3FileStorageService : IFileStorageService
 
         try
         {
-            EnsureTypeAllowed(policy, contentType);
-            EnsureSize(policy, size);
+            UploadRules.EnsureTypeAllowed(policy, contentType);
+            UploadRules.EnsureSize(policy, size);
             await EnsureSignatureAsync(tempKey, contentType, cancellationToken).ConfigureAwait(false);
         }
         catch (FileValidationException)
@@ -183,7 +175,7 @@ public sealed partial class S3FileStorageService : IFileStorageService
         ArgumentException.ThrowIfNullOrWhiteSpace(ownerId);
 
         var policy = GetPolicy(purpose);
-        EnsureTypeAllowed(policy, contentType);
+        UploadRules.EnsureTypeAllowed(policy, contentType);
 
         var key = ObjectKey.Create(fileName, _options.TempPrefix, purpose, ownerId);
         var put = new PutObjectRequest
@@ -215,7 +207,7 @@ public sealed partial class S3FileStorageService : IFileStorageService
         ArgumentNullException.ThrowIfNull(content);
 
         var policy = GetPolicy(purpose);
-        EnsureTypeAllowed(policy, contentType);
+        UploadRules.EnsureTypeAllowed(policy, contentType);
 
         // Buffer non-seekable streams (bounded by the policy limit) so size and signature can be checked.
         var source = content;
@@ -223,7 +215,7 @@ public sealed partial class S3FileStorageService : IFileStorageService
         if (!content.CanSeek)
         {
             buffer = new MemoryStream();
-            await CopyBoundedAsync(content, buffer, policy.MaxBytes, cancellationToken).ConfigureAwait(false);
+            await UploadRules.CopyBoundedAsync(content, buffer, policy.MaxBytes, cancellationToken).ConfigureAwait(false);
             buffer.Position = 0;
             source = buffer;
         }
@@ -232,12 +224,9 @@ public sealed partial class S3FileStorageService : IFileStorageService
         {
             var start = source.Position;
             var size = source.Length - start;
-            EnsureSize(policy, size);
+            UploadRules.EnsureSize(policy, size);
 
-            var header = new byte[FileSignatures.HeaderLength];
-            var read = await source.ReadAtLeastAsync(header, header.Length, throwOnEndOfStream: false, cancellationToken)
-                .ConfigureAwait(false);
-            EnsureSignature(contentType, header.AsMemory(0, read));
+            await UploadRules.EnsureSignatureAsync(source, contentType, cancellationToken).ConfigureAwait(false);
             source.Position = start;
 
             var safeName = ObjectKey.SafeFileName(fileName);
@@ -360,16 +349,8 @@ public sealed partial class S3FileStorageService : IFileStorageService
         while (response.IsTruncated == true);
     }
 
-    private string PermanentKey(UploadPolicyOptions policy, string fileName)
-    {
-        var now = _clock.UtcNow;
-        return ObjectKey.Create(
-            fileName,
-            policy.IsPublic ? _options.PublicPrefix : _options.PrivatePrefix,
-            policy.Folder,
-            now.ToString("yyyy", System.Globalization.CultureInfo.InvariantCulture),
-            now.ToString("MM", System.Globalization.CultureInfo.InvariantCulture));
-    }
+    private string PermanentKey(UploadPolicyOptions policy, string fileName) =>
+        UploadRules.PermanentKey(_options, policy, fileName, _clock.UtcNow);
 
     private async Task EnsureSignatureAsync(string key, string contentType, CancellationToken cancellationToken)
     {
@@ -380,64 +361,7 @@ public sealed partial class S3FileStorageService : IFileStorageService
             ByteRange = new ByteRange(0, FileSignatures.HeaderLength - 1),
         }, cancellationToken).ConfigureAwait(false);
 
-        var header = new byte[FileSignatures.HeaderLength];
-        var read = await response.ResponseStream
-            .ReadAtLeastAsync(header, header.Length, throwOnEndOfStream: false, cancellationToken)
-            .ConfigureAwait(false);
-        EnsureSignature(contentType, header.AsMemory(0, read));
-    }
-
-    private static void EnsureSignature(string contentType, ReadOnlyMemory<byte> header)
-    {
-        if (!FileSignatures.Matches(contentType, header))
-        {
-            throw new FileValidationException(
-                $"The file content is not a valid {contentType} file.", FileValidationException.Codes.SignatureMismatch);
-        }
-    }
-
-    private static void EnsureTypeAllowed(UploadPolicyOptions policy, string? contentType)
-    {
-        if (string.IsNullOrWhiteSpace(contentType)
-            || !policy.AllowedContentTypes.Contains(contentType, StringComparer.OrdinalIgnoreCase))
-        {
-            throw new FileValidationException(
-                $"Files of type '{contentType}' are not allowed here. Allowed: {string.Join(", ", policy.AllowedContentTypes)}.",
-                FileValidationException.Codes.TypeNotAllowed);
-        }
-    }
-
-    private static void EnsureSize(UploadPolicyOptions policy, long sizeBytes)
-    {
-        if (sizeBytes <= 0)
-        {
-            throw new FileValidationException("The file is empty.", FileValidationException.Codes.Empty);
-        }
-
-        if (sizeBytes > policy.MaxBytes)
-        {
-            throw new FileValidationException(
-                $"The file is larger than the {policy.MaxBytes / 1024.0 / 1024.0:0.#} MB limit.",
-                FileValidationException.Codes.TooLarge);
-        }
-    }
-
-    private static async Task CopyBoundedAsync(Stream source, Stream target, long maxBytes, CancellationToken cancellationToken)
-    {
-        var buffer = new byte[81920];
-        long total = 0;
-        int read;
-        while ((read = await source.ReadAsync(buffer, cancellationToken).ConfigureAwait(false)) > 0)
-        {
-            total += read;
-            if (total > maxBytes)
-            {
-                throw new FileValidationException(
-                    $"The file is larger than the {maxBytes / 1024.0 / 1024.0:0.#} MB limit.", FileValidationException.Codes.TooLarge);
-            }
-
-            await target.WriteAsync(buffer.AsMemory(0, read), cancellationToken).ConfigureAwait(false);
-        }
+        await UploadRules.EnsureSignatureAsync(response.ResponseStream, contentType, cancellationToken).ConfigureAwait(false);
     }
 
     private ServerSideEncryptionMethod Encryption(bool isPublic) =>
@@ -456,11 +380,7 @@ public sealed partial class S3FileStorageService : IFileStorageService
     private static string OriginalName(string? encoded) =>
         ObjectKey.SafeFileName(string.IsNullOrEmpty(encoded) ? null : Uri.UnescapeDataString(encoded));
 
-    private static string Normalize(string key)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(key);
-        return key.TrimStart('/');
-    }
+    private static string Normalize(string key) => UploadRules.Normalize(key);
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Stored file {Key} for {Purpose} ({SizeBytes} bytes).")]
     private static partial void LogStored(ILogger logger, string key, string purpose, long sizeBytes);

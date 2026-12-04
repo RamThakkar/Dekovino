@@ -123,7 +123,7 @@ internal sealed class SequenceCodeGenerator : ICodeGenerator
             if (sequence is not null)
             {
                 // Names are validated identifiers from code, never user input.
-                var schema = sequence.Schema ?? "dbo";
+                var schema = sequence.Schema ?? model.GetDefaultSchema() ?? "dbo";
                 return (type, string.Concat("SELECT NEXT VALUE FOR [", schema, "].[", name, "]"));
             }
         }

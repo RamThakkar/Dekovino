@@ -34,6 +34,21 @@ public static class StorageServiceCollectionExtensions
             .ValidateOnStart();
         services.AddSingleton<IValidateOptions<UploadPolicyDictionary>, UploadPolicyValidator>();
 
+        services.TryAddSingleton<IClock, SystemClock>();
+        services.AddScoped<IValidator<CreateUploadRequest>, CreateUploadRequestValidator>();
+
+        var provider = configuration[StorageProvider.ConfigurationKey];
+        if (string.Equals(provider, StorageProvider.Disk, StringComparison.OrdinalIgnoreCase))
+        {
+            return services.AddDiskStorage();
+        }
+
+        if (!string.IsNullOrWhiteSpace(provider) && !string.Equals(provider, StorageProvider.S3, StringComparison.OrdinalIgnoreCase))
+        {
+            throw new InvalidOperationException(
+                $"{StorageProvider.ConfigurationKey} must be '{StorageProvider.S3}' or '{StorageProvider.Disk}', not '{provider}'.");
+        }
+
         var s3 = configuration.GetSection(S3StorageOptions.SectionName).Get<S3StorageOptions>() ?? new S3StorageOptions();
         if (!string.IsNullOrWhiteSpace(s3.ServiceUrl))
         {
@@ -58,9 +73,21 @@ public static class StorageServiceCollectionExtensions
             return new S3Clients(client, presigner);
         });
 
-        services.TryAddSingleton<IClock, SystemClock>();
         services.AddSingleton<IFileStorageService, S3FileStorageService>();
-        services.AddScoped<IValidator<CreateUploadRequest>, CreateUploadRequestValidator>();
+
+        return services;
+    }
+
+    /// <summary>Local-disk storage for development without an S3 server (<see cref="DiskFileStorageService"/>).</summary>
+    private static IServiceCollection AddDiskStorage(this IServiceCollection services)
+    {
+        services.AddOptions<DiskStorageOptions>()
+            .BindConfiguration(DiskStorageOptions.SectionName)
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+        services.AddDataProtection();
+        services.AddSingleton<DiskFileStorageService>();
+        services.AddSingleton<IFileStorageService>(sp => sp.GetRequiredService<DiskFileStorageService>());
 
         return services;
     }

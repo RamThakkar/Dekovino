@@ -10,11 +10,41 @@ docker compose -f deploy/local/docker-compose.yml up --build
 # API + Swagger: http://localhost:8080/swagger
 ```
 
-Or run SQL Server, Redis and RustFS in Docker and the API from your machine:
+### Without Docker (your own SQL Server)
+
+Needs the .NET 10 SDK and a SQL Server you can sign in to. Redis and RustFS are
+not needed: without Redis the API runs without a cache, and in Development files
+are kept on disk (`Storage:Provider=Disk`, folder `src/Backend/Hosts/Dekovino.Api/.local-storage`).
+
+1. Set the connection string with user secrets (kept out of Git; overrides
+   `appsettings.Development.json`). Windows login, or a SQL login:
+
+   ```powershell
+   cd src\Backend\Hosts\Dekovino.Api
+   dotnet user-secrets set "ConnectionStrings:Default" "Server=localhost;Database=Dekovino;Trusted_Connection=True;TrustServerCertificate=True;"
+   # dotnet user-secrets set "ConnectionStrings:Default" "Server=localhost;Database=Dekovino;User Id=sa;Password=...;TrustServerCertificate=True;"
+   cd ..\..\..\..
+   ```
+
+   SQL Server Express: `Server=localhost\SQLEXPRESS`. The login must be allowed to create databases.
+2. Build and run:
+
+   ```powershell
+   dotnet build Dekovino.sln
+   dotnet dev-certs https --trust
+   dotnet run --project src\Backend\Hosts\Dekovino.Api --launch-profile https
+   ```
+
+3. Swagger: `https://localhost:7443/swagger`. Upload and download URLs point to
+   `Storage:Disk:BaseUrl` (`https://localhost:7443`); change it if you use another address.
+
+To start over, stop the API, drop the `Dekovino` database and delete the `.local-storage` folder.
+
+### Docker for SQL Server, Redis and RustFS; the API from your machine
 
 ```bash
 docker compose -f deploy/local/docker-compose.yml up -d --wait sqlserver redis rustfs
-dotnet run --project src/Backend/Hosts/Dekovino.Api --launch-profile https
+dotnet run --project src/Backend/Hosts/Dekovino.Api --launch-profile https -- --Storage:Provider=S3
 ```
 
 In Development the API creates the database tables, syncs permissions, creates
@@ -57,7 +87,7 @@ User Management matrix in action: try an endpoint outside his modules.
 - 3 users, 2 designers, 2 dashboard grants.
 - 5 orders in different states (quote pending, confirmed, out for delivery,
   delivered, direct), 3 design requests, 3 enquiries, 3 logged notices.
-- Images and PDFs are generated and stored in local storage (RustFS).
+- Images and PDFs are generated and stored in local storage (the `.local-storage` folder, or RustFS under docker compose).
 
 ## A first pass, in order
 

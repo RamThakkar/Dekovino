@@ -2,7 +2,8 @@
 
   <!--
     Storage building block: provider-agnostic file storage (IFileStorageService)
-    with an Amazon S3 implementation (also S3-compatible RustFS locally):
+    with an Amazon S3 implementation (also S3-compatible RustFS locally) and a
+    local-disk implementation for development without an S3 server:
     per-purpose upload policies from configuration, presigned direct uploads
     with server-side verification (size, type, file signature), CDN URLs for
     public files and presigned downloads for private ones. Also maps the

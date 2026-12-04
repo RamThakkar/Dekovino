@@ -101,15 +101,17 @@ public static class PlatformApiExtensions
 
         app.UseCors(DefaultCorsPolicy);
 
+        // Swagger UI (gated by environment/config inside the extension). Before
+        // authorization: the fallback policy (sign-in required) also covers requests
+        // that match no endpoint, such as the Swagger UI page and its assets.
+        app.UsePlatformOpenApi();
+
         // 3. Authenticate before rate limiting, so signed-in callers are limited
         //    per user and anonymous callers per IP.
         app.UseAuthentication();
         app.UseMiddleware<RequestContextLoggingMiddleware>();
         app.UseRateLimiter();
         app.UseAuthorization();
-
-        // Swagger UI (gated by environment/config inside the extension).
-        app.UsePlatformOpenApi();
 
         // Client-side log ingest -> server logs -> CloudWatch (own per-IP limit).
         app.MapClientLogIngest();

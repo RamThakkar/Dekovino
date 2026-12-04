@@ -1,0 +1,58 @@
+using Dekovino.BuildingBlocks.Api.Routing;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.Features;
+using Microsoft.AspNetCore.Routing;
+
+namespace Dekovino.BuildingBlocks.Storage.Http;
+
+/// <summary>
+/// Stand-ins for S3 presigned URLs when <c>Storage:Provider</c> is <c>Disk</c>
+/// (local development): <c>PUT</c> uploads a file and <c>GET</c> reads one. Like a
+/// presigned URL, the token in the path is the only credential; it is
+/// data-protected, names one key and verb, and expires. Hidden from Swagger.
+/// </summary>
+public static class DiskFileEndpoints
+{
+    /// <summary>Absolute path of the endpoints, e.g. <c>/api/files/local</c>.</summary>
+    public static readonly string Route = ApiRouteExtensions.ApiPath("files/local");
+
+    internal static void Map(IEndpointRouteBuilder app)
+    {
+        var group = app.MapGroup(Route).AllowAnonymous().ExcludeFromDescription();
+        group.MapPut("/{token}", UploadAsync);
+        group.MapGet("/{token}", DownloadAsync);
+    }
+
+    private static async Task<IResult> UploadAsync(string token, HttpContext context, DiskFileStorageService storage)
+    {
+        var ticket = storage.ReadTicket(token, HttpMethods.Put);
+        if (ticket is null)
+        {
+            return Results.StatusCode(StatusCodes.Status403Forbidden);
+        }
+
+        // Allow bodies up to the policy limit (Kestrel's default cap is lower for large PDFs).
+        if (context.Features.Get<IHttpMaxRequestBodySizeFeature>() is { IsReadOnly: false } limit)
+        {
+            limit.MaxRequestBodySize = ticket.MaxBytes;
+        }
+
+        await storage.ReceiveAsync(ticket, context.Request.Body, context.Request.ContentType, context.RequestAborted);
+        return Results.Ok();
+    }
+
+    private static async Task<IResult> DownloadAsync(string token, DiskFileStorageService storage, CancellationToken cancellationToken)
+    {
+        var ticket = storage.ReadTicket(token, HttpMethods.Get);
+        if (ticket is null)
+        {
+            return Results.StatusCode(StatusCodes.Status403Forbidden);
+        }
+
+        var file = await storage.FindAsync(ticket.Key, cancellationToken);
+        return file is { } found
+            ? Results.File(found.Path, found.ContentType, ticket.DownloadFileName)
+            : Results.NotFound();
+    }
+}
