@@ -47,7 +47,8 @@ public sealed record OrderDetailDto(
     string DeliveryPincode,
     IReadOnlyList<OrderHistoryDto> History,
     Uri? ChallanUrl,
-    DateTimeOffset? ChallanUploadedAtUtc);
+    DateTimeOffset? ChallanUploadedAtUtc,
+    string? Finish = null);
 
 /// <summary>The dealer app's three order lists.</summary>
 public enum DealerOrderStage
@@ -86,7 +87,8 @@ public sealed record SearchOrdersQuery(
 
 /// <summary>
 /// Records an order. Dealer orders need a dealer of the client; direct orders none.
-/// Without <see cref="Total"/> the order is "Quote pending".
+/// Without <see cref="Total"/> the order is "Quote pending". <see cref="CustomerUserId"/>: the
+/// customer account when the customer places it in the customer app.
 /// </summary>
 public sealed record PlaceOrderRequest(
     Guid ClientId,
@@ -98,7 +100,9 @@ public sealed record PlaceOrderRequest(
     string? CustomerMobile,
     string DeliveryAddress,
     string DeliveryPincode,
-    decimal? Total);
+    decimal? Total,
+    Guid? CustomerUserId = null,
+    string? Finish = null);
 
 public sealed record SetQuoteRequest(decimal Total);
 

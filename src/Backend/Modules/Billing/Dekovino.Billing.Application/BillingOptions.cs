@@ -16,6 +16,10 @@ public sealed class BillingOptions
     /// <summary>Longest package validity accepted.</summary>
     [Range(1, 3650)]
     public int MaxPackageValidityDays { get; set; } = 365;
+
+    /// <summary>Payment purpose of package purchases.</summary>
+    [Required]
+    public string PackagePaymentPurpose { get; set; } = "package";
 }
 
 /// <summary>Commits changes to the Billing module's data.</summary>
@@ -25,4 +29,5 @@ public interface IBillingUnitOfWork : IUnitOfWork;
 public static class BillingCodeKinds
 {
     public const string Package = "package";
+    public const string Payment = "payment";
 }

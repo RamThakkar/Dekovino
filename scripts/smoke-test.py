@@ -9,6 +9,8 @@ OpenAPI document, then walks the main flows: uploads, the client portal, tenant
 isolation, and background notification delivery. Collects every failure, prints them,
 and exits 1 if there were any. Uses only the Python standard library.
 """
+import hashlib
+import hmac
 import json
 import struct
 import sys
@@ -505,6 +507,138 @@ if walnut:
     check("remove it again", s == 200 and wish == [], json.dumps(wish)[:300])
 expect("an unknown design can't be saved", *call("PUT", "/api/customer/wishlist/00000000-0000-0000-0000-000000000001", customer)[:1], 404)
 expect("staff are not customers", *call("GET", "/api/customer/profile", admin)[:1], 403)
+
+# ---------------------------------------------------------------- customer cart, checkout, payment
+FAKE_GATEWAY_SECRET = "dev-only-fake-gateway-secret"  # Payments:Fake:Secret in Development
+
+
+def pay(session, token, signature=None):
+    """The fake gateway's checkout: sign order|payment like the gateway would, then verify with Billing."""
+    payment_id = "pay_smoke_" + session["paymentId"][:8]
+    sig = signature or hmac.new(FAKE_GATEWAY_SECRET.encode(), f"{session['gatewayOrderId']}|{payment_id}".encode(), hashlib.sha256).hexdigest()
+    return call("POST", f"/api/customer/payments/{session['paymentId']}/verify", token,
+                {"gatewayOrderId": session["gatewayOrderId"], "gatewayPaymentId": payment_id, "signature": sig})
+
+
+def notice_kinds(token, related_id):
+    s, n = call("GET", "/api/me/notifications?pageSize=100", token)
+    return {x["kind"] for x in items(n) if x.get("relatedId") == related_id} if s == 200 else set()
+
+
+ivory, merino = codes.get("BRV-1002"), codes.get("MER-3001")
+if check("designs for the cart", ivory and merino, str(sorted(codes))):
+    expect("a finish the design doesn't have is refused",
+           *call("PUT", f"/api/customer/cart/{ivory['id']}", customer, {"quantity": 12, "finish": "Velvet"})[:1], 422)
+    expect("a design that isn't for sale can't be added",
+           *call("PUT", "/api/customer/cart/00000000-0000-0000-0000-000000000001", customer, {"quantity": 1, "finish": None})[:1], 404)
+    call("PUT", f"/api/customer/cart/{ivory['id']}", customer, {"quantity": 12, "finish": "High gloss"})
+    s, cart = call("PUT", f"/api/customer/cart/{merino['id']}", customer, {"quantity": 5, "finish": None})
+    check("cart: 2 designs, 17 sheets", s == 200 and cart["designCount"] == 2 and cart["itemCount"] == 17, json.dumps(cart)[:300])
+
+    deliver = {"recipientName": "Riya Mehta", "recipientMobile": CUSTOMER_MOBILE, "line": "12 Marine Drive", "city": "Mumbai",
+               "state": "Maharashtra", "pincode": "400001"}
+    expect("checkout needs the terms", *call("POST", "/api/customer/checkout", customer, {"address": deliver, "acceptTerms": False})[:1], 400)
+    expect("checkout to a pincode not served is refused",
+           *call("POST", "/api/customer/checkout", customer, {"address": dict(deliver, pincode="560001"), "acceptTerms": True})[:1], 422)
+    s, placed = call("POST", "/api/customer/checkout", customer, {"address": deliver, "acceptTerms": True})
+    by_code = {o["designCode"]: o for o in placed} if s == 200 and isinstance(placed, list) else {}
+    dealer_order, direct_order = by_code.get("BRV-1002"), by_code.get("MER-3001")
+    check("checkout: one order per design", dealer_order and direct_order, f"{s} {json.dumps(placed)[:400]}")
+    check("routed to the dealer serving the pincode", dealer_order and dealer_order["route"] == "Dealer" and dealer_order["awaiting"] == "Dealer"
+          and dealer_order["finish"] == "High gloss", json.dumps(dealer_order)[:300])
+    check("no dealer serves it: a direct order", direct_order and direct_order["route"] == "Direct" and direct_order["awaiting"] == "Client",
+          json.dumps(direct_order)[:300])
+    s, cart = call("GET", "/api/customer/cart", customer)
+    check("the cart is empty after checkout", s == 200 and cart["designCount"] == 0, json.dumps(cart)[:200])
+    expect("an empty cart can't be checked out", *call("POST", "/api/customer/checkout", customer, {"address": deliver, "acceptTerms": True})[:1], 422)
+    s, mine = call("GET", "/api/customer/orders", customer)
+    check("my orders", s == 200 and {o["code"] for o in items(mine)} >= {o["code"] for o in placed or []}, json.dumps(mine)[:300])
+
+    if dealer_order:
+        oid = dealer_order["id"]
+        expect("payment before confirmation is refused", *call("GET", f"/api/customer/orders/{oid}/payment", customer)[:1], 409)
+        check("the dealer gets the order request", "order-request" in notice_kinds(dealer, oid), "")
+        s, b = call("POST", f"/api/dealer/orders/{oid}/confirm", dealer, {"quantity": 10, "deliveryDays": 4, "total": 6000})
+        expect("the dealer confirms 10 of 12 sheets", s, 200, b)
+        s, o = call("GET", f"/api/customer/orders/{oid}", customer)
+        check("make payment: confirmed quantity and days", s == 200 and o["status"] == "Confirmed" and o["awaiting"] == "Customer"
+              and o["confirmedQuantity"] == 10 and o["deliveryDays"] == 4 and o["total"] == 6000, json.dumps(o)[:300])
+        check("the customer is told in the app", "order-confirmed" in notice_kinds(customer, oid), "")
+        s, quote = call("GET", f"/api/customer/orders/{oid}/payment", customer)
+        check("payment quote lists the promo code", s == 200 and quote["payable"] == 6000 and "IVORY10" in [x["code"] for x in quote["offers"]],
+              json.dumps(quote)[:300])
+        s, quote = call("GET", f"/api/customer/orders/{oid}/payment?promoCode=ivory10", customer)
+        check("promo code takes 10% off", s == 200 and quote["discount"] == 600 and quote["payable"] == 5400, json.dumps(quote)[:300])
+        expect("another product's code doesn't apply", *call("GET", f"/api/customer/orders/{oid}/payment?promoCode=DOORSKIN5", customer)[:1], 422)
+        expect("paying needs the terms", *call("POST", f"/api/customer/orders/{oid}/payment", customer, {"promoCode": "IVORY10", "acceptTerms": False})[:1], 400)
+        s, session = call("POST", f"/api/customer/orders/{oid}/payment", customer, {"promoCode": "IVORY10", "acceptTerms": True})
+        if expect("open the online payment", s, 200, session):
+            check("payment for the payable amount", session["amount"] == 5400 and session["gateway"] == "Fake", json.dumps(session)[:300])
+            expect("a forged checkout is refused", *pay(session, customer, signature="0" * 64)[:1], 400)
+            s, paid = pay(session, customer)
+            check("payment verified", s == 200 and paid["status"] == "Paid", f"{s} {json.dumps(paid)[:300]}")
+            s, o = call("GET", f"/api/customer/orders/{oid}", customer)
+            check("order paid with the code", s == 200 and o["status"] == "PaymentDone" and o["amountPaid"] == 5400 and o["promoCode"] == "IVORY10"
+                  and o["discountAmount"] == 600, json.dumps(o)[:300])
+            s, again = pay(session, customer)
+            check("verifying again changes nothing", s == 200 and again["status"] == "Paid", json.dumps(again)[:200])
+            expect("a paid order can't be paid again",
+                   *call("POST", f"/api/customer/orders/{oid}/payment", customer, {"promoCode": None, "acceptTerms": True})[:1], 409)
+            check("the dealer is told it's paid", "order-paid" in notice_kinds(dealer, oid), "")
+            check("the customer gets the payment receipt", "payment-received" in notice_kinds(customer, oid), "")
+            s, dview = call("GET", f"/api/dealer/orders/{oid}", dealer)
+            check("the dealer now sees the delivery address", s == 200 and dview.get("deliveryAddress"), json.dumps(dview)[:300])
+            s, listed = call("GET", "/api/billing/payments?search=" + session["code"], admin)
+            check("admin sees the payment", s == 200 and [p["status"] for p in items(listed)] == ["Paid"], json.dumps(listed)[:300])
+    if direct_order:
+        did = direct_order["id"]
+        s, b = call("POST", f"/api/client/orders/{did}/confirm", royal, {"quantity": 5, "deliveryDays": 6, "total": 4000})
+        expect("the company confirms the direct order", s, 200, b)
+        s, o = call("GET", f"/api/customer/orders/{did}", customer)
+        check("the customer sees it confirmed", s == 200 and o["status"] == "Confirmed" and o["awaiting"] == "Customer", json.dumps(o)[:300])
+    expect("webhooks need the gateway's signature",
+           *call("POST", "/api/payments/webhook", raw=b'{"eventId":"x"}', headers={"Content-Type": "application/json"})[:1], 401)
+    s, others = call("GET", "/api/ordering/orders?pageSize=1", admin)
+    for o in items(others)[:1]:
+        if o["id"] not in {x["id"] for x in placed or []}:
+            expect("a customer can't open someone else's order", *call("GET", f"/api/customer/orders/{o['id']}", customer)[:1], 404)
+
+# ---------------------------------------------------------------- customer enquiries, packages, custom designs, requests
+if walnut:
+    expect("an enquiry needs consent",
+           *call("POST", "/api/customer/enquiries", customer, {"productId": walnut["id"], "question": "Is this available in 1 mm?", "contactConsent": False})[:1], 400)
+    s, enq = call("POST", "/api/customer/enquiries", customer,
+                  {"productId": walnut["id"], "question": "Is this available in 1 mm thickness?", "contactConsent": True})
+    check("enquiry raised, prefilled", s == 200 and enq["status"] == "AwaitingClient" and enq["customerName"] == "Riya Mehta"
+          and "BRV-1001" in enq["subject"], f"{s} {json.dumps(enq)[:300]}")
+    s, mine = call("GET", "/api/customer/enquiries", customer)
+    check("my enquiries", s == 200 and len(mine) == 1, json.dumps(mine)[:200])
+    if s == 200 and mine:
+        s, client_view = call("GET", "/api/client/enquiries?pageSize=100", alpha)
+        check("the company sees the enquiry", s == 200 and mine[0]["code"] in [e["code"] for e in items(client_view)], "")
+pro = next((p for p in packages if p["name"] == "Professional custom design"), None) if isinstance(packages, list) else None
+if pro:
+    design = {"packageId": pro["id"], "title": "Kitchen shutters", "brief": "Warm wood tones, matte finish.", "referenceImageUploadKey": None}
+    expect("a custom design needs the package", *call("POST", "/api/customer/design-requests", customer, design)[:1], 409)
+    s, session = call("POST", f"/api/customer/packages/{pro['id']}/purchase", customer)
+    if expect("buy the package", s, 200, session):
+        check("package price", session["amount"] == pro["price"], json.dumps(session)[:200])
+        s, paid = pay(session, customer)
+        check("package paid", s == 200 and paid["status"] == "Paid", f"{s} {json.dumps(paid)[:200]}")
+        s, bought = call("GET", "/api/customer/packages", customer)
+        check("the package can be used", s == 200 and len(bought) == 1 and bought[0]["isUsable"], json.dumps(bought)[:300])
+        s, req = call("POST", "/api/customer/design-requests", customer, design)
+        check("custom design raised", s == 200 and req["status"] == "New" and req["customerName"] == "Riya Mehta", f"{s} {json.dumps(req)[:300]}")
+        s, bought = call("GET", "/api/customer/packages", customer)
+        check("the package is used up", s == 200 and not bought[0]["isUsable"], json.dumps(bought)[:300])
+        expect("a used package can't be used again", *call("POST", "/api/customer/design-requests", customer, design)[:1], 409)
+        s, mine = call("GET", "/api/customer/design-requests", customer)
+        check("my design requests", s == 200 and len(mine) == 1, json.dumps(mine)[:200])
+s, fb = call("POST", "/api/customer/requests/feedback", customer, {"topic": "Checkout", "note": "Smooth, but show delivery dates earlier."})
+expect("share feedback", s, 200, fb)
+expect("data protection request", *call("POST", "/api/customer/requests/data", customer, {"kind": "Copy", "note": None})[:1], 200)
+s, admin_fb = call("GET", "/api/notifications?kind=customer-feedback", admin)
+check("Admin sees the feedback", s == 200 and len(items(admin_fb)) >= 1, json.dumps(admin_fb)[:200])
 
 # ---------------------------------------------------------------- background delivery
 expect("register push device", *call("POST", "/api/me/push-devices", alpha, {"token": "ExponentPushToken[smoke]", "platform": "android"})[:1], 204)

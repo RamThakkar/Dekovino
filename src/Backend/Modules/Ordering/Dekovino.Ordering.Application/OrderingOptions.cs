@@ -32,6 +32,30 @@ public sealed class OrderingOptions
     [Required]
     public string OrderPaidKind { get; set; } = "order-paid";
 
+    /// <summary>Notice kind sent to the dealer when a customer's order is routed to it.</summary>
+    [Required]
+    public string OrderRequestKind { get; set; } = "order-request";
+
+    /// <summary>Notice kind sent to the client when no dealer serves the order (a direct order).</summary>
+    [Required]
+    public string DirectOrderRequestKind { get; set; } = "direct-order-request";
+
+    /// <summary>Notice kind sent to the customer when the online payment is received.</summary>
+    [Required]
+    public string PaymentReceivedKind { get; set; } = "payment-received";
+
+    /// <summary>Payment purpose (Billing) of order payments.</summary>
+    [Required]
+    public string PaymentPurpose { get; set; } = "order";
+
+    /// <summary>Most designs in one cart.</summary>
+    [Range(1, 200)]
+    public int MaxCartLines { get; set; } = 50;
+
+    /// <summary>Most sheets of one design per order.</summary>
+    [Range(1, 1_000_000)]
+    public int MaxLineQuantity { get; set; } = 999;
+
     /// <summary>Longest delivery estimate a fulfiller may give when confirming an order.</summary>
     [Range(1, 365)]
     public int MaxDeliveryDays { get; set; } = 30;

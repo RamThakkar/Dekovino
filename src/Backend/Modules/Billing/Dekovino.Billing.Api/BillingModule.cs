@@ -21,6 +21,7 @@ public static class BillingModule
     {
         app.MapPackageEndpoints();
         app.MapStorePackageEndpoints();
+        app.MapPaymentEndpoints();
         return app;
     }
 }

@@ -170,6 +170,41 @@ no password. A new number registers on the first verification, after accepting t
 | Saved addresses | Customers | `POST /customer/addresses`, `PUT/DELETE /customer/addresses/{id}` (`isDefault`; the first is the default) | `EndUser.Account.Manage` | **built** |
 | Wishlist | Customers | `GET /customer/wishlist`, `PUT/DELETE /customer/wishlist/{productId}` | `EndUser.Account.Manage` | **built** |
 | Notifications | Notifications | `GET /me/notifications`, `POST /me/push-devices` | signed in | **built** |
+| Cart | Ordering | `GET /customer/cart`, `PUT/DELETE /customer/cart/{productId}` `{ quantity, finish }` (one of the design's finishes) | `EndUser.Cart.Manage` | **built** |
+| Checkout | Ordering | `POST /customer/checkout` `{ addressId \| address, acceptTerms }` | `EndUser.Cart.Manage` | **built** |
+| My orders | Ordering | `GET /customer/orders?status`, `GET /customer/orders/{id}` (history, confirmed quantity and days, payment, challan) | `EndUser.Orders.Read` | **built** |
+| Make payment | Ordering, Billing | `GET /customer/orders/{id}/payment?promoCode` (total, discount, payable, codes on offer), `POST /customer/orders/{id}/payment` `{ promoCode, acceptTerms }` (gateway session), `POST /customer/payments/{id}/verify` `{ gatewayOrderId, gatewayPaymentId, signature }` | `EndUser.Orders.Pay` | **built** |
+| Enquiries | Engagement | `POST /customer/enquiries` `{ productId, question, contactConsent }`, `GET /customer/enquiries[/{id}]` | `EndUser.Enquiries.Manage` | **built** |
+| Packages | Billing | `POST /customer/packages/{id}/purchase` (payment, then verify), `GET /customer/packages` (usable or used) | `EndUser.Designs.Manage` | **built** |
+| Custom design | Engagement | `POST /customer/design-requests` `{ packageId, title, brief, referenceImageUploadKey }` (uses up a purchase), `GET /customer/design-requests[/{id}]` | `EndUser.Designs.Manage` | **built** |
+| Feedback, data protection | Customers | `POST /customer/requests/feedback` `{ topic, note }`, `POST /customer/requests/data` `{ kind: Copy \| Delete, note }` (notices to Admin) | `EndUser.Account.Manage` | **built** |
+| Visualizer | none | Room library, saved rooms and own-room upload wait for stakeholder question 33. Download and share happen in the app. | | *planned* |
+
+**Checkout and routing.** Each design in the cart becomes its own order (stakeholder question 8)
+for that design's client. The order goes to the client's dealer that is active, within its
+access period, has the brand active and serves the pincode. When several dealers qualify, the
+lowest dealer code wins (question 7). When no dealer qualifies, the client gets a direct order.
+The pincode must be serviceable and the profile complete (name). The fulfiller gets
+`order-request` (dealer) or `direct-order-request` (client).
+
+**Payment.** The dealer or client confirms quantity, delivery days and the total, and the
+customer gets `order-confirmed` with "Make payment" (`awaiting: Customer`). The customer:
+1. Accepts the confirmed quantity.
+2. Optionally applies a promo code. The code is the promo's name; it is valid for that client's
+   product until its date. A percentage takes that share, an amount takes that many rupees, and
+   the condition is shown but not enforced (question 19).
+3. Pays online (card or UPI; there is no COD).
+
+Billing records each payment (`Payment`, code `PAY-…`), opens the gateway session and verifies
+the checkout or the signed webhook (`POST /payments/webhook`). Billing then hands the captured
+payment to the selling module (`IPaymentTarget`): the order moves to Payment done, the dealer
+gets `order-paid` and the customer gets `payment-received`. A package purchase becomes usable
+once. Super Admin lists payments at `GET /billing/payments`.
+
+**Tenants.** Customers have no tenant. Their reads use explicit cross-client specifications
+filtered by the customer account. Writes into a client's data (an order, an enquiry, a payment
+on an order) enter that client with `ITenantScope` for that step only. A caller that has a
+tenant can't use it.
 
 - Sign-in codes (`Customers:Otp`): 6 digits, valid 5 minutes, 5 wrong tries, 30 seconds
   between sends, 5 per number per hour. Only a hash is stored. The code is sent in the

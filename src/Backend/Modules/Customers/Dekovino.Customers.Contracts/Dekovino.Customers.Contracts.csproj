@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Customers.Contracts: the only part of the Customers module other modules may reference.
+    Small interfaces + records, implemented inside the Customers module. No dependencies.
+  -->
+  <PropertyGroup>
+    <RootNamespace>Dekovino.Customers.Contracts</RootNamespace>
+    <AssemblyName>Dekovino.Customers.Contracts</AssemblyName>
+  </PropertyGroup>
+
+</Project>

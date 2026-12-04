@@ -25,4 +25,13 @@ public static class OrderingErrors
     public const string NotAwaitingDealer = "ordering.not_awaiting_dealer";
     public const string NotOutForDelivery = "ordering.not_out_for_delivery";
     public const string BrandNotActive = "ordering.brand_not_active";
+    public const string NotPayable = "ordering.not_payable";
+    public const string PromoNotApplicable = "ordering.promo_not_applicable";
+    public const string CartLimit = "ordering.cart_limit";
+    public const string CartEmpty = "ordering.cart_empty";
+    public const string ProductNotAvailable = "ordering.product_not_available";
+    public const string NotServiceable = "ordering.not_serviceable";
+    public const string ProfileIncomplete = "ordering.profile_incomplete";
+    public const string AddressNotFound = "ordering.address_not_found";
+    public const string InvalidFinish = "ordering.invalid_finish";
 }

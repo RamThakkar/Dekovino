@@ -1,0 +1,158 @@
+using Dekovino.BuildingBlocks.Abstractions.Entities;
+using Dekovino.BuildingBlocks.Abstractions.Errors;
+
+namespace Dekovino.Billing.Domain.Payments;
+
+public enum PaymentStatus
+{
+    /// <summary>The gateway session is open; the customer hasn't paid (yet).</summary>
+    Pending = 0,
+
+    /// <summary>Captured by the gateway.</summary>
+    Paid = 1,
+
+    Failed = 2,
+}
+
+/// <summary>
+/// One online payment by a customer through the gateway, for something another module sells
+/// (<see cref="Purpose"/> and <see cref="RelatedId"/>, e.g. an order). Amounts are in the
+/// platform currency. <see cref="FulfilledAtUtc"/>: the selling module has recorded it, so a
+/// captured payment is handed over again until that succeeds.
+/// </summary>
+public sealed class Payment : Entity, IAggregateRoot, IAuditableEntity
+{
+    public const int CodeMaxLength = 32;
+    public const int PurposeMaxLength = 32;
+    public const int ReferenceMaxLength = 64;
+    public const int GatewayMaxLength = 32;
+    public const int GatewayIdMaxLength = 100;
+    public const int ReasonMaxLength = 300;
+
+    private Payment()
+    {
+        Code = string.Empty;
+        Purpose = string.Empty;
+        Reference = string.Empty;
+        Currency = string.Empty;
+        Gateway = string.Empty;
+        GatewayOrderId = string.Empty;
+        Details = new Dictionary<string, string>();
+    }
+
+    public string Code { get; private set; }
+
+    public string Purpose { get; private set; }
+
+    public Guid RelatedId { get; private set; }
+
+    /// <summary>What it pays for, as people read it (e.g. the order code).</summary>
+    public string Reference { get; private set; }
+
+    public Guid CustomerUserId { get; private set; }
+
+    public decimal Amount { get; private set; }
+
+    public string Currency { get; private set; }
+
+    public string Gateway { get; private set; }
+
+    public string GatewayOrderId { get; private set; }
+
+    public string? GatewayPaymentId { get; private set; }
+
+    public string? Method { get; private set; }
+
+    public PaymentStatus Status { get; private set; }
+
+    public string? FailureReason { get; private set; }
+
+    /// <summary>The selling module's own values (e.g. the promo code), handed back when paid.</summary>
+    public Dictionary<string, string> Details { get; private set; }
+
+    public DateTimeOffset? PaidAtUtc { get; private set; }
+
+    public DateTimeOffset? FulfilledAtUtc { get; private set; }
+
+    public DateTimeOffset CreatedAtUtc { get; set; }
+
+    public string? CreatedBy { get; set; }
+
+    public DateTimeOffset? ModifiedAtUtc { get; set; }
+
+    public string? ModifiedBy { get; set; }
+
+    public static Payment Start(
+        string code,
+        string purpose,
+        Guid relatedId,
+        string reference,
+        Guid customerUserId,
+        decimal amount,
+        string currency,
+        string gateway,
+        string gatewayOrderId,
+        IReadOnlyDictionary<string, string>? details)
+    {
+        if (amount <= 0)
+        {
+            throw new DomainException("The amount must be more than 0.", BillingErrors.InvalidPrice);
+        }
+
+        if (relatedId == Guid.Empty || customerUserId == Guid.Empty)
+        {
+            throw new DomainException("A payment needs what it is for and who pays.", BillingErrors.Required);
+        }
+
+        return new Payment
+        {
+            Id = Guid.CreateVersion7(),
+            Code = Text(code, CodeMaxLength),
+            Purpose = Text(purpose, PurposeMaxLength),
+            RelatedId = relatedId,
+            Reference = Text(reference, ReferenceMaxLength),
+            CustomerUserId = customerUserId,
+            Amount = decimal.Round(amount, 2),
+            Currency = Text(currency, 3),
+            Gateway = Text(gateway, GatewayMaxLength),
+            GatewayOrderId = Text(gatewayOrderId, GatewayIdMaxLength),
+            Status = PaymentStatus.Pending,
+            Details = details is null ? new Dictionary<string, string>() : new Dictionary<string, string>(details),
+        };
+    }
+
+    /// <summary>Records the capture; false when it was already recorded.</summary>
+    public bool MarkPaid(string gatewayPaymentId, string? method, DateTimeOffset now)
+    {
+        if (Status == PaymentStatus.Paid)
+        {
+            return false;
+        }
+
+        GatewayPaymentId = Text(gatewayPaymentId, GatewayIdMaxLength);
+        Method = method;
+        Status = PaymentStatus.Paid;
+        FailureReason = null;
+        PaidAtUtc = now;
+        return true;
+    }
+
+    /// <summary>A failed attempt; the customer can try again in the same session.</summary>
+    public void MarkFailed(string? reason)
+    {
+        if (Status == PaymentStatus.Paid)
+        {
+            return;
+        }
+
+        Status = PaymentStatus.Failed;
+        FailureReason = string.IsNullOrWhiteSpace(reason) ? null : reason.Trim()[..Math.Min(reason.Trim().Length, ReasonMaxLength)];
+    }
+
+    public void MarkFulfilled(DateTimeOffset now) => FulfilledAtUtc ??= now;
+
+    private static string Text(string? value, int maxLength) =>
+        !string.IsNullOrWhiteSpace(value) && value.Trim().Length <= maxLength
+            ? value.Trim()
+            : throw new DomainException($"A payment value is missing or longer than {maxLength} characters.", BillingErrors.Required);
+}

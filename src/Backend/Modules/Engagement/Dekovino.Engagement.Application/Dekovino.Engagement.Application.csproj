@@ -22,6 +22,8 @@
     <ProjectReference Include="..\..\Notifications\Dekovino.Notifications.Contracts\Dekovino.Notifications.Contracts.csproj" />
     <ProjectReference Include="..\..\Partners\Dekovino.Partners.Contracts\Dekovino.Partners.Contracts.csproj" />
     <ProjectReference Include="..\..\Catalogue\Dekovino.Catalogue.Contracts\Dekovino.Catalogue.Contracts.csproj" />
+    <ProjectReference Include="..\..\Customers\Dekovino.Customers.Contracts\Dekovino.Customers.Contracts.csproj" />
+    <ProjectReference Include="..\..\Billing\Dekovino.Billing.Contracts\Dekovino.Billing.Contracts.csproj" />
     <ProjectReference Include="..\..\..\BuildingBlocks\Dekovino.BuildingBlocks.Abstractions\Dekovino.BuildingBlocks.Abstractions.csproj" />
     <ProjectReference Include="..\..\..\BuildingBlocks\Dekovino.BuildingBlocks.Contracts\Dekovino.BuildingBlocks.Contracts.csproj" />
   </ItemGroup>

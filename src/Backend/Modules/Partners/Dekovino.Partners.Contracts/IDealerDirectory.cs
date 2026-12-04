@@ -15,4 +15,12 @@ public interface IDealerDirectory
 
     /// <summary>The dealer whose sign-in account is <paramref name="userId"/>, or null (the dealer app's "me").</summary>
     Task<DealerRef?> FindByUserIdAsync(Guid userId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// The dealer of <paramref name="clientId"/> that takes an order of <paramref name="brandId"/> to
+    /// <paramref name="pincode"/> on <paramref name="today"/>: active, within its access period, with the
+    /// brand activated and the pincode in its service area. When several qualify, the oldest dealer
+    /// code wins (provisional, see stakeholder question 7); null means a direct order.
+    /// </summary>
+    Task<DealerRef?> FindServingAsync(Guid clientId, Guid brandId, string pincode, DateOnly today, CancellationToken cancellationToken = default);
 }

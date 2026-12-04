@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Serviceability.Contracts: the only part of the Serviceability module other modules may reference.
+    Small interfaces + records, implemented inside the Serviceability module. No dependencies.
+  -->
+  <PropertyGroup>
+    <RootNamespace>Dekovino.Serviceability.Contracts</RootNamespace>
+    <AssemblyName>Dekovino.Serviceability.Contracts</AssemblyName>
+  </PropertyGroup>
+
+</Project>

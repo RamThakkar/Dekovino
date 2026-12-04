@@ -33,8 +33,8 @@ public enum AwaitingParty
 /// <summary>The customer and delivery details captured with the order.</summary>
 public sealed record OrderCustomer(string Name, string? Mobile, string DeliveryAddress, string DeliveryPincode);
 
-/// <summary>What was ordered, with the names as they were when ordering.</summary>
-public sealed record OrderItem(Guid ProductId, string ProductName, string DesignCode, Guid BrandId, string? BrandName, int Quantity);
+/// <summary>What was ordered, with the names as they were when ordering, and the finish (texture) the customer chose.</summary>
+public sealed record OrderItem(Guid ProductId, string ProductName, string DesignCode, Guid BrandId, string? BrandName, int Quantity, string? Finish = null);
 
 /// <summary>One step of the status history.</summary>
 public sealed record OrderStatusChange(OrderStatus From, OrderStatus To, DateTimeOffset AtUtc, string? By, string? Note);
@@ -88,6 +88,21 @@ public sealed class Order : Entity, IAggregateRoot, IAuditableEntity, ITenantOwn
 
     public DateTimeOffset? ChallanUploadedAtUtc { get; private set; }
 
+    /// <summary>The customer account that placed the order in the customer app; null for orders entered by staff.</summary>
+    public Guid? CustomerUserId { get; private set; }
+
+    /// <summary>The promo code applied when paying online, and what it took off the total.</summary>
+    public string? PromoCode { get; private set; }
+
+    public decimal? DiscountAmount { get; private set; }
+
+    /// <summary>What the customer paid online, the payment's code (Billing) and when.</summary>
+    public decimal? AmountPaid { get; private set; }
+
+    public string? PaymentReference { get; private set; }
+
+    public DateTimeOffset? PaidAtUtc { get; private set; }
+
     public OrderStatus Status { get; private set; }
 
     public DateTimeOffset PlacedAtUtc { get; private set; }
@@ -117,7 +132,8 @@ public sealed class Order : Entity, IAggregateRoot, IAuditableEntity, ITenantOwn
         OrderCustomer customer,
         OrderItem item,
         decimal? total,
-        DateTimeOffset now)
+        DateTimeOffset now,
+        Guid? customerUserId = null)
     {
         ArgumentNullException.ThrowIfNull(customer);
         ArgumentNullException.ThrowIfNull(item);
@@ -161,6 +177,7 @@ public sealed class Order : Entity, IAggregateRoot, IAuditableEntity, ITenantOwn
                 DeliveryPincode = Pincode.Create(customer.DeliveryPincode).Value,
             },
             Item = item,
+            CustomerUserId = customerUserId,
             Status = OrderStatus.Placed,
             PlacedAtUtc = now,
             StatusChangedAtUtc = now,
@@ -223,6 +240,30 @@ public sealed class Order : Entity, IAggregateRoot, IAuditableEntity, ITenantOwn
         ConfirmedQuantity = quantity;
         DeliveryDays = deliveryDays;
         ChangeStatus(OrderStatus.Confirmed, now, by, $"Confirmed {quantity} of {Item.Quantity}, delivery in {deliveryDays} days.");
+    }
+
+    /// <summary>
+    /// The customer paid online (confirmed orders only): keeps the promo code, the discount and the
+    /// amount, and moves the order to Payment done.
+    /// </summary>
+    public void RecordPayment(decimal amountPaid, string? promoCode, decimal discount, string reference, DateTimeOffset now, string? by)
+    {
+        if (Status != OrderStatus.Confirmed || Total is null)
+        {
+            throw new DomainException("Only a confirmed order with a total can be paid.", OrderingErrors.NotPayable);
+        }
+
+        if (amountPaid <= 0 || discount < 0)
+        {
+            throw new DomainException("The amount must be more than 0.", OrderingErrors.InvalidAmount);
+        }
+
+        PromoCode = string.IsNullOrWhiteSpace(promoCode) ? null : promoCode.Trim().ToUpperInvariant();
+        DiscountAmount = discount > 0 ? decimal.Round(discount, 2) : null;
+        AmountPaid = decimal.Round(amountPaid, 2);
+        PaymentReference = Required(reference, CodeMaxLength, "Payment reference");
+        PaidAtUtc = now;
+        ChangeStatus(OrderStatus.PaymentDone, now, by, PromoCode is null ? $"Paid online ({PaymentReference})." : $"Paid online ({PaymentReference}), code {PromoCode}.");
     }
 
     /// <summary>

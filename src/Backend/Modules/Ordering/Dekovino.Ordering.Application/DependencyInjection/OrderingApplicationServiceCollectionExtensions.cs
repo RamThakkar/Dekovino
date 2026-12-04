@@ -1,3 +1,5 @@
+using Dekovino.Billing.Contracts;
+using Dekovino.Ordering.Application.Customers;
 using Dekovino.Ordering.Application.Orders;
 using Dekovino.Notifications.Contracts;
 using Dekovino.Ordering.Domain.Orders;
@@ -27,9 +29,15 @@ public static class OrderingApplicationServiceCollectionExtensions
             kinds.Add(o.DealerReminderKind, $"{OrderingOptions.SectionName}:{nameof(o.DealerReminderKind)}");
             kinds.Add(o.OrderConfirmedKind, $"{OrderingOptions.SectionName}:{nameof(o.OrderConfirmedKind)}");
             kinds.Add(o.OrderPaidKind, $"{OrderingOptions.SectionName}:{nameof(o.OrderPaidKind)}");
+            kinds.Add(o.OrderRequestKind, $"{OrderingOptions.SectionName}:{nameof(o.OrderRequestKind)}");
+            kinds.Add(o.DirectOrderRequestKind, $"{OrderingOptions.SectionName}:{nameof(o.DirectOrderRequestKind)}");
+            kinds.Add(o.PaymentReceivedKind, $"{OrderingOptions.SectionName}:{nameof(o.PaymentReceivedKind)}");
         });
         services.AddValidatorsFromAssemblyContaining<OrderService>(ServiceLifetime.Scoped, includeInternalTypes: true);
         services.AddScoped<OrderService>();
+        services.AddScoped<CustomerOrderService>();
+        services.AddScoped<CartService>();
+        services.AddScoped<IPaymentTarget, OrderPaymentTarget>();
         services.AddScoped<Dekovino.BuildingBlocks.Abstractions.Overview.IOverviewProvider, OrderingOverviewProvider>();
         return services;
     }

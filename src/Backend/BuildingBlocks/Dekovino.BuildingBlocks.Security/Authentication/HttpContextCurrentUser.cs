@@ -15,10 +15,12 @@ public sealed class HttpContextCurrentUser : ICurrentUser
     public const string TenantClaimType = "tenant_id";
 
     private readonly ClaimsPrincipal? _principal;
+    private readonly ITenantScope? _scope;
 
-    public HttpContextCurrentUser(IHttpContextAccessor accessor)
+    public HttpContextCurrentUser(IHttpContextAccessor accessor, ITenantScope? scope = null)
     {
         _principal = accessor.HttpContext?.User;
+        _scope = scope;
     }
 
     public string? UserId =>
@@ -32,10 +34,16 @@ public sealed class HttpContextCurrentUser : ICurrentUser
 
     public bool IsAuthenticated => _principal?.Identity?.IsAuthenticated ?? false;
 
+    /// <summary>The token's tenant, or the tenant entered through <see cref="ITenantScope"/> (callers without one).</summary>
     public Guid? TenantId
     {
         get
         {
+            if (_scope?.TenantId is { } entered)
+            {
+                return entered;
+            }
+
             var raw = _principal?.FindFirstValue(TenantClaimType);
             return Guid.TryParse(raw, out var id) ? id : null;
         }

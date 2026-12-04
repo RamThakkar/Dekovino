@@ -5,6 +5,7 @@ using Dekovino.BuildingBlocks.Persistence.EFCore.Codes;
 using Dekovino.BuildingBlocks.Persistence.EFCore.Context;
 using Dekovino.BuildingBlocks.Persistence.EFCore.UnitOfWork;
 using Dekovino.Ordering.Application;
+using Dekovino.Ordering.Domain.Carts;
 using Dekovino.Ordering.Domain.Orders;
 using Microsoft.EntityFrameworkCore;
 
@@ -21,6 +22,8 @@ public sealed class OrderingDbContext : AuditableDbContext
     }
 
     public DbSet<Order> Orders => Set<Order>();
+
+    public DbSet<Cart> Carts => Set<Cart>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -40,6 +43,10 @@ public sealed class OrderingDbContext : AuditableDbContext
             b.Property(o => o.Status);
             b.Property(o => o.Total).HasPrecision(18, 2);
             b.Property(o => o.ChallanKey).HasMaxLength(512);
+            b.Property(o => o.PromoCode).HasMaxLength(150);
+            b.Property(o => o.DiscountAmount).HasPrecision(18, 2);
+            b.Property(o => o.AmountPaid).HasPrecision(18, 2);
+            b.Property(o => o.PaymentReference).HasMaxLength(Order.CodeMaxLength).IsUnicode(false);
             b.Property(o => o.CreatedBy).HasMaxLength(256);
             b.Property(o => o.ModifiedBy).HasMaxLength(256);
 
@@ -61,6 +68,7 @@ public sealed class OrderingDbContext : AuditableDbContext
                 i.Property(x => x.BrandId).HasColumnName("BrandId");
                 i.Property(x => x.BrandName).HasColumnName("BrandName").HasMaxLength(100);
                 i.Property(x => x.Quantity).HasColumnName("Quantity");
+                i.Property(x => x.Finish).HasColumnName("Finish").HasMaxLength(100);
             });
             b.Navigation(o => o.Item).IsRequired();
 
@@ -81,6 +89,26 @@ public sealed class OrderingDbContext : AuditableDbContext
             b.HasIndex(o => new { o.TenantId, o.PlacedAtUtc }).HasDatabaseName("IX_Orders_Tenant_Placed");
             b.HasIndex(o => new { o.Status, o.StatusChangedAtUtc }).HasDatabaseName("IX_Orders_Status_Changed");
             b.HasIndex(o => o.DealerId).HasDatabaseName("IX_Orders_DealerId");
+            b.HasIndex(o => new { o.CustomerUserId, o.PlacedAtUtc }).HasDatabaseName("IX_Orders_Customer_Placed");
+        });
+
+        modelBuilder.Entity<Cart>(b =>
+        {
+            b.ToTable("Carts");
+            b.HasKey(c => c.Id);
+            b.Property(c => c.Id).ValueGeneratedNever();
+            b.Property(c => c.CreatedBy).HasMaxLength(256);
+            b.Property(c => c.ModifiedBy).HasMaxLength(256);
+            b.HasIndex(c => c.CustomerUserId).IsUnique().HasDatabaseName("UX_Carts_CustomerUserId");
+            b.OwnsMany(c => c.Lines, l =>
+            {
+                l.ToTable("CartLines");
+                l.WithOwner().HasForeignKey("CartId");
+                l.Property(x => x.ProductId).ValueGeneratedNever(); // part of the key, set by the app
+                l.Property(x => x.Finish).HasMaxLength(CartLine.FinishMaxLength);
+                l.HasKey("CartId", nameof(CartLine.ProductId));
+            });
+            b.Navigation(c => c.Lines).UsePropertyAccessMode(PropertyAccessMode.Field);
         });
         modelBuilder.ApplyConfiguration(new AuditEntryConfiguration(ownsTable: false));
         modelBuilder.HasCodeSequence(OrderingCodeKinds.Order);

@@ -50,6 +50,7 @@ public sealed class EngagementDbContext : AuditableDbContext
             b.HasIndex(d => d.Code).IsUnique().HasDatabaseName("UX_DesignRequests_Code");
             b.HasIndex(d => new { d.Status, d.StatusChangedAtUtc }).HasDatabaseName("IX_DesignRequests_Status_Changed");
             b.HasIndex(d => d.DesignerId).HasDatabaseName("IX_DesignRequests_DesignerId");
+            b.HasIndex(d => d.CustomerUserId).HasDatabaseName("IX_DesignRequests_CustomerUserId");
         });
 
         modelBuilder.Entity<Enquiry>(b =>
@@ -70,6 +71,7 @@ public sealed class EngagementDbContext : AuditableDbContext
             b.Property(e => e.ModifiedBy).HasMaxLength(256);
             b.HasIndex(e => e.Code).IsUnique().HasDatabaseName("UX_Enquiries_Code");
             b.HasIndex(e => new { e.TenantId, e.Status, e.RaisedAtUtc }).HasDatabaseName("IX_Enquiries_Tenant_Status_Raised");
+            b.HasIndex(e => e.CustomerUserId).HasDatabaseName("IX_Enquiries_CustomerUserId");
         });
 
         modelBuilder.ApplyConfiguration(new AuditEntryConfiguration(ownsTable: false));

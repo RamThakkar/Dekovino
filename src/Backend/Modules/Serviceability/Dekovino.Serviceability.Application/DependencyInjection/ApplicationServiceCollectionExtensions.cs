@@ -1,4 +1,5 @@
 using Dekovino.Serviceability.Application.Pincodes;
+using Dekovino.Serviceability.Contracts;
 using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -17,6 +18,7 @@ public static class ApplicationServiceCollectionExtensions
             includeInternalTypes: true);
 
         services.AddScoped<IPincodeService, PincodeService>();
+        services.AddScoped<IPincodeDirectory, PincodeDirectory>();
 
         return services;
     }
