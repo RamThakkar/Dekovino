@@ -1,164 +1,309 @@
-# Dekovino: questions for the stakeholder meeting
+# Dekovino: questions for the stakeholder meeting (version 2)
 
 **Meeting date:** ____________  **Attendees:** ____________________________
 
 **How to use this sheet:** each question says what we need to decide, why it matters, and the usual
 options. Tick an option or write the answer in the space below it. "Our suggestion" is what we would
-build if nobody has a strong view.
+build if nobody has a strong view. Questions marked **NEW** came up while building the Admin, Client
+and Designer parts.
 
-**Already agreed (no need to discuss):** dealers use the mobile app only; customers get an app and a
-website; apps are built with React Native for Android and iOS; no Cash on Delivery, only card or UPI;
-only Admin resets passwords and changes a client's or dealer's email or mobile number; apps always get
-push notifications; WhatsApp and email are the main channels.
+**Already agreed (no need to discuss):**
+- Dealers use the mobile app only. Customers get an app and a website.
+- The apps are built with React Native for Android and iOS. Apps always get push notifications.
+- No Cash on Delivery: customers pay online by card or UPI.
+- Only Admin resets passwords and changes a client's or dealer's email or mobile number, on request.
+- WhatsApp and email are the main message channels.
+- "Dashboard" means an overall view of a client's own data.
+- India's data protection law (DPDP) applies.
+- The admin activity log (who changed what) is kept for 10 days for now.
 
 ---
 
-## A. Orders
+## A. Running the platform: who manages the admin users? (NEW, important)
 
-### 1. Two dealers serve the same area. Who gets the order?
-A customer in pincode 380015 orders a brand that two dealers deliver there.
+The Admin portal will be used by several people from the company (operations, sales, support,
+designers). Each of them needs their own login and only the screens they should see.
 
-- [ ] Both dealers see it. The **first to confirm** gets it; it disappears for the other.
-- [ ] A **fixed priority**: dealer A always first; dealer B only if A doesn't respond in time.
-- [ ] **Take turns** (round robin): one order to A, the next to B.
-- [ ] **Admin or the client** picks the dealer by hand.
+**What is built today:**
+- The system can create admin staff and choose, per screen, whether they can **view**, **add** or
+  **edit**.
+- The system can show and change one person's access.
+- Designers can be switched off and on again.
+
+**What is missing:**
+- Switching off or removing any other admin user.
+- Creating your own roles (the list of roles is fixed today).
+- **The screens** to do any of this. The Admin portal has no page yet to manage admin users,
+  roles and permissions.
+
+### 1. Who manages the admin users?
+- [ ] The business owner only.
+- [ ] One or two named **Super Admins** (for example the owner and an operations head).
+- [ ] An IT person or our team, on request.
+
+Name(s): ______________________________________________
+
+*Our suggestion: at least two Super Admins, so the company is never locked out.*
+
+### 2. What can the Super Admin do with an admin user?
+Tick everything that is needed:
+- [ ] Add a user.
+- [ ] Change their name, email, mobile number.
+- [ ] Change which screens they can see and what they can do there.
+- [ ] Reset their password.
+- [ ] **Switch off** a user (they can't sign in; their history stays).
+- [ ] **Delete** a user completely.
+
+*Our suggestion: switch off instead of delete, so orders and changes still show who did them.*
+
+### 3. Roles
+A role is a ready-made set of permissions, for example "Operations" or "Sales support".
+- [ ] A **fixed list** of roles that we set up, and you only assign people to them.
+- [ ] The Super Admin can **create and edit roles** on a screen.
+
+Roles you need now: ______________________________________________
+
+### 4. Extra safety for admin accounts
+- **Two-step sign-in** (a code by email or WhatsApp, or an authenticator app) for admin users?  Yes / No
+- Should the owner get a message when a new admin user is added or someone's access changes?  Yes / No
+- Sign out automatically after ______ minutes without activity.
+- Today a password needs 12+ characters with upper and lower case, a number and a symbol, and the
+  account locks for 15 minutes after 5 wrong attempts. Is that OK?  Yes / No
+
+### 5. When an employee leaves
+- Who tells the Super Admin, and how fast must their access be switched off? ______________
+- Their open work (for example a designer's open design requests) goes to: ______________
+
+### 6. Please confirm the screens we should build
+- [ ] Admin users: list, add, edit, switch off and on, reset password.
+- [ ] Roles and permissions: see what each role can do (and edit it, if 3 says so).
+- [ ] An access history: who gave whom which access, and when.
+
+---
+
+## B. Orders
+
+### 7. Two dealers serve the same area. Who gets the order?
+You said the order should go to all of them. We now need to know who **fulfils** it.
+
+- [ ] All of them see it. The **first to confirm** gets it; it disappears for the others.
+- [ ] A **fixed priority**: dealer A first; dealer B only if A doesn't respond in time.
+- [ ] **Admin or the client** picks the dealer.
 
 *Our suggestion: first to confirm.*
 
 Answer: ______________________________________________
 
-### 2. A cart has products from two different brands. What happens?
-Each brand can have different dealers, so one cart may need two dealers.
-
+### 8. A cart has products from two different brands. What happens?
 - [ ] Split it automatically into **one order per dealer** (the customer pays for each separately).
 - [ ] Allow only **one brand per cart**.
 
 *Our suggestion: split into one order per dealer.*
 
-Answer: ______________________________________________
+### 9. Please confirm the order steps
+You said the steps move automatically once the dealer confirms. Our list, in order:
 
-### 3. Please confirm the order steps
-Our understanding, in order:
+**Placed → Confirmed (quantity and delivery days) → Customer pays → In transit → Will be delivered today → Delivered**
 
-**Placed → Confirmed by dealer → Payment done → In transit → Will be delivered today → Delivered**
+- Is anything missing or extra (for example "Preparing")? ______________________________
+- Who records "Customer pays": only the payment gateway, or can Admin also mark it?  Gateway only / Admin too
+- Can Admin change a step by hand when a dealer forgets?  Yes / No
+- Can a **customer cancel**? Up to which step? ______________________________
+- Can a **dealer or the client reject** an order? What happens then? ______________________________
 
-- Is anything missing or extra? ______________________________________________
-- Should **Admin** be able to change a status by hand (for example, when a dealer forgets)?  Yes / No
-- Can a **customer cancel**? Up to which step? ______________________________________________
-- Can a **dealer reject** an order? What happens then? ______________________________________________
+### 10. Fewer sheets available than ordered (NEW)
+The dealer (or the client, for direct orders) can confirm **fewer** sheets than the customer ordered.
+- Does the total price change automatically with the quantity?  Yes / No (the confirmer types the total)
+- Can the customer still say no at that point?  Yes / No
 
-### 4. How long does each party get? (turnaround time)
-When the time runs out, the platform reminds the party and then escalates to the client.
+### 11. When does the company see the customer's phone and address? (NEW)
+Dealers see the customer's mobile number and address **only after payment**. For **direct orders**
+(fulfilled by the client company itself):
+- [ ] Same rule: only after payment.
+- [ ] Always, so they can check delivery before confirming.
+
+### 12. How long does each party get? (turnaround time)
+When the time runs out, the platform reminds the party and then escalates. *The times we use until
+you decide are in brackets.*
 
 | Step | Who must act | Time allowed |
 |---|---|---|
-| Confirm a new order | Dealer or client | ______ hours |
-| Pay after confirmation | Customer | ______ hours |
-| Deliver after payment | Dealer | ______ days |
+| Confirm a new order | Dealer or client | ______ hours (24) |
+| Pay after confirmation | Customer | ______ hours (48) |
+| Dispatch after payment | Dealer or client | ______ hours (48) |
+| Deliver after dispatch | Dealer or client | ______ hours (72) |
 | Reply to an enquiry | Client | ______ hours |
 | Finish a custom design | Designer | ______ days |
 | Activate after onboarding | Dealer | ______ days |
 
-- Should reminders go **automatically**, or only when Admin clicks "Nudge"? ________________
+- Reminders: **automatically**, or only when someone clicks "Nudge"? ______________
 - Who can change these times? Admin only / each client for its own brands
 
 ---
 
-## B. Money
+## C. Money
 
-### 5. Who receives the customer's money?
+### 13. Who receives the customer's money?
 - [ ] The **platform** collects it and later pays the client or dealer (minus a fee).
-- [ ] The money goes **straight to the client** (each client has its own payment account).
-- [ ] The money goes **straight to the dealer**.
+- [ ] It goes **straight to the client** (each client has its own payment account).
+- [ ] It goes **straight to the dealer**.
 
-Answer: ______________________________________________
-
-### 6. Does the platform keep a commission on each order?
+### 14. Does the platform keep a commission?
 - Yes / No. If yes, how much (percent or fixed)? ______________
 - How often are clients or dealers paid out? Daily / weekly / monthly
 
-### 7. Which payment gateway?
-Options: Razorpay, Cashfree, PayU, or one the company already uses.
-- Does the company already have an account with one? ______________
+### 15. Which payment gateway?
+Razorpay, Cashfree, PayU, or one the company already uses? ______________
+- Does the company already have a merchant account? Who owns it? ______________
 
-### 8. GST invoice
+### 16. GST invoice (you said this needs a discussion)
 - Who issues the invoice to the customer: the platform, the client or the dealer? ______________
 - Whose GST number goes on it? ______________
 - Do product prices **include** GST, or is GST added on top? ______________
 
-### 9. Refunds
+### 17. Refunds
 - When does a customer get a refund (cancelled, damaged, not delivered)? ______________
 - Who approves it: Admin, client or dealer? ______________
 
-### 10. Shipping charge
+### 18. Shipping charge
 - [ ] Free delivery always.
 - [ ] A fixed charge per order: ₹ ______
 - [ ] Depends on distance or pincode. Who sets it? ______________
 
-### 11. Discount rules
-- Can a customer use a **promo code on top of** an already discounted price?  Yes / No
-- Is there a **maximum discount** per order? ₹ ______ or ______ %
-- **Buy one get one:** must the free item be the same design, or any design of the brand? ________
+### 19. Discount rules
+- Can a promo code be used **on top of** an already discounted price?  Yes / No
+- A **maximum discount** per order? ₹ ______ or ______ %
+- **Buy one get one:** must the free item be the same design?  Yes / No
 - **Free shipping:** per order, or per brand? ______________
 
-### 12. Renewing a brand or a dealer
-Each brand and each dealer has an expiry date that Admin can renew.
+### 20. Renewing a brand or a dealer
 - Does the client or dealer **pay** to renew?  Yes / No
 - If yes: price ₹ ______ for ______ months. Paid online, or invoiced offline? ______________
 
-### 13. Premium packages (custom design, upload your own room)
+### 21. Premium packages (custom design, upload your own room)
 - One-time payment per request, or a monthly/yearly subscription? ______________
 - Who sets the price: Admin? ______________
 
 ---
 
-## C. Notifications
+## D. Custom designs (NEW)
 
-### 14. WhatsApp
-- Does the company already have a **WhatsApp Business account** (Meta)? Yes / No
-- Preferred provider: Meta direct, Gupshup, Interakt, Twilio, or no preference? ______________
-- Meta must approve every message text in advance. **Who will write and approve the wording?** ________
+The designer workspace is built: a designer sees the requests assigned to them, starts the work,
+uploads the final image and returns it to the customer. These rules are still open:
 
-### 15. Email
-- Which address should emails come from (for example `no-reply@dekovino.com`)? ______________
-- Does the company own the domain, and who manages it? ______________
+### 22. How does a customer ask for a custom design?
+- From the Visualizer ("Raise custom design") after paying the package price?  Yes / No
+- What does the customer upload (room photo, notes, measurements)? ______________
+- Who assigns the request to a designer: Admin, or automatically (for example the least busy)? ______________
+
+### 23. Rules for the designer
+- How many **revisions** does the customer get, and within how many days? ______ revisions, ______ days
+- **Acceptance criteria** (what a finished design must show): ______________
+- Can a designer ask the customer a question, or reject a request?  Yes / No
+- Due date: ______ days after the request (see question 12).
+
+### 24. What the customer receives
+- [ ] The image in the app/website only.
+- [ ] Also on WhatsApp.
+- [ ] Also as a download (high resolution).
 
 ---
 
-## D. Apps and phases
+## E. Client portal (NEW)
 
-### 16. What comes after the Admin portal?
-Please put these in order (1 = first): ___ Client portal ___ Designer portal ___ Customer website
-___ Customer app ___ Dealer app ___ Delivery partner (already phase 4)
+### 25. Client user roles
+Each client can have users with these roles. Is this split right?
 
-### 17. Visualizer (customer sees a design applied on a room photo)
-Our understanding:
-- The platform provides **ready room photos** where walls and furniture are already marked.
-- **Uploading your own room photo** is a paid premium feature, included in the first release.
+| Role | Can do |
+|---|---|
+| Client Admin | Everything below |
+| Client Sales | Dashboard, dealers (remind to activate), orders (confirm and fulfil direct orders) |
+| Client Support | Dashboard, customer enquiries (answer and close), see orders |
 
-Correct?  Yes / No. Notes: ______________________________________________
+Changes: ______________________________________________
 
-### 18. Oldest phones we must support
+### 26. Customer enquiries
+- Statuses: "Waiting for reply → Answered → Closed". Is "In review" also needed?  Yes / No
+- Can the client **close** an enquiry, or only answer it? ______________
+
+### 27. Dealer details shown to the client
+The approved design shows the client its dealers' **ID proof** (for example an Aadhaar or GST copy).
+Is that allowed?  Yes / No
+
+---
+
+## F. Messages (WhatsApp, email, SMS, push)
+
+The platform can now send messages through WhatsApp, email, SMS and app notifications. Today they are
+only written to a log, until the accounts below exist.
+
+### 28. WhatsApp
+- Does the company have a **WhatsApp Business account** (Meta)? Yes / No. Who owns it? ______________
+- Provider: Meta direct (built), or Gupshup, Interakt, Twilio? ______________
+- Meta must approve every message text. **Who writes and approves them?** ______________
+- The messages we need approved today: dealer activation reminder, order follow-up to dealer, client
+  escalation, new design request (to designer), designer reminder, design ready (to customer),
+  customer follow-up, password changed (dealer).
+
+### 29. Email
+- Sender address (for example `no-reply@dekovino.com`)? ______________
+- Who manages the company's domain (needed to send email that doesn't land in spam)? ______________
+
+### 30. SMS (mainly one-time codes for customer sign-in)
+SMS to Indian numbers needs a **DLT registration** (sender ID and approved message texts).
+- Who registers it, and under which company name? ______________
+
+### 31. Where do messages for Admin go? (NEW)
+Password-reset and contact-change requests from clients go to Admin.
+- Admin email: ______________  Admin WhatsApp number: ______________
+
+---
+
+## G. Apps, phases and go-live
+
+### 32. What comes after the Admin portal?
+Put in order (1 = first): ___ Client portal ___ Designer portal ___ Customer website
+___ Customer app ___ Dealer app ___ Delivery partner (phase 4)
+
+### 33. Visualizer
+Our understanding: the platform provides **ready room photos** with walls and furniture already
+marked; **uploading your own room photo** is a paid premium feature in the first release.
+Correct?  Yes / No. Notes: ______________________________
+
+### 34. Phones we must support
 - Android version: ______ (our suggestion: Android 8 and newer)
 - iPhone iOS version: ______ (our suggestion: iOS 15 and newer)
 
+### 35. App store accounts (NEW)
+- Who creates and owns the **Apple Developer** and **Google Play** accounts? ______________
+- App names: ______________
+
+### 36. Dealer's first sign-in (NEW)
+The requirement says a dealer must **change the temporary password at first sign-in**. Confirm?  Yes / No
+
+### 37. Hosting and go-live (NEW)
+- Whose **AWS account** will run the platform (yours, or ours on your behalf)? ______________
+- Website and app domain names (for example `dekovino.com`, `admin.dekovino.com`): ______________
+- Who approves going live? ______________
+
 ---
 
-## E. Data and design
+## H. Data and design
 
-### 19. How long do we keep records?
+### 38. How long do we keep records?
 | Record | Time to keep |
 |---|---|
 | Orders and payments | ______ years (GST law usually needs about 8) |
 | Invoices | ______ years |
-| Admin activity log (who changed what) | ______ (today: 10 days) |
+| Messages sent (notification log) | ______ months |
+| Admin activity log (who changed what) | 10 days (agreed for now) |
 
-### 20. Customer data privacy (India's DPDP Act)
+### 39. Customer data privacy (DPDP Act)
 - Who in the company is responsible for privacy questions? ______________
 - Can a customer ask to **delete their account**? What happens to their past orders? ______________
-- Will the company provide the **privacy policy and terms** text, or should we draft them? __________
+- Will the company provide the **privacy policy and terms**, or should we draft them? ______________
 
-### 21. Which design is final?
+### 40. Which design is final?
 There are two design websites: `dekovino-1.vercel.app` (approved) and `dekovino.vercel.app` (newer).
 - Does the newer one replace the approved one?  Yes / No
 - If yes, please share its source files or a zip.
