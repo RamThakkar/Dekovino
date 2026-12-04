@@ -1,29 +1,64 @@
-using System.Text;
 using System.Text.RegularExpressions;
 
 namespace Dekovino.BuildingBlocks.Storage;
 
 /// <summary>
-/// Builds safe, collision-resistant object keys. Prevents path traversal and
-/// control characters, keeps a sanitized extension, and prefixes a sortable GUID
-/// so client-supplied names can never clobber each other or escape their prefix.
+/// Builds safe, collision-resistant object keys. Client-supplied names never
+/// become part of a key except a sanitised extension, so callers can't overwrite
+/// each other's files or escape their prefix.
 /// </summary>
 public static partial class ObjectKey
 {
-    public static string Create(string basePrefix, string? keyPrefix, string fileName)
+    /// <summary><c>seg1/seg2/.../&lt;guid&gt;.ext</c> from sanitised segments and the file's extension.</summary>
+    public static string Create(string fileName, params string?[] segments)
     {
-        var extension = SanitizeExtension(Path.GetExtension(fileName));
-        var unique = Guid.CreateVersion7().ToString("n");
+        ArgumentNullException.ThrowIfNull(segments);
 
-        var segments = new List<string>();
-        AddSanitizedSegment(segments, basePrefix);
-        AddSanitizedSegment(segments, keyPrefix);
-        segments.Add($"{unique}{extension}");
+        var parts = new List<string>();
+        foreach (var segment in segments)
+        {
+            AddSanitized(parts, segment);
+        }
 
-        return string.Join('/', segments);
+        parts.Add(Guid.CreateVersion7().ToString("n") + Extension(fileName));
+        return string.Join('/', parts);
     }
 
-    private static void AddSanitizedSegment(List<string> segments, string? raw)
+    /// <summary>The prefix (with trailing slash) that <see cref="Create"/> would put before the file name.</summary>
+    public static string Prefix(params string?[] segments)
+    {
+        ArgumentNullException.ThrowIfNull(segments);
+
+        var parts = new List<string>();
+        foreach (var segment in segments)
+        {
+            AddSanitized(parts, segment);
+        }
+
+        return string.Join('/', parts) + "/";
+    }
+
+    /// <summary>Lower-case extension with dot (".jpg"), or empty when missing or unsafe.</summary>
+    public static string Extension(string? fileName)
+    {
+        var extension = Path.GetExtension(fileName ?? string.Empty);
+        return SafeExtension().IsMatch(extension) ? extension.ToLowerInvariant() : string.Empty;
+    }
+
+    /// <summary>File name reduced to safe characters, for display and Content-Disposition.</summary>
+    public static string SafeFileName(string? fileName)
+    {
+        var name = Path.GetFileName(fileName ?? string.Empty);
+        var cleaned = UnsafeChars().Replace(name, "_").Trim('_', '.');
+        return cleaned.Length switch
+        {
+            0 => "file",
+            > 200 => cleaned[^200..],
+            _ => cleaned,
+        };
+    }
+
+    private static void AddSanitized(List<string> parts, string? raw)
     {
         if (string.IsNullOrWhiteSpace(raw))
         {
@@ -33,22 +68,11 @@ public static partial class ObjectKey
         foreach (var part in raw.Split('/', StringSplitOptions.RemoveEmptyEntries))
         {
             var cleaned = UnsafeChars().Replace(part, "-").Trim('-', '.');
-            if (cleaned is ".." or "." or "")
+            if (cleaned.Length > 0)
             {
-                continue; // never allow traversal segments
+                parts.Add(cleaned); // "." and ".." are trimmed to empty and dropped
             }
-            segments.Add(cleaned);
         }
-    }
-
-    private static string SanitizeExtension(string extension)
-    {
-        if (string.IsNullOrWhiteSpace(extension) || extension.Length > 12)
-        {
-            return string.Empty;
-        }
-        var ext = extension.StartsWith('.') ? extension : $".{extension}";
-        return SafeExtension().IsMatch(ext) ? ext.ToLowerInvariant() : string.Empty;
     }
 
     [GeneratedRegex("[^A-Za-z0-9._-]", RegexOptions.CultureInvariant)]

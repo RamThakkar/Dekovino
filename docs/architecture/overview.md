@@ -99,7 +99,7 @@ design follows a real use case.
 | Observability | `Observability` | JSON logs with correlation/user/tenant ids, OpenTelemetry traces and metrics via the ADOT sidecar to X-Ray and CloudWatch, live/ready health probes, event-id alarms. See [observability.md](observability.md) |
 | HTTP concerns | `Api` | Swagger, RFC 9457 ProblemDetails, validation filter, paging, route groups, rate limiting, secure headers, CORS, request-size limit, correlation IDs, health checks |
 | Caching | `Caching` | `ICacheService` + Redis; cache-aside, prefixes, timeouts, graceful degradation, metrics. Never the source of truth |
-| Storage | `Storage` | `IFileStorageService` + S3; private buckets, presigned URLs (authorize first), SSE, size/content-type validation, multipart |
+| Storage | `Storage` | `IFileStorageService` + S3: per-purpose upload policies, presigned direct uploads verified on commit (size, type, file signature), CDN URLs for public files, presigned downloads for private ones. See [file-storage.md](file-storage.md) |
 | Auditing | `Auditing` | audit rows written in the SAME transaction as the business change; sensitive fields redacted; 10-day retention via batched deletes |
 
 ## Data & multi-tenancy

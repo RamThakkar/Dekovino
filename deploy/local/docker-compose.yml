@@ -1,4 +1,4 @@
-# Local development stack: SQL Server + Redis + API + Worker.
+# Local development stack: SQL Server + Redis + RustFS (S3-compatible storage) + API + Worker.
 # Run from the repo root:
 #   docker compose -f deploy/local/docker-compose.yml up --build
 #
@@ -33,6 +33,20 @@ services:
       timeout: 3s
       retries: 10
 
+  # S3-compatible storage standing in for the assets bucket. The API creates the
+  # bucket on first start (Storage:S3:CreateBucketIfMissing).
+  rustfs:
+    image: rustfs/rustfs:1.0.7
+    environment:
+      RUSTFS_VOLUMES: /data
+      RUSTFS_ADDRESS: "0.0.0.0:9000"
+      RUSTFS_ACCESS_KEY: dekovino
+      RUSTFS_SECRET_KEY: dekovino-local-secret
+    ports:
+      - "9000:9000"
+    volumes:
+      - rustfs-data:/data
+
   api:
     build:
       context: ../..
@@ -45,6 +59,9 @@ services:
       OpenApi__Enabled: "true"
       Database__AutoInitialize: "true"
       IdentityTokens__SeedAdminPassword: "ChangeMe!Dev12345"
+      # The API reaches storage as rustfs:9000; browsers use the published localhost:9000.
+      Storage__S3__ServiceUrl: "http://rustfs:9000"
+      Storage__S3__PresignServiceUrl: "http://localhost:9000"
     ports:
       - "8080:8080"
     depends_on:
@@ -52,6 +69,8 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+      rustfs:
+        condition: service_started
 
   worker:
     build:
@@ -62,6 +81,7 @@ services:
       ConnectionStrings__HangfireDb: "Server=sqlserver,1433;Database=Dekovino_Hangfire;User Id=sa;Password=Your_strong_password123;TrustServerCertificate=True;"
       ConnectionStrings__SuperAdminDb: "Server=sqlserver,1433;Database=Dekovino;User Id=sa;Password=Your_strong_password123;TrustServerCertificate=True;"
       Redis__ConnectionString: "redis:6379"
+      Storage__S3__ServiceUrl: "http://rustfs:9000"
     ports:
       - "8081:8080"
     depends_on:
@@ -70,3 +90,4 @@ services:
 
 volumes:
   mssql-data:
+  rustfs-data:

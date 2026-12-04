@@ -1,67 +1,92 @@
 namespace Dekovino.BuildingBlocks.Storage;
 
-/// <summary>Result of an upload: the object key the caller should persist.</summary>
-public sealed record StoredObject(string Key, long SizeBytes, string ContentType);
+/// <summary>
+/// Everything a client needs to upload one file straight to storage: PUT the
+/// bytes to <see cref="Url"/> with <see cref="Headers"/> before
+/// <see cref="ExpiresAtUtc"/>, then send <see cref="UploadKey"/> with the form
+/// that uses the file.
+/// </summary>
+public sealed record UploadTicket(
+    string UploadKey,
+    Uri Url,
+    string Method,
+    IReadOnlyDictionary<string, string> Headers,
+    DateTimeOffset ExpiresAtUtc,
+    long MaxBytes);
 
-/// <summary>A request to upload a file.</summary>
-public sealed class FileUploadRequest
-{
-    public required Stream Content { get; init; }
-
-    public required string FileName { get; init; }
-
-    public required string ContentType { get; init; }
-
-    /// <summary>Logical folder/prefix within the bucket (e.g. "designs/123").</summary>
-    public string? KeyPrefix { get; init; }
-}
+/// <summary>A verified file in its permanent location. Persist <see cref="Key"/> on the owning record.</summary>
+public sealed record StoredFile(
+    string Key,
+    string Purpose,
+    string ContentType,
+    long SizeBytes,
+    string FileName,
+    bool IsPublic);
 
 /// <summary>
-/// Provider-agnostic file storage. Application code depends on this, never on the
-/// AWS SDK directly. Implementations keep buckets PRIVATE and issue time-limited
-/// presigned URLs for client access.
+/// File storage for every module. Application code depends on this, never on
+/// the AWS SDK. The bucket is private: files are reached through CDN URLs (public
+/// purposes) or short-lived presigned URLs (private purposes).
+/// <para>
+/// Browser uploads take two steps so abandoned uploads never become permanent:
+/// <see cref="CreateUploadAsync"/> issues a presigned PUT to a temporary key;
+/// when the business record is saved, the module calls
+/// <see cref="CommitUploadAsync"/>, which verifies size, type and file signature
+/// and moves the file to its permanent key. Uncommitted uploads expire.
+/// </para>
 /// </summary>
 public interface IFileStorageService
 {
+    /// <summary>The configured upload policy for <paramref name="purpose"/>; throws if unknown.</summary>
+    UploadPolicyOptions GetPolicy(string purpose);
+
     /// <summary>
-    /// Validates (content-type + size) and uploads an object with server-side
-    /// encryption. Returns the generated, collision-resistant object key.
+    /// Validates the declared file against the purpose's policy and returns a
+    /// presigned upload bound to <paramref name="ownerId"/>.
     /// </summary>
-    Task<StoredObject> UploadAsync(
-        FileUploadRequest request,
+    Task<UploadTicket> CreateUploadAsync(
+        string purpose,
+        string fileName,
+        string contentType,
+        long sizeBytes,
+        string ownerId,
         CancellationToken cancellationToken = default);
 
-    /// <summary>Opens a read stream for an object.</summary>
-    Task<Stream> DownloadAsync(string key, CancellationToken cancellationToken = default);
+    /// <summary>
+    /// Verifies an upload made with a ticket from <see cref="CreateUploadAsync"/>
+    /// (same purpose and owner; size, type and signature) and moves it to its
+    /// permanent key.
+    /// </summary>
+    Task<StoredFile> CommitUploadAsync(
+        string purpose,
+        string uploadKey,
+        string ownerId,
+        CancellationToken cancellationToken = default);
 
-    Task DeleteAsync(string key, CancellationToken cancellationToken = default);
+    /// <summary>Server-side upload (files the backend creates, CSV exports, imports), validated like a browser upload.</summary>
+    Task<StoredFile> UploadAsync(
+        string purpose,
+        Stream content,
+        string fileName,
+        string contentType,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// URL to read a stored file: the CDN URL for public files, otherwise a
+    /// presigned URL. The CALLER must check the user may see the file first.
+    /// With <paramref name="downloadFileName"/>, browsers save the file under that
+    /// name instead of displaying it.
+    /// </summary>
+    Task<Uri> GetDownloadUrlAsync(string key, string? downloadFileName = null);
+
+    Task<Stream> OpenReadAsync(string key, CancellationToken cancellationToken = default);
 
     Task<bool> ExistsAsync(string key, CancellationToken cancellationToken = default);
 
-    /// <summary>
-    /// Generates a time-limited presigned URL. The CALLER must authorize the
-    /// request before invoking this — a presigned URL grants bearer access to a
-    /// private object for its lifetime.
-    /// </summary>
-    Task<Uri> GetPresignedDownloadUrlAsync(
-        string key,
-        TimeSpan expiresIn,
-        CancellationToken cancellationToken = default);
+    Task DeleteAsync(string key, CancellationToken cancellationToken = default);
 
-    /// <summary>Presigned URL that lets a client upload directly to a specific key.</summary>
-    Task<Uri> GetPresignedUploadUrlAsync(
-        string key,
-        string contentType,
-        TimeSpan expiresIn,
-        CancellationToken cancellationToken = default);
-
-    /// <summary>
-    /// Lists keys under <paramref name="prefix"/> last modified before
-    /// <paramref name="olderThanUtc"/>. Used by maintenance jobs (e.g. temp-file
-    /// cleanup); not for request-path use.
-    /// </summary>
-    IAsyncEnumerable<string> ListExpiredKeysAsync(
-        string prefix,
+    /// <summary>Temporary (uncommitted) upload keys older than <paramref name="olderThanUtc"/>, for the cleanup job.</summary>
+    IAsyncEnumerable<string> ListExpiredUploadsAsync(
         DateTimeOffset olderThanUtc,
         CancellationToken cancellationToken = default);
 }

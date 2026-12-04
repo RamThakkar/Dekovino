@@ -9,7 +9,7 @@ Local setup for Dekovino. Plan for about 15 minutes on a clean machine.
 | .NET SDK | **10.0.x** (pinned in `global.json`) | backend |
 | Node.js | **22+** (see `.nvmrc`) | frontend |
 | pnpm | 9 (installed through `corepack enable`) | frontend workspace |
-| Docker | recent | local SQL Server and Redis |
+| Docker | recent | local SQL Server, Redis and S3-compatible storage (RustFS) |
 | git | any | |
 
 Windows: use PowerShell and `scripts\setup.ps1`. Docker Desktop must be running in Linux
@@ -34,7 +34,7 @@ If PowerShell refuses to run the script, run
 `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once and try again. Windows shows a
 dialog when the HTTPS dev certificate is trusted; click Yes.
 
-The script checks your tools, starts SQL Server and Redis in Docker, trusts the HTTPS
+The script checks your tools, starts SQL Server, Redis and RustFS (local S3) in Docker, trusts the HTTPS
 dev certificate, builds the backend and installs the frontend packages. It stops with a
 clear message if a tool is missing or has the wrong version.
 
@@ -127,6 +127,7 @@ Never commit real secrets. In AWS they come from Secrets Manager.
 |---|---|
 | `ConnectionStrings:SuperAdminDb` | SQL Server in Docker on `localhost,1433` |
 | `Redis:ConnectionString` | `localhost:6379` |
+| `Storage:S3:ServiceUrl` | RustFS in Docker on `http://localhost:9000` (bucket `dekovino-local`, created on first API start) |
 | `Jwt:SigningKey` | dev-only key in `appsettings.Development.json` |
 
 ## Run everything in Docker instead

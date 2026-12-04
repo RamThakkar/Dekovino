@@ -1,5 +1,6 @@
 using Dekovino.Api.Auditing;
 using Dekovino.Api.Database;
+using Dekovino.BuildingBlocks.Abstractions.Time;
 using Dekovino.BuildingBlocks.Api.DependencyInjection;
 using Dekovino.BuildingBlocks.Auditing;
 using Dekovino.BuildingBlocks.Auditing.DependencyInjection;
@@ -9,6 +10,7 @@ using Dekovino.BuildingBlocks.Observability.HealthChecks;
 using Dekovino.BuildingBlocks.Persistence.EFCore.Configuration;
 using Dekovino.BuildingBlocks.Security.DependencyInjection;
 using Dekovino.BuildingBlocks.Storage.DependencyInjection;
+using Dekovino.BuildingBlocks.Storage.Http;
 using Dekovino.Access.Api;
 using Dekovino.SuperAdmin.Api;
 
@@ -19,6 +21,9 @@ builder.Configuration.AddDatabasePassword();
 
 // ---- Observability (logs/traces/metrics -> OTLP/CloudWatch; settings in "Observability") ----
 builder.AddPlatformObservability();
+
+// ---- Time: one UTC clock for audit stamps, tokens and storage expiries ----
+builder.Services.AddSingleton<IClock, SystemClock>();
 
 // ---- Shared cross-cutting HTTP concerns (incl. OpenAPI/Swagger) ----
 builder.Services.AddPlatformApi(builder.Configuration, documentTitle: "Dekovino API");
@@ -52,6 +57,7 @@ app.MapPlatformHealthChecks();
 // ---- Module endpoints ----
 app.MapAccessModule();
 app.MapSuperAdminModule();
+app.MapFileUploadEndpoints();
 
 await app.RunAsync();
 

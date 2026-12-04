@@ -39,8 +39,8 @@ if ! command -v pnpm >/dev/null 2>&1; then
 fi
 
 if (( START_DATA )); then
-  echo "== Starting SQL Server and Redis (Docker) =="
-  docker compose -f deploy/local/docker-compose.yml up -d --wait sqlserver redis
+  echo "== Starting SQL Server, Redis and RustFS (Docker) =="
+  docker compose -f deploy/local/docker-compose.yml up -d --wait sqlserver redis rustfs
 fi
 
 echo "== Trusting the local HTTPS dev certificate =="
