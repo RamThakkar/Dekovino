@@ -64,6 +64,7 @@ public sealed class BrandService : IBrandDirectory
         var page = await _brands.PageAsync(new SearchBrandsSpec(query), query.PageNumber, query.PageSize, cancellationToken)
             .ConfigureAwait(false);
         var categories = await CategoryMapAsync(page.Items.SelectMany(b => b.CategoryIds), cancellationToken).ConfigureAwait(false);
+        var products = await _lookup.BrandProductCountsAsync(page.Items.Select(b => b.Id).ToList(), cancellationToken).ConfigureAwait(false);
 
         var items = new List<BrandDto>(page.Items.Count);
         foreach (var row in page.Items)
@@ -71,7 +72,7 @@ public sealed class BrandService : IBrandDirectory
             items.Add(new BrandDto(
                 row.Id, row.Code, row.ClientId, row.Name, Categories(row.CategoryIds, categories),
                 row.OnboardedOn, row.AccessValidTill, State(row.Status, row.AccessValidTill),
-                await ThumbnailUrlAsync(row.ThumbnailKey).ConfigureAwait(false)));
+                await ThumbnailUrlAsync(row.ThumbnailKey).ConfigureAwait(false), products.GetValueOrDefault(row.Id)));
         }
 
         return new PagedResult<BrandDto>(items, page.TotalCount, page.PageNumber, page.PageSize);
@@ -82,11 +83,12 @@ public sealed class BrandService : IBrandDirectory
         var brand = await LoadAsync(id, cancellationToken).ConfigureAwait(false);
         var categoryIds = brand.Categories.Select(c => c.CategoryId).ToList();
         var categories = await CategoryMapAsync(categoryIds, cancellationToken).ConfigureAwait(false);
+        var products = await _lookup.BrandProductCountsAsync([brand.Id], cancellationToken).ConfigureAwait(false);
 
         return new BrandDto(
             brand.Id, brand.Code, brand.ClientId, brand.Name, Categories(categoryIds, categories),
             brand.OnboardedOn, brand.AccessValidTill, brand.AccessState(_calendar.Today),
-            await ThumbnailUrlAsync(brand.ThumbnailKey).ConfigureAwait(false));
+            await ThumbnailUrlAsync(brand.ThumbnailKey).ConfigureAwait(false), products.GetValueOrDefault(brand.Id));
     }
 
     public async Task<BrandDto> RegisterAsync(Guid clientId, RegisterBrandRequest request, CancellationToken cancellationToken = default)

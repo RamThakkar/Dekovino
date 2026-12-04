@@ -40,6 +40,49 @@ Errors are ProblemDetails with `errorCode` (see [overview](overview.md#api-conve
 and `X.Edit` for changes, removals and status actions. Every endpoint needs View
 plus its action. These are what the User Management matrix grants.
 
+## Client portal
+
+Every client endpoint acts on the caller's own client: the client id comes from the
+token's `tenant_id`, never from the request, and the tenant query filter hides every
+other client's rows (an id of another client's record returns 404). A signed-in user
+without a client gets 403. Each module serves its own client endpoints
+(`ClientPortalEndpoints`) over the same services as Super Admin, so no business rule is
+written twice.
+
+| Screen | Module | Endpoints | Permission | Status |
+|---|---|---|---|---|
+| Sign in | Access | `POST /auth/login` with the company email | none | **built** |
+| Operations overview | all modules | `GET /client/overview` (metrics and attention kinds from `Overview:Client`) | `Client.Overview.View` | **built** |
+| Brand scope (overview), category → brand steps | Catalogue | `GET /client/brands?search` (categories, status, `productCount`) | `Client.Overview.View` | **built** |
+| Company profile | Partners | `GET /client/profile` | `Client.Account.View` | **built** |
+| Dealer activation | Partners | `GET /client/dealers?brandId&status&search`, `GET /client/dealers/{id}`, `POST /client/dealers/{id}/reminders` | `Client.Dealers.View` / `.Edit` | **built** (reminders logged only) |
+| Customer enquiries | Engagement | `GET /client/enquiries?status&openOnly&search`, `GET .../{id}`, `POST .../{id}/reply`, `POST .../{id}/close` | `Client.Enquiries.View` / `.Edit` | **built** |
+| Dealer orders | Ordering | `GET /client/orders?route=Dealer&dealerId&status&awaiting&overdue&search`, `GET .../{id}`, `POST .../{id}/reminders` | `Client.Orders.View` / `.Edit` | **built** (reminders logged only) |
+| Direct orders | Ordering | `GET /client/orders?route=Direct...`, `POST .../{id}/confirm` `{ quantity, deliveryDays, total }`, `POST .../{id}/status` (after payment) | `Client.Orders.View` / `.Edit` | **built** (status list provisional) |
+| Notifications | Notifications | `GET /client/notifications?pendingOnly`, `POST .../{id}/acknowledge` | `Client.Notifications.View` / `.Edit` | **built** |
+| Reset password / change email or mobile (to Admin) | Notifications | `GET /client/requests/kinds`, `POST /client/requests` `{ kind, note }` | `Client.Account.View` / `.Edit` | **built** (Admin resets; no self-service, per the client) |
+
+The roles get these permissions from `Access:UserRoles` (synced at startup):
+**Client Admin** everything; **Client Sales** overview, dealers, orders; **Client Support**
+overview, enquiries, orders (view). All three: notifications and requests to Admin.
+
+**Rules**
+- Direct orders: the company confirms a `Placed` order with the available quantity (up
+  to the ordered one), the delivery estimate (`Ordering:MaxDeliveryDays`) and the total;
+  the order becomes `Confirmed` and waits for the customer's payment. After payment it
+  moves to one of `Ordering:FulfilmentStatuses` (`OutForDelivery`, `Delivered`).
+  Payment itself is never set by the company. Dealer orders are confirmed by the dealer
+  (dealer app).
+- Reminders: dealers waiting for activation, and dealer orders waiting for the dealer.
+  Each is a notice (`dealer-activation-reminder`, `dealer-follow-up`); lists show
+  `lastReminderAtUtc`.
+- Client notifications are notices for the client (`Recipient = Client`, `ClientId`):
+  Admin's login email and escalation notices, "Account created" at onboarding, and
+  "Password changed" when Admin sets the password.
+- Enquiry answers need `Engagement:MinAnswerLength` characters (20).
+
+Other modules log notices through `Notifications.Contracts.INotificationLog`.
+
 ## How the screens map to the API
 
 **Clients**

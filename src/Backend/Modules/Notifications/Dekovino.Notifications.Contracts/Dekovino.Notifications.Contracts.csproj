@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Notifications.Contracts: the only part of the Notifications module other modules may
+    reference. Lets a module log a notice about its own record (a reminder, "password
+    changed") without depending on the Notifications module. No dependencies.
+  -->
+  <PropertyGroup>
+    <RootNamespace>Dekovino.Notifications.Contracts</RootNamespace>
+    <AssemblyName>Dekovino.Notifications.Contracts</AssemblyName>
+  </PropertyGroup>
+
+</Project>

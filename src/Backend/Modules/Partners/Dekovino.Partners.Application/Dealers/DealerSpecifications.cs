@@ -39,6 +39,11 @@ internal sealed class SearchDealersSpec : Specification<Dealer, DealerRow>
             AddCriteria(d => d.Status == status);
         }
 
+        if (query.BrandId is { } brandId)
+        {
+            AddCriteria(d => d.Brands.Any(b => b.BrandId == brandId));
+        }
+
         AddOrderBy(d => d.Name);
         AddOrderBy(d => d.Id);
         ApplySelector(d => new DealerRow(

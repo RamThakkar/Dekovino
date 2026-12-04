@@ -77,6 +77,12 @@ public sealed class Order : Entity, IAggregateRoot, IAuditableEntity, ITenantOwn
     /// <summary>Quoted total; null while the quote is pending.</summary>
     public decimal? Total { get; private set; }
 
+    /// <summary>The quantity the fulfiller (dealer or client) confirmed it can supply; null until confirmed.</summary>
+    public int? ConfirmedQuantity { get; private set; }
+
+    /// <summary>The fulfiller's delivery estimate in days; null until confirmed.</summary>
+    public int? DeliveryDays { get; private set; }
+
     public OrderStatus Status { get; private set; }
 
     public DateTimeOffset PlacedAtUtc { get; private set; }
@@ -176,6 +182,34 @@ public sealed class Order : Entity, IAggregateRoot, IAuditableEntity, ITenantOwn
         }
 
         Total = decimal.Round(total, 2);
+    }
+
+    /// <summary>
+    /// The fulfiller confirms a newly placed order: the quantity it can supply (up to the
+    /// ordered quantity), a delivery estimate and the total. The order becomes Confirmed and
+    /// waits for the customer's payment.
+    /// </summary>
+    public void Confirm(int quantity, int deliveryDays, decimal total, DateTimeOffset now, string? by)
+    {
+        if (Status != OrderStatus.Placed)
+        {
+            throw new DomainException("Only a newly placed order can be confirmed.", OrderingErrors.NotConfirmable);
+        }
+
+        if (quantity < 1 || quantity > Item.Quantity)
+        {
+            throw new DomainException($"Confirm a quantity from 1 to {Item.Quantity}.", OrderingErrors.InvalidQuantity);
+        }
+
+        if (deliveryDays < 1)
+        {
+            throw new DomainException("The delivery estimate must be at least 1 day.", OrderingErrors.InvalidDeliveryDays);
+        }
+
+        SetQuote(total);
+        ConfirmedQuantity = quantity;
+        DeliveryDays = deliveryDays;
+        ChangeStatus(OrderStatus.Confirmed, now, by, $"Confirmed {quantity} of {Item.Quantity}, delivery in {deliveryDays} days.");
     }
 
     /// <summary>Moves the order forward (steps may be skipped, never reversed). Payment needs a quote.</summary>

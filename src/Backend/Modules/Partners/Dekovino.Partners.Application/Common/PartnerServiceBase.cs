@@ -3,6 +3,7 @@ using Dekovino.BuildingBlocks.Abstractions.Persistence;
 using Dekovino.BuildingBlocks.Abstractions.Security;
 using Dekovino.BuildingBlocks.Abstractions.Storage;
 using Dekovino.BuildingBlocks.Abstractions.Time;
+using Dekovino.Notifications.Contracts;
 using Dekovino.Partners.Application.Accounts;
 using Dekovino.Partners.Domain;
 
@@ -15,7 +16,8 @@ public sealed record PartnerServiceDependencies(
     IFileStorageService Files,
     ICodeGenerator Codes,
     IBusinessCalendar Calendar,
-    ICurrentUser CurrentUser);
+    ICurrentUser CurrentUser,
+    INotificationLog Notices);
 
 /// <summary>
 /// The access lifecycle shared by clients and dealers: renew, revoke, restore,
@@ -50,6 +52,15 @@ public abstract class PartnerServiceBase<TPartner>
 
     protected abstract PartnerAccount ToAccount(TPartner partner);
 
+    /// <summary>Related type of this partner in notices (<c>client</c> or <c>dealer</c>).</summary>
+    protected abstract string NoticeRelatedType { get; }
+
+    /// <summary>Notice kind logged when Admin sets this partner's password.</summary>
+    protected abstract string PasswordChangedNoticeKind { get; }
+
+    /// <summary>The client a notice about <paramref name="partner"/> concerns: the client itself, or a dealer's client.</summary>
+    protected abstract Guid ClientIdOf(TPartner partner);
+
     public Task RenewAsync(Guid id, RenewAccessRequest request, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
@@ -70,13 +81,17 @@ public abstract class PartnerServiceBase<TPartner>
         if (partner.UserId is { } userId)
         {
             await Deps.Accounts.SetPasswordAsync(userId, request.Password, cancellationToken).ConfigureAwait(false);
-            return;
+        }
+        else
+        {
+            // Records imported before accounts existed get one now.
+            var created = await Deps.Accounts.CreateAsync(ToAccount(partner), request.Password, cancellationToken).ConfigureAwait(false);
+            partner.LinkAccount(created);
+            await SaveOrUndoAsync(created, null, cancellationToken).ConfigureAwait(false);
         }
 
-        // Records imported before accounts existed get one now.
-        var created = await Deps.Accounts.CreateAsync(ToAccount(partner), request.Password, cancellationToken).ConfigureAwait(false);
-        partner.LinkAccount(created);
-        await SaveOrUndoAsync(created, null, cancellationToken).ConfigureAwait(false);
+        // "Password changed by others" for the partner's portal.
+        await LogNoticeAsync(PasswordChangedNoticeKind, partner, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>Soft-deletes the record and disables its account. Subclasses add their own preconditions.</summary>
@@ -90,6 +105,17 @@ public abstract class PartnerServiceBase<TPartner>
         {
             await Deps.Accounts.UpdateAsync(userId, ToAccount(partner) with { IsActive = false }, cancellationToken).ConfigureAwait(false);
         }
+    }
+
+    /// <summary>Logs a notice of <paramref name="kind"/> about <paramref name="partner"/> (an empty kind turns it off).</summary>
+    protected async Task<LoggedNotice?> LogNoticeAsync(string kind, TPartner partner, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(partner);
+        return string.IsNullOrWhiteSpace(kind)
+            ? null
+            : await Deps.Notices.LogAsync(
+                new NoticeEntry(kind, $"{partner.Code} {partner.Name}", partner.Name, NoticeRelatedType, partner.Id, ClientIdOf(partner)),
+                cancellationToken).ConfigureAwait(false);
     }
 
     protected async Task<TPartner> LoadAsync(Guid id, CancellationToken cancellationToken) =>

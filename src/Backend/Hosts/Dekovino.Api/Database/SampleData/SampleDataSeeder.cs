@@ -266,7 +266,9 @@ public static partial class SampleDataSeeder
 
             foreach (var n in data.Notices)
             {
-                await S<NoticeService>().LogAsync(Valid(new LogRequest(n.Kind, n.Subject, n.RecipientName, null, null, n.Note))).ConfigureAwait(false);
+                var client = n.Client is null ? (Guid?)null : _clients[n.Client].Id;
+                await S<NoticeService>().LogAsync(Valid(new LogRequest(
+                    n.Kind, n.Subject, n.RecipientName, client is null ? null : NoticeService.ClientRelatedType, client, n.Note))).ConfigureAwait(false);
             }
         }
 

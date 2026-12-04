@@ -90,6 +90,18 @@ public sealed class CatalogueLookup
         return memberships.GroupBy(id => id).ToDictionary(g => g.Key, g => g.Count());
     }
 
+    /// <summary>Number of (non-removed) products of each of the given brands.</summary>
+    public async Task<Dictionary<Guid, int>> BrandProductCountsAsync(IReadOnlyCollection<Guid> brandIds, CancellationToken cancellationToken)
+    {
+        if (brandIds.Count == 0)
+        {
+            return [];
+        }
+
+        var memberships = await _products.ListAsync(new ProductBrandIdsSpec(brandIds), cancellationToken).ConfigureAwait(false);
+        return memberships.GroupBy(id => id).ToDictionary(g => g.Key, g => g.Count());
+    }
+
     /// <summary>
     /// Checks a placement (see <see cref="ICataloguePlacements.CheckAsync"/>) and throws a
     /// validation error listing every broken rule.
@@ -229,6 +241,16 @@ internal sealed class CatalogueRefsSpec : Specification<ECatalogue, CatalogueRef
     {
         AddCriteria(c => ids.Contains(c.Id));
         ApplySelector(c => new CatalogueRef(c.Id, c.Code, c.Name));
+        ApplyNoTracking();
+    }
+}
+
+internal sealed class ProductBrandIdsSpec : Specification<Product, Guid>
+{
+    public ProductBrandIdsSpec(IReadOnlyCollection<Guid> brandIds)
+    {
+        AddCriteria(p => brandIds.Contains(p.BrandId));
+        ApplySelector(p => p.BrandId);
         ApplyNoTracking();
     }
 }

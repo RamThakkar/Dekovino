@@ -28,6 +28,16 @@ namespace Dekovino.Notifications.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<DateTimeOffset?>("AcknowledgedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("AcknowledgedBy")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<Guid?>("ClientId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<DateTimeOffset>("CreatedAtUtc")
                         .HasColumnType("datetimeoffset");
 
@@ -94,6 +104,12 @@ namespace Dekovino.Notifications.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("RelatedType", "RelatedId")
                         .HasDatabaseName("IX_Notices_Related");
+
+                    b.HasIndex("ClientId", "Recipient", "CreatedAtUtc")
+                        .HasDatabaseName("IX_Notices_Client");
+
+                    b.HasIndex("Kind", "RelatedId", "CreatedAtUtc")
+                        .HasDatabaseName("IX_Notices_Kind_Related");
 
                     b.ToTable("Notices", "notifications");
                 });

@@ -1,6 +1,7 @@
 using Dekovino.BuildingBlocks.Abstractions.Values;
 using Dekovino.Ordering.Domain.Orders;
 using FluentValidation;
+using Microsoft.Extensions.Options;
 
 namespace Dekovino.Ordering.Application.Orders;
 
@@ -26,6 +27,17 @@ public sealed class PlaceOrderRequestValidator : AbstractValidator<PlaceOrderReq
 public sealed class SetQuoteRequestValidator : AbstractValidator<SetQuoteRequest>
 {
     public SetQuoteRequestValidator() => RuleFor(x => x.Total).GreaterThan(0).PrecisionScale(18, 2, ignoreTrailingZeros: true);
+}
+
+public sealed class ConfirmOrderRequestValidator : AbstractValidator<ConfirmOrderRequest>
+{
+    public ConfirmOrderRequestValidator(IOptions<OrderingOptions> options)
+    {
+        ArgumentNullException.ThrowIfNull(options);
+        RuleFor(x => x.Quantity).InclusiveBetween(1, 1_000_000);
+        RuleFor(x => x.DeliveryDays).InclusiveBetween(1, options.Value.MaxDeliveryDays);
+        RuleFor(x => x.Total).GreaterThan(0).PrecisionScale(18, 2, ignoreTrailingZeros: true);
+    }
 }
 
 public sealed class ChangeOrderStatusRequestValidator : AbstractValidator<ChangeOrderStatusRequest>

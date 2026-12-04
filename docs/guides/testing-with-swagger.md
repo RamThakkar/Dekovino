@@ -59,9 +59,27 @@ existed must be reset once; startup says so.
 | Anil Kumar (employee) | `anil.ops@sample.dekovino.local` | Employee: overview, clients, dealers, orders |
 | Meera Iyer (designer) | `meera.design@sample.dekovino.local` | Designer: products, custom designs |
 
-Client and dealer roles have no permissions on the Super Admin API yet; use them
-to check that sign-in works and that a 403 comes back. Anil's account shows the
-User Management matrix in action: try an endpoint outside his modules.
+Client accounts use the **Client portal** section of Swagger (`/api/client/...`); on the
+Super Admin API they get 403. Dealer roles have no API permissions yet. Anil's account
+shows the User Management matrix in action: try an endpoint outside his modules.
+
+## Client portal, in order
+
+Sign in as `alpha.admin@sample.dekovino.local` (Client Admin of Alpha Design Surfaces),
+click **Authorize** with that token, then:
+
+| Screen | Try |
+|---|---|
+| Overview | `GET /api/client/overview`: dealers pending activation, enquiries awaiting reply, overdue dealer orders, direct orders to confirm |
+| Brands | `GET /api/client/brands`: Alpha's 3 brands with product counts (no Royal brands) |
+| Profile | `GET /api/client/profile` |
+| Dealers | `GET /api/client/dealers?brandId=...`; on a pending dealer `POST /api/client/dealers/{id}/reminders`, then list again: `lastReminderAtUtc` is set. An active dealer gives 409. |
+| Enquiries | `GET /api/client/enquiries?status=AwaitingClient`, `POST .../{id}/reply` with a short answer (400) and a full one, then `POST .../{id}/close` |
+| Dealer orders | `GET /api/client/orders?route=Dealer`; on one awaiting the dealer `POST .../{id}/reminders` |
+| Direct orders | `GET /api/client/orders?route=Direct&status=Placed`, `POST .../{id}/confirm` `{ "quantity": 2, "deliveryDays": 5, "total": 4500 }`; `POST .../{id}/status` `{ "status": "OutForDelivery" }` gives 409 until payment is recorded (Super Admin order console: status `PaymentDone`) |
+| Notifications | `GET /api/client/notifications`: "Account created", the escalation and the login email notice; `POST .../{id}/acknowledge` |
+| Requests to Admin | `GET /api/client/requests/kinds`, `POST /api/client/requests` `{ "kind": "contact-change-request", "note": "New sales number +91 98200 00000" }`; Super Admin sees it in `GET /api/notifications` |
+| Isolation | Take an order or enquiry id of Royal (Super Admin lists) and call the client endpoint: 404 |
 
 ## What's loaded
 
@@ -70,8 +88,9 @@ User Management matrix in action: try an endpoint outside his modules.
   (2 brands, 1 dealer, 2 products) and Nova (pending activation, nothing else).
 - 3 banners, 2 packages, 2 promo codes, 1 discounted range.
 - 3 users, 2 designers, 2 dashboard grants.
-- 5 orders in different states (quote pending, confirmed, out for delivery,
-  delivered, direct), 3 design requests, 3 enquiries, 3 logged notices.
+- 6 orders in different states (quote pending, confirmed, out for delivery,
+  delivered, and a direct order of each client waiting for confirmation), 3 design
+  requests, 3 enquiries, 4 logged notices plus an "Account created" notice per client.
 - Images and PDFs are generated and stored in local storage (the `.local-storage` folder, or RustFS under docker compose).
 
 ## A first pass, in order

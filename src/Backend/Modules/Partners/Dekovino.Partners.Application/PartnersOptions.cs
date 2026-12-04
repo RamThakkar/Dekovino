@@ -26,6 +26,22 @@ public sealed class PartnersOptions
     /// <summary>Upload purpose (Storage:UploadPolicies) for dealer ID proofs.</summary>
     [Required]
     public string DealerIdProofPurpose { get; set; } = "dealer-id-proof";
+
+    /// <summary>Notice kind (Notifications:RequestKinds) for a client's "remind dealer to activate".</summary>
+    [Required]
+    public string DealerActivationReminderKind { get; set; } = "dealer-activation-reminder";
+
+    /// <summary>Notice kind logged for the client when its account is created at onboarding.</summary>
+    [Required]
+    public string ClientAccountCreatedKind { get; set; } = "client-account-created";
+
+    /// <summary>Notice kind logged for the client when Admin sets its password.</summary>
+    [Required]
+    public string ClientPasswordChangedKind { get; set; } = "client-password-changed";
+
+    /// <summary>Notice kind logged for the dealer when Admin sets its password.</summary>
+    [Required]
+    public string DealerPasswordChangedKind { get; set; } = "dealer-password-changed";
 }
 
 /// <summary>Code kinds (configured under <c>Codes</c>) issued by this module.</summary>

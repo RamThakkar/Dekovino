@@ -17,9 +17,10 @@ public sealed record DealerSummaryDto(
     PartnerStatus Status,
     DateOnly OnboardedOn,
     DateOnly? AccessValidTill,
-    bool IsAccessExpired);
+    bool IsAccessExpired,
+    DateTimeOffset? LastReminderAtUtc);
 
-/// <summary>A dealer's detail page.</summary>
+/// <summary>A dealer's detail page. <see cref="LastReminderAtUtc"/>: the last activation reminder.</summary>
 public sealed record DealerDetailDto(
     Guid Id,
     string Code,
@@ -38,9 +39,11 @@ public sealed record DealerDetailDto(
     bool IsAccessExpired,
     bool HasSignIn,
     Uri? IdProofUrl,
-    DateTimeOffset CreatedAtUtc);
+    DateTimeOffset CreatedAtUtc,
+    DateTimeOffset? LastReminderAtUtc);
 
-public sealed record SearchDealersQuery(Guid ClientId, string? Search, PartnerStatus? Status, int PageNumber, int PageSize);
+/// <summary>A client's dealers; <see cref="BrandId"/> keeps those assigned to one of the client's brands.</summary>
+public sealed record SearchDealersQuery(Guid ClientId, string? Search, PartnerStatus? Status, int PageNumber, int PageSize, Guid? BrandId = null);
 
 /// <summary>
 /// Onboard a dealer for a client. <see cref="BrandIds"/> are the client's Catalogue

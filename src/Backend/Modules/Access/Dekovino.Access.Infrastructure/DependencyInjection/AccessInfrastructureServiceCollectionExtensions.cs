@@ -32,6 +32,8 @@ public static class AccessInfrastructureServiceCollectionExtensions
         services.AddModuleDbContext<AccessDbContext>(configuration);
         services.AddScoped<IAccessUnitOfWork, AccessUnitOfWork>();
         services.AddScoped<AccessGrantGuard>();
+        services.AddScoped<ConfiguredRoles>();
+        services.AddScoped<IRoleSync>(sp => sp.GetRequiredService<ConfiguredRoles>());
         services.AddScoped<IUserAccounts, IdentityUserAccounts>();
         services.AddScoped<IDesignerDirectory, DesignerDirectory>();
         services.AddSingleton<IValidateOptions<AccessOptions>, AccessOptionsValidator>();

@@ -95,6 +95,9 @@ namespace Dekovino.Ordering.Infrastructure.Persistence.Migrations
                         .IsUnicode(false)
                         .HasColumnType("varchar(32)");
 
+                    b.Property<int?>("ConfirmedQuantity")
+                        .HasColumnType("int");
+
                     b.Property<DateTimeOffset>("CreatedAtUtc")
                         .HasColumnType("datetimeoffset");
 
@@ -104,6 +107,9 @@ namespace Dekovino.Ordering.Infrastructure.Persistence.Migrations
 
                     b.Property<Guid?>("DealerId")
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<int?>("DeliveryDays")
+                        .HasColumnType("int");
 
                     b.Property<DateTimeOffset?>("ModifiedAtUtc")
                         .HasColumnType("datetimeoffset");

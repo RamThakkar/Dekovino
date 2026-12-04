@@ -16,6 +16,20 @@ public sealed class OrderingOptions
     /// </summary>
     public Dictionary<string, int> TurnaroundHours { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 
+    /// <summary>Notice kind (Notifications:RequestKinds) for "remind the dealer" about an order.</summary>
+    [Required]
+    public string DealerReminderKind { get; set; } = "dealer-follow-up";
+
+    /// <summary>Longest delivery estimate a fulfiller may give when confirming an order.</summary>
+    [Range(1, 365)]
+    public int MaxDeliveryDays { get; set; } = 30;
+
+    /// <summary>
+    /// Statuses the fulfiller sets itself after payment (e.g. OutForDelivery, Delivered); only statuses after PaymentDone.
+    /// Provisional until the client confirms the status list.
+    /// </summary>
+    public List<OrderStatus> FulfilmentStatuses { get; set; } = [];
+
     /// <summary>Currency of order totals; set from <c>Platform:Currency</c>.</summary>
     [Required]
     public string Currency { get; set; } = "INR";

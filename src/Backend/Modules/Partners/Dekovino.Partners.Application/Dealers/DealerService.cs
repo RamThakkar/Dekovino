@@ -3,6 +3,7 @@ using Dekovino.BuildingBlocks.Abstractions.Paging;
 using Dekovino.BuildingBlocks.Abstractions.Persistence;
 using Dekovino.BuildingBlocks.Abstractions.Values;
 using Dekovino.Catalogue.Contracts;
+using Dekovino.Notifications.Contracts;
 using Dekovino.Partners.Application.Accounts;
 using Dekovino.Partners.Application.Common;
 using Dekovino.Partners.Domain;
@@ -43,6 +44,12 @@ public sealed class DealerService : PartnerServiceBase<Dealer>
 
     protected override string NotFoundCode => PartnerErrors.DealerNotFound;
 
+    protected override string NoticeRelatedType => "dealer";
+
+    protected override string PasswordChangedNoticeKind => _options.DealerPasswordChangedKind;
+
+    protected override Guid ClientIdOf(Dealer partner) => partner.ClientId;
+
     public async Task<PagedResult<DealerSummaryDto>> SearchAsync(SearchDealersQuery query, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(query);
@@ -51,11 +58,13 @@ public sealed class DealerService : PartnerServiceBase<Dealer>
         var page = await Repository.PageAsync(new SearchDealersSpec(query, Today), query.PageNumber, query.PageSize, cancellationToken)
             .ConfigureAwait(false);
         var names = await BrandMapAsync(query.ClientId, page.Items.SelectMany(r => r.BrandIds), cancellationToken).ConfigureAwait(false);
+        var reminded = await Deps.Notices.LastLoggedAsync(_options.DealerActivationReminderKind, page.Items.Select(r => r.Id).ToList(), cancellationToken)
+            .ConfigureAwait(false);
 
         var items = page.Items.Select(r => new DealerSummaryDto(
             r.Id, r.Code, r.ClientId, r.Name, r.Mobile, r.Email, r.ReferenceCode,
             Brands(r.BrandIds, names), r.ServicePincodes.Order(StringComparer.Ordinal).ToList(),
-            r.Status, r.OnboardedOn, r.AccessValidTill, r.IsAccessExpired)).ToList();
+            r.Status, r.OnboardedOn, r.AccessValidTill, r.IsAccessExpired, LastOrNull(reminded, r.Id))).ToList();
 
         return new PagedResult<DealerSummaryDto>(items, page.TotalCount, page.PageNumber, page.PageSize);
     }
@@ -65,14 +74,34 @@ public sealed class DealerService : PartnerServiceBase<Dealer>
         var dealer = await LoadAsync(id, cancellationToken).ConfigureAwait(false);
         var brandIds = dealer.Brands.Select(b => b.BrandId).ToList();
         var names = await BrandMapAsync(dealer.ClientId, brandIds, cancellationToken).ConfigureAwait(false);
+        var reminded = await Deps.Notices.LastLoggedAsync(_options.DealerActivationReminderKind, [dealer.Id], cancellationToken).ConfigureAwait(false);
 
         return new DealerDetailDto(
             dealer.Id, dealer.Code, dealer.ClientId, dealer.Name, dealer.Mobile, dealer.Email, dealer.ReferenceCode,
             dealer.Address, dealer.Gst, Brands(brandIds, names),
             dealer.ServicePincodes.Select(p => p.Code).Order(StringComparer.Ordinal).ToList(),
             dealer.Status, dealer.OnboardedOn, dealer.AccessValidTill, dealer.IsAccessExpired(Today),
-            dealer.UserId is not null, await IdProofUrlAsync(dealer).ConfigureAwait(false), dealer.CreatedAtUtc);
+            dealer.UserId is not null, await IdProofUrlAsync(dealer).ConfigureAwait(false), dealer.CreatedAtUtc,
+            LastOrNull(reminded, dealer.Id));
     }
+
+    /// <summary>
+    /// "Remind to activate" from the client portal: logs a reminder for a dealer that is
+    /// still waiting for activation (activation itself stays with Admin and the dealer).
+    /// </summary>
+    public async Task<LoggedNotice> RemindAsync(Guid id, CancellationToken cancellationToken = default)
+    {
+        var dealer = await LoadAsync(id, cancellationToken).ConfigureAwait(false);
+        if (dealer.Status != PartnerStatus.PendingActivation)
+        {
+            throw new ConflictException("Only dealers waiting for activation can be reminded.", PartnerErrors.NotPendingActivation);
+        }
+
+        return (await LogNoticeAsync(_options.DealerActivationReminderKind, dealer, cancellationToken).ConfigureAwait(false))!;
+    }
+
+    private static DateTimeOffset? LastOrNull(IReadOnlyDictionary<Guid, DateTimeOffset> last, Guid id) =>
+        last.TryGetValue(id, out var at) ? at : null;
 
     public async Task<DealerDetailDto> OnboardAsync(Guid clientId, OnboardDealerRequest request, CancellationToken cancellationToken = default)
     {

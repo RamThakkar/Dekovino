@@ -11,6 +11,10 @@ public sealed class EngagementOptions
     /// <summary>Upload purpose (Storage:UploadPolicies) for a design request's reference image.</summary>
     [Required]
     public string DesignReferencePurpose { get; set; } = "design-reference";
+
+    /// <summary>Shortest accepted answer to an enquiry, so the customer gets a useful reply.</summary>
+    [Range(1, 1000)]
+    public int MinAnswerLength { get; set; } = 20;
 }
 
 /// <summary>Commits changes to the Engagement module's data.</summary>

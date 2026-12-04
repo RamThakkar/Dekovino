@@ -13,7 +13,8 @@ public sealed record BrandDto(
     DateOnly OnboardedOn,
     DateOnly AccessValidTill,
     BrandAccessState Status,
-    Uri? ThumbnailUrl);
+    Uri? ThumbnailUrl,
+    int ProductCount);
 
 public sealed record SearchBrandsQuery(Guid ClientId, string? Search, int PageNumber, int PageSize);
 
