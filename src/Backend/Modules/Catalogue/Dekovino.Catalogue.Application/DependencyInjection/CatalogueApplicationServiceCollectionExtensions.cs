@@ -4,6 +4,7 @@ using Dekovino.Catalogue.Application.Categories;
 using Dekovino.Catalogue.Application.Common;
 using Dekovino.Catalogue.Application.ECatalogues;
 using Dekovino.Catalogue.Application.Products;
+using Dekovino.Catalogue.Application.Storefront;
 using Dekovino.Catalogue.Contracts;
 using FluentValidation;
 using Microsoft.Extensions.Configuration;
@@ -31,6 +32,8 @@ public static class CatalogueApplicationServiceCollectionExtensions
         services.AddScoped<ECatalogueService>();
         services.AddScoped<BrandService>();
         services.AddScoped<IBrandDirectory>(sp => sp.GetRequiredService<BrandService>());
+        services.AddScoped<StorefrontService>();
+        services.AddScoped<IStoreCatalogue>(sp => sp.GetRequiredService<StorefrontService>());
         return services;
     }
 }

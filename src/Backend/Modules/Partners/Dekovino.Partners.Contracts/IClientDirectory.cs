@@ -14,4 +14,7 @@ public interface IClientDirectory
 
     /// <summary>The existing clients among <paramref name="clientIds"/>.</summary>
     Task<IReadOnlyList<ClientRef>> FindManyAsync(IReadOnlyCollection<Guid> clientIds, CancellationToken cancellationToken = default);
+
+    /// <summary>The clients customers can buy from on <paramref name="today"/>: active and within their access period.</summary>
+    Task<IReadOnlyList<Guid>> ActiveIdsAsync(DateOnly today, CancellationToken cancellationToken = default);
 }

@@ -16,6 +16,9 @@ public enum UserKind
 
     /// <summary>Designer: like an employee; also listed on "Designer access".</summary>
     Designer = 3,
+
+    /// <summary>Customer (end user): signs up in the customer app; never assigned in User Management.</summary>
+    Customer = 4,
 }
 
 /// <summary>A role User Management can assign, bound from <c>Access:UserRoles</c>.</summary>
@@ -77,6 +80,12 @@ public sealed class AccessOptions
 
     /// <summary>The role whose users "Designer access" lists (must be a Designer-kind role).</summary>
     public string DesignerRole { get; set; } = "Designer";
+
+    /// <summary>
+    /// The role of customer accounts (created by the customer app's sign-in). Kept apart from
+    /// <see cref="UserRoles"/> so User Management never lists or assigns it.
+    /// </summary>
+    public UserRoleOption? CustomerRole { get; set; }
 
     public List<PortalModuleOption> PortalModules { get; set; } = [];
 

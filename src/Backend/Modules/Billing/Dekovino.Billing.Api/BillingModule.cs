@@ -20,6 +20,7 @@ public static class BillingModule
     public static IEndpointRouteBuilder MapBillingModule(this IEndpointRouteBuilder app)
     {
         app.MapPackageEndpoints();
+        app.MapStorePackageEndpoints();
         return app;
     }
 }

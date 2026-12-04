@@ -40,6 +40,27 @@ public sealed class MessagingOptions
     /// <summary>Longest wait for one provider call before it counts as a (retryable) failure.</summary>
     [Range(1, 120)]
     public int TimeoutSeconds { get; set; } = 15;
+
+    public QueueOptions Queue { get; set; } = new();
+}
+
+/// <summary>
+/// The in-memory send queue (<see cref="IMessageQueue"/>) for short-lived messages that must not
+/// be stored, such as one-time codes. Durable notices use the Notifications outbox instead.
+/// </summary>
+public sealed class QueueOptions
+{
+    /// <summary>Most messages waiting at once; further messages are refused.</summary>
+    [Range(1, 100_000)]
+    public int Capacity { get; set; } = 1000;
+
+    /// <summary>Attempts per message when the provider reports a retryable failure.</summary>
+    [Range(1, 10)]
+    public int MaxAttempts { get; set; } = 3;
+
+    /// <summary>Wait before the first retry; doubles for each further attempt.</summary>
+    [Range(1, 60)]
+    public int RetryDelaySeconds { get; set; } = 2;
 }
 
 public sealed class EmailOptions

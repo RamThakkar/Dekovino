@@ -10,4 +10,5 @@ BillingDbContext          src/Backend/Modules/Billing/Dekovino.Billing.Infrastru
 OrderingDbContext         src/Backend/Modules/Ordering/Dekovino.Ordering.Infrastructure
 EngagementDbContext       src/Backend/Modules/Engagement/Dekovino.Engagement.Infrastructure
 NotificationsDbContext    src/Backend/Modules/Notifications/Dekovino.Notifications.Infrastructure
+CustomersDbContext        src/Backend/Modules/Customers/Dekovino.Customers.Infrastructure
 PlatformIdentityDbContext src/Backend/BuildingBlocks/Dekovino.BuildingBlocks.Identity

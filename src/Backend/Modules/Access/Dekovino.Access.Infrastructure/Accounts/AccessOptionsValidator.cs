@@ -43,6 +43,18 @@ internal sealed partial class AccessOptionsValidator : IValidateOptions<AccessOp
             Permissions($"Access:UserRoles:{role.Name}", role.Permissions);
         }
 
+        failures.AddRange(options.UserRoles.Where(r => r.Kind == UserKind.Customer)
+            .Select(r => $"Access:UserRoles:{r.Name}: the Customer kind belongs in Access:CustomerRole only."));
+        if (options.CustomerRole is { } customer)
+        {
+            if (string.IsNullOrWhiteSpace(customer.Name) || customer.Kind != UserKind.Customer || options.FindRole(customer.Name) is not null)
+            {
+                failures.Add("Access:CustomerRole needs a name not used in Access:UserRoles and Kind Customer.");
+            }
+
+            Permissions("Access:CustomerRole", customer.Permissions);
+        }
+
         if (options.FindRole(options.DesignerRole) is not { Kind: UserKind.Designer })
         {
             failures.Add($"Access:DesignerRole '{options.DesignerRole}' must be a role in Access:UserRoles with Kind Designer.");

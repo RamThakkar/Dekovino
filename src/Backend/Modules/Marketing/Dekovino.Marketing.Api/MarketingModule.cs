@@ -25,6 +25,7 @@ public static class MarketingModule
             new PromotionEndpoints.ScreenPermissions(Permissions.SuperAdmin.PromoCodesView, Permissions.SuperAdmin.PromoCodesAdd, Permissions.SuperAdmin.PromoCodesEdit));
         app.MapPromotionEndpoints(PromotionKind.DiscountedRange, "marketing/discounted-ranges", "Discounted ranges",
             new PromotionEndpoints.ScreenPermissions(Permissions.SuperAdmin.DiscountedRangesView, Permissions.SuperAdmin.DiscountedRangesAdd, Permissions.SuperAdmin.DiscountedRangesEdit));
+        app.MapStoreOfferEndpoints();
         return app;
     }
 }

@@ -138,6 +138,49 @@ it has activated.
   `ordering.brand_not_active`. Another dealer's order gives 404.
 - Admin keeps the dealer's details, brands and pincodes; the app shows them read only.
 
+## Customer web and app
+
+Guests can browse the storefront without signing in. Saving, enquiring and ordering need a
+customer account. The design reference is `customer-web`.
+
+**Storefront** (open to guests, read only). Visible means a published product, of a brand that
+is active and within its access period, of an active client, in an active category.
+
+| Screen | Module | Endpoints | Status |
+|---|---|---|---|
+| Home | Catalogue, Marketing | `GET /store/banners` (published, not expired, in order), `GET /store/offers?kind&brandId` (valid promo codes and discounted ranges; a promo code's `name` is the code) | **built** |
+| Categories | Catalogue | `GET /store/categories` (brand and product counts) | **built** |
+| Brands | Catalogue | `GET /store/brands?categoryId&search&sort` (`Featured`: brands with an e-catalogue first, then A to Z; or `Name`) | **built** |
+| E-catalogues | Catalogue | `GET /store/catalogues?categoryId&brandId&search` (PDF links) | **built** |
+| Designs | Catalogue | `GET /store/products?categoryId&brandId&catalogueId&group&finish&discountedOnly&search&sort` (`Name`, `NameDescending`, `Newest`), `GET /store/products/filters?categoryId&brandId` (style groups, finishes) | **built** |
+| Product page | Catalogue | `GET /store/products/{id}`: full sheet (`imageUrl`) and close-up (`thumbnailUrl`), finishes, size, discount, e-catalogue, related samples (`Catalogue:StoreRelatedProducts`) | **built** |
+| Packages | Billing | `GET /store/packages` | **built** |
+| Set pincode | Serviceability | `GET /store/pincodes/{code}` (`isServiceable`) | **built** |
+
+Products have no list price: the dealer or client quotes the total when confirming an order
+("Price on request"). A product shows its discount.
+
+**Customer account.** Customers sign in with the mobile number and a one-time code. There is
+no password. A new number registers on the first verification, after accepting the terms.
+
+| Screen | Module | Endpoints | Permission | Status |
+|---|---|---|---|---|
+| Sign in / register | Customers | `POST /customer/auth/code` `{ mobile }`, then `POST /customer/auth/verify` `{ mobile, code, acceptTerms }`: tokens plus `isNewCustomer`, `profileComplete`. Refresh and sign out with `/auth/refresh` and `/auth/logout`. | open | **built** |
+| Account details | Customers | `GET/PUT /customer/profile` `{ name, email }` (complete once the name is given) | `EndUser.Account.Manage` | **built** |
+| Saved addresses | Customers | `POST /customer/addresses`, `PUT/DELETE /customer/addresses/{id}` (`isDefault`; the first is the default) | `EndUser.Account.Manage` | **built** |
+| Wishlist | Customers | `GET /customer/wishlist`, `PUT/DELETE /customer/wishlist/{productId}` | `EndUser.Account.Manage` | **built** |
+| Notifications | Notifications | `GET /me/notifications`, `POST /me/push-devices` | signed in | **built** |
+
+- Sign-in codes (`Customers:Otp`): 6 digits, valid 5 minutes, 5 wrong tries, 30 seconds
+  between sends, 5 per number per hour. Only a hash is stored. The code is sent in the
+  background through the in-memory message queue (`Messaging:Queue`), never through the
+  notice log, by SMS (DLT text in `Customers:Otp:Message`) or WhatsApp (`WhatsAppTemplate`).
+  In Development every code is `Customers:Otp:FixedCode` (`123456`); startup fails if that
+  is set anywhere else.
+- Customer accounts have no tenant and get the role in `Access:CustomerRole` (not in User
+  Management). Their user name is `customer.` plus the mobile, so a dealer's number can also
+  be a customer.
+
 ## How the screens map to the API
 
 **Clients**
