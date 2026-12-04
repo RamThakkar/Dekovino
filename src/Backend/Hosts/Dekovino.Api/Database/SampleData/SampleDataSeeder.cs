@@ -75,71 +75,78 @@ public static partial class SampleDataSeeder
         var data = await JsonSerializer.DeserializeAsync<SampleData>(file, Json).ConfigureAwait(false)
             ?? throw new InvalidOperationException($"{path} is empty.");
 
-        using var scope = app.Services.CreateScope();
-        var services = scope.ServiceProvider;
-
         // Act as the seed Super Administrator: platform scope and every permission.
-        var admin = await SignInAsSeedAdminAsync(services).ConfigureAwait(false);
+        var admin = await FindSeedAdminAsync(app.Services).ConfigureAwait(false);
         if (admin is null)
         {
             LogSkipped(logger, "the seed admin does not exist (set IdentityTokens:SeedAdminPassword)");
             return;
         }
 
-        var clients = services.GetRequiredService<ClientService>();
-        if ((await clients.SearchAsync(new SearchClientsQuery(null, null, 1, 1)).ConfigureAwait(false)).TotalCount > 0)
-        {
-            LogSkipped(logger, "the database already has clients");
-            return;
-        }
-
-        // Categories are created first, so any earlier run (complete or not) leaves some.
-        if ((await services.GetRequiredService<CategoryService>().ListAsync(includeInactive: true).ConfigureAwait(false)).Count > 0)
-        {
-            LogIncomplete(logger);
-            return;
-        }
-
-        var seeder = new Run(services, admin.Value, password);
+        // ICurrentUser reads the principal from IHttpContextAccessor (an AsyncLocal) once,
+        // when it is created. So set the principal here, in this method (a value set inside
+        // a called async method doesn't flow back), and only then create the scope.
+        var accessor = app.Services.GetRequiredService<IHttpContextAccessor>();
+        var context = new DefaultHttpContext { User = SeedAdminPrincipal(admin.Value) };
+        accessor.HttpContext = context;
         try
         {
-            await seeder.ExecuteAsync(data).ConfigureAwait(false);
-        }
-        catch (Exception ex)
-        {
-            // Each step commits on its own, so a failure leaves part of the data behind.
-            LogFailed(logger, ex);
-            throw;
-        }
+            using var scope = app.Services.CreateScope();
+            var services = scope.ServiceProvider;
+            context.RequestServices = services;
 
-        LogSeeded(logger, data.Clients.Count, seeder.ProductCount, data.Orders.Count);
+            var clients = services.GetRequiredService<ClientService>();
+            if ((await clients.SearchAsync(new SearchClientsQuery(null, null, 1, 1)).ConfigureAwait(false)).TotalCount > 0)
+            {
+                LogSkipped(logger, "the database already has clients");
+                return;
+            }
+
+            // Categories are created first, so any earlier run (complete or not) leaves some.
+            if ((await services.GetRequiredService<CategoryService>().ListAsync(includeInactive: true).ConfigureAwait(false)).Count > 0)
+            {
+                LogIncomplete(logger);
+                return;
+            }
+
+            var seeder = new Run(services, admin.Value, password);
+            try
+            {
+                await seeder.ExecuteAsync(data).ConfigureAwait(false);
+            }
+            catch (Exception ex)
+            {
+                // Each step commits on its own, so a failure leaves part of the data behind.
+                LogFailed(logger, ex);
+                throw;
+            }
+
+            LogSeeded(logger, data.Clients.Count, seeder.ProductCount, data.Orders.Count);
+        }
+        finally
+        {
+            accessor.HttpContext = null;
+        }
     }
 
-    private static async Task<Guid?> SignInAsSeedAdminAsync(IServiceProvider services)
+    private static async Task<Guid?> FindSeedAdminAsync(IServiceProvider root)
     {
-        var options = services.GetRequiredService<IOptions<IdentityTokenOptions>>().Value;
-        var users = services.GetRequiredService<UserManager<ApplicationUser>>();
+        using var scope = root.CreateScope();
+        var options = scope.ServiceProvider.GetRequiredService<IOptions<IdentityTokenOptions>>().Value;
+        var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
         var admin = await users.FindByEmailAsync(options.SeedAdminEmail).ConfigureAwait(false);
-        if (admin is null)
-        {
-            return null;
-        }
+        return admin?.Id;
+    }
 
+    private static ClaimsPrincipal SeedAdminPrincipal(Guid adminId)
+    {
         var claims = new List<Claim>
         {
-            new(ClaimTypes.NameIdentifier, admin.Id.ToString()),
+            new(ClaimTypes.NameIdentifier, adminId.ToString()),
             new(ClaimTypes.Name, "Sample data"),
         };
         claims.AddRange(PermissionCatalogue.GetAll().Select(p => new Claim(Permissions.ClaimType, p.Name)));
-
-        // ICurrentUser reads the principal from the HttpContext accessor (AsyncLocal),
-        // so set it before any scoped service is resolved.
-        services.GetRequiredService<IHttpContextAccessor>().HttpContext = new DefaultHttpContext
-        {
-            User = new ClaimsPrincipal(new ClaimsIdentity(claims, authenticationType: "SampleData")),
-            RequestServices = services,
-        };
-        return admin.Id;
+        return new ClaimsPrincipal(new ClaimsIdentity(claims, authenticationType: "SampleData"));
     }
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Sample data skipped: {Reason}.")]
