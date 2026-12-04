@@ -37,7 +37,7 @@ public static class PlatformOpenApiExtensions
                 // Microsoft.OpenApi 2.x (used by ASP.NET Core 10) object model.
                 document.Components ??= new OpenApiComponents();
                 document.Components.SecuritySchemes ??= new Dictionary<string, IOpenApiSecurityScheme>();
-                document.Components.SecuritySchemes["Bearer"] = new OpenApiSecurityScheme
+                document.Components.SecuritySchemes[PlatformOperationTransformer.BearerScheme] = new OpenApiSecurityScheme
                 {
                     Type = SecuritySchemeType.Http,
                     Scheme = "bearer",
@@ -46,27 +46,12 @@ public static class PlatformOpenApiExtensions
                     Description = "Paste a JWT access token (without the 'Bearer ' prefix).",
                 };
 
-                // Require the Bearer scheme on every operation so the Authorize
-                // button in Swagger UI secures all calls.
-                foreach (var path in document.Paths.Values)
-                {
-                    if (path.Operations is null)
-                    {
-                        continue;
-                    }
-
-                    foreach (var operation in path.Operations.Values)
-                    {
-                        operation.Security ??= [];
-                        operation.Security.Add(new OpenApiSecurityRequirement
-                        {
-                            [new OpenApiSecuritySchemeReference("Bearer", document)] = [],
-                        });
-                    }
-                }
-
                 return Task.CompletedTask;
             });
+
+            // Per operation: summary fallback, Bearer requirement (not on anonymous
+            // endpoints) and the shared error responses.
+            options.AddOperationTransformer<PlatformOperationTransformer>();
         });
 
         return services;

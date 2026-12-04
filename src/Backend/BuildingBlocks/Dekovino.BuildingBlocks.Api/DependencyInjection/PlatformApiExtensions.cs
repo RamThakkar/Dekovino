@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using System.Security.Claims;
 using System.Text.Json.Serialization;
@@ -14,6 +15,7 @@ using Microsoft.AspNetCore.Server.Kestrel.Core;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Net.Http.Headers;
 
 namespace Dekovino.BuildingBlocks.Api.DependencyInjection;
 
@@ -161,7 +163,7 @@ public static class PlatformApiExtensions
                 policy.WithOrigins(allowedOrigins)
                     .AllowAnyHeader()
                     .AllowAnyMethod()
-                    .WithExposedHeaders(CorrelationIdMiddleware.HeaderName)
+                    .WithExposedHeaders(CorrelationIdMiddleware.HeaderName, HeaderNames.RetryAfter)
                     .SetPreflightMaxAge(TimeSpan.FromHours(1));
             }
         }));
@@ -204,6 +206,17 @@ public static class PlatformApiExtensions
         {
             options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
 
+            // Tell the caller when the window resets. Status-code pages still write the problem body.
+            options.OnRejected = (context, _) =>
+            {
+                var wait = context.Lease.TryGetMetadata(MetadataName.RetryAfter, out var retryAfter)
+                    ? retryAfter
+                    : RateLimitWindow;
+                context.HttpContext.Response.Headers.RetryAfter =
+                    Math.Max(1, (int)Math.Ceiling(wait.TotalSeconds)).ToString(CultureInfo.InvariantCulture);
+                return ValueTask.CompletedTask;
+            };
+
             options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(httpContext =>
                 RateLimitPartition.GetFixedWindowLimiter(
                     CallerKey(httpContext),
@@ -224,10 +237,12 @@ public static class PlatformApiExtensions
         });
     }
 
+    private static readonly TimeSpan RateLimitWindow = TimeSpan.FromMinutes(1);
+
     private static FixedWindowRateLimiterOptions FixedWindow(int permitPerMinute) => new()
     {
         PermitLimit = permitPerMinute,
-        Window = TimeSpan.FromMinutes(1),
+        Window = RateLimitWindow,
         QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
         QueueLimit = 0,
     };

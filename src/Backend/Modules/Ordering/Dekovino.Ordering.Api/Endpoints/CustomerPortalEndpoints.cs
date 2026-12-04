@@ -51,7 +51,9 @@ public static class CustomerPortalEndpoints
         orders.MapGet("/{id:guid}/payment", async Task<Ok<PaymentQuoteDto>> (
                 CustomerOrderService service, ICurrentUser user, Guid id, string? promoCode, CancellationToken cancellationToken) =>
                 TypedResults.Ok(await service.QuoteAsync(user.RequireUserId(), id, promoCode, cancellationToken)))
-            .RequireAuthorization(Permissions.EndUser.OrdersPay).WithName("QuoteCustomerOrderPayment")
+            .RequireAuthorization(Permissions.EndUser.OrdersPay)
+            .ProducesProblem(StatusCodes.Status409Conflict).ProducesProblem(StatusCodes.Status422UnprocessableEntity)
+            .WithName("QuoteCustomerOrderPayment")
             .WithSummary("Total, discount for promoCode, payable, and the promo codes on offer (confirmed orders).");
         orders.MapPost("/{id:guid}/payment", async Task<Ok<PaymentSessionDto>> (
                 CustomerOrderService service, ICurrentUser user, Guid id, PayOrderRequest request, CancellationToken cancellationToken) =>

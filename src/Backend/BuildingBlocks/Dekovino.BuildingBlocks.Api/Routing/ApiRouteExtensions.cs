@@ -1,3 +1,4 @@
+using Dekovino.BuildingBlocks.Api.Paging;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
@@ -25,7 +26,7 @@ public static class ApiRouteExtensions
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         ArgumentException.ThrowIfNullOrWhiteSpace(tag);
 
-        return app.MapGroup($"{Prefix}/{path.Trim('/')}").WithTags(tag);
+        return app.MapGroup($"{Prefix}/{path.Trim('/')}").WithTags(tag).WithPageRequestValidation();
     }
 
     /// <summary>Builds an absolute API path (for Location headers), e.g. <c>/api/serviceability/pincodes/400001</c>.</summary>

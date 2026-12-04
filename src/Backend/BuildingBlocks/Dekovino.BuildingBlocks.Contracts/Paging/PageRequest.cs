@@ -3,8 +3,9 @@ namespace Dekovino.BuildingBlocks.Contracts.Paging;
 /// <summary>
 /// Paging query parameters accepted by every list endpoint
 /// (<c>?pageNumber=2&amp;pageSize=50</c>). Bind with <c>[AsParameters] PageRequest page</c>.
-/// Both values are optional and clamped, so a caller can never request page 0 or
-/// an unbounded page.
+/// Both values are optional. API callers outside the range get a 400 (the
+/// PageRequestValidation filter in BuildingBlocks.Api); the clamping here is a
+/// safety net, so nothing can ever request page 0 or an unbounded page.
 /// </summary>
 public sealed record PageRequest
 {

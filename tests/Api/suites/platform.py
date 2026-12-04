@@ -29,15 +29,14 @@ def _(t):
     t.status(t.get("/swagger/index.html"), 200)
 
 
-@S.case("Every operation is documented with a summary or name and a tag", kind=CONTRACT, priority=P3,
-        expected="Each OpenAPI operation has an operationId and a tag")
+@S.case("Every operation is documented with a name, a summary and a tag", kind=CONTRACT, priority=P3,
+        expected="Each OpenAPI operation has an operationId, a summary and a tag")
 def _(t):
     ops = t.ctx.catalogue.operations
     missing = [o.key for o in ops if not o.operation_id or o.tag == "(none)"]
     t.check(not missing, "every operation has an operationId and a tag", missing)
     no_summary = [o.key for o in ops if not o.summary]
-    if no_summary:
-        t.observe(f"{len(no_summary)} of {len(ops)} operations have no summary in Swagger, for example: {', '.join(no_summary[:5])}.")
+    t.check(not no_summary, "every operation has a summary in Swagger", no_summary[:20])
 
 
 @S.case("An unknown route returns a problem response", kind=NEGATIVE, priority=P3, needs=("tokens",),
