@@ -19,6 +19,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Dekovino.Serviceability.Domain\Dekovino.Serviceability.Domain.csproj" />
+    <ProjectReference Include="..\Dekovino.Serviceability.Contracts\Dekovino.Serviceability.Contracts.csproj" />
     <ProjectReference Include="..\..\..\BuildingBlocks\Dekovino.BuildingBlocks.Abstractions\Dekovino.BuildingBlocks.Abstractions.csproj" />
   </ItemGroup>
 

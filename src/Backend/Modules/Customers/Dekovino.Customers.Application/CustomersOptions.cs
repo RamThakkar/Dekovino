@@ -25,6 +25,14 @@ public sealed class CustomersOptions
     public int MaxWishlistItems { get; set; } = 200;
 
     public OtpOptions Otp { get; set; } = new();
+
+    /// <summary>Notice kind (to Admin) of "Share feedback".</summary>
+    [Required]
+    public string FeedbackKind { get; set; } = "customer-feedback";
+
+    /// <summary>Notice kind (to Admin) of a data-protection request (a copy of my data, delete my account).</summary>
+    [Required]
+    public string DataRequestKind { get; set; } = "customer-data-request";
 }
 
 /// <summary>One-time sign-in codes (<c>Customers:Otp</c>).</summary>

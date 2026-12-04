@@ -80,7 +80,8 @@ public sealed class OrderService
             summary, order.Item.ProductId, order.Customer.Mobile, order.Customer.DeliveryAddress, order.Customer.DeliveryPincode,
             order.History.OrderBy(h => h.AtUtc).Select(h => new OrderHistoryDto(h.From, h.To, h.AtUtc, h.By, h.Note)).ToList(),
             order.ChallanKey is null ? null : await _files.GetDownloadUrlAsync(order.ChallanKey).ConfigureAwait(false),
-            order.ChallanUploadedAtUtc);
+            order.ChallanUploadedAtUtc,
+            order.Item.Finish);
     }
 
     public async Task<OrderDetailDto> PlaceAsync(PlaceOrderRequest request, CancellationToken cancellationToken = default)
@@ -99,9 +100,10 @@ public sealed class OrderService
             failures.Add(new ValidationFailure("ProductId", "The product does not exist for this client.") { ErrorCode = OrderingErrors.ProductNotOfClient });
         }
 
+        DealerRef? dealer = null;
         if (request.DealerId is { } dealerId)
         {
-            var dealer = (await _dealers.FindManyAsync([dealerId], cancellationToken).ConfigureAwait(false)).FirstOrDefault();
+            dealer = (await _dealers.FindManyAsync([dealerId], cancellationToken).ConfigureAwait(false)).FirstOrDefault();
             if (dealer is null || dealer.ClientId != request.ClientId)
             {
                 failures.Add(new ValidationFailure("DealerId", "The dealer does not belong to this client.") { ErrorCode = OrderingErrors.DealerNotOfClient });
@@ -121,13 +123,59 @@ public sealed class OrderService
                 string.IsNullOrWhiteSpace(request.CustomerMobile) ? null : PhoneNumber.Normalize(request.CustomerMobile),
                 request.DeliveryAddress,
                 request.DeliveryPincode),
-            new OrderItem(product!.Id, product.Name, product.DesignCode, product.BrandId, product.BrandName, request.Quantity),
+            new OrderItem(product!.Id, product.Name, product.DesignCode, product.BrandId, product.BrandName, request.Quantity,
+                string.IsNullOrWhiteSpace(request.Finish) ? null : request.Finish.Trim()),
             request.Total,
-            _clock.UtcNow);
+            _clock.UtcNow,
+            request.CustomerUserId);
 
         await _orders.AddAsync(order, cancellationToken).ConfigureAwait(false);
         await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+
+        // "New order request" to whoever fulfils it: the dealer, or the client for a direct order.
+        if (order.Route == OrderRoute.Dealer)
+        {
+            await NotifyDealerAsync(_options.OrderRequestKind, order, dealer, cancellationToken).ConfigureAwait(false);
+        }
+        else
+        {
+            await _notices.LogAsync(
+                new NoticeEntry(_options.DirectOrderRequestKind, $"{order.Code} {order.Item.ProductName}", null, "order", order.Id, order.ClientId,
+                    $"{order.Item.Quantity} sheets to {order.Customer.DeliveryPincode}."),
+                cancellationToken).ConfigureAwait(false);
+        }
+
         return await GetAsync(order.Id, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// The customer paid online (called by the payment side, once, with what was paid). Moves a
+    /// confirmed order to Payment done and tells the dealer (contact details released) and the
+    /// customer. An order already paid is left as it is.
+    /// </summary>
+    public async Task<bool> RecordOnlinePaymentAsync(
+        Guid id, decimal amountPaid, string? promoCode, decimal discount, string reference, CancellationToken cancellationToken = default)
+    {
+        var order = await LoadAsync(id, cancellationToken).ConfigureAwait(false);
+        if (order.IsPaid)
+        {
+            return false;
+        }
+
+        order.RecordPayment(amountPaid, promoCode, discount, reference, _clock.UtcNow, Actor);
+        await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+
+        if (order.DealerId is { } dealerId)
+        {
+            var dealer = (await _dealers.FindManyAsync([dealerId], cancellationToken).ConfigureAwait(false)).FirstOrDefault();
+            await NotifyDealerAsync(_options.OrderPaidKind, order, dealer, cancellationToken).ConfigureAwait(false);
+        }
+
+        await _notices.LogAsync(
+            new NoticeEntry(_options.PaymentReceivedKind, $"{order.Code} {order.Item.ProductName}", order.Customer.Name, "order", order.Id, order.ClientId,
+                $"{amountPaid:0.00} {_options.Currency} received ({reference}).", CustomerContact(order)),
+            cancellationToken).ConfigureAwait(false);
+        return true;
     }
 
     public async Task<OrderDetailDto> SetQuoteAsync(Guid id, SetQuoteRequest request, CancellationToken cancellationToken = default)
@@ -284,9 +332,12 @@ public sealed class OrderService
         // "Dealer confirmed the order" to the customer: quantity and delivery days, then pay.
         await _notices.LogAsync(
             new NoticeEntry(_options.OrderConfirmedKind, $"{order.Code} {order.Item.ProductName}", order.Customer.Name, "order", order.Id, order.ClientId,
-                $"{request.Quantity} sheets, delivery in {request.DeliveryDays} days.", new NoticeContact(null, order.Customer.Mobile)),
+                $"{request.Quantity} sheets, delivery in {request.DeliveryDays} days.", CustomerContact(order)),
             cancellationToken).ConfigureAwait(false);
     }
+
+    /// <summary>The customer's mobile, and the customer account (in-app and push) when ordered in the app.</summary>
+    private static NoticeContact CustomerContact(Order order) => new(null, order.Customer.Mobile, order.CustomerUserId);
 
     private Task<LoggedNotice> NotifyDealerAsync(string kind, Order order, DealerRef? dealer, CancellationToken cancellationToken) =>
         _notices.LogAsync(

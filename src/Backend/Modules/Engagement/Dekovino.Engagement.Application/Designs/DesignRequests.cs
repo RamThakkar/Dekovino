@@ -7,6 +7,8 @@ using Dekovino.BuildingBlocks.Abstractions.Specifications;
 using Dekovino.BuildingBlocks.Abstractions.Storage;
 using Dekovino.BuildingBlocks.Abstractions.Time;
 using Dekovino.BuildingBlocks.Abstractions.Values;
+using Dekovino.Billing.Contracts;
+using Dekovino.Customers.Contracts;
 using Dekovino.Engagement.Domain;
 using Dekovino.Engagement.Domain.Designs;
 using Dekovino.Notifications.Contracts;
@@ -47,9 +49,45 @@ public sealed record SearchDesignRequestsQuery(
 /// <summary>The final image, uploaded with purpose <c>design-result</c> through <c>POST /api/files/uploads</c>.</summary>
 public sealed record AttachDesignResultRequest(string UploadKey);
 
-/// <summary>Records a design request (the customer app will call this too). The image key is from <c>POST /api/files/uploads</c>.</summary>
+/// <summary>Records a design request. The image key is from <c>POST /api/files/uploads</c>. <see cref="CustomerUserId"/> is set only by the customer app.</summary>
 public sealed record RaiseDesignRequest(
-    string Title, string? Brief, string CustomerName, string? CustomerMobile, Guid? PackageId, string? ReferenceImageUploadKey);
+    string Title, string? Brief, string CustomerName, string? CustomerMobile, Guid? PackageId, string? ReferenceImageUploadKey,
+    Guid? CustomerUserId = null);
+
+/// <summary>
+/// "Raise custom design" in the customer app, after buying the package
+/// (<c>POST /api/customer/packages/{id}/purchase</c>): the purchase is used up by this request.
+/// The room photo is uploaded with purpose <c>design-reference</c>.
+/// </summary>
+public sealed record CustomerDesignRequest(Guid PackageId, string Title, string? Brief, string? ReferenceImageUploadKey);
+
+public sealed class CustomerDesignRequestValidator : AbstractValidator<CustomerDesignRequest>
+{
+    public CustomerDesignRequestValidator()
+    {
+        RuleFor(x => x.PackageId).NotEmpty();
+        RuleFor(x => x.Title).NotEmpty().MaximumLength(DesignRequest.TitleMaxLength);
+        RuleFor(x => x.Brief).MaximumLength(DesignRequest.BriefMaxLength);
+        RuleFor(x => x.ReferenceImageUploadKey).MaximumLength(DesignRequest.FileKeyMaxLength);
+        RuleFor(x => x.CustomerUserId).Null().WithMessage("Only the customer app links a request to a customer account.");
+    }
+}
+
+internal sealed class CustomerDesignRequestsSpec : Specification<DesignRequest>
+{
+    public CustomerDesignRequestsSpec(Guid customerUserId, Guid? id = null)
+    {
+        AddCriteria(d => d.CustomerUserId == customerUserId);
+        if (id is { } requestId)
+        {
+            AddCriteria(d => d.Id == requestId);
+        }
+
+        AddOrderByDescending(d => d.RaisedAtUtc);
+        AddOrderBy(d => d.Id);
+        ApplyNoTracking();
+    }
+}
 
 public sealed record AssignDesignerRequest(Guid DesignerId);
 
@@ -180,6 +218,8 @@ public sealed class DesignRequestService
     private readonly IClock _clock;
     private readonly ICurrentUser _currentUser;
     private readonly INotificationLog _notices;
+    private readonly ICustomerDirectory _customers;
+    private readonly IPackageEntitlements _packages;
     private readonly EngagementOptions _options;
 
     public DesignRequestService(
@@ -191,9 +231,13 @@ public sealed class DesignRequestService
         IClock clock,
         ICurrentUser currentUser,
         INotificationLog notices,
+        ICustomerDirectory customers,
+        IPackageEntitlements packages,
         IOptions<EngagementOptions> options)
     {
         ArgumentNullException.ThrowIfNull(options);
+        _customers = customers;
+        _packages = packages;
         _requests = requests;
         _unitOfWork = unitOfWork;
         _designers = designers;
@@ -215,6 +259,32 @@ public sealed class DesignRequestService
     public async Task<DesignRequestDto> GetAsync(Guid id, CancellationToken cancellationToken = default) =>
         (await ToDtosAsync([await LoadAsync(id, cancellationToken).ConfigureAwait(false)], cancellationToken).ConfigureAwait(false))[0];
 
+    /// <summary>"Raise custom design": the customer's request, using up one purchase of the package.</summary>
+    public async Task<DesignRequestDto> RaiseForCustomerAsync(Guid customerUserId, CustomerDesignRequest request, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        var customer = await _customers.FindAsync(customerUserId, cancellationToken).ConfigureAwait(false)
+            ?? throw new UnauthorizedAccessException("This is only available to customer accounts.");
+        if (customer.Name is null)
+        {
+            throw new DomainException("Complete your profile (name) before raising a request.", EngagementErrors.ProfileIncomplete);
+        }
+
+        return await RaiseAsync(
+            new RaiseDesignRequest(request.Title, request.Brief, customer.Name, customer.Mobile, request.PackageId, request.ReferenceImageUploadKey, customerUserId),
+            cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>The customer's own design requests, newest first.</summary>
+    public async Task<IReadOnlyList<DesignRequestDto>> ListForCustomerAsync(Guid customerUserId, CancellationToken cancellationToken = default) =>
+        await ToDtosAsync(await _requests.ListAsync(new CustomerDesignRequestsSpec(customerUserId), cancellationToken).ConfigureAwait(false), cancellationToken)
+            .ConfigureAwait(false);
+
+    public async Task<DesignRequestDto> GetForCustomerAsync(Guid customerUserId, Guid id, CancellationToken cancellationToken = default) =>
+        (await ToDtosAsync(await _requests.ListAsync(new CustomerDesignRequestsSpec(customerUserId, id), cancellationToken).ConfigureAwait(false), cancellationToken)
+            .ConfigureAwait(false)).FirstOrDefault()
+        ?? throw new NotFoundException($"Design request {id} was not found.", EngagementErrors.DesignNotFound);
+
     public async Task<DesignRequestDto> RaiseAsync(RaiseDesignRequest request, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
@@ -230,16 +300,43 @@ public sealed class DesignRequestService
         var design = DesignRequest.Raise(
             code, request.Title, request.Brief, request.CustomerName,
             string.IsNullOrWhiteSpace(request.CustomerMobile) ? null : PhoneNumber.Normalize(request.CustomerMobile),
-            request.PackageId, image, _clock.UtcNow);
+            request.PackageId, image, _clock.UtcNow, request.CustomerUserId);
+
+        // A customer's request is paid for: it uses up one purchase of its package.
+        Guid? purchase = null;
+        if (request.CustomerUserId is { } customerUserId)
+        {
+            purchase = request.PackageId is { } packageId
+                ? await _packages.UseAsync(customerUserId, packageId, _options.PackageUsedFor, design.Id, cancellationToken).ConfigureAwait(false)
+                : null;
+            if (purchase is null)
+            {
+                if (image is not null)
+                {
+                    await _files.DeleteAsync(image, CancellationToken.None).ConfigureAwait(false);
+                }
+
+                throw new ConflictException("Buy the package first (or it was already used or has expired).", EngagementErrors.PackageRequired);
+            }
+        }
 
         await _requests.AddAsync(design, cancellationToken).ConfigureAwait(false);
         try
         {
             await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         }
-        catch when (image is not null)
+        catch when (image is not null || purchase is not null)
         {
-            await _files.DeleteAsync(image, CancellationToken.None).ConfigureAwait(false);
+            if (image is not null)
+            {
+                await _files.DeleteAsync(image, CancellationToken.None).ConfigureAwait(false);
+            }
+
+            if (purchase is { } used)
+            {
+                await _packages.ReleaseAsync(used, CancellationToken.None).ConfigureAwait(false);
+            }
+
             throw;
         }
 
@@ -358,7 +455,7 @@ public sealed class DesignRequestService
     private Task<LoggedNotice> NotifyCustomerAsync(string kind, DesignRequest design, CancellationToken cancellationToken) =>
         _notices.LogAsync(
             new NoticeEntry(kind, $"{design.Code} {design.Title}", design.CustomerName, DesignRelatedType, design.Id, null, null,
-                new NoticeContact(null, design.CustomerMobile)),
+                new NoticeContact(null, design.CustomerMobile, design.CustomerUserId)),
             cancellationToken);
 
     private async Task<DesignRequest> LoadOwnAsync(Guid designerId, Guid id, CancellationToken cancellationToken)

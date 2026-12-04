@@ -61,6 +61,7 @@ public static class SecurityServiceCollectionExtensions
                 .Build());
 
         services.AddHttpContextAccessor();
+        services.AddScoped<ITenantScope, TenantScope>();
         services.AddScoped<ICurrentUser, HttpContextCurrentUser>();
 
         return services;

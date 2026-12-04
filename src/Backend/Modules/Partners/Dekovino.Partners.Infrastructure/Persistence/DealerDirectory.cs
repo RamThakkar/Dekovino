@@ -1,5 +1,6 @@
 using System.Linq.Expressions;
 using Dekovino.Partners.Contracts;
+using Dekovino.Partners.Domain;
 using Dekovino.Partners.Domain.Dealers;
 using Microsoft.EntityFrameworkCore;
 
@@ -25,4 +26,15 @@ internal sealed class DealerDirectory(PartnersDbContext db) : IDealerDirectory
 
     public Task<DealerRef?> FindByUserIdAsync(Guid userId, CancellationToken cancellationToken = default) =>
         db.Dealers.AsNoTracking().Where(d => d.UserId == userId).Select(ToRef).FirstOrDefaultAsync(cancellationToken);
+
+    // Routing runs for callers without a tenant (customer checkout), so the client is named explicitly.
+    public Task<DealerRef?> FindServingAsync(Guid clientId, Guid brandId, string pincode, DateOnly today, CancellationToken cancellationToken = default) =>
+        db.Dealers.AsNoTracking().IgnoreQueryFilters()
+            .Where(d => !d.IsDeleted && d.TenantId == clientId && d.Status == PartnerStatus.Active
+                && (d.AccessValidTill == null || d.AccessValidTill >= today)
+                && d.Brands.Any(b => b.BrandId == brandId && b.ActivatedAtUtc != null)
+                && d.ServicePincodes.Any(p => p.Code == pincode))
+            .OrderBy(d => d.Code)
+            .Select(ToRef)
+            .FirstOrDefaultAsync(cancellationToken);
 }

@@ -46,6 +46,9 @@ public sealed class DesignRequest : Entity, IAggregateRoot, IAuditableEntity
     /// <summary>The Billing package bought for this request, if any.</summary>
     public Guid? PackageId { get; private set; }
 
+    /// <summary>The customer account that asked in the customer app (and paid for the package); null when entered by staff.</summary>
+    public Guid? CustomerUserId { get; private set; }
+
     /// <summary>Storage key of the customer's reference image (private).</summary>
     public string? ReferenceImageKey { get; private set; }
 
@@ -83,7 +86,7 @@ public sealed class DesignRequest : Entity, IAggregateRoot, IAuditableEntity
 
     public static DesignRequest Raise(
         string code, string title, string? brief, string customerName, string? customerMobile, Guid? packageId, string? referenceImageKey,
-        DateTimeOffset now) =>
+        DateTimeOffset now, Guid? customerUserId = null) =>
         new()
         {
             Id = Guid.CreateVersion7(),
@@ -93,6 +96,7 @@ public sealed class DesignRequest : Entity, IAggregateRoot, IAuditableEntity
             CustomerName = EngagementErrors.Required(customerName, NameMaxLength, "Customer name"),
             CustomerMobile = EngagementErrors.Optional(customerMobile, 20, "Customer mobile"),
             PackageId = packageId,
+            CustomerUserId = customerUserId,
             ReferenceImageKey = EngagementErrors.Optional(referenceImageKey, FileKeyMaxLength, "Reference image"),
             Status = DesignRequestStatus.New,
             RaisedAtUtc = now,

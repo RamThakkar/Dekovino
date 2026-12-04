@@ -32,6 +32,14 @@ public sealed class EngagementOptions
     [Required]
     public string CustomerFollowUpKind { get; set; } = "customer-follow-up";
 
+    /// <summary>Notice kind sent to the client when a customer raises an enquiry.</summary>
+    [Required]
+    public string EnquiryRaisedKind { get; set; } = "enquiry-raised";
+
+    /// <summary>What a used package is recorded as being used for (Billing).</summary>
+    [Required]
+    public string PackageUsedFor { get; set; } = "design-request";
+
     /// <summary>Shortest accepted answer to an enquiry, so the customer gets a useful reply.</summary>
     [Range(1, 1000)]
     public int MinAnswerLength { get; set; } = 20;

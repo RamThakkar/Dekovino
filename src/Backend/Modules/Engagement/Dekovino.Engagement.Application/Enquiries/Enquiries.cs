@@ -4,9 +4,12 @@ using Dekovino.BuildingBlocks.Abstractions.Persistence;
 using Dekovino.BuildingBlocks.Abstractions.Specifications;
 using Dekovino.BuildingBlocks.Abstractions.Time;
 using Dekovino.BuildingBlocks.Abstractions.Values;
+using Dekovino.BuildingBlocks.Abstractions.Security;
 using Dekovino.Catalogue.Contracts;
+using Dekovino.Customers.Contracts;
 using Dekovino.Engagement.Domain;
 using Dekovino.Engagement.Domain.Enquiries;
+using Dekovino.Notifications.Contracts;
 using Dekovino.Partners.Contracts;
 using FluentValidation;
 using FluentValidation.Results;
@@ -34,8 +37,39 @@ public sealed record EnquiryDto(
 
 public sealed record SearchEnquiriesQuery(Guid? ClientId, EnquiryStatus? Status, bool? OpenOnly, string? Search, int PageNumber, int PageSize);
 
-/// <summary>Records a customer's enquiry to a client (the customer app will call this too).</summary>
-public sealed record RaiseEnquiryRequest(Guid ClientId, string Subject, string Question, string CustomerName, string? CustomerMobile, Guid? ProductId);
+/// <summary>Records a customer's enquiry to a client. <see cref="CustomerUserId"/> is set only by the customer app.</summary>
+public sealed record RaiseEnquiryRequest(
+    Guid ClientId, string Subject, string Question, string CustomerName, string? CustomerMobile, Guid? ProductId, Guid? CustomerUserId = null);
+
+/// <summary>"Ask about this product" in the customer app: name and mobile come from the profile, the rest from the product.</summary>
+public sealed record CustomerEnquiryRequest(Guid ProductId, string Question, bool ContactConsent);
+
+public sealed class CustomerEnquiryRequestValidator : AbstractValidator<CustomerEnquiryRequest>
+{
+    public CustomerEnquiryRequestValidator()
+    {
+        RuleFor(x => x.ProductId).NotEmpty();
+        RuleFor(x => x.Question).NotEmpty().MinimumLength(10).MaximumLength(Enquiry.TextMaxLength);
+        RuleFor(x => x.ContactConsent).Equal(true).WithMessage("Agree to be contacted about this enquiry.");
+    }
+}
+
+internal sealed class CustomerEnquiriesSpec : Specification<Enquiry>
+{
+    public CustomerEnquiriesSpec(Guid customerUserId, Guid? id = null)
+    {
+        AddCriteria(e => e.CustomerUserId == customerUserId);
+        if (id is { } enquiryId)
+        {
+            AddCriteria(e => e.Id == enquiryId);
+        }
+
+        AddOrderByDescending(e => e.RaisedAtUtc);
+        AddOrderBy(e => e.Id);
+        ApplyIgnoreQueryFilters(); // a customer's enquiries span every client
+        ApplyNoTracking();
+    }
+}
 
 /// <summary>The client's reply (the client app will use this).</summary>
 public sealed record ReplyEnquiryRequest(string Answer);
@@ -50,6 +84,7 @@ public sealed class RaiseEnquiryRequestValidator : AbstractValidator<RaiseEnquir
         RuleFor(x => x.CustomerName).NotEmpty().MaximumLength(Enquiry.NameMaxLength);
         RuleFor(x => x.CustomerMobile).Must(PhoneNumber.IsValid).When(x => !string.IsNullOrWhiteSpace(x.CustomerMobile))
             .WithMessage("Enter a phone number with 10 to 15 digits.");
+        RuleFor(x => x.CustomerUserId).Null().WithMessage("Only the customer app links an enquiry to a customer account.");
     }
 }
 
@@ -127,6 +162,11 @@ public sealed class EnquiryService
     private readonly ICataloguePlacements _catalogue;
     private readonly ICodeGenerator _codes;
     private readonly IClock _clock;
+    private readonly INotificationLog _notices;
+    private readonly IStoreCatalogue _store;
+    private readonly ICustomerDirectory _customers;
+    private readonly ITenantScope _tenant;
+    private readonly EngagementOptions _options;
 
     public EnquiryService(
         IRepository<Enquiry> enquiries,
@@ -134,15 +174,67 @@ public sealed class EnquiryService
         IClientDirectory clients,
         ICataloguePlacements catalogue,
         ICodeGenerator codes,
-        IClock clock)
+        IClock clock,
+        INotificationLog notices,
+        IStoreCatalogue store,
+        ICustomerDirectory customers,
+        ITenantScope tenant,
+        IOptions<EngagementOptions> options)
     {
+        ArgumentNullException.ThrowIfNull(options);
         _enquiries = enquiries;
         _unitOfWork = unitOfWork;
         _clients = clients;
         _catalogue = catalogue;
         _codes = codes;
         _clock = clock;
+        _notices = notices;
+        _store = store;
+        _customers = customers;
+        _tenant = tenant;
+        _options = options.Value;
     }
+
+    /// <summary>
+    /// "Ask about this product": an enquiry to the product's client, prefilled with the customer's
+    /// name and mobile and the design (name and design ID). Status "Awaiting update" (AwaitingClient).
+    /// </summary>
+    public async Task<EnquiryDto> RaiseForCustomerAsync(Guid customerUserId, CustomerEnquiryRequest request, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        var customer = await _customers.FindAsync(customerUserId, cancellationToken).ConfigureAwait(false)
+            ?? throw new UnauthorizedAccessException("This is only available to customer accounts.");
+        if (customer.Name is null)
+        {
+            throw new DomainException("Complete your profile (name) before asking.", EngagementErrors.ProfileIncomplete);
+        }
+
+        var product = (await _store.FindProductsAsync([request.ProductId], cancellationToken).ConfigureAwait(false)).FirstOrDefault();
+        if (product is not { IsAvailable: true })
+        {
+            throw new NotFoundException($"Product {request.ProductId} is not available.", EngagementErrors.ProductNotOfClient);
+        }
+
+        // The enquiry belongs to the product's client: write it within that client's data.
+        using (_tenant.Enter(product.ClientId))
+        {
+            return await RaiseAsync(
+                new RaiseEnquiryRequest(
+                    product.ClientId, $"{product.Name} ({product.DesignCode}) · {product.BrandName}", request.Question, customer.Name, customer.Mobile,
+                    product.Id, customerUserId),
+                cancellationToken).ConfigureAwait(false);
+        }
+    }
+
+    /// <summary>The customer's own enquiries, newest first.</summary>
+    public async Task<IReadOnlyList<EnquiryDto>> ListForCustomerAsync(Guid customerUserId, CancellationToken cancellationToken = default) =>
+        await ToDtosAsync(await _enquiries.ListAsync(new CustomerEnquiriesSpec(customerUserId), cancellationToken).ConfigureAwait(false), cancellationToken)
+            .ConfigureAwait(false);
+
+    public async Task<EnquiryDto> GetForCustomerAsync(Guid customerUserId, Guid id, CancellationToken cancellationToken = default) =>
+        (await ToDtosAsync(await _enquiries.ListAsync(new CustomerEnquiriesSpec(customerUserId, id), cancellationToken).ConfigureAwait(false), cancellationToken)
+            .ConfigureAwait(false)).FirstOrDefault()
+        ?? throw new NotFoundException($"Enquiry {id} was not found.", EngagementErrors.EnquiryNotFound);
 
     public async Task<PagedResult<EnquiryDto>> SearchAsync(SearchEnquiriesQuery query, CancellationToken cancellationToken = default)
     {
@@ -175,9 +267,15 @@ public sealed class EnquiryService
         var enquiry = Enquiry.Raise(
             code, request.ClientId, request.Subject, request.Question, request.CustomerName,
             string.IsNullOrWhiteSpace(request.CustomerMobile) ? null : PhoneNumber.Normalize(request.CustomerMobile),
-            request.ProductId, _clock.UtcNow);
+            request.ProductId, _clock.UtcNow, request.CustomerUserId);
         await _enquiries.AddAsync(enquiry, cancellationToken).ConfigureAwait(false);
         await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+
+        // "New enquiry" to the client (WhatsApp).
+        await _notices.LogAsync(
+            new NoticeEntry(_options.EnquiryRaisedKind, $"{enquiry.Code} {enquiry.Subject}", null, "enquiry", enquiry.Id, enquiry.ClientId,
+                enquiry.Question.Length <= 200 ? enquiry.Question : enquiry.Question[..200]),
+            cancellationToken).ConfigureAwait(false);
         return await GetAsync(enquiry.Id, cancellationToken).ConfigureAwait(false);
     }
 

@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Billing.Contracts: the only part of the Billing module other modules may reference.
+    Small interfaces + records, implemented inside the Billing module. No dependencies.
+  -->
+  <PropertyGroup>
+    <RootNamespace>Dekovino.Billing.Contracts</RootNamespace>
+    <AssemblyName>Dekovino.Billing.Contracts</AssemblyName>
+  </PropertyGroup>
+
+</Project>

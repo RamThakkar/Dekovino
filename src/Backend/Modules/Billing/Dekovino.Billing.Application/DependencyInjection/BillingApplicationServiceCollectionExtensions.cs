@@ -1,4 +1,6 @@
 using Dekovino.Billing.Application.Packages;
+using Dekovino.Billing.Application.Payments;
+using Dekovino.Billing.Contracts;
 using FluentValidation;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -17,6 +19,11 @@ public static class BillingApplicationServiceCollectionExtensions
             .ValidateOnStart();
         services.AddValidatorsFromAssemblyContaining<PackageService>(ServiceLifetime.Scoped, includeInternalTypes: true);
         services.AddScoped<PackageService>();
+        services.AddScoped<PaymentService>();
+        services.AddScoped<IPayments>(sp => sp.GetRequiredService<PaymentService>());
+        services.AddScoped<PackagePurchaseService>();
+        services.AddScoped<IPackageEntitlements>(sp => sp.GetRequiredService<PackagePurchaseService>());
+        services.AddScoped<IPaymentTarget, PackagePaymentTarget>();
         return services;
     }
 }

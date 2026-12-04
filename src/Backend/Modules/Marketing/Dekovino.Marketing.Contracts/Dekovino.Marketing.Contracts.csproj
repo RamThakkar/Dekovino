@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Marketing.Contracts: the only part of the Marketing module other modules may reference.
+    Small interfaces + records, implemented inside the Marketing module. No dependencies.
+  -->
+  <PropertyGroup>
+    <RootNamespace>Dekovino.Marketing.Contracts</RootNamespace>
+    <AssemblyName>Dekovino.Marketing.Contracts</AssemblyName>
+  </PropertyGroup>
+
+</Project>

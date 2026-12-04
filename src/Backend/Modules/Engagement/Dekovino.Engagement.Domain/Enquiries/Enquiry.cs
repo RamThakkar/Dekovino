@@ -43,6 +43,9 @@ public sealed class Enquiry : Entity, IAggregateRoot, IAuditableEntity, ITenantO
 
     public Guid? ProductId { get; private set; }
 
+    /// <summary>The customer account that asked in the customer app; null when entered by staff.</summary>
+    public Guid? CustomerUserId { get; private set; }
+
     public EnquiryStatus Status { get; private set; }
 
     public string? Answer { get; private set; }
@@ -62,7 +65,8 @@ public sealed class Enquiry : Entity, IAggregateRoot, IAuditableEntity, ITenantO
     public bool IsOpen => Status != EnquiryStatus.Closed;
 
     public static Enquiry Raise(
-        string code, Guid clientId, string subject, string question, string customerName, string? customerMobile, Guid? productId, DateTimeOffset now)
+        string code, Guid clientId, string subject, string question, string customerName, string? customerMobile, Guid? productId, DateTimeOffset now,
+        Guid? customerUserId = null)
     {
         if (clientId == Guid.Empty)
         {
@@ -79,6 +83,7 @@ public sealed class Enquiry : Entity, IAggregateRoot, IAuditableEntity, ITenantO
             CustomerName = EngagementErrors.Required(customerName, NameMaxLength, "Customer name"),
             CustomerMobile = EngagementErrors.Optional(customerMobile, 20, "Customer mobile"),
             ProductId = productId,
+            CustomerUserId = customerUserId,
             Status = EnquiryStatus.AwaitingClient,
             RaisedAtUtc = now,
         };

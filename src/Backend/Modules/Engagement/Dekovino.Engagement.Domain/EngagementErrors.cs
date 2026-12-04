@@ -13,6 +13,8 @@ public static class EngagementErrors
     public const string DesignerNotFound = "engagement.designer_not_found";
     public const string ClientNotFound = "engagement.client_not_found";
     public const string ProductNotOfClient = "engagement.product_not_of_client";
+    public const string ProfileIncomplete = "engagement.profile_incomplete";
+    public const string PackageRequired = "engagement.package_required";
     public const string ResultRequired = "engagement.design_result_required";
     public const string NoDesigner = "engagement.no_designer_assigned";
 

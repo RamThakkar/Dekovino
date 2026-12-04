@@ -125,6 +125,13 @@ The **Storefront** endpoints need no token.
 | Sign in | `POST /api/customer/auth/code` `{ "mobile": "+919876543210" }`, then `POST /api/customer/auth/verify` `{ "mobile": "+919876543210", "code": "123456", "acceptTerms": true }` (in Development every code is `123456`). **Authorize** with the `accessToken`. |
 | Account | `PUT /api/customer/profile` `{ "name": "Riya Mehta" }`, `POST /api/customer/addresses` `{ "recipientName": "Riya Mehta", "recipientMobile": "+919876543210", "line": "12 Marine Drive", "pincode": "400001" }` |
 | Wishlist | `PUT /api/customer/wishlist/{productId}`, `GET /api/customer/wishlist` |
+| Cart | `PUT /api/customer/cart/{productId}` `{ "quantity": 12, "finish": "High gloss" }` for Ivory Gloss (BRV-1002), and `{ "quantity": 5 }` for Merino MER-3001 |
+| Checkout | `POST /api/customer/checkout` `{ "address": { "recipientName": "Riya Mehta", "recipientMobile": "+919876543210", "line": "12 Marine Drive", "pincode": "400001" }, "acceptTerms": true }`: Ivory Gloss goes to Shree Laminates (dealer), Merino to Royal directly |
+| Confirmation | As Shree (dealer app), `POST /api/dealer/orders/{id}/confirm` `{ "quantity": 10, "deliveryDays": 4, "total": 6000 }` (activate Bravia first). As Royal, `POST /api/client/orders/{id}/confirm` for the direct order |
+| Make payment | `GET /api/customer/orders/{id}/payment?promoCode=IVORY10` (5400 to pay), then `POST /api/customer/orders/{id}/payment` `{ "promoCode": "IVORY10", "acceptTerms": true }` |
+| Fake checkout | Sign `gatewayOrderId + "|" + gatewayPaymentId` (any id) with HMAC-SHA256 and the key `Payments:Fake:Secret` (`dev-only-fake-gateway-secret`), lower-case hex, then `POST /api/customer/payments/{paymentId}/verify` `{ "gatewayOrderId", "gatewayPaymentId", "signature" }`. The order is Payment done. `scripts/smoke-test.py` (`pay`) shows it in Python. |
+| Enquiry | `POST /api/customer/enquiries` `{ "productId": "...", "question": "Is this available in 1 mm?", "contactConsent": true }`; Alpha sees it in `GET /api/client/enquiries` |
+| Custom design | `POST /api/customer/packages/{id}/purchase` for "Professional custom design", verify the payment, then `POST /api/customer/design-requests` `{ "packageId": "...", "title": "Kitchen shutters" }` |
 
 ## What's loaded
 

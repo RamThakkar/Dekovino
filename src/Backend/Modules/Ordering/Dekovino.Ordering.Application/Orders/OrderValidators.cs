@@ -21,6 +21,8 @@ public sealed class PlaceOrderRequestValidator : AbstractValidator<PlaceOrderReq
         RuleFor(x => x.DeliveryAddress).NotEmpty().MaximumLength(Order.AddressMaxLength);
         RuleFor(x => x.DeliveryPincode).Must(Pincode.IsValid).WithMessage("Enter a 6-digit pincode not starting with 0.");
         RuleFor(x => x.Total).GreaterThan(0).When(x => x.Total is not null);
+        RuleFor(x => x.Finish).MaximumLength(100);
+        RuleFor(x => x.CustomerUserId).Null().WithMessage("Only the customer app links an order to a customer account.");
     }
 }
 

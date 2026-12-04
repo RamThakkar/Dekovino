@@ -9,4 +9,11 @@ public static class BillingErrors
     public const string InvalidValidity = "billing.invalid_validity";
     public const string PackageNotFound = "billing.package_not_found";
     public const string PackageNameTaken = "billing.package_name_taken";
+    public const string PackageInactive = "billing.package_inactive";
+    public const string PaymentsOff = "billing.payments_off";
+    public const string AlreadyPaid = "billing.already_paid";
+    public const string PaymentNotFound = "billing.payment_not_found";
+    public const string PaymentNotVerified = "billing.payment_not_verified";
+    public const string GatewayError = "billing.gateway_error";
+    public const string UnknownPurpose = "billing.unknown_purpose";
 }

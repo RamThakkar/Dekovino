@@ -11,6 +11,7 @@ public static class MarketingApplicationServiceCollectionExtensions
         services.AddValidatorsFromAssemblyContaining<PromotionService>(ServiceLifetime.Scoped, includeInternalTypes: true);
         services.AddScoped<PromotionService>();
         services.AddScoped<StoreOfferService>();
+        services.AddScoped<Dekovino.Marketing.Contracts.IPromoCodes, PromoCodes>();
         return services;
     }
 }

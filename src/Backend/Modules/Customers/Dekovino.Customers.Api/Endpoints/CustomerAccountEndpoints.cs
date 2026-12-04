@@ -3,6 +3,7 @@ using Dekovino.BuildingBlocks.Api.Routing;
 using Dekovino.BuildingBlocks.Api.Validation;
 using Dekovino.BuildingBlocks.Security.Permissions;
 using Dekovino.Customers.Application.Profiles;
+using Dekovino.Notifications.Contracts;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -50,6 +51,15 @@ public static class CustomerAccountEndpoints
                 CustomerProfileService service, ICurrentUser user, Guid productId, CancellationToken cancellationToken) =>
                 TypedResults.Ok(await service.UnsaveAsync(user.RequireUserId(), productId, cancellationToken)))
             .WithName("RemoveFromCustomerWishlist");
+        var requests = app.MapApiGroup("customer/requests", CustomerAuthEndpoints.Tag).RequireAuthorization(Permissions.EndUser.AccountManage);
+        requests.MapPost("/feedback", async Task<Ok<LoggedNotice>> (
+                CustomerRequestService service, ICurrentUser user, FeedbackRequest request, CancellationToken cancellationToken) =>
+                TypedResults.Ok(await service.FeedbackAsync(user.RequireUserId(), request, cancellationToken)))
+            .WithValidation<FeedbackRequest>().WithName("SendCustomerFeedback").WithSummary("Share feedback on a screen or module (goes to Admin).");
+        requests.MapPost("/data", async Task<Ok<LoggedNotice>> (
+                CustomerRequestService service, ICurrentUser user, DataRequest request, CancellationToken cancellationToken) =>
+                TypedResults.Ok(await service.DataRequestAsync(user.RequireUserId(), request, cancellationToken)))
+            .WithValidation<DataRequest>().WithName("SendCustomerDataRequest").WithSummary("Data protection: ask for a copy of your data (Copy) or to delete the account (Delete).");
         return app;
     }
 }
