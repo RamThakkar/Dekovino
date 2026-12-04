@@ -43,7 +43,7 @@ def _(t):
 @S.case("An unknown route returns a problem response", kind=NEGATIVE, priority=P3,
         expected="GET /api/does-not-exist returns 404 as application/problem+json")
 def _(t):
-    r = t.status(t.get("/api/does-not-exist", "admin"), 404)
+    r = t.status(t.get("/api/does-not-exist"), 404)
     t.check(isinstance(r.json, dict) and r.json.get("status") == 404, "the body is a problem document", r.json)
 
 

@@ -17,6 +17,7 @@ class Operation:
     body_schema: dict
     path_params: list
     query_params: list
+    required_query: dict
     security: bool
     pattern: object = None
     calls: int = 0
@@ -34,6 +35,12 @@ class Operation:
     @property
     def negative(self):
         return any(400 <= s < 500 for s in self.statuses)
+
+
+def _sample(schema):
+    types = schema.get("type")
+    types = types if isinstance(types, list) else [types]
+    return "true" if "boolean" in types else "1" if "integer" in types else "qa"
 
 
 class Catalogue:
@@ -54,6 +61,8 @@ class Catalogue:
                     {int(c) for c in op.get("responses", {}) if c.isdigit()}, bool(body), self.resolve(schema),
                     [p["name"] for p in op.get("parameters", []) if p.get("in") == "path"],
                     [p["name"] for p in op.get("parameters", []) if p.get("in") == "query"],
+                    {p["name"]: _sample(self.resolve(p.get("schema", {}))) for p in op.get("parameters", [])
+                     if p.get("in") == "query" and p.get("required")},
                     bool(op.get("security")), re.compile(regex)))
         # Literal segments win over parameters: /orders/import before /orders/{id}.
         self._ordered = sorted(self.operations, key=lambda o: (o.path.count("{"), -len(o.path)))

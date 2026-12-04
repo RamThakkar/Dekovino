@@ -85,7 +85,7 @@ def _(t):
 @S.case("Sign-in is rate limited per address", kind=SECURITY, priority=P1,
         expected="Rapid sign-in attempts get 429 within the configured 10 per minute")
 def _(t):
-    statuses = []
+    statuses, r = [], None
     for _ in range(15):
         r = t.call("POST", "/api/auth/login", None, {"email": f"nobody.{data.RUN}@example.com", "password": "Wrong!Password123"},
                    wait_on_rate_limit=False)
@@ -93,7 +93,7 @@ def _(t):
         if r.status == 429:
             break
     t.check(429 in statuses, "a 429 is returned", statuses)
-    if t.case.steps[-1].exchange.headers.get("retry-after") is None:
+    if r.headers.get("retry-after") is None:
         t.observe("The 429 response has no Retry-After header; adding one tells clients when to try again.")
 
 
@@ -147,7 +147,7 @@ def _(t):
     undocumented_success, undocumented_errors = [], set()
     for op in catalogue.operations:
         for status in seen.get(op.key, ()):
-            if status not in op.documented_statuses:
+            if status and status not in op.documented_statuses:
                 (undocumented_success.append(f"{op.key} -> {status}") if status < 300 else undocumented_errors.add(status))
     t.check(not undocumented_success, "every success code is documented", undocumented_success[:20])
     ops_missing = sum(1 for op in catalogue.operations if any(s >= 400 and s not in op.documented_statuses for s in seen.get(op.key, ())))

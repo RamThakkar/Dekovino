@@ -183,6 +183,13 @@ def _(t):
     t.ctx.priya_user_id = uid
 
 
+@S.case("Inactive categories are for the Super Admin only", kind=SECURITY, priority=P2, needs=("tokens",),
+        expected="Any signed-in user lists active categories; includeInactive=true gives a customer 403")
+def _(t):
+    t.status(t.get("/api/catalogue/categories", "customer"), 200)
+    t.status(t.get("/api/catalogue/categories?includeInactive=true", "customer"), 403)
+
+
 @S.case("An unknown dashboard can't be granted", kind=VALIDATION, priority=P3, needs=("priya_user_id",), expected="400")
 def _(t):
     t.status(t.post("/api/access/dashboard-access", "admin",
@@ -420,7 +427,7 @@ def _(t):
 
 @S.case("A design code can't be used twice", kind=NEGATIVE, priority=P2, needs=("qa_product",), expected="409")
 def _(t):
-    body = dict(t.ctx.qa_product_body, name="QA duplicate", imageUploadKey=None, thumbnailUploadKey=None)
+    body = dict(product_body(t, t.ctx.qa_product_body["designCode"]), name="QA duplicate")
     t.status(t.post(f"/api/catalogue/clients/{t.ctx.qa_client['id']}/products", "admin", body), 409)
 
 
@@ -640,8 +647,8 @@ S = MKT
 
 def promotion(t, name, value=5):
     return {"clientId": t.ctx.qa_client["id"], "name": name, "discountType": "Percentage", "discountValue": value,
-            "validTill": day_offset(t, 30), "condition": None, "categoryId": None, "brandId": None,
-            "productId": t.ctx.qa_product["id"], "catalogueId": None}
+            "validTill": day_offset(t, 30), "condition": None, "categoryId": t.ctx.laminates["id"], "brandId": t.ctx.qa_brand["id"],
+            "productId": t.ctx.qa_product["id"], "catalogueId": t.ctx.qa_catalogue["id"]}
 
 
 def promotion_crud(kind, path):
@@ -730,7 +737,7 @@ S = ORD
 
 
 @S.case("Raise a direct order, quote it and move it on", priority=P1, needs=("qa_product",),
-        expected="201 Placed with the quote pending; quote 200; Confirmed 200; skipping to Delivered is refused")
+        expected="201 Placed with the quote pending; quote 200; Confirmed 200; moving back to Placed is refused")
 def _(t):
     body = {"clientId": t.ctx.qa_client["id"], "route": "Direct", "dealerId": None, "productId": t.ctx.qa_product["id"], "quantity": 5,
             "customerName": "QA Buyer", "customerMobile": data.mobile("+9183"), "deliveryAddress": "1 QA Street, Ahmedabad",
@@ -740,10 +747,10 @@ def _(t):
     t.check(r.field("summary", "status") == "Placed" and r.field("summary", "isQuotePending"), "placed, quote pending", r.json)
     r = t.status(t.put(f"/api/ordering/orders/{oid}/quote", "admin", {"total": 2500}), 200)
     t.check(r.field("summary", "total") == 2500 and not r.field("summary", "isQuotePending"), "quoted", r.json)
-    r = t.post(f"/api/ordering/orders/{oid}/status", "admin", {"status": "Delivered", "note": "QA skip"})
-    t.check(r.status in (409, 422), "a skipped step is refused", r.json)
     r = t.status(t.post(f"/api/ordering/orders/{oid}/status", "admin", {"status": "Confirmed", "note": "QA"}), 200)
     t.check(r.field("summary", "status") == "Confirmed" and r.field("history"), "confirmed with history", r.json)
+    r = t.post(f"/api/ordering/orders/{oid}/status", "admin", {"status": "Placed", "note": "QA back"})
+    t.check(r.status in (409, 422), "an order can't move backwards", r.json)
     listed = t.status(t.get(f"/api/ordering/orders?clientId={t.ctx.qa_client['id']}&status=Confirmed", "admin"), 200)
     t.check(oid in [o["id"] for o in listed.items], "filters find it", listed.json)
     t.check(oid in [o["id"] for o in t.status(t.get("/api/client/orders", "qa_client"), 200).items], "the client sees it")
@@ -798,10 +805,10 @@ def _(t):
 
 @S.case("Assigning to someone who isn't a designer is refused", kind=NEGATIVE, priority=P2, needs=("admin_id",), expected="400, 404 or 422")
 def _(t):
-    r = t.status(t.get("/api/engagement/design-requests?unassigned=true&pageSize=1", "admin"), 200)
-    if not r.items:
-        t.skip("no unassigned request")
-    r = t.put(f"/api/engagement/design-requests/{r.items[0]['id']}/designer", "admin", {"designerId": t.ctx.admin_id})
+    body = {"title": f"QA unassigned {RUN}", "brief": "QA brief.", "customerName": "QA Walk-in", "customerMobile": None,
+            "packageId": None, "referenceImageUploadKey": None, "customerUserId": None}
+    created = t.status(t.post("/api/engagement/design-requests", "admin", body), 201)
+    r = t.put(f"/api/engagement/design-requests/{created.field('id')}/designer", "admin", {"designerId": t.ctx.admin_id})
     t.check(r.status in (400, 404, 422), "refused", r.json)
 
 

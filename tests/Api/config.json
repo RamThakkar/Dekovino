@@ -28,7 +28,8 @@
       { "prefix": "/api/auth/", "owner": "admin", "refused": [] },
       { "prefix": "/api/files/", "owner": "admin", "refused": [] },
       { "prefix": "/api/", "owner": "admin", "refused": ["customer", "dealer"] }
-    ]
+    ],
+    "anySignedIn": ["GET /api/catalogue/categories"]
   },
   "publicOperations": [
     "POST /api/auth/login",
@@ -40,9 +41,12 @@
     "GET /api/store/*"
   ],
   "notFoundExceptions": {
-    "_comment": "Operations whose path parameter isn't a record id, with the value to use and the status a missing value gives.",
+    "_comment": "Operations whose path parameter isn't a record id (the value to use), or where a missing record isn't a 404 by design.",
     "GET /api/serviceability/pincodes/{code}": { "value": "799999", "status": 404 },
     "DELETE /api/serviceability/pincodes/{code}": { "value": "799999", "status": 404 },
-    "GET /api/store/pincodes/{code}": { "value": "799999", "status": 200 }
+    "PUT /api/serviceability/pincodes/{code}/serviceable": { "value": "799999", "status": 404 },
+    "GET /api/store/pincodes/{code}": { "value": "799999", "status": 200 },
+    "DELETE /api/customer/cart/{productId}": { "status": 200, "reason": "removing a line that isn't there is a no-op (idempotent DELETE)" },
+    "DELETE /api/customer/wishlist/{productId}": { "status": 200, "reason": "removing a design that isn't saved is a no-op (idempotent DELETE)" }
   }
 }

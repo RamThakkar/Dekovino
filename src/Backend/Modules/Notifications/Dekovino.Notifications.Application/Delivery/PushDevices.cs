@@ -1,3 +1,4 @@
+using Dekovino.BuildingBlocks.Abstractions.Errors;
 using Dekovino.BuildingBlocks.Abstractions.Messaging;
 using Dekovino.BuildingBlocks.Abstractions.Persistence;
 using Dekovino.BuildingBlocks.Abstractions.Security;
@@ -45,16 +46,18 @@ internal sealed class DeliveriesOfNoticeSpec : Specification<NoticeDelivery>
 public sealed class DeliveryService
 {
     private readonly IRepository<PushDevice> _devices;
+    private readonly IReadRepository<Notice> _notices;
     private readonly IReadRepository<NoticeDelivery> _deliveries;
     private readonly INotificationsUnitOfWork _unitOfWork;
     private readonly ICurrentUser _currentUser;
     private readonly IClock _clock;
 
     public DeliveryService(
-        IRepository<PushDevice> devices, IReadRepository<NoticeDelivery> deliveries, INotificationsUnitOfWork unitOfWork,
-        ICurrentUser currentUser, IClock clock)
+        IRepository<PushDevice> devices, IReadRepository<Notice> notices, IReadRepository<NoticeDelivery> deliveries,
+        INotificationsUnitOfWork unitOfWork, ICurrentUser currentUser, IClock clock)
     {
         _devices = devices;
+        _notices = notices;
         _deliveries = deliveries;
         _unitOfWork = unitOfWork;
         _currentUser = currentUser;
@@ -92,12 +95,20 @@ public sealed class DeliveryService
         }
     }
 
-    public async Task<IReadOnlyList<DeliveryDto>> DeliveriesOfAsync(Guid noticeId, CancellationToken cancellationToken = default) =>
-        (await _deliveries.ListAsync(new DeliveriesOfNoticeSpec(noticeId), cancellationToken).ConfigureAwait(false))
-        .Select(d => new DeliveryDto(
-            d.Id, d.Channel, d.Address, d.State, d.Attempts, d.NextAttemptAtUtc, d.Provider, d.ProviderMessageId, d.LastError,
-            d.CreatedAtUtc, d.CompletedAtUtc))
-        .ToList();
+    /// <summary>The messages of a notice; an unknown notice is reported as not found, not as an empty list.</summary>
+    public async Task<IReadOnlyList<DeliveryDto>> DeliveriesOfAsync(Guid noticeId, CancellationToken cancellationToken = default)
+    {
+        if (!await _notices.ExistsAsync(noticeId, cancellationToken).ConfigureAwait(false))
+        {
+            throw new NotFoundException($"Notification {noticeId} was not found.", "notifications.not_found");
+        }
+
+        return (await _deliveries.ListAsync(new DeliveriesOfNoticeSpec(noticeId), cancellationToken).ConfigureAwait(false))
+            .Select(d => new DeliveryDto(
+                d.Id, d.Channel, d.Address, d.State, d.Attempts, d.NextAttemptAtUtc, d.Provider, d.ProviderMessageId, d.LastError,
+                d.CreatedAtUtc, d.CompletedAtUtc))
+            .ToList();
+    }
 
     private Guid CurrentUserId() => _currentUser.RequireUserId();
 }

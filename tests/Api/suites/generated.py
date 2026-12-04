@@ -26,9 +26,10 @@ def is_public(op, config):
 
 
 def concrete(op, config, value=UNKNOWN_ID):
-    exception = config["notFoundExceptions"].get(op.key)
-    replacement = exception["value"] if exception else value
-    return re.sub(r"\{[^}]+\}", replacement, op.path)
+    exception = config["notFoundExceptions"].get(op.key) or {}
+    path = re.sub(r"\{[^}]+\}", exception.get("value", value), op.path)
+    query = "&".join(f"{k}={v}" for k, v in op.required_query.items())
+    return path + ("?" + query if query else "")
 
 
 def build(catalogue, config):
@@ -46,7 +47,8 @@ def build(catalogue, config):
         if not is_public(op, config):
             sec.add(f"{op.key}: anonymous caller gets 401", _anonymous(op, config, body), SECURITY, P1,
                     "401 Unauthorized without a token", operations=(op.key,))
-        for role in area["refused"]:
+        refused = [] if is_public(op, config) or op.key in config["roles"]["anySignedIn"] else area["refused"]
+        for role in refused:
             sec.add(f"{op.key}: {role} gets 403", _refused(op, config, role, body), SECURITY, P1,
                     f"403 Forbidden for the {role} role", operations=(op.key,))
 
