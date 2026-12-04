@@ -7,7 +7,7 @@ namespace Dekovino.Billing.Domain.Packages;
 /// A paid custom-design package customers buy (e.g. "Room visualization", ₹499 for
 /// 30 days), platform-wide. Price is in the platform currency (<c>Billing:Currency</c>).
 /// </summary>
-public sealed class Package : Entity, IAggregateRoot, IAuditableEntity, ISoftDeletable
+public sealed class Package : SoftDeletableAggregate
 {
     public const int CodeMaxLength = 32;
     public const int NameMaxLength = 150;
@@ -31,20 +31,6 @@ public sealed class Package : Entity, IAggregateRoot, IAuditableEntity, ISoftDel
     public int ValidityDays { get; private set; }
 
     public bool IsActive { get; private set; }
-
-    public DateTimeOffset CreatedAtUtc { get; set; }
-
-    public string? CreatedBy { get; set; }
-
-    public DateTimeOffset? ModifiedAtUtc { get; set; }
-
-    public string? ModifiedBy { get; set; }
-
-    public bool IsDeleted { get; set; }
-
-    public DateTimeOffset? DeletedAtUtc { get; set; }
-
-    public string? DeletedBy { get; set; }
 
     public static Package Create(string code, string name, string? description, decimal price, int validityDays, int maxValidityDays)
     {

@@ -18,7 +18,7 @@ public enum DesignRequestStatus
 /// Delivered; Cancelled from any open state. While in progress the designer attaches
 /// the final image (<see cref="IsReadyToReturn"/>); delivering needs that image.
 /// </summary>
-public sealed class DesignRequest : Entity, IAggregateRoot, IAuditableEntity
+public sealed class DesignRequest : AuditableAggregate
 {
     public const int CodeMaxLength = 32;
     public const int TitleMaxLength = 200;
@@ -70,14 +70,6 @@ public sealed class DesignRequest : Entity, IAggregateRoot, IAuditableEntity
     public DateTimeOffset RaisedAtUtc { get; private set; }
 
     public DateTimeOffset StatusChangedAtUtc { get; private set; }
-
-    public DateTimeOffset CreatedAtUtc { get; set; }
-
-    public string? CreatedBy { get; set; }
-
-    public DateTimeOffset? ModifiedAtUtc { get; set; }
-
-    public string? ModifiedBy { get; set; }
 
     public bool IsOpen => Status is not (DesignRequestStatus.Delivered or DesignRequestStatus.Cancelled);
 

@@ -10,7 +10,7 @@ namespace Dekovino.Catalogue.Domain.Categories;
 /// by Super Admin, never hard-coded. <see cref="Slug"/> is the stable id used in URLs
 /// and imports; deactivated categories stay on existing brands but can't be chosen.
 /// </summary>
-public sealed partial class Category : Entity, IAggregateRoot, IAuditableEntity
+public sealed partial class Category : AuditableAggregate
 {
     public const int SlugMaxLength = 64;
     public const int NameMaxLength = 100;
@@ -28,14 +28,6 @@ public sealed partial class Category : Entity, IAggregateRoot, IAuditableEntity
     public int SortOrder { get; private set; }
 
     public bool IsActive { get; private set; }
-
-    public DateTimeOffset CreatedAtUtc { get; set; }
-
-    public string? CreatedBy { get; set; }
-
-    public DateTimeOffset? ModifiedAtUtc { get; set; }
-
-    public string? ModifiedBy { get; set; }
 
     /// <param name="slug">Optional; derived from the name when empty.</param>
     /// <param name="name">Display name.</param>

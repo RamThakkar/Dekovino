@@ -14,7 +14,7 @@ namespace Dekovino.Serviceability.Domain.Pincodes;
 /// </para>
 /// </summary>
 public sealed class ServiceablePincode
-    : Entity, IAggregateRoot, IAuditableEntity, ISoftDeletable
+    : SoftDeletableAggregate
 {
     // EF Core materialization constructor.
     private ServiceablePincode()
@@ -43,22 +43,6 @@ public sealed class ServiceablePincode
 
     /// <summary>Whether the platform currently services this pincode.</summary>
     public bool IsServiceable { get; private set; }
-
-    // IAuditableEntity (populated by AuditableDbContext).
-    public DateTimeOffset CreatedAtUtc { get; set; }
-
-    public string? CreatedBy { get; set; }
-
-    public DateTimeOffset? ModifiedAtUtc { get; set; }
-
-    public string? ModifiedBy { get; set; }
-
-    // ISoftDeletable (populated by AuditableDbContext).
-    public bool IsDeleted { get; set; }
-
-    public DateTimeOffset? DeletedAtUtc { get; set; }
-
-    public string? DeletedBy { get; set; }
 
     public static ServiceablePincode Register(Pincode code, string region, bool isServiceable)
     {

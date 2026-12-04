@@ -33,7 +33,7 @@ public sealed record PromotionDetails(string Name, Discount Discount, DateOnly V
 /// by the application service. Checkout does not apply promotions yet: eligibility
 /// and stacking rules are still to be decided by the client.
 /// </summary>
-public sealed class Promotion : Entity, IAggregateRoot, IAuditableEntity, ISoftDeletable, ITenantOwned
+public sealed class Promotion : SoftDeletableAggregate, ITenantOwned
 {
     public const int CodeMaxLength = 32;
     public const int NameMaxLength = 150;
@@ -70,20 +70,6 @@ public sealed class Promotion : Entity, IAggregateRoot, IAuditableEntity, ISoftD
     public Guid ProductId { get; private set; }
 
     public Guid? CatalogueId { get; private set; }
-
-    public DateTimeOffset CreatedAtUtc { get; set; }
-
-    public string? CreatedBy { get; set; }
-
-    public DateTimeOffset? ModifiedAtUtc { get; set; }
-
-    public string? ModifiedBy { get; set; }
-
-    public bool IsDeleted { get; set; }
-
-    public DateTimeOffset? DeletedAtUtc { get; set; }
-
-    public string? DeletedBy { get; set; }
 
     public static Promotion Create(PromotionKind kind, string code, Guid clientId, PromotionDetails details, DateOnly today)
     {

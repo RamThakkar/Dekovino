@@ -1,0 +1,52 @@
+# TEMPORARY: rescan after the fixes; also regenerates pnpm-lock.yaml for the zod upgrade.
+name: Code scan (temporary)
+on:
+  push:
+    branches: [chore/code-quality]
+    paths: ['.github/workflows/code-scan.yml']
+permissions:
+  contents: read
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: mkdir -p scan
+      - name: Restore (vulnerability audit)
+        run: dotnet restore Dekovino.sln 2>&1 | tee scan/restore.txt
+      - name: Release build as CI does (warnings as errors)
+        run: dotnet build Dekovino.sln -c Release --no-restore -nologo 2>&1 | tail -30 | tee scan/release-build.txt
+      - name: .NET analyzers, every rule
+        continue-on-error: true
+        run: |
+          dotnet build Dekovino.sln -c Release --no-restore -t:Rebuild -p:AnalysisLevel=latest-all -p:TreatWarningsAsErrors=false \
+            -p:CodeAnalysisTreatWarningsAsErrors=false -p:EnforceCodeStyleInBuild=true -nologo \
+            -flp:"logfile=scan/build-all.log;verbosity=minimal" > /dev/null || true
+          grep -E ": warning [A-Z]+[0-9]+" scan/build-all.log | sed -E 's|/home/runner/work/Dekovino/Dekovino/||; s| \[[^]]*\]$||' | sort -u > scan/dotnet-warnings.txt || true
+          grep -oE "warning [A-Z]+[0-9]+" scan/dotnet-warnings.txt | sort | uniq -c | sort -rn > scan/dotnet-warning-counts.txt || true
+          cat scan/dotnet-warning-counts.txt
+      - name: Vulnerable NuGet packages
+        continue-on-error: true
+        run: dotnet list Dekovino.sln package --vulnerable --include-transitive 2>&1 | grep -E "^\s+>|has no vulnerable|vulnerable packages" | sort -u > scan/nuget-vulnerable.txt; cat scan/nuget-vulnerable.txt | tail -20
+      - name: Frontend install (new lockfile), typecheck, build, lint, audit
+        continue-on-error: true
+        working-directory: src/Frontend
+        run: |
+          corepack enable
+          pnpm install --no-frozen-lockfile > ../../scan/pnpm-install.txt 2>&1 || true
+          cp pnpm-lock.yaml ../../scan/pnpm-lock.yaml
+          pnpm typecheck > ../../scan/frontend-typecheck.txt 2>&1; echo "typecheck exit $?" >> ../../scan/frontend-typecheck.txt
+          pnpm build > ../../scan/frontend-build.txt 2>&1; echo "build exit $?" >> ../../scan/frontend-build.txt
+          pnpm turbo run lint --continue > ../../scan/frontend-lint.txt 2>&1; echo "lint exit $?" >> ../../scan/frontend-lint.txt
+          pnpm audit --prod > ../../scan/pnpm-audit.txt 2>&1 || true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: scan
+          path: scan/

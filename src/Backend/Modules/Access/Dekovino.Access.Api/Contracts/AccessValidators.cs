@@ -39,18 +39,3 @@ public sealed class RefreshRequestValidator : AbstractValidator<RefreshRequest>
         RuleFor(x => x.RefreshToken).NotEmpty().MaximumLength(512);
     }
 }
-
-public sealed class UpdateUserAccessRequestValidator : AbstractValidator<UpdateUserAccessRequest>
-{
-    public UpdateUserAccessRequestValidator()
-    {
-        RuleFor(x => x.RoleIds).NotNull().Must(ids => ids is null || ids.Count <= 50)
-            .WithMessage("At most 50 roles can be assigned.");
-        RuleForEach(x => x.RoleIds).NotEmpty();
-
-        RuleFor(x => x.Overrides).NotNull().Must(o => o is null || o.Count <= 500)
-            .WithMessage("At most 500 permission overrides can be saved.");
-        RuleForEach(x => x.Overrides).ChildRules(o =>
-            o.RuleFor(x => x.PermissionName).NotEmpty().MaximumLength(128));
-    }
-}

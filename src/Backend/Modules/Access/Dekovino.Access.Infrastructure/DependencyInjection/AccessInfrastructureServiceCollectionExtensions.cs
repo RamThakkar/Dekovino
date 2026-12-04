@@ -1,5 +1,6 @@
 using Dekovino.Access.Application;
 using Dekovino.Access.Application.Accounts;
+using Dekovino.Access.Application.Management;
 using Dekovino.Access.Contracts;
 using Dekovino.Access.Infrastructure.Accounts;
 using Dekovino.Access.Infrastructure.Persistence;
@@ -32,6 +33,7 @@ public static class AccessInfrastructureServiceCollectionExtensions
         services.AddModuleDbContext<AccessDbContext>(configuration);
         services.AddScoped<IAccessUnitOfWork, AccessUnitOfWork>();
         services.AddScoped<AccessGrantGuard>();
+        services.AddScoped<IAccessManagement, IdentityAccessManagement>();
         services.AddScoped<ConfiguredRoles>();
         services.AddScoped<IRoleSync>(sp => sp.GetRequiredService<ConfiguredRoles>());
         services.AddScoped<IUserAccounts, IdentityUserAccounts>();

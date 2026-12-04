@@ -1,3 +1,4 @@
+using Dekovino.Access.Application;
 using Dekovino.BuildingBlocks.Abstractions.Security;
 using Dekovino.BuildingBlocks.Identity.Entities;
 using Dekovino.BuildingBlocks.Identity.Persistence;
@@ -26,19 +27,25 @@ public sealed class AccessGrantGuard
         _caller = caller;
     }
 
-    /// <summary>Users the caller may see and manage.</summary>
+    /// <summary>
+    /// Users the caller may see and manage. Customer accounts are never among them: their access
+    /// is fixed by the customer role, and granting a customer staff permissions must be impossible.
+    /// </summary>
     public IQueryable<ApplicationUser> ManageableUsers()
     {
+        var customerArea = UserKind.Customer.ToString();
+        var staff = _db.Users.Where(u => !_db.UserRoles.Any(ur => ur.UserId == u.Id
+            && _db.Roles.Any(r => r.Id == ur.RoleId && r.ModuleArea == customerArea)));
         if (_caller.IsPlatformScope)
         {
-            return _db.Users;
+            return staff;
         }
 
         // No tenant and no platform scope: nothing (fail closed).
         var tenantId = _caller.TenantId;
         return tenantId is null
-            ? _db.Users.Where(_ => false)
-            : _db.Users.Where(u => u.TenantId == tenantId);
+            ? staff.Where(_ => false)
+            : staff.Where(u => u.TenantId == tenantId);
     }
 
     public bool IsSelf(Guid userId) =>

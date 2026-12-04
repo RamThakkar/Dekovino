@@ -44,7 +44,7 @@ public sealed class CartLine
 /// A customer's cart (one per customer account, across every client's products). Checkout turns
 /// each line into an order for that product's client.
 /// </summary>
-public sealed class Cart : Entity, IAggregateRoot, IAuditableEntity
+public sealed class Cart : AuditableAggregate
 {
     private readonly List<CartLine> _lines = [];
 
@@ -55,14 +55,6 @@ public sealed class Cart : Entity, IAggregateRoot, IAuditableEntity
     public Guid CustomerUserId { get; private set; }
 
     public IReadOnlyCollection<CartLine> Lines => _lines;
-
-    public DateTimeOffset CreatedAtUtc { get; set; }
-
-    public string? CreatedBy { get; set; }
-
-    public DateTimeOffset? ModifiedAtUtc { get; set; }
-
-    public string? ModifiedBy { get; set; }
 
     public static Cart For(Guid customerUserId) =>
         customerUserId == Guid.Empty

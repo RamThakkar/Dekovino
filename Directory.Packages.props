@@ -22,7 +22,9 @@
     <EfCoreVersion>10.0.0</EfCoreVersion>
     <ExtensionsVersion>10.0.0</ExtensionsVersion>
     <AspNetCoreVersion>10.0.0</AspNetCoreVersion>
-    <OpenTelemetryVersion>1.11.0</OpenTelemetryVersion>
+    <!-- Core OpenTelemetry packages (released together); instrumentation packages version on their own. -->
+    <OpenTelemetryVersion>1.15.3</OpenTelemetryVersion>
+    <OpenTelemetryInstrumentationVersion>1.11.0</OpenTelemetryInstrumentationVersion>
     <AwsSdkCoreVersion>4.0.0</AwsSdkCoreVersion>
   </PropertyGroup>
 
@@ -82,11 +84,27 @@
 
   <ItemGroup Label="Observability (OpenTelemetry)">
     <PackageVersion Include="OpenTelemetry.Extensions.Hosting" Version="$(OpenTelemetryVersion)" />
-    <PackageVersion Include="OpenTelemetry.Instrumentation.AspNetCore" Version="$(OpenTelemetryVersion)" />
-    <PackageVersion Include="OpenTelemetry.Instrumentation.Http" Version="$(OpenTelemetryVersion)" />
+    <PackageVersion Include="OpenTelemetry.Instrumentation.AspNetCore" Version="$(OpenTelemetryInstrumentationVersion)" />
+    <PackageVersion Include="OpenTelemetry.Instrumentation.Http" Version="$(OpenTelemetryInstrumentationVersion)" />
     <PackageVersion Include="OpenTelemetry.Instrumentation.SqlClient" Version="1.11.0-beta.1" />
     <PackageVersion Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="$(OpenTelemetryVersion)" />
-    <PackageVersion Include="OpenTelemetry.Instrumentation.Runtime" Version="$(OpenTelemetryVersion)" />
+    <PackageVersion Include="OpenTelemetry.Instrumentation.Runtime" Version="$(OpenTelemetryInstrumentationVersion)" />
+  </ItemGroup>
+
+  <!--
+    Security pins for transitive packages with published advisories (CentralPackageTransitivePinningEnabled
+    applies these to the whole graph). Remove a pin once the package that brings it in ships the fix.
+    Check with: dotnet list Dekovino.sln package vulnerable include-transitive
+  -->
+  <ItemGroup Label="Security pins (transitive)">
+    <!-- GHSA-v5pm-xwqc-g5wc (high), via Microsoft.AspNetCore.OpenApi and Swashbuckle. -->
+    <PackageVersion Include="Microsoft.OpenApi" Version="2.7.5" />
+    <!-- GHSA-846f-f764-76mx (high), via Microsoft.Data.SqlClient. -->
+    <PackageVersion Include="System.Security.Cryptography.Pkcs" Version="10.0.13" />
+    <!-- GHSA-5crp-9r3c-p9vr (high), via Hangfire in the Worker. -->
+    <PackageVersion Include="Newtonsoft.Json" Version="13.0.3" />
+    <!-- GHSA-9cvc-h2w8-phrp (low), via every AWSSDK package. -->
+    <PackageVersion Include="AWSSDK.Core" Version="4.0.3.3" />
   </ItemGroup>
 
 

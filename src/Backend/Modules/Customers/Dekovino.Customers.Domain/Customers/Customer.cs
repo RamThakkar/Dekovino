@@ -80,7 +80,7 @@ public sealed record WishlistItem(Guid ProductId, DateTimeOffset AddedAtUtc);
 /// code; <see cref="UserId"/> is the sign-in account. Spans every client (no tenant). The
 /// profile is complete once the name is given; the terms version accepted at sign-up is kept.
 /// </summary>
-public sealed class Customer : Entity, IAggregateRoot, IAuditableEntity
+public sealed class Customer : AuditableAggregate
 {
     public const int NameMaxLength = 200;
     public const int EmailMaxLength = 256;
@@ -115,14 +115,6 @@ public sealed class Customer : Entity, IAggregateRoot, IAuditableEntity
     public IReadOnlyCollection<WishlistItem> Wishlist => _wishlist;
 
     public bool IsProfileComplete => Name is not null;
-
-    public DateTimeOffset CreatedAtUtc { get; set; }
-
-    public string? CreatedBy { get; set; }
-
-    public DateTimeOffset? ModifiedAtUtc { get; set; }
-
-    public string? ModifiedBy { get; set; }
 
     public static Customer Register(Guid userId, string mobile, string termsVersion, DateTimeOffset now)
     {
