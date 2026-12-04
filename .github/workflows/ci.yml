@@ -17,7 +17,7 @@ jobs:
     name: Backend build
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-dotnet@v4
         with:
           global-json-file: global.json
@@ -59,7 +59,7 @@ jobs:
       ConnectionStrings__HangfireDb: Server=127.0.0.1,1433;Database=Dekovino_Hangfire;User Id=sa;Password=Smoke_Test_Pa55word;TrustServerCertificate=True;
       Redis__ConnectionString: 127.0.0.1:6379
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-dotnet@v4
         with:
           global-json-file: global.json
@@ -120,7 +120,7 @@ jobs:
       run:
         working-directory: src/Frontend
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v4
         with:
           package_json_file: src/Frontend/package.json
@@ -141,7 +141,7 @@ jobs:
     name: Terraform format and validate
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: hashicorp/setup-terraform@v3
       - run: terraform fmt -check -diff -recursive infra
       - name: Validate each environment
@@ -155,6 +155,6 @@ jobs:
     name: Docker images build
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: docker build -f deploy/docker/api.Dockerfile -t dekovino-api:ci .
       - run: docker build -f deploy/docker/worker.Dockerfile -t dekovino-worker:ci .
