@@ -637,7 +637,8 @@ if pro:
         rid = req.get("id") if s == 200 else None
         s, bought = call("GET", "/api/customer/packages", customer)
         check("the package is used up", s == 200 and not bought[0]["isUsable"], json.dumps(bought)[:300])
-        expect("a used package can't be used again", *call("POST", "/api/customer/design-requests", customer, design)[:1], 409)
+        expect("a used package can't be used again",
+               *call("POST", "/api/customer/design-requests", customer, dict(design, referenceImageUploadKey=None))[:1], 409)
         s, mine = call("GET", "/api/customer/design-requests", customer)
         check("my design requests", s == 200 and len(mine) == 1, json.dumps(mine)[:200])
         if rid:
