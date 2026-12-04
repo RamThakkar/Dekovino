@@ -87,7 +87,7 @@ User Management matrix in action: try an endpoint outside his modules.
 - 3 users, 2 designers, 2 dashboard grants.
 - 5 orders in different states (quote pending, confirmed, out for delivery,
   delivered, direct), 3 design requests, 3 enquiries, 3 logged notices.
-- Images and PDFs are generated and stored in local storage (RustFS).
+- Images and PDFs are generated and stored in local storage (the `.local-storage` folder, or RustFS under docker compose).
 
 ## A first pass, in order
 
