@@ -31,6 +31,77 @@ jobs:
       - name: Check for vulnerable packages
         run: dotnet list Dekovino.sln package --vulnerable --include-transitive
 
+  smoke:
+    name: Backend runs end to end
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      mssql:
+        image: mcr.microsoft.com/mssql/server:2022-latest
+        env:
+          ACCEPT_EULA: 'Y'
+          MSSQL_SA_PASSWORD: Smoke_Test_Pa55word
+        ports: ['1433:1433']
+        options: >-
+          --health-cmd "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P Smoke_Test_Pa55word -Q 'SELECT 1'"
+          --health-interval 10s --health-timeout 5s --health-retries 20
+      redis:
+        image: redis:7-alpine
+        ports: ['6379:6379']
+    env:
+      ASPNETCORE_ENVIRONMENT: Development
+      DOTNET_ENVIRONMENT: Development
+      ConnectionStrings__Default: Server=127.0.0.1,1433;Database=Dekovino;User Id=sa;Password=Smoke_Test_Pa55word;TrustServerCertificate=True;
+      ConnectionStrings__HangfireDb: Server=127.0.0.1,1433;Database=Dekovino_Hangfire;User Id=sa;Password=Smoke_Test_Pa55word;TrustServerCertificate=True;
+      Redis__ConnectionString: 127.0.0.1:6379
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - run: dotnet build Dekovino.sln -c Release
+      - name: Start the API (creates the database, loads sample data)
+        env:
+          ASPNETCORE_URLS: http://127.0.0.1:5080
+          Storage__Disk__BaseUrl: http://127.0.0.1:5080
+        run: |
+          nohup dotnet run --no-build -c Release --no-launch-profile --project src/Backend/Hosts/Dekovino.Api > api.log 2>&1 &
+          for i in $(seq 1 120); do
+            curl -fs http://127.0.0.1:5080/health/live > /dev/null && break
+            if ! pgrep -f Dekovino.Api > /dev/null; then echo "The API exited."; cat api.log; exit 1; fi
+            sleep 2
+          done
+          curl -fs http://127.0.0.1:5080/health/live || { echo "The API did not start."; tail -n 200 api.log; exit 1; }
+          curl -s http://127.0.0.1:5080/health/ready; echo
+          grep -E "Sample data (loaded|skipped|failed)" api.log
+      - name: Smoke test the API
+        run: python3 scripts/smoke-test.py http://127.0.0.1:5080
+      - name: Start the Worker
+        env:
+          ASPNETCORE_URLS: http://127.0.0.1:5081
+        run: |
+          docker exec ${{ job.services.mssql.id }} /opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P Smoke_Test_Pa55word \
+            -Q "IF DB_ID('Dekovino_Hangfire') IS NULL CREATE DATABASE Dekovino_Hangfire"
+          nohup dotnet run --no-build -c Release --no-launch-profile --project src/Backend/Hosts/Dekovino.Worker > worker.log 2>&1 &
+          for i in $(seq 1 60); do
+            curl -fs http://127.0.0.1:5081/health/live > /dev/null && break
+            sleep 2
+          done
+          curl -fs http://127.0.0.1:5081/health/live || { echo "The Worker did not start."; tail -n 200 worker.log; exit 1; }
+          sleep 15
+          pgrep -f Dekovino.Worker > /dev/null || { echo "The Worker exited."; tail -n 200 worker.log; exit 1; }
+          curl -s http://127.0.0.1:5081/health/ready; echo
+      - name: No errors in the logs
+        run: |
+          if grep -nE "^\S*(fail|crit):|Unhandled exception" api.log worker.log; then
+            echo "Errors were logged (above)."; exit 1
+          fi
+      - name: Logs
+        if: always()
+        run: |
+          echo "::group::api.log"; cat api.log || true; echo "::endgroup::"
+          echo "::group::worker.log"; cat worker.log || true; echo "::endgroup::"
+
   frontend:
     name: Frontend typecheck and build
     runs-on: ubuntu-latest
