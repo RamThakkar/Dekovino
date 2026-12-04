@@ -23,20 +23,20 @@ public static class ClientEndpoints
 
     public static IEndpointRouteBuilder MapClientEndpoints(this IEndpointRouteBuilder app)
     {
-        var group = app.MapApiGroup(Path, "Clients").RequireAuthorization(Permissions.SuperAdmin.ClientsManage);
+        var group = app.MapApiGroup(Path, "Clients").RequireAuthorization(Permissions.SuperAdmin.ClientsView);
 
         group.MapGet("/", SearchAsync).WithName("SearchClients").WithSummary("List clients with dealer counts; search by code, name or email.");
         group.MapGet("/{id:guid}", GetAsync).WithName("GetClient");
-        group.MapPost("/", OnboardAsync).WithValidation<OnboardClientRequest>().WithName("OnboardClient")
+        group.MapPost("/", OnboardAsync).RequireAuthorization(Permissions.SuperAdmin.ClientsAdd).WithValidation<OnboardClientRequest>().WithName("OnboardClient")
             .WithSummary("Onboard a client, optionally with a sign-in password and an ID proof upload.");
-        group.MapPut("/{id:guid}", UpdateAsync).WithValidation<UpdateClientRequest>().WithName("UpdateClient");
-        group.MapPost("/import", ImportAsync).WithValidation<ImportClientsRequest>().WithName("ImportClients")
+        group.MapPut("/{id:guid}", UpdateAsync).RequireAuthorization(Permissions.SuperAdmin.ClientsEdit).WithValidation<UpdateClientRequest>().WithName("UpdateClient");
+        group.MapPost("/import", ImportAsync).RequireAuthorization(Permissions.SuperAdmin.ClientsAdd).WithValidation<ImportClientsRequest>().WithName("ImportClients")
             .WithSummary("Create clients from parsed CSV rows: all rows or none.");
-        group.MapPost("/{id:guid}/renew", RenewAsync).WithValidation<RenewAccessRequest>().WithName("RenewClientAccess");
-        group.MapPost("/{id:guid}/revoke", RevokeAsync).WithName("RevokeClientAccess");
-        group.MapPost("/{id:guid}/restore", RestoreAsync).WithName("RestoreClientAccess");
-        group.MapPut("/{id:guid}/password", SetPasswordAsync).WithValidation<SetPasswordRequest>().WithName("SetClientPassword");
-        group.MapDelete("/{id:guid}", RemoveAsync).WithName("RemoveClient")
+        group.MapPost("/{id:guid}/renew", RenewAsync).RequireAuthorization(Permissions.SuperAdmin.ClientsEdit).WithValidation<RenewAccessRequest>().WithName("RenewClientAccess");
+        group.MapPost("/{id:guid}/revoke", RevokeAsync).RequireAuthorization(Permissions.SuperAdmin.ClientsEdit).WithName("RevokeClientAccess");
+        group.MapPost("/{id:guid}/restore", RestoreAsync).RequireAuthorization(Permissions.SuperAdmin.ClientsEdit).WithName("RestoreClientAccess");
+        group.MapPut("/{id:guid}/password", SetPasswordAsync).RequireAuthorization(Permissions.SuperAdmin.ClientsEdit).WithValidation<SetPasswordRequest>().WithName("SetClientPassword");
+        group.MapDelete("/{id:guid}", RemoveAsync).RequireAuthorization(Permissions.SuperAdmin.ClientsEdit).WithName("RemoveClient")
             .WithSummary("Remove a client (refused while it still has dealers).");
 
         return app;

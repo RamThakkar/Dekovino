@@ -21,8 +21,10 @@ public static class MarketingModule
 
     public static IEndpointRouteBuilder MapMarketingModule(this IEndpointRouteBuilder app)
     {
-        app.MapPromotionEndpoints(PromotionKind.PromoCode, "marketing/promo-codes", "Promo codes", Permissions.SuperAdmin.PromoCodesManage);
-        app.MapPromotionEndpoints(PromotionKind.DiscountedRange, "marketing/discounted-ranges", "Discounted ranges", Permissions.SuperAdmin.DiscountedRangesManage);
+        app.MapPromotionEndpoints(PromotionKind.PromoCode, "marketing/promo-codes", "Promo codes",
+            new PromotionEndpoints.ScreenPermissions(Permissions.SuperAdmin.PromoCodesView, Permissions.SuperAdmin.PromoCodesAdd, Permissions.SuperAdmin.PromoCodesEdit));
+        app.MapPromotionEndpoints(PromotionKind.DiscountedRange, "marketing/discounted-ranges", "Discounted ranges",
+            new PromotionEndpoints.ScreenPermissions(Permissions.SuperAdmin.DiscountedRangesView, Permissions.SuperAdmin.DiscountedRangesAdd, Permissions.SuperAdmin.DiscountedRangesEdit));
         return app;
     }
 }

@@ -20,16 +20,16 @@ public static class ProductEndpoints
     public static IEndpointRouteBuilder MapProductEndpoints(this IEndpointRouteBuilder app)
     {
         var byClient = app.MapApiGroup("catalogue/clients/{clientId:guid}/products", "Products")
-            .RequireAuthorization(Permissions.SuperAdmin.ProductsManage);
+            .RequireAuthorization(Permissions.SuperAdmin.ProductsView);
         byClient.MapGet("/", SearchAsync).WithName("SearchProducts")
             .WithSummary("Filter by category, brand, e-catalogue, status, group; search name, code, design code, group; sort Name|Newest|DesignCode.");
         byClient.MapGet("/groups", GroupsAsync).WithName("ListProductGroups").WithSummary("Distinct product groups of the client (group filter).");
-        byClient.MapPost("/", CreateAsync).WithValidation<SaveProductRequest>().WithName("CreateProduct");
+        byClient.MapPost("/", CreateAsync).RequireAuthorization(Permissions.SuperAdmin.ProductsAdd).WithValidation<SaveProductRequest>().WithName("CreateProduct");
 
-        var products = app.MapApiGroup(Path, "Products").RequireAuthorization(Permissions.SuperAdmin.ProductsManage);
+        var products = app.MapApiGroup(Path, "Products").RequireAuthorization(Permissions.SuperAdmin.ProductsView);
         products.MapGet("/{id:guid}", GetAsync).WithName("GetProduct");
-        products.MapPut("/{id:guid}", UpdateAsync).WithValidation<SaveProductRequest>().WithName("UpdateProduct");
-        products.MapDelete("/{id:guid}", RemoveAsync).WithName("RemoveProduct");
+        products.MapPut("/{id:guid}", UpdateAsync).RequireAuthorization(Permissions.SuperAdmin.ProductsEdit).WithValidation<SaveProductRequest>().WithName("UpdateProduct");
+        products.MapDelete("/{id:guid}", RemoveAsync).RequireAuthorization(Permissions.SuperAdmin.ProductsEdit).WithName("RemoveProduct");
 
         return app;
     }

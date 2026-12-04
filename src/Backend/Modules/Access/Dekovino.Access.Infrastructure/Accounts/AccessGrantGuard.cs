@@ -3,7 +3,7 @@ using Dekovino.BuildingBlocks.Identity.Entities;
 using Dekovino.BuildingBlocks.Identity.Persistence;
 using Microsoft.EntityFrameworkCore;
 
-namespace Dekovino.Access.Api.Services;
+namespace Dekovino.Access.Infrastructure.Accounts;
 
 /// <summary>
 /// The rules that stop access management from being used to gain privileges.

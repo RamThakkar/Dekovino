@@ -13,22 +13,28 @@ Errors are ProblemDetails with `errorCode` (see [overview](overview.md#api-conve
 | Screen | Module | Endpoints | Permission | Status |
 |---|---|---|---|---|
 | Sign in | Access | `POST /auth/login` (`email` or `mobile` + `password`), `/auth/refresh`, `/auth/logout`, `GET /auth/me` | none / signed in | **built** |
-| Onboard clients | Partners | `POST /partners/clients`, `POST /partners/clients/import` | `SuperAdmin.Clients.Manage` | **built** |
-| Manage clients | Partners | `GET /partners/clients?search&status`, `GET/PUT/DELETE /partners/clients/{id}`, `POST .../{id}/renew`, `.../revoke`, `.../restore`, `PUT .../{id}/password` | `SuperAdmin.Clients.Manage` | **built** |
-| Dealer management | Partners | `GET/POST /partners/clients/{clientId}/dealers`, `POST .../dealers/import`, `GET/PUT/DELETE /partners/dealers/{id}`, `renew`, `revoke`, `restore`, `password` | `SuperAdmin.Dealers.Manage` | **built** |
-| Brand Management | Catalogue | `GET/POST /catalogue/clients/{clientId}/brands`, `GET /catalogue/brands/{id}`, `POST /catalogue/brands/{id}/activate`, `GET /catalogue/brands/{id}/catalogues` | `SuperAdmin.Brands.Manage` | **built** |
-| (categories used by brands, products, offers) | Catalogue | `GET /catalogue/categories`, `POST`, `PUT /{id}` | signed in / `SuperAdmin.Categories.Manage` | **built** |
+| Onboard clients | Partners | `POST /partners/clients`, `POST /partners/clients/import` | `SuperAdmin.Clients.*` | **built** |
+| Manage clients | Partners | `GET /partners/clients?search&status`, `GET/PUT/DELETE /partners/clients/{id}`, `POST .../{id}/renew`, `.../revoke`, `.../restore`, `PUT .../{id}/password` | `SuperAdmin.Clients.*` | **built** |
+| Dealer management | Partners | `GET/POST /partners/clients/{clientId}/dealers`, `POST .../dealers/import`, `GET/PUT/DELETE /partners/dealers/{id}`, `renew`, `revoke`, `restore`, `password` | `SuperAdmin.Dealers.*` | **built** |
+| Brand Management | Catalogue | `GET/POST /catalogue/clients/{clientId}/brands`, `GET /catalogue/brands/{id}`, `POST /catalogue/brands/{id}/activate`, `GET /catalogue/brands/{id}/catalogues` | `SuperAdmin.Brands.*` | **built** |
+| (categories used by brands, products, offers) | Catalogue | `GET /catalogue/categories`, `POST`, `PUT /{id}` | signed in / `SuperAdmin.Categories.*` | **built** |
 | File uploads (ID proofs, thumbnails, images, PDFs) | Storage | `POST /files/uploads` | per purpose (`Storage:UploadPolicies`) | **built** |
-| Serviceable pincodes | Serviceability | `/serviceability/pincodes` | `SuperAdmin.Pincodes.Manage` | **built** |
-| Products | Catalogue | `GET/POST /catalogue/clients/{clientId}/products?categoryId&brandId&catalogueId&status&group&search&sort`, `GET .../products/groups`, `GET/PUT/DELETE /catalogue/products/{id}` | `SuperAdmin.Products.Manage` | **built** |
-| Banners | Catalogue | `GET/POST /catalogue/banners?status&search`, `GET/PUT/DELETE /catalogue/banners/{id}` | `SuperAdmin.Banners.Manage` | **built** |
-| Upload e-catalogue | Catalogue | `GET/POST /catalogue/clients/{clientId}/e-catalogues?categoryId&brandId`, `GET /catalogue/e-catalogues/{id}` | `SuperAdmin.Catalogues.Manage` | **built** |
-| Promo codes | Marketing | `GET/POST /marketing/promo-codes?clientId&status&search`, `GET/PUT/DELETE /marketing/promo-codes/{id}` | `SuperAdmin.PromoCodes.Manage` | **built** |
-| Discounted range | Marketing | `GET/POST /marketing/discounted-ranges?clientId&status&search`, `GET/PUT/DELETE /marketing/discounted-ranges/{id}` | `SuperAdmin.DiscountedRanges.Manage` | **built** |
-| Package prices | Billing | `GET/POST /billing/packages?search&isActive`, `GET/PUT/DELETE /billing/packages/{id}` | `SuperAdmin.Pricing.Manage` | **built** |
-| User Management, Designer access, Dashboard access | Access | | | *slice 4* |
+| Serviceable pincodes | Serviceability | `/serviceability/pincodes` | `SuperAdmin.Pincodes.*` | **built** |
+| Products | Catalogue | `GET/POST /catalogue/clients/{clientId}/products?categoryId&brandId&catalogueId&status&group&search&sort`, `GET .../products/groups`, `GET/PUT/DELETE /catalogue/products/{id}` | `SuperAdmin.Products.*` | **built** |
+| Banners | Catalogue | `GET/POST /catalogue/banners?status&search`, `GET/PUT/DELETE /catalogue/banners/{id}` | `SuperAdmin.Banners.*` | **built** |
+| Upload e-catalogue | Catalogue | `GET/POST /catalogue/clients/{clientId}/e-catalogues?categoryId&brandId`, `GET /catalogue/e-catalogues/{id}` | `SuperAdmin.Catalogues.*` | **built** |
+| Promo codes | Marketing | `GET/POST /marketing/promo-codes?clientId&status&search`, `GET/PUT/DELETE /marketing/promo-codes/{id}` | `SuperAdmin.PromoCodes.*` | **built** |
+| Discounted range | Marketing | `GET/POST /marketing/discounted-ranges?clientId&status&search`, `GET/PUT/DELETE /marketing/discounted-ranges/{id}` | `SuperAdmin.DiscountedRanges.*` | **built** |
+| Package prices | Billing | `GET/POST /billing/packages?search&isActive`, `GET/PUT/DELETE /billing/packages/{id}` | `SuperAdmin.Packages.*` | **built** |
+| User Management | Access | `GET /access/user-management/options`, `GET/POST /access/user-management?role&search`, `GET/PUT /access/user-management/{id}` | `SuperAdmin.Users.*` | **built** |
+| Designer access | Access | `GET /access/designers/work-areas`, `GET/POST /access/designers?search`, `GET/PUT/DELETE /access/designers/{id}`, `.../revoke`, `.../restore` | `SuperAdmin.Designers.*` | **built** |
+| Dashboard access | Access | `GET /access/dashboard-access/dashboards`, `GET/POST /access/dashboard-access?clientId&dashboard&status&search`, `GET/PUT/DELETE /access/dashboard-access/{id}` | `SuperAdmin.DashboardAccess.*` | **built** |
 | Order console, Payments & subscriptions | Ordering, Billing | | | *slice 5* |
 | Custom designs, Enquiries, Notifications, Overview | Engagement, Notifications | | | *slice 6* |
+
+`SuperAdmin.X.*` means three permissions: `X.View` for reads, `X.Add` for creates
+and `X.Edit` for changes, removals and status actions. Every endpoint needs View
+plus its action. These are what the User Management matrix grants.
 
 ## How the screens map to the API
 
@@ -102,6 +108,32 @@ Errors are ProblemDetails with `errorCode` (see [overview](overview.md#api-conve
 - `name` (unique), `price` (> 0, currency `Billing:Currency`), `validityDays`
   (1 to `Billing:MaxPackageValidityDays`), `isActive`. The Payments screen's package
   list uses the same endpoint.
+
+**User Management**
+- Roles come from `Access:UserRoles` (Client Admin, Client Sales, Client Support,
+  Dealer, Employee, Designer), each with a kind that decides the role ID: a client
+  code (`CLI-0001`, sets the user's client), a dealer code (`DLR-0001`, sets the
+  dealer's client) or an employee ID (unique per role). Roles may carry base
+  permissions (Employee and Designer get platform scope).
+- The matrix rows come from `Access:PortalModules`; each View/Add/Edit tick grants
+  its configured permissions. Saving replaces the user's grants for matrix
+  permissions only, ends their sessions, and follows the access rules (no
+  self-edits; only platform staff or holders can grant a permission). Add or Edit
+  without View is rejected. Rows for Order console, Payments, Custom designs and
+  Enquiries arrive with slices 5 and 6.
+- Password on create follows `IdentityPolicy`; edits don't change passwords.
+
+**Designer access**
+- Designers are users with `Access:DesignerRole`; they also show in User Management.
+- Work areas come from `Access:DesignerWorkAreas` (products, banners, discounts,
+  clients, dealers); each grants its permissions. Revoke/restore disables or
+  enables sign-in (and ends sessions); remove deletes the account.
+- Email and password are optional; without them the designer can't sign in yet.
+
+**Dashboard access**
+- Grants a client user (a Client-kind role) one dashboard from `Access:Dashboards`
+  until `validTill` (today or later). One grant per user and dashboard; `status`
+  is `Active` or `Expired` (derived). Codes `ACC-0001`.
 
 ## Codes
 

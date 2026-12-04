@@ -1,5 +1,5 @@
 using Dekovino.Access.Api.Contracts;
-using Dekovino.Access.Api.Services;
+using Dekovino.Access.Infrastructure.Accounts;
 using Dekovino.BuildingBlocks.Abstractions.Security;
 using Dekovino.BuildingBlocks.Api.Routing;
 using Dekovino.BuildingBlocks.Api.Validation;

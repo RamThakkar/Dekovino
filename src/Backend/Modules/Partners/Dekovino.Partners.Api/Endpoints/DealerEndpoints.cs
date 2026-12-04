@@ -25,22 +25,22 @@ public static class DealerEndpoints
     public static IEndpointRouteBuilder MapDealerEndpoints(this IEndpointRouteBuilder app)
     {
         var byClient = app.MapApiGroup("partners/clients/{clientId:guid}/dealers", "Dealers")
-            .RequireAuthorization(Permissions.SuperAdmin.DealersManage);
+            .RequireAuthorization(Permissions.SuperAdmin.DealersView);
 
         byClient.MapGet("/", SearchAsync).WithName("SearchDealers").WithSummary("List a client's dealers; search by code, name, mobile or dealer code.");
-        byClient.MapPost("/", OnboardAsync).WithValidation<OnboardDealerRequest>().WithName("OnboardDealer");
-        byClient.MapPost("/import", ImportAsync).WithValidation<ImportDealersRequest>().WithName("ImportDealers")
+        byClient.MapPost("/", OnboardAsync).RequireAuthorization(Permissions.SuperAdmin.DealersAdd).WithValidation<OnboardDealerRequest>().WithName("OnboardDealer");
+        byClient.MapPost("/import", ImportAsync).RequireAuthorization(Permissions.SuperAdmin.DealersAdd).WithValidation<ImportDealersRequest>().WithName("ImportDealers")
             .WithSummary("Create dealers from parsed CSV rows (brands by name): all rows or none.");
 
-        var dealers = app.MapApiGroup(Path, "Dealers").RequireAuthorization(Permissions.SuperAdmin.DealersManage);
+        var dealers = app.MapApiGroup(Path, "Dealers").RequireAuthorization(Permissions.SuperAdmin.DealersView);
 
         dealers.MapGet("/{id:guid}", GetAsync).WithName("GetDealer");
-        dealers.MapPut("/{id:guid}", UpdateAsync).WithValidation<UpdateDealerRequest>().WithName("UpdateDealer");
-        dealers.MapPost("/{id:guid}/renew", RenewAsync).WithValidation<RenewAccessRequest>().WithName("RenewDealerAccess");
-        dealers.MapPost("/{id:guid}/revoke", RevokeAsync).WithName("RevokeDealerAccess");
-        dealers.MapPost("/{id:guid}/restore", RestoreAsync).WithName("RestoreDealerAccess");
-        dealers.MapPut("/{id:guid}/password", SetPasswordAsync).WithValidation<SetPasswordRequest>().WithName("SetDealerPassword");
-        dealers.MapDelete("/{id:guid}", RemoveAsync).WithName("RemoveDealer");
+        dealers.MapPut("/{id:guid}", UpdateAsync).RequireAuthorization(Permissions.SuperAdmin.DealersEdit).WithValidation<UpdateDealerRequest>().WithName("UpdateDealer");
+        dealers.MapPost("/{id:guid}/renew", RenewAsync).RequireAuthorization(Permissions.SuperAdmin.DealersEdit).WithValidation<RenewAccessRequest>().WithName("RenewDealerAccess");
+        dealers.MapPost("/{id:guid}/revoke", RevokeAsync).RequireAuthorization(Permissions.SuperAdmin.DealersEdit).WithName("RevokeDealerAccess");
+        dealers.MapPost("/{id:guid}/restore", RestoreAsync).RequireAuthorization(Permissions.SuperAdmin.DealersEdit).WithName("RestoreDealerAccess");
+        dealers.MapPut("/{id:guid}/password", SetPasswordAsync).RequireAuthorization(Permissions.SuperAdmin.DealersEdit).WithValidation<SetPasswordRequest>().WithName("SetDealerPassword");
+        dealers.MapDelete("/{id:guid}", RemoveAsync).RequireAuthorization(Permissions.SuperAdmin.DealersEdit).WithName("RemoveDealer");
 
         return app;
     }

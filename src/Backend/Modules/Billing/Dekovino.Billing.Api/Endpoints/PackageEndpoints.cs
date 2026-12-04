@@ -18,12 +18,12 @@ public static class PackageEndpoints
 
     public static IEndpointRouteBuilder MapPackageEndpoints(this IEndpointRouteBuilder app)
     {
-        var group = app.MapApiGroup(Path, "Packages").RequireAuthorization(Permissions.SuperAdmin.PricingManage);
+        var group = app.MapApiGroup(Path, "Packages").RequireAuthorization(Permissions.SuperAdmin.PackagesView);
         group.MapGet("/", SearchAsync).WithName("SearchPackages");
         group.MapGet("/{id:guid}", GetAsync).WithName("GetPackage");
-        group.MapPost("/", CreateAsync).WithValidation<SavePackageRequest>().WithName("CreatePackage");
-        group.MapPut("/{id:guid}", UpdateAsync).WithValidation<SavePackageRequest>().WithName("UpdatePackage");
-        group.MapDelete("/{id:guid}", RemoveAsync).WithName("RemovePackage");
+        group.MapPost("/", CreateAsync).RequireAuthorization(Permissions.SuperAdmin.PackagesAdd).WithValidation<SavePackageRequest>().WithName("CreatePackage");
+        group.MapPut("/{id:guid}", UpdateAsync).RequireAuthorization(Permissions.SuperAdmin.PackagesEdit).WithValidation<SavePackageRequest>().WithName("UpdatePackage");
+        group.MapDelete("/{id:guid}", RemoveAsync).RequireAuthorization(Permissions.SuperAdmin.PackagesEdit).WithName("RemovePackage");
         return app;
     }
 

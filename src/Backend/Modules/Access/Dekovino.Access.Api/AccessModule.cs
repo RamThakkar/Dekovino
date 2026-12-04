@@ -1,5 +1,6 @@
 using Dekovino.Access.Api.Endpoints;
-using Dekovino.Access.Api.Services;
+using Dekovino.Access.Application.DependencyInjection;
+using Dekovino.Access.Infrastructure.DependencyInjection;
 using Dekovino.BuildingBlocks.Identity.DependencyInjection;
 using FluentValidation;
 using Microsoft.AspNetCore.Builder;
@@ -10,8 +11,8 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Dekovino.Access.Api;
 
 /// <summary>
-/// Composition entry point for the Access module (auth + access management).
-/// Registers the Identity building block and maps both endpoint groups.
+/// Composition entry point for the Access module: sign-in, raw access management,
+/// User Management, Designer access and Dashboard access.
 /// </summary>
 public static class AccessModule
 {
@@ -20,7 +21,8 @@ public static class AccessModule
         IConfiguration configuration)
     {
         services.AddPlatformIdentity(configuration);
-        services.AddScoped<AccessGrantGuard>();
+        services.AddAccessApplication(configuration);
+        services.AddAccessInfrastructure(configuration);
         services.AddValidatorsFromAssembly(typeof(AccessModule).Assembly, ServiceLifetime.Scoped);
         return services;
     }
@@ -29,6 +31,9 @@ public static class AccessModule
     {
         app.MapAuthEndpoints();
         app.MapAccessManagementEndpoints();
+        app.MapUserManagementEndpoints();
+        app.MapDesignerAccessEndpoints();
+        app.MapDashboardAccessEndpoints();
         return app;
     }
 }

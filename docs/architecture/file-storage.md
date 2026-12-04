@@ -10,12 +10,12 @@ Each kind of upload is a policy under `Storage:UploadPolicies:<purpose>`:
 
 | Purpose | Max | Types | Visibility | Uploader needs one of |
 |---|---|---|---|---|
-| `product-image` | 12 MB | JPEG, PNG, WebP | public | `SuperAdmin.Products.Manage`, `Client.Catalogue.Manage` |
-| `banner-image` | 12 MB | JPEG, PNG, WebP | public | `SuperAdmin.Banners.Manage` |
-| `brand-thumbnail` | 5 MB | JPEG, PNG, WebP | public | `SuperAdmin.Brands.Manage` |
-| `e-catalogue` | 10 MB | PDF | public | `SuperAdmin.Catalogues.Manage`, `Client.Catalogue.Manage` |
-| `client-id-proof` | 5 MB | JPEG, PNG, WebP, PDF | private | `SuperAdmin.Clients.Manage` |
-| `dealer-id-proof` | 5 MB | JPEG, PNG, WebP, PDF | private | `SuperAdmin.Dealers.Manage` |
+| `product-image` | 12 MB | JPEG, PNG, WebP | public | `SuperAdmin.Products.Add`/`Edit`, `Client.Catalogue.Manage` |
+| `banner-image` | 12 MB | JPEG, PNG, WebP | public | `SuperAdmin.Banners.Add`/`Edit` |
+| `brand-thumbnail` | 5 MB | JPEG, PNG, WebP | public | `SuperAdmin.Brands.Add` |
+| `e-catalogue` | 10 MB | PDF | public | `SuperAdmin.Catalogues.Add`, `Client.Catalogue.Manage` |
+| `client-id-proof` | 5 MB | JPEG, PNG, WebP, PDF | private | `SuperAdmin.Clients.Add`/`Edit` |
+| `dealer-id-proof` | 5 MB | JPEG, PNG, WebP, PDF | private | `SuperAdmin.Dealers.Add`/`Edit` |
 
 Settings per policy: `MaxBytes`, `AllowedContentTypes`, `Folder`, `IsPublic`,
 `RequiredPermissions` (any one of them; empty = any signed-in user). Startup fails if a policy has

@@ -32,6 +32,7 @@ public static class PartnersInfrastructureServiceCollectionExtensions
         services.AddScoped<IPartnersUnitOfWork, PartnersUnitOfWork>();
         services.AddScoped<IPartnerAccounts, IdentityPartnerAccounts>();
         services.AddScoped<IClientDirectory, ClientDirectory>();
+        services.AddScoped<IDealerDirectory, DealerDirectory>();
         services.AddHealthChecks().AddDbContextReadinessCheck<PartnersDbContext>();
         return services;
     }

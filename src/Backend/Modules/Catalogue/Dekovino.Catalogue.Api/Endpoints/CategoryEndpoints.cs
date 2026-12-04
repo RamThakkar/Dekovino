@@ -19,11 +19,11 @@ public static class CategoryEndpoints
         var group = app.MapApiGroup(Path, "Categories").RequireAuthorization();
 
         group.MapGet("/", ListAsync).WithName("ListCategories")
-            .WithSummary("Categories in display order; includeInactive needs SuperAdmin.Categories.Manage.");
+            .WithSummary("Categories in display order; includeInactive needs SuperAdmin.Categories.View.");
         group.MapPost("/", CreateAsync).WithValidation<CreateCategoryRequest>()
-            .RequireAuthorization(Permissions.SuperAdmin.CategoriesManage).WithName("CreateCategory");
+            .RequireAuthorization(Permissions.SuperAdmin.CategoriesAdd).WithName("CreateCategory");
         group.MapPut("/{id:guid}", UpdateAsync).WithValidation<UpdateCategoryRequest>()
-            .RequireAuthorization(Permissions.SuperAdmin.CategoriesManage).WithName("UpdateCategory");
+            .RequireAuthorization(Permissions.SuperAdmin.CategoriesEdit).WithName("UpdateCategory");
 
         return app;
     }
@@ -31,7 +31,7 @@ public static class CategoryEndpoints
     private static async Task<Results<Ok<IReadOnlyList<CategoryDto>>, ForbidHttpResult>> ListAsync(
         CategoryService service, HttpContext http, bool includeInactive = false, CancellationToken cancellationToken = default)
     {
-        if (includeInactive && !http.User.HasClaim(Permissions.ClaimType, Permissions.SuperAdmin.CategoriesManage))
+        if (includeInactive && !http.User.HasClaim(Permissions.ClaimType, Permissions.SuperAdmin.CategoriesView))
         {
             return TypedResults.Forbid();
         }

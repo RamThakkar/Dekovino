@@ -9,6 +9,9 @@ public interface IClientDirectory
     /// <summary>The client, or null when it doesn't exist or was removed.</summary>
     Task<ClientRef?> FindAsync(Guid clientId, CancellationToken cancellationToken = default);
 
+    /// <summary>The client with this code (e.g. CLI-0001), case-insensitive.</summary>
+    Task<ClientRef?> FindByCodeAsync(string code, CancellationToken cancellationToken = default);
+
     /// <summary>The existing clients among <paramref name="clientIds"/>.</summary>
     Task<IReadOnlyList<ClientRef>> FindManyAsync(IReadOnlyCollection<Guid> clientIds, CancellationToken cancellationToken = default);
 }

@@ -35,7 +35,10 @@ public sealed class PlatformIdentityDbContext
         builder.Entity<ApplicationUser>(b =>
         {
             b.Property(u => u.FullName).HasMaxLength(200);
+            b.Property(u => u.ReferenceId).HasMaxLength(64);
+            b.Property(u => u.WhatsAppNumber).HasMaxLength(20).IsUnicode(false);
             b.HasIndex(u => u.TenantId);
+            b.HasIndex(u => u.ReferenceId);
         });
 
         builder.Entity<ApplicationRole>(b =>

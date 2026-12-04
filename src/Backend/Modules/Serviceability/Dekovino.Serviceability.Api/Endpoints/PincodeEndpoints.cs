@@ -27,7 +27,7 @@ public static class PincodeEndpoints
         var group = app
             .MapApiGroup(Path, "Pincodes")
             // Authorization enforced server-side via the permission catalogue.
-            .RequireAuthorization(Permissions.SuperAdmin.PincodesManage);
+            .RequireAuthorization(Permissions.SuperAdmin.PincodesView);
 
         group.MapGet("/", SearchAsync)
             .WithName("SearchPincodes")
@@ -37,16 +37,16 @@ public static class PincodeEndpoints
             .WithName("GetPincodeByCode")
             .WithSummary("Get a single serviceable pincode by code.");
 
-        group.MapPost("/", RegisterAsync)
+        group.MapPost("/", RegisterAsync).RequireAuthorization(Permissions.SuperAdmin.PincodesAdd)
             .WithValidation<RegisterPincodeRequest>()
             .WithName("RegisterPincode")
             .WithSummary("Register a new serviceable pincode.");
 
-        group.MapPut("/{code}/serviceable", SetServiceableAsync)
+        group.MapPut("/{code}/serviceable", SetServiceableAsync).RequireAuthorization(Permissions.SuperAdmin.PincodesEdit)
             .WithName("SetPincodeServiceable")
             .WithSummary("Mark a pincode serviceable or unserviceable.");
 
-        group.MapDelete("/{code}", RemoveAsync)
+        group.MapDelete("/{code}", RemoveAsync).RequireAuthorization(Permissions.SuperAdmin.PincodesEdit)
             .WithName("RemovePincode")
             .WithSummary("Soft-delete a serviceable pincode.");
 
