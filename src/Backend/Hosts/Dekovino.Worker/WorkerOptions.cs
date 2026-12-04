@@ -20,9 +20,6 @@ public sealed class WorkerOptions
     /// <summary>Temporary-file cleanup in S3. Default: daily at 02:00 UTC.</summary>
     public string TempFileCleanupCron { get; set; } = "0 2 * * *";
 
-    /// <summary>Notification dispatch sweep. Default: every 5 minutes.</summary>
-    public string NotificationsCron { get; set; } = "*/5 * * * *";
-
     /// <summary>Backup verification. Default: daily at 03:00 UTC.</summary>
     public string BackupVerificationCron { get; set; } = "0 3 * * *";
 

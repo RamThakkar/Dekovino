@@ -50,6 +50,8 @@ public sealed class DealerService : PartnerServiceBase<Dealer>
 
     protected override Guid ClientIdOf(Dealer partner) => partner.ClientId;
 
+    protected override NoticeContact ContactOf(Dealer partner) => new(partner.Email, partner.Mobile, partner.UserId);
+
     public async Task<PagedResult<DealerSummaryDto>> SearchAsync(SearchDealersQuery query, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(query);

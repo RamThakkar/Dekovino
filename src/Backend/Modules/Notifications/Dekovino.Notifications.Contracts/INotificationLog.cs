@@ -1,10 +1,15 @@
 namespace Dekovino.Notifications.Contracts;
 
+/// <summary>Where a notice's messages go: an email address, a mobile number (SMS, WhatsApp) and the user whose devices get push.</summary>
+public sealed record NoticeContact(string? Email, string? Mobile, Guid? UserId = null);
+
 /// <summary>
 /// A notice another module logs about one of its records. <see cref="Kind"/> is a
 /// configured request kind (<c>Notifications:RequestKinds</c>), which also decides the
-/// recipient. <see cref="ClientId"/> names the client the notice concerns, so the
-/// client portal can show the client's own notices.
+/// recipient and the channels. <see cref="ClientId"/> names the client the notice
+/// concerns, so the client portal can show the client's own notices. <see cref="Contact"/>
+/// is the recipient's contact when the caller knows it (otherwise it is looked up for
+/// Admin, clients and dealers). Messages are sent in the background; logging never waits for them.
 /// </summary>
 public sealed record NoticeEntry(
     string Kind,
@@ -13,7 +18,8 @@ public sealed record NoticeEntry(
     string RelatedType,
     Guid RelatedId,
     Guid? ClientId,
-    string? Note = null);
+    string? Note = null,
+    NoticeContact? Contact = null);
 
 /// <summary>A logged notice as the caller sees it.</summary>
 public sealed record LoggedNotice(Guid Id, string Kind, string Text, DateTimeOffset LoggedAtUtc, string? LoggedBy);

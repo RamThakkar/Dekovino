@@ -11,7 +11,7 @@ internal sealed class DealerDirectory(PartnersDbContext db) : IDealerDirectory
         var normalized = code.Trim().ToUpperInvariant();
         return db.Dealers.AsNoTracking()
             .Where(d => d.Code == normalized)
-            .Select(d => new DealerRef(d.Id, d.Code, d.Name, d.TenantId, d.Mobile))
+            .Select(d => new DealerRef(d.Id, d.Code, d.Name, d.TenantId, d.Mobile, d.Email))
             .FirstOrDefaultAsync(cancellationToken);
     }
 
@@ -20,7 +20,7 @@ internal sealed class DealerDirectory(PartnersDbContext db) : IDealerDirectory
             ? []
             : await db.Dealers.AsNoTracking()
                 .Where(d => dealerIds.Contains(d.Id))
-                .Select(d => new DealerRef(d.Id, d.Code, d.Name, d.TenantId, d.Mobile))
+                .Select(d => new DealerRef(d.Id, d.Code, d.Name, d.TenantId, d.Mobile, d.Email))
                 .ToListAsync(cancellationToken)
                 .ConfigureAwait(false);
 }

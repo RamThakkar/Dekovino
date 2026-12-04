@@ -11,6 +11,8 @@ namespace Dekovino.Worker;
 /// </summary>
 public static class RecurringJobRegistrar
 {
+    private const string RetiredNotificationsJobId = "notifications-dispatch";
+
     public static void Register(IRecurringJobManager manager, WorkerOptions options)
     {
         ArgumentNullException.ThrowIfNull(manager);
@@ -30,11 +32,9 @@ public static class RecurringJobRegistrar
             options.TempFileCleanupCron,
             utc);
 
-        manager.AddOrUpdate<NotificationDispatchJob>(
-            NotificationDispatchJob.JobId,
-            job => job.ExecuteAsync(CancellationToken.None),
-            options.NotificationsCron,
-            utc);
+        // Notifications are sent by the delivery dispatcher (a background service), not a cron
+        // job; remove the job earlier versions registered so Hangfire doesn't look for it.
+        manager.RemoveIfExists(RetiredNotificationsJobId);
 
         manager.AddOrUpdate<BackupVerificationJob>(
             BackupVerificationJob.JobId,

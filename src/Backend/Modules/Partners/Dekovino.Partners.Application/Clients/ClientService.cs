@@ -1,6 +1,7 @@
 using Dekovino.BuildingBlocks.Abstractions.Errors;
 using Dekovino.BuildingBlocks.Abstractions.Paging;
 using Dekovino.BuildingBlocks.Abstractions.Persistence;
+using Dekovino.Notifications.Contracts;
 using Dekovino.Partners.Application.Accounts;
 using Dekovino.Partners.Application.Common;
 using Dekovino.Partners.Domain;
@@ -43,6 +44,9 @@ public sealed class ClientService : PartnerServiceBase<Client>
     protected override string PasswordChangedNoticeKind => _options.ClientPasswordChangedKind;
 
     protected override Guid ClientIdOf(Client partner) => partner.Id;
+
+    protected override NoticeContact ContactOf(Client partner) =>
+        new(partner.Email, partner.SalesMobile ?? partner.EnquiryMobile, partner.UserId);
 
     public Task<PagedResult<ClientSummaryDto>> SearchAsync(SearchClientsQuery query, CancellationToken cancellationToken = default)
     {

@@ -61,6 +61,9 @@ public abstract class PartnerServiceBase<TPartner>
     /// <summary>The client a notice about <paramref name="partner"/> concerns: the client itself, or a dealer's client.</summary>
     protected abstract Guid ClientIdOf(TPartner partner);
 
+    /// <summary>Where messages to <paramref name="partner"/> go (email, mobile for SMS and WhatsApp, its account for push).</summary>
+    protected abstract NoticeContact ContactOf(TPartner partner);
+
     public Task RenewAsync(Guid id, RenewAccessRequest request, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
@@ -114,7 +117,8 @@ public abstract class PartnerServiceBase<TPartner>
         return string.IsNullOrWhiteSpace(kind)
             ? null
             : await Deps.Notices.LogAsync(
-                new NoticeEntry(kind, $"{partner.Code} {partner.Name}", partner.Name, NoticeRelatedType, partner.Id, ClientIdOf(partner)),
+                new NoticeEntry(kind, $"{partner.Code} {partner.Name}", partner.Name, NoticeRelatedType, partner.Id, ClientIdOf(partner),
+                    Contact: ContactOf(partner)),
                 cancellationToken).ConfigureAwait(false);
     }
 

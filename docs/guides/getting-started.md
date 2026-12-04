@@ -193,6 +193,9 @@ Never commit real secrets. In AWS they come from Secrets Manager.
 | `Storage:Disk:BaseUrl` | `https://localhost:7443`, the address upload and download links point to |
 | `Jwt:SigningKey` | dev-only key in `appsettings.Development.json` |
 | `SampleData:Password` | password of every sample account |
+| `Messaging:<Channel>:Provider` | `Log` for email, SMS, WhatsApp and push: messages are logged (masked), not sent |
+| `Notifications:Delivery:Enabled` | `true`: the API sends queued messages itself (the Worker does this in AWS) |
+| `Payments:Provider` | `Fake` gateway (development only); see [`messaging-and-payments.md`](../architecture/messaging-and-payments.md) |
 
 To test against S3-compatible storage instead, start RustFS
 (`docker compose -f deploy/local/docker-compose.yml up -d rustfs`) and run the API with
