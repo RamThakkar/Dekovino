@@ -75,7 +75,8 @@ whether automated backups are on, how far point-in-time restore reaches
 | `Logging:Console` | `FormatterName` (`json` deployed, `simple` locally), `FormatterOptions` |
 | `Api:ClientLogs` | `Enabled`, `MaxMessageLength`, `MaxFieldLength`, `PermitPerMinute` |
 | `Api:Hsts` | `MaxAgeDays`, `IncludeSubDomains` |
-| `Api` | `MaxRequestBodyBytes` (all request bodies), `RateLimit:PermitPerMinute`, `RateLimit:AuthPermitPerMinute` |
+| `Api` | `MaxRequestBodyBytes` (all request bodies), `RequestTimeoutSeconds` (504 after this; file transfers exempt), `RateLimit:PermitPerMinute`, `RateLimit:AuthPermitPerMinute`, `RateLimit:ExemptNetworks` (CIDR list not limited, for load tests; empty by default) |
+| `Kestrel:Limits` | `MaxConcurrentConnections`, `MaxConcurrentUpgradedConnections`, `MaxRequestHeaderCount`, `MaxRequestHeadersTotalSize`, `RequestHeadersTimeout`, `KeepAliveTimeout` |
 | `IdentityPolicy` | password rules, `MaxFailedSignInAttempts`, `LockoutMinutes` |
 | `Database:SqlServer` | `MaxRetryCount`, `MaxRetryDelaySeconds`, `CommandTimeoutSeconds` |
 | `Backup` | `Enabled`, `DbInstanceIdentifier`, `MaxSnapshotAgeHours`, `MaxRestoreLagMinutes` |
