@@ -164,7 +164,7 @@ $node = Find-Tool 'node' 'winget install OpenJS.NodeJS.LTS'
 if ([int]((& $node --version).TrimStart('v').Split('.')[0]) -lt 22) { Fail 'Node.js 22 or newer is needed:  winget install OpenJS.NodeJS.LTS' }
 $null = Find-Tool 'pnpm' 'npm install -g pnpm@9'
 $caddy = Find-Tool 'caddy' 'winget install CaddyServer.Caddy'
-$nssm = Find-Tool 'nssm' 'winget install NSSM.NSSM'
+$nssm = Find-Tool 'nssm' 'choco install nssm -y  (Chocolatey; winget fails when nssm.cc is down, see docs/guides/windows-staging.md)'
 Write-Host 'dotnet, node, pnpm, caddy and nssm found.'
 
 # ---- 2. Settings (saved, so later runs need no parameters) and secrets (created once) ----
