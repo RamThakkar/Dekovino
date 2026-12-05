@@ -1,0 +1,10 @@
+{
+  "extends": "@dekovino/config/tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    // The portal-kit components it renders are app code, checked with the apps' settings.
+    "exactOptionalPropertyTypes": false,
+    "noUncheckedIndexedAccess": false
+  },
+  "include": ["src"]
+}

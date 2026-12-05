@@ -101,3 +101,12 @@ export const tinyPng = Buffer.from(
 export async function openAccountMenu(page: Page): Promise<void> {
   await page.getByLabel("Account menu").click()
 }
+
+/**
+ * Waits out the API's sign-in window (sign-in and token refresh share 10 a minute per
+ * address). A suite that signs in several times calls it at the end, so the next suite's
+ * sign-in and reload refresh aren't refused with 429.
+ */
+export async function waitForAuthWindow(): Promise<void> {
+  await new Promise(done => setTimeout(done, 61_000))
+}

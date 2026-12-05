@@ -2,11 +2,12 @@ import { appLinks } from "@dekovino/portal-kit/app-links"
 import { completeDemoOrder } from "@dekovino/portal-kit/demo-records"
 import { FeedbackTable } from "@dekovino/portal-kit/FeedbackTable"
 import { FileUpload } from "@dekovino/portal-kit/FileUpload"
-import { PartnerConsole } from "@dekovino/portal-kit/PartnerConsole"
+import { PartnerConsole } from "@dekovino/admin-console"
 import { EcatalogueConsole, CommercialConsole } from "@dekovino/portal-kit/CommercialConsole"
 import { useLocalData, type DemoNotice } from "@dekovino/portal-kit/feedback-state"
 import { AccountMenu } from "@dekovino/portal-kit/AccountMenu"
 import { ModuleTitle } from "@dekovino/portal-kit/ModuleTitle"
+import { SampleDataNotice } from "@dekovino/portal-kit/SampleDataNotice"
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react"
 import { LocalIcon } from "@dekovino/portal-kit/LocalIcon"
 import { useSession, useTheme } from "@dekovino/app-shell"
@@ -27,6 +28,10 @@ import { UserManagement } from "./user-management"
 import { OverviewContent } from "./overview"
 
 import { CatalogueConsole } from "@dekovino/portal-kit/CatalogueConsole"
+
+// Screens that read and save through the API. Every other screen still shows browser-local
+// sample data and says so; remove a screen from that state by adding it here once wired.
+const apiSections = new Set<ModuleId>(["overview", "onboard-clients", "clients", "dealers", "brand-management"])
 
 const storageKey = "dk-admin-demo-v1"
 const productSeedKey = "dk-admin-products-workbook-v2"
@@ -391,7 +396,8 @@ function App() {
       <main id="main" className="main-content" tabIndex={-1}>
         {message && <div className="feedback" role="status"><LocalIcon name="CircleCheck" size={18} /><span>{message}</span><Button variant="ghost" size="icon-sm" aria-label="Dismiss message" onClick={() => setMessage("")}><LocalIcon name="X" size={16} /></Button></div>}
         {secondaryNavigation()}
-        {section === "overview" ? overview() : section === "users" ? <UserManagement users={data.users} onCreate={user => setData(current => ({ ...current, users: [user, ...current.users] }))} onUpdate={user => setData(current => ({ ...current, users: current.users.map(item => item.id === user.id ? user : item) }))} /> : section === "notifications" ? notifications() : section === "payments" ? paymentsPage() : section === "onboard-clients" ? <PartnerConsole key="onboard" kind="clients" Icon={LocalIcon} onboard /> : section === "clients" || section === "dealers" ? <PartnerConsole key={section} kind={section} Icon={LocalIcon} /> : section === "catalogues" ? <EcatalogueConsole Icon={LocalIcon}/> : section === "offers" || section === "ranges" ? <CommercialConsole key={section} kind={section} Icon={LocalIcon}/> : section === "brand-management" ? <BrandManagement clients={[...productClients, ...data.clients.filter(item => item.name !== "Sample Surface Co." && !productClients.some(seed => seed.name === item.name))]} products={data.products} /> : section === "products" ? productsPage() : section === "banners" ? <CatalogueConsole key="banners" kind="banners" Icon={LocalIcon} /> : recordsPage()}
+        {!apiSections.has(section) && <SampleDataNotice Icon={LocalIcon} />}
+        {section === "overview" ? overview() : section === "users" ? <UserManagement users={data.users} onCreate={user => setData(current => ({ ...current, users: [user, ...current.users] }))} onUpdate={user => setData(current => ({ ...current, users: current.users.map(item => item.id === user.id ? user : item) }))} /> : section === "notifications" ? notifications() : section === "payments" ? paymentsPage() : section === "onboard-clients" ? <PartnerConsole key="onboard" kind="clients" Icon={LocalIcon} onboard /> : section === "clients" || section === "dealers" ? <PartnerConsole key={section} kind={section} Icon={LocalIcon} /> : section === "catalogues" ? <EcatalogueConsole Icon={LocalIcon}/> : section === "offers" || section === "ranges" ? <CommercialConsole key={section} kind={section} Icon={LocalIcon}/> : section === "brand-management" ? <BrandManagement /> : section === "products" ? productsPage() : section === "banners" ? <CatalogueConsole key="banners" kind="banners" Icon={LocalIcon} /> : recordsPage()}
       </main>
     </div>
     {mobileNav && <button className="nav-backdrop" aria-label="Close category menu" onClick={() => setMobileNav(false)} />}

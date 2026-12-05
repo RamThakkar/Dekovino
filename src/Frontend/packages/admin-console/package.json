@@ -1,0 +1,35 @@
+{
+  "name": "@dekovino/admin-console",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Platform screens wired to the API, shared by the Super Admin app and the designer app (a designer sees the ones their work areas grant).",
+  "sideEffects": [
+    "**/*.css"
+  ],
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@dekovino/api-client": "workspace:*",
+    "@dekovino/app-shell": "workspace:*",
+    "@dekovino/portal-kit": "workspace:*",
+    "@tanstack/react-query": "5.108.4"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@dekovino/config": "workspace:*",
+    "@dekovino/testing": "workspace:*",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "typescript": "5.6.3"
+  }
+}
