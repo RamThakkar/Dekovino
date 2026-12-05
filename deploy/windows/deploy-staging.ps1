@@ -31,7 +31,7 @@
 param(
     [string]$SiteAddress,
     [string]$SqlServer,
-    [string]$InstallRoot = 'C:\Dekovino',
+    [string]$InstallRoot = 'C:\DekovinoStaging',
     [switch]$SkipBuild,
     [switch]$NoPull,
     [switch]$LoadTestMode,

@@ -23,7 +23,7 @@ param(
     [int]$P95Ms = 800,
     [string]$BaseUrl,
     [string]$AdminPassword,
-    [string]$InstallRoot = 'C:\Dekovino'
+    [string]$InstallRoot = 'C:\DekovinoStaging'
 )
 
 $ErrorActionPreference = 'Stop'

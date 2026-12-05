@@ -21,7 +21,8 @@ public static class DiskFileEndpoints
     {
         // File transfers can take longer than Api:RequestTimeoutSeconds on a slow connection;
         // Kestrel's minimum data rate still drops clients that stall.
-        var group = app.MapGroup(Route).AllowAnonymous().ExcludeFromDescription().DisableRequestTimeout();
+        var group = app.MapGroup(Route).AllowAnonymous().ExcludeFromDescription();
+        group.DisableRequestTimeout();
         group.MapPut("/{token}", UploadAsync);
         group.MapGet("/{token}", DownloadAsync);
     }
