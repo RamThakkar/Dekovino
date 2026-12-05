@@ -22,7 +22,7 @@
     "demo": "turbo run build && node scripts/build-demo-bundle.mjs && node scripts/serve-demo.mjs"
   },
   "devDependencies": {
-    "@types/node": "22.9.0",
+    "@types/node": "26.6.11",
     "@vitejs/plugin-react": "^6",
     "@vitest/coverage-v8": "^5.1.2",
     "@vitest/ui": "^5.1.2",

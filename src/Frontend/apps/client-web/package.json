@@ -23,7 +23,7 @@
     "@dekovino/config": "workspace:*",
     "@dekovino/testing": "workspace:*",
     "@eslint/js": "^10",
-    "@types/node": "^24",
+    "@types/node": "^26",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "@vitejs/plugin-react": "^6",
