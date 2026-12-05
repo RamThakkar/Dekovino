@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from "node:fs"
 import { resolve } from "node:path"
-import { expect, type Page } from "@playwright/test"
+import { expect, request, type APIRequestContext, type Page } from "@playwright/test"
 
 // Accounts and the sample password come from the API tests' settings (tests/Api/config.json),
 // so both suites use the same Development sample data and nothing is written twice.
@@ -13,7 +13,11 @@ const qa = JSON.parse(readFileSync(resolve(repo, "tests/Api/config.json"), "utf8
 export const accounts = {
   admin: qa.accounts.admin?.email ?? "",
   client: qa.accounts.alpha?.email ?? "",
+  designer: qa.accounts.meera?.email ?? "",
 }
+
+/** The API itself (not through the app), for setting up records and checking what a screen saved. */
+export const apiUrl = process.env.E2E_API_URL ?? "http://localhost:5080"
 export const samplePassword = qa.samplePassword
 
 /** Everything the tests make the browser log on purpose carries this, so the log scan can skip it. */
@@ -59,6 +63,40 @@ export async function signIn(page: Page, email: string, password: string): Promi
     await page.waitForTimeout(61_000)
   }
 }
+
+/** Error entries the run didn't cause on purpose. */
+export function unexpectedServerErrors(): string[] {
+  return serverLogErrors().filter(entry => !entry.includes(probeMarker))
+}
+
+/**
+ * Signs in to the API directly and returns a request context that sends the token. Waits
+ * out the sign-in rate limit (10 a minute per address) when an earlier suite used it up.
+ */
+export async function apiAs(email: string, password: string = samplePassword): Promise<APIRequestContext> {
+  const anonymous = await request.newContext({ baseURL: apiUrl })
+  try {
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const response = await anonymous.post("/api/auth/login", { data: { email, password } })
+      if (response.status() === 429) {
+        await new Promise(done => setTimeout(done, (Number(response.headers()["retry-after"]) || 60) * 1000 + 1000))
+        continue
+      }
+      expect(response.status(), `API sign-in as ${email}`).toBe(200)
+      const { accessToken } = (await response.json()) as { accessToken: string }
+      return await request.newContext({ baseURL: apiUrl, extraHTTPHeaders: { Authorization: `Bearer ${accessToken}` } })
+    }
+    throw new Error(`API sign-in as ${email} stayed rate limited.`)
+  } finally {
+    await anonymous.dispose()
+  }
+}
+
+/** A real 1×1 PNG (the API checks the file's signature, not only its name). */
+export const tinyPng = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
+  "base64",
+)
 
 export async function openAccountMenu(page: Page): Promise<void> {
   await page.getByLabel("Account menu").click()

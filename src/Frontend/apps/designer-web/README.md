@@ -33,7 +33,7 @@ Copy `.env.example` to `.env.local`.
 
 ## Notes
 
-- Runs on the client's browser-local demo data; there is no sign-in or API call yet.
+- Sign-in is required (accounts with `Designer.Workspace.View`). Wired to the API: the work desk, the request board (start, upload the final image, return, nudge) and notifications. Menu entries follow the designer's permissions. The shared consoles (products, banners, clients, ...) still use browser-local sample data; see `docs/guides/frontend-qa.md`.
 - Shared components and demo state come from `@dekovino/portal-kit`.
 - Start-up, error handling, logging to the server, notices and the theme come from `@dekovino/app-shell` (`src/main.tsx` is one `startApp` call).
 - Original client notes for this app: `docs/design/delivery-notes/apps/designer-web.md`.

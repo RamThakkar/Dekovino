@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { pagedSchema } from '../paging';
 
 /** Schemas mirroring the backend Access/Auth contracts. */
 
@@ -34,13 +35,7 @@ export const userSummarySchema = z.object({
 });
 export type UserSummary = z.infer<typeof userSummarySchema>;
 
-export const pagedUsersSchema = z.object({
-  items: z.array(userSummarySchema),
-  totalCount: z.number(),
-  pageNumber: z.number(),
-  pageSize: z.number(),
-  totalPages: z.number(),
-});
+export const pagedUsersSchema = pagedSchema(userSummarySchema);
 export type PagedUsers = z.infer<typeof pagedUsersSchema>;
 
 export const roleSummarySchema = z.object({

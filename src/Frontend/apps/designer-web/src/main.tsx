@@ -2,5 +2,16 @@ import { startApp } from "@dekovino/app-shell"
 import App from "./App"
 import "./index.css"
 
-// Runs on demo data until its screens are wired to the API (no sign-in yet).
-startApp({ app: "designer", env: import.meta.env }, <App />)
+startApp(
+  {
+    app: "designer",
+    env: import.meta.env,
+    signIn: {
+      title: "Dekovino Designer",
+      logoSrc: "./assets/logo.png",
+      // In-house designers only: the API still checks every request.
+      canUse: (user) => user.permissions.includes("Designer.Workspace.View"),
+    },
+  },
+  <App />,
+)
