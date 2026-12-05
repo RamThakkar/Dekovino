@@ -93,11 +93,11 @@ test("ADM-PRT-002 Onboarding a client saves the record, the ID proof and a worki
 
 test("ADM-PRT-003 Edit details changes the saved record", async () => {
   await page.getByRole("button", { name: "Edit details" }).click()
-  await page.getByLabel("GST number").fill("24ABCDE1234F1Z5")
+  await page.getByLabel("GST number").fill("27AAPFU0939F1ZV")
   await page.getByRole("button", { name: "Save client" }).click()
 
-  await expect(page.getByLabel("Client details")).toContainText("24ABCDE1234F1Z5")
-  expect((await client()).gst).toBe("24ABCDE1234F1Z5")
+  await expect(page.getByLabel("Client details")).toContainText("27AAPFU0939F1ZV")
+  expect((await client()).gst).toBe("27AAPFU0939F1ZV")
 })
 
 test("ADM-PRT-004 Revoke, restore and renew change the client's access", async () => {
