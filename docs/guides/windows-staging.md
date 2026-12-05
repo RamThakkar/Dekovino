@@ -86,7 +86,7 @@ minute while the services restart. Data and uploaded files are kept.
 | `-SqlServer "localhost\SQLEXPRESS"` | Another SQL Server instance. Saved for later runs. |
 | `-NoPull` | Deploy the code as it is, without `git pull`. |
 | `-SkipBuild` | Restart with the last build (about a minute). |
-| `-LoadTestMode` | No rate limits for callers on this machine (for a capacity test, below). |
+| `-LoadTestMode` | No rate limits for this machine's own addresses (for a capacity test, below). Other devices are still limited. |
 | `-NoFirewall` | Don't open the HTTPS port in the Windows firewall. |
 
 ## Opening it from other devices

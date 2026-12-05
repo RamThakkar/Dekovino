@@ -25,7 +25,7 @@
 
 .EXAMPLE
   .\deploy\windows\deploy-staging.ps1 -LoadTestMode -SkipBuild
-  Restart without rate limits for callers on this machine, for a capacity test
+  Restart without rate limits for this machine's own addresses, for a capacity test
   (tests\Load\run-load-test.ps1). Run again without -LoadTestMode afterwards.
 #>
 [CmdletBinding()]
@@ -295,7 +295,15 @@ Copy-Item (Join-Path $PSScriptRoot 'Caddyfile') (Join-Path $paths.Config 'Caddyf
 
 # Machine values and secrets go into the deployed appsettings.LocalStaging.json, readable
 # only by its service and administrators.
-$exempt = if ($LoadTestMode) { @('127.0.0.1/32', '::1/128') } else { @() }
+# Load-test mode: this machine's own addresses (the site name resolves to its network IP,
+# not to 127.0.0.1) are not rate limited. Everyone else still is.
+$exempt = $null
+if ($LoadTestMode) {
+    $exempt = @('127.0.0.1/32', '::1/128')
+    foreach ($ip in (Get-NetIPAddress -ErrorAction SilentlyContinue | Where-Object { $_.IPAddress -notmatch '^(127\.|::1$|fe80:)' })) {
+        $exempt += $ip.IPAddress.Split('%')[0] + $(if ($ip.AddressFamily -eq 'IPv6') { '/128' } else { '/32' })
+    }
+}
 $machine = @{
     api    = [ordered]@{
         'ConnectionStrings:Default'        = "Server=$($settings.SqlServer);Database=Dekovino;Integrated Security=True;TrustServerCertificate=True;"
