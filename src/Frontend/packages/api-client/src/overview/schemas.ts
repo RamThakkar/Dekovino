@@ -13,7 +13,7 @@ export type OverviewMetric = z.infer<typeof overviewMetricSchema>;
 export const attentionItemSchema = z.object({
   /** What the item is, e.g. `order`, `enquiry`, `design-request`. */
   kind: z.string(),
-  id: z.string().uuid(),
+  id: z.guid(),
   code: z.string(),
   title: z.string(),
   reason: z.string(),

@@ -1,5 +1,5 @@
 import { ApiError } from '@dekovino/api-client';
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import { describe, expect, it, vi, screen } from '@dekovino/testing';
 import { readAppConfig } from './config';
 import { describeError, fieldError } from './errors/describeError';
@@ -83,6 +83,17 @@ function FailingSave() {
   );
 }
 
+function BadContract() {
+  const query = useQuery({
+    queryKey: ['overview'],
+    // Like a response that doesn't match its schema: not an HTTP error, so only this logs it.
+    queryFn: async (): Promise<string> => {
+      throw new TypeError('Expected a GUID at "id"');
+    },
+  });
+  return <p>{query.isError ? 'failed' : 'loading'}</p>;
+}
+
 function Crash(): never {
   throw new Error('render failed');
 }
@@ -94,6 +105,17 @@ describe('app providers', () => {
     await user.click(screen.getByRole('button', { name: 'Save' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Pincode 400001 is already registered.');
+  });
+
+  it('logs data that does not match its schema, so contract mismatches reach the server log', { timeout: 10_000 }, async () => {
+    const error = vi.spyOn(logger, 'error').mockImplementation(() => undefined);
+
+    renderInApp(<BadContract />, { appQueryClient: true });
+
+    // The app retries twice (1 s and 2 s apart) before giving up.
+    expect(await screen.findByText('failed', {}, { timeout: 8000 })).toBeInTheDocument();
+    expect(error).toHaveBeenCalledWith('Loading data failed', expect.any(TypeError), expect.objectContaining({ source: 'query', key: '["overview"]' }));
+    error.mockRestore();
   });
 
   it('shows a recovery screen and logs a render crash', () => {

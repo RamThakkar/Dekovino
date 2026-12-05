@@ -14,10 +14,10 @@ export type AuthResponse = z.infer<typeof authResponseSchema>;
 
 /** GET /api/auth/me: the signed-in user. */
 export const currentUserSchema = z.object({
-  id: z.string().uuid(),
+  id: z.guid(),
   email: z.string().nullable(),
   fullName: z.string().nullable(),
-  tenantId: z.string().uuid().nullable(),
+  tenantId: z.guid().nullable(),
   roles: z.array(z.string()),
   permissions: z.array(z.string()),
   passwordChangeRequired: z.boolean(),
@@ -25,10 +25,10 @@ export const currentUserSchema = z.object({
 export type CurrentUser = z.infer<typeof currentUserSchema>;
 
 export const userSummarySchema = z.object({
-  id: z.string().uuid(),
+  id: z.guid(),
   email: z.string().nullable(),
   fullName: z.string().nullable(),
-  tenantId: z.string().uuid().nullable(),
+  tenantId: z.guid().nullable(),
   isActive: z.boolean(),
   roles: z.array(z.string()),
 });
@@ -44,7 +44,7 @@ export const pagedUsersSchema = z.object({
 export type PagedUsers = z.infer<typeof pagedUsersSchema>;
 
 export const roleSummarySchema = z.object({
-  id: z.string().uuid(),
+  id: z.guid(),
   name: z.string(),
   moduleArea: z.string().nullable(),
   isSystemRole: z.boolean(),
@@ -60,7 +60,7 @@ export const permissionGrantViewSchema = z.object({
 export type PermissionGrantView = z.infer<typeof permissionGrantViewSchema>;
 
 export const userAccessViewSchema = z.object({
-  userId: z.string().uuid(),
+  userId: z.guid(),
   roles: z.array(z.string()),
   permissions: z.array(permissionGrantViewSchema),
 });

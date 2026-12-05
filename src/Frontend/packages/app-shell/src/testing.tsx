@@ -64,7 +64,8 @@ export const fixtures = {
   },
   user(overrides: Partial<CurrentUser> = {}): CurrentUser {
     return {
-      id: '3f2c1d4e-5b6a-4c7d-8e9f-0a1b2c3d4e5f',
+      // Shaped like the API's ids: EF Core's sequential GUIDs have no RFC version bits.
+      id: '1a2b3c4d-5e6f-0718-293a-4b5c6d7e8f90',
       email: 'admin@dekovino.local',
       fullName: 'Platform Admin',
       tenantId: null,

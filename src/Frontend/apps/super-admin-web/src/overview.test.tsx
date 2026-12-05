@@ -9,7 +9,7 @@ const overview = {
     { key: "something-new", label: "A metric this screen doesn't know", value: 3 },
   ],
   attention: [
-    { kind: "order", id: "0197a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b", code: "ORD-0042", title: "Oak Veneer 1mm", reason: "Overdue in Placed", sinceUtc: "2026-12-01T09:30:00Z" },
+    { kind: "order", id: "1a2b3c4d-5e6f-0718-293a-4b5c6d7e8f91", code: "ORD-0042", title: "Oak Veneer 1mm", reason: "Overdue in Placed", sinceUtc: "2026-12-01T09:30:00Z" },
   ],
 }
 
