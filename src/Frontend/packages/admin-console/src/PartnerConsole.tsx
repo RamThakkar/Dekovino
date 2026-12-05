@@ -13,6 +13,7 @@ import {
   type DealerSummary,
   type PartnerStatus,
 } from "@dekovino/api-client"
+import type { UseQueryResult } from "@tanstack/react-query"
 import { QueryState, formError, useApi, useNotify, useSession } from "@dekovino/app-shell"
 import { downloadCSV, parseCSV } from "@dekovino/portal-kit/csv"
 import { FeedbackTable } from "@dekovino/portal-kit/FeedbackTable"
@@ -92,7 +93,8 @@ export function PartnerConsole({ kind, Icon, area = "Admin", onboard = false }: 
   const dealers = useDealers(api.partners, kind === "dealers" ? clientId || undefined : undefined, search)
   const client = useClient(api.partners, kind === "dealers" && clientId ? clientId : kind === "clients" ? selected || undefined : undefined)
   const dealer = useDealer(api.partners, kind === "dealers" ? selected || undefined : undefined)
-  const detailQuery = kind === "clients" ? client : dealer
+  // One of the two detail queries, by kind; both resolve to a Detail.
+  const detailQuery = (kind === "clients" ? client : dealer) as UseQueryResult<Detail>
   const detail: Detail | undefined = selected ? detailQuery.data : undefined
   const owner = kind === "dealers" ? client.data : undefined
 
