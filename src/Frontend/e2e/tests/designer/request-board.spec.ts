@@ -62,7 +62,8 @@ test("DSG-UI-002 The designer signs in and the work desk shows the API's live co
 
 test("DSG-UI-003 The request the admin assigned is on the request board", async () => {
   await page.getByRole("button", { name: "Open request board" }).click()
-  await page.getByRole("button", { name: new RegExp(title) }).click()
+  await expect(page.getByRole("heading", { name: "Request board" })).toBeVisible()
+  await page.getByRole("complementary", { name: "Design requests" }).getByRole("button", { name: new RegExp(title) }).click()
 
   await expect(board()).toBeVisible()
   await expect(board().getByText("Assigned", { exact: true })).toBeVisible()
