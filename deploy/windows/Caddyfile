@@ -13,6 +13,10 @@
 	auto_https disable_redirects
 	skip_install_trust
 
+	# On stop, wait at most 10 seconds for open connections (the default waits forever,
+	# which hangs a service stop or a Windows shutdown).
+	grace_period 10s
+
 	servers {
 		# Drop slow or stalled clients early (slowloris), cap header size.
 		timeouts {

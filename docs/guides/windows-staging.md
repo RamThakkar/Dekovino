@@ -120,7 +120,7 @@ kept with a date in the name.
 | The API doesn't start | Read the end of `api.log`. Then run the script again. |
 | The browser says the site isn't secure | Install the root certificate (above), restart the browser. |
 | `/health/ready` says Degraded | Normal here: there is no Redis cache. Optional: install Memurai (a Redis for Windows), and the cache is used automatically. |
-| Stop everything | `Stop-Service DekovinoWeb, DekovinoWorker, DekovinoApi`. They start again with Windows or with the script. |
+| Stop everything | `Stop-Service DekovinoWeb, DekovinoWorker, DekovinoApi` (as administrator). They start again with Windows or with the script. |
 
 ## Load testing
 

@@ -130,6 +130,20 @@ function Wait-Http([string]$url, [int]$seconds, [string]$name) {
     Write-Host "$name did not answer at $url within $seconds seconds." -ForegroundColor Red
     return $false
 }
+function Stop-DekovinoService([string]$name) {
+    # A stop that takes longer than a minute is ended, so a deploy never hangs.
+    $service = Get-Service $name -ErrorAction SilentlyContinue
+    if (-not $service -or $service.Status -eq 'Stopped') { return }
+    sc.exe stop $name | Out-Null
+    try { $service.WaitForStatus('Stopped', [TimeSpan]::FromSeconds(60)) }
+    catch {
+        Write-Host "$name did not stop within a minute; ending it." -ForegroundColor Yellow
+        $processId = (Get-CimInstance Win32_Service -Filter "Name='$name'").ProcessId
+        if ($processId) { taskkill /PID $processId /T /F | Out-Null }
+        $service.WaitForStatus('Stopped', [TimeSpan]::FromSeconds(30))
+    }
+    $global:LASTEXITCODE = 0
+}
 function Invoke-Sql([string]$sql) {
     $connection = New-Object System.Data.SqlClient.SqlConnection("Server=$($settings.SqlServer);Database=master;Integrated Security=True;TrustServerCertificate=True;Connect Timeout=15")
     try {
@@ -270,7 +284,7 @@ Write-Host 'Databases Dekovino and Dekovino_Hangfire are ready for the services.
 
 # ---- 7. Deploy: stop, copy, configure, start ----
 Step 'Deploying'
-foreach ($name in @('DekovinoWeb', 'DekovinoWorker', 'DekovinoApi')) { Stop-Service $name -Force -ErrorAction SilentlyContinue }
+foreach ($name in @('DekovinoWeb', 'DekovinoWorker', 'DekovinoApi')) { Stop-DekovinoService $name }
 
 foreach ($folder in 'api', 'worker', 'site') {
     robocopy (Join-Path $paths.Build $folder) (Join-Path $paths.App $folder) /MIR /R:3 /W:2 /NFL /NDL /NJH /NJS /NP | Out-Null
