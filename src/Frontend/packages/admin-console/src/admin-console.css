@@ -1,0 +1,5 @@
+/* Small additions for the API-wired admin screens; the rest comes from portal-kit's console styles. */
+.partner-directory-search { display:grid; gap:6px; max-width:420px; margin-bottom:16px; font-weight:600; }
+.partner-brand-choices { display:flex; flex-wrap:wrap; gap:10px 20px; }
+.partner-brand-choices label { display:inline-flex; align-items:center; gap:8px; font-weight:500; }
+.partner-brand-choices small { color:var(--muted,var(--muted-foreground)); }

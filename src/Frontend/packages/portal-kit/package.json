@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Shared portal UI kit from the approved client design: tables, uploads, proof viewer, account menu, catalogue/partner/commercial consoles, demo state.",
+  "description": "Shared portal UI kit from the approved client design: tables, uploads, proof viewer, account menu, catalogue/commercial consoles, demo state.",
   "sideEffects": [
     "**/*.css"
   ],
@@ -44,8 +44,6 @@
     "./FileUpload": "./src/FileUpload.tsx",
     "./LocalIcon": "./src/LocalIcon.tsx",
     "./ModuleTitle": "./src/ModuleTitle.tsx",
-    "./partner-brands": "./src/partner-brands.ts",
-    "./PartnerConsole": "./src/PartnerConsole.tsx",
     "./PasswordInput": "./src/PasswordInput.tsx",
     "./persona-foundations.css": {
       "style": "./src/persona-foundations.css",
@@ -70,6 +68,11 @@
     },
     "./RecordActions": "./src/RecordActions.tsx",
     "./RecordToolbar": "./src/RecordToolbar.tsx",
+    "./sample-data-notice.css": {
+      "style": "./src/sample-data-notice.css",
+      "default": "./src/sample-data-notice.css"
+    },
+    "./SampleDataNotice": "./src/SampleDataNotice.tsx",
     "./select-control.css": {
       "style": "./src/select-control.css",
       "default": "./src/select-control.css"

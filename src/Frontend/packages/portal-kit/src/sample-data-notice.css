@@ -1,0 +1,3 @@
+.sample-data-notice { display: flex; align-items: center; gap: 10px; margin: 0 0 16px; padding: 10px 14px; border: 1px dashed #b7791f; border-radius: 10px; background: #fff8e6; color: #7a4b00; font-size: 13px; line-height: 1.4; }
+.sample-data-notice strong { font-weight: 800; }
+:root.dark .sample-data-notice, .dark .sample-data-notice { border-color: #d69e2e; background: #2b2110; color: #f6d48a; }

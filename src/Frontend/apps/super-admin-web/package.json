@@ -12,6 +12,7 @@
     "format": "prettier --write \"**/*.{ts,tsx}\""
   },
   "dependencies": {
+    "@dekovino/admin-console": "workspace:*",
     "@dekovino/api-client": "workspace:*",
     "@dekovino/app-shell": "workspace:*",
     "@dekovino/portal-kit": "workspace:*",

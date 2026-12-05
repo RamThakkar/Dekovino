@@ -13,7 +13,7 @@ export { useSession, type Session, type SessionStatus } from './session/SessionP
 export { RequireSignIn, type SignInOptions } from './session/RequireSignIn';
 
 // Errors, notices and logging
-export { describeError, fieldError, type ErrorDescription } from './errors/describeError';
+export { describeError, fieldError, formError, type ErrorDescription } from './errors/describeError';
 export { useNotify, type Notify } from './notifications/Notifications';
 export { logger, type Logger, type LogLevel, type LogEntry, type LogSink } from './observability/logger';
 export { ErrorBoundary } from './observability/ErrorBoundary';

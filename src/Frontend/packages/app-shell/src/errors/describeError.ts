@@ -41,3 +41,17 @@ export function fieldError(error: unknown, field: string): string | undefined {
   const key = Object.keys(errors).find((k) => k.toLowerCase() === field.toLowerCase());
   return key ? errors[key]?.join(' ') : undefined;
 }
+
+/**
+ * One line for a form: the API's field messages when it refused the input (400), otherwise
+ * the same wording as describeError.
+ */
+export function formError(error: unknown): string {
+  if (error instanceof ApiError && error.validationErrors) {
+    const messages = Object.values(error.validationErrors).flat();
+    if (messages.length) {
+      return messages.join(' ');
+    }
+  }
+  return describeError(error).message;
+}

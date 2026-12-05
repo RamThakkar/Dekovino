@@ -1,102 +1,76 @@
-import { fillDemoFields } from "@dekovino/portal-kit/demo-records"
+import {
+  useBrandCatalogues,
+  useBrands,
+  useCatalogueMutation,
+  useCategories,
+  useClient,
+  useClients,
+  type Brand,
+} from "@dekovino/api-client"
+import { can } from "@dekovino/admin-console"
+import { QueryState, formError, useApi, useNotify, useSession } from "@dekovino/app-shell"
+import { LocalIcon } from "@dekovino/portal-kit/LocalIcon"
 import { ModuleTitle } from "@dekovino/portal-kit/ModuleTitle"
 import { Fragment, useEffect, useState, type FormEvent } from "react"
-import { LocalIcon } from "@dekovino/portal-kit/LocalIcon"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
-import { productCatalogues, type Row } from "./data"
 
-type Brand = {
-  id: string
-  clientId: string
-  name: string
-  categories: string
-  onboarded: string
-  validTill: string
-  thumbnail: string
-  status: "Active" | "Pending activation"
-}
-
-const storageKey = "dk-admin-brands-v1"
-const catalogueCoverPhotos: Record<string, string> = {
-  "BRD-001": "photo-1762978902169-e5789f7b56b8",
-  "BRD-002": "photo-1621295693450-080546d2ec8e",
-  "BRD-003": "photo-1678794792916-e5cb1217bed1",
-  "BRD-004": "photo-1759078145149-ff7d5f5ebe6e",
-  "BRD-005": "photo-1566041510394-cf7c8fe21800",
-}
-const catalogueCover = (id: string) => catalogueCoverPhotos[id] ? `https://images.unsplash.com/${catalogueCoverPhotos[id]}?auto=format&fit=crop&w=512&h=512&q=80` : ""
-const isSampleCover = (brand: Brand) => brand.thumbnail.startsWith("https://images.unsplash.com/")
+const statusLabels: Record<Brand["status"], string> = { PendingActivation: "Pending activation", Active: "Active", Expired: "Expired" }
 const today = () => new Date().toLocaleDateString("en-CA")
-const formatDate = (value: string) => value ? new Date(`${value}T00:00:00`).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" }) : "Pending"
-const brandStatus = (brand: Brand) => brand.status === "Pending activation" || !brand.validTill ? "Pending activation" : brand.validTill < today() ? "Expired" : "Active"
+const formatDate = (value: string) => new Date(`${value}T00:00:00`).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })
+const formatSize = (bytes: number) => bytes >= 1_000_000 ? `${(bytes / 1_000_000).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1000))} KB`
 const brandPath = () => { const params = new URLSearchParams(location.hash.split("?")[1] || ""); return { clientId: params.get("client") || "", brandId: params.get("brand") || "" } }
-
-function readBrands(clients: Row[]): Brand[] {
-  let brands: Brand[] = []
-  try {
-    const stored = JSON.parse(localStorage.getItem(storageKey) || "null")
-    if (Array.isArray(stored)) brands = stored.filter(item => item && typeof item.id === "string" && typeof item.clientId === "string") as Brand[]
-  } catch { /* Use client records when the browser copy cannot be read. */ }
-  for (const item of productCatalogues) {
-    if (!brands.some(brand => brand.id === item.id || brand.clientId === "CLI-0001" && brand.name.toLowerCase() === item.name.toLowerCase())) {
-      brands.push({ id: item.id, clientId: "CLI-0001", name: item.name, categories: item.category, onboarded: "", validTill: "", thumbnail: catalogueCover(item.id), status: "Pending activation" })
-    }
-  }
-  let next = Math.max(0, ...brands.map(item => Number(item.id.split("-").at(-1)) || 0)) + 1
-  for (const client of clients) {
-    for (const name of (client.brands || "").split(",").map(value => value.trim()).filter(Boolean)) {
-      if (!brands.some(brand => brand.clientId === client.id && brand.name.toLowerCase() === name.toLowerCase())) {
-        brands.push({ id: `BRD-${String(next++).padStart(3, "0")}`, clientId: client.id, name, categories: "", onboarded: client.onboarded || "", validTill: client.validTill || "", thumbnail: "", status: "Active" })
-      }
-    }
-  }
-  return brands.map(brand=>fillDemoFields(brand,{categories:"Laminates",onboarded:"2026-11-01",validTill:"2027-11-01"})).map(brand => brand.clientId === "CLI-0001" && !brand.thumbnail && catalogueCoverPhotos[brand.id] ? { ...brand, thumbnail: catalogueCover(brand.id) } : brand)
-}
-
-async function imageData(file: File): Promise<string> {
-  if (!file.type.startsWith("image/")) throw new Error("Choose a PNG, JPEG or WebP image.")
-  if (file.size > 5_000_000) throw new Error("Choose an image smaller than 5 MB.")
-  const bitmap = await createImageBitmap(file)
-  const scale = Math.min(1, 320 / bitmap.width, 240 / bitmap.height)
-  const canvas = document.createElement("canvas")
-  canvas.width = Math.max(1, Math.round(bitmap.width * scale))
-  canvas.height = Math.max(1, Math.round(bitmap.height * scale))
-  canvas.getContext("2d")?.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
-  bitmap.close()
-  return canvas.toDataURL("image/jpeg", .78)
-}
 
 function Thumbnail({ brand }: { brand: Brand }) {
   const [failed, setFailed] = useState(false)
-  return brand.thumbnail && !failed ? <img className="brand-thumbnail" src={brand.thumbnail} alt={isSampleCover(brand) ? `Illustrative cover for ${brand.name}` : `${brand.name} thumbnail`} onError={() => setFailed(true)} /> : <img className="brand-thumbnail" src="../assets/supplied/607-thumb.jpg" alt="Illustrative surface sample; brand artwork not supplied" />
+  return brand.thumbnailUrl && !failed
+    ? <img className="brand-thumbnail" src={brand.thumbnailUrl} alt={`${brand.name} thumbnail`} onError={() => setFailed(true)} />
+    : <span className="brand-thumbnail brand-thumbnail-empty" role="img" aria-label="No thumbnail"><LocalIcon name="Image" size={20} /></span>
 }
 
-export function BrandManagement({ clients, products }: { clients: Row[]; products: Row[] }) {
-  const [brands, setBrands] = useState<Brand[]>(() => readBrands(clients))
+/**
+ * Brand Management on the API: choose a client, see and search their brands, register a brand
+ * (categories, dates and a thumbnail upload), activate or renew its access, and list the
+ * e-catalogues assigned to a brand. What a user may do follows SuperAdmin.Brands.*.
+ */
+export function BrandManagement() {
+  const api = useApi()
+  const notify = useNotify()
+  const { user } = useSession()
+  const canAdd = can(user, "Brands", "Add")
+  const canEdit = can(user, "Brands", "Edit")
   const [path, setPath] = useState(brandPath)
   const [query, setQuery] = useState("")
   const [adding, setAdding] = useState(false)
   const [error, setError] = useState("")
-  const [thumbnail, setThumbnail] = useState("")
-  const [thumbnailName, setThumbnailName] = useState("")
   const [renewId, setRenewId] = useState("")
   const [renewDate, setRenewDate] = useState("")
-  const [message, setMessage] = useState("")
-  const client = clients.find(item => item.id === path.clientId)
-  const brand = brands.find(item => item.id === path.brandId && item.clientId === path.clientId)
-  const clientBrands = brands.filter(item => item.clientId === path.clientId)
-  const catalogs = brand && client ? [...new Map(products.filter(item => item.client === client.name && (item.brandId === brand.id || item.brand?.trim().toLowerCase() === brand.name.toLowerCase()) && item.catalogueId).map(item => [item.catalogueId, item])).values()] : []
-  const search = query.trim().toLowerCase()
-  const matchingClients = clients.filter(item => `${item.id} ${item.name}`.toLowerCase().includes(search))
-  const matchingBrands = clientBrands.filter(item => `${item.id} ${item.name} ${item.categories}`.toLowerCase().includes(search))
-  const matchingCatalogs = catalogs.filter(item => `${item.catalogueId} ${item.catalogue} ${item.category}`.toLowerCase().includes(search))
 
-  useEffect(() => { localStorage.setItem(storageKey, JSON.stringify(brands)) }, [brands])
+  const search = query.trim()
+  const clients = useClients(api.partners, { ...(search && !path.clientId ? { search } : {}), pageSize: 100 })
+  const client = useClient(api.partners, path.clientId || undefined)
+  const brands = useBrands(api.catalogue, path.clientId || undefined, path.brandId ? "" : search)
+  const brand = brands.data?.items.find(item => item.id === path.brandId)
+  const catalogues = useBrandCatalogues(api.catalogue, path.brandId || undefined)
+  const categories = useCategories(api.catalogue)
+
+  const register = useCatalogueMutation(async (form: FormData) => {
+    const thumbnail = form.get("thumbnail")
+    const thumbnailUploadKey = thumbnail instanceof File && thumbnail.size ? await api.files.upload("brand-thumbnail", thumbnail) : null
+    return api.catalogue.registerBrand(path.clientId, {
+      name: String(form.get("name") ?? "").trim(),
+      categoryIds: form.getAll("categoryIds").map(String),
+      onboardedOn: String(form.get("onboarded") ?? ""),
+      accessValidTill: String(form.get("validTill") ?? ""),
+      thumbnailUploadKey,
+    })
+  })
+  const activate = useCatalogueMutation(({ id, date }: { id: string; date: string }) => api.catalogue.activateBrand(id, date))
+
   useEffect(() => {
-    const update = () => { setPath(brandPath()); setAdding(false); setRenewId(""); setQuery("") }
+    const update = () => { setPath(brandPath()); setAdding(false); setRenewId(""); setQuery(""); setError("") }
     window.addEventListener("hashchange", update)
     window.addEventListener("popstate", update)
     return () => { window.removeEventListener("hashchange", update); window.removeEventListener("popstate", update) }
@@ -107,52 +81,91 @@ export function BrandManagement({ clients, products }: { clients: Row[]; product
     if (clientId) params.set("client", clientId)
     if (brandId) params.set("brand", brandId)
     window.history.pushState(null, "", `#brand-management${params.size ? `?${params}` : ""}`)
-    setPath({ clientId, brandId }); setAdding(false); setThumbnail(""); setThumbnailName(""); setRenewId(""); setQuery(""); setError(""); setMessage("")
+    setPath({ clientId, brandId }); setAdding(false); setRenewId(""); setQuery(""); setError("")
   }
 
-  function closeAdd() { setAdding(false); setThumbnail(""); setThumbnailName(""); setError("") }
+  function closeAdd() { setAdding(false); setError("") }
 
-  function addBrand(event: FormEvent<HTMLFormElement>) {
+  async function addBrand(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (!client) return
-    const values = new FormData(event.currentTarget)
-    const name = String(values.get("name") || "").trim()
-    const categories = String(values.get("categories") || "").split(",").map(value => value.trim()).filter(Boolean).join(", ")
-    const onboarded = String(values.get("onboarded") || "")
-    const validTill = String(values.get("validTill") || "")
-    if (!name || !categories || !onboarded || !validTill) { setError("Complete all required fields."); return }
+    const form = new FormData(event.currentTarget)
+    const name = String(form.get("name") ?? "").trim()
+    const onboarded = String(form.get("onboarded") ?? "")
+    const validTill = String(form.get("validTill") ?? "")
+    if (!name || !onboarded || !validTill) { setError("Complete all required fields."); return }
+    if (!form.getAll("categoryIds").length) { setError("Choose at least one product category."); return }
     if (validTill < onboarded) { setError("Access validity must be on or after the onboard date."); return }
-    if (clientBrands.some(item => item.name.toLowerCase() === name.toLowerCase())) { setError("This client already has a brand with that name."); return }
-    const next = Math.max(0, ...brands.map(item => Number(item.id.split("-").at(-1)) || 0)) + 1
-    const created: Brand = { id: `BRD-${String(next).padStart(3, "0")}`, clientId: client.id, name, categories, onboarded, validTill, thumbnail, status: "Pending activation" }
-    setBrands(current => [...current, created]); setAdding(false); setThumbnail(""); setThumbnailName(""); setError(""); setMessage(`${name} added. Activate access when ready.`)
+    setError("")
+    try {
+      const created = await register.mutateAsync(form)
+      setAdding(false)
+      notify.success(`${created.name} added (${created.code}). Activate access when ready.`)
+    } catch (caught) {
+      setError(formError(caught))
+    }
   }
 
-  function activateBrand(item: Brand) {
+  async function activateBrand(item: Brand) {
     if (!renewDate || renewDate < today()) { setError("Choose today or a later access validity date."); return }
-    setBrands(current => current.map(value => value.id === item.id ? { ...value, validTill: renewDate, status: "Active" } : value))
-    setRenewId(""); setRenewDate(""); setError(""); setMessage(`${item.name} access is active until ${formatDate(renewDate)}.`)
+    setError("")
+    try {
+      await activate.mutateAsync({ id: item.id, date: renewDate })
+      setRenewId(""); setRenewDate("")
+      notify.success(`${item.name} access is active until ${formatDate(renewDate)}.`)
+    } catch (caught) {
+      setError(formError(caught))
+    }
   }
 
   const empty = (title: string, description: string) => <div className="product-empty"><LocalIcon name="PackageOpen" size={25} /><h2>{title}</h2><p>{description}</p></div>
   const back = (label: string, onClick: () => void) => <Button variant="outline" className="product-back" onClick={onClick}><LocalIcon name="ArrowLeft" size={18} data-icon="inline-start" />{label}</Button>
+  const searchBox = (label: string) => <div className="product-toolbar"><label htmlFor="brand-search">{label}</label><div className="product-search-field"><LocalIcon name="Search" size={18} /><Input id="brand-search" type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder={label} /></div></div>
+  const owner = client.data
 
   return <section className="product-workspace brand-workspace">
-    <div className="section-heading"><div><p className="eyebrow">Client management</p><ModuleTitle Icon={LocalIcon} onBack={() => { location.hash = "overview" }}>Brand Management</ModuleTitle><p>Browse clients, manage their brands and review catalogs assigned to each brand.</p></div>{client && !brand && !adding && <Button onClick={() => { setAdding(true); setThumbnail(""); setThumbnailName(""); setMessage("") }}><LocalIcon name="Plus" size={18} data-icon="inline-start" />Add New Brand</Button>}</div>
-    <nav className="product-crumbs" aria-label="Brand location"><button type="button" onClick={() => navigate()}>Clients</button>{client && <><LocalIcon name="ChevronRight" size={15} />{brand || adding ? <button type="button" onClick={() => navigate(client.id)}>{client.name}</button> : <span aria-current="page">{client.name}</span>}</>}{brand && <><LocalIcon name="ChevronRight" size={15} /><span aria-current="page">{brand.name}</span></>}{adding && <><LocalIcon name="ChevronRight" size={15} /><span aria-current="page">Add New Brand</span></>}</nav>
-    {message && <p className="brand-message" role="status"><LocalIcon name="CircleCheck" size={18} />{message}</p>}
-    {adding && client ? <div className="product-detail-page">{back(`Back to ${client.name}`, closeAdd)}<Card><CardHeader><CardTitle>Add New Brand</CardTitle><CardDescription>For {client.name} · Brand ID is generated on save.</CardDescription></CardHeader><CardContent><form onSubmit={addBrand}><div className="brand-form-grid"><label>Brand Name *<Input name="name" required maxLength={100} /></label><label>Product Categories *<Input name="categories" required placeholder="Decorative Laminates, Compact Laminates" /></label><label>Onboard Date *<Input name="onboarded" type="date" defaultValue={today()} required /></label><label>Brand Access Validity Date *<Input name="validTill" type="date" required /></label><div className="brand-image-field"><label htmlFor="brand-thumbnail-upload">Thumbnail Image</label><div className="upload-control"><LocalIcon name="Paperclip" size={20} /><span className="upload-copy"><strong>{thumbnailName || "Attach an image"}</strong><small>{thumbnailName ? "Choose a different image" : "PNG, JPG or WebP · up to 5 MB"}</small></span><span className="upload-browse">Browse</span><Input id="brand-thumbnail-upload" type="file" accept="image/png,image/jpeg,image/webp" aria-describedby="brand-thumbnail-help" onChange={async event => { const file = event.target.files?.[0]; if (!file) return; try { setThumbnail(await imageData(file)); setThumbnailName(file.name); setError("") } catch (cause) { setError(cause instanceof Error ? cause.message : "Could not read image.") } }} /></div><small id="brand-thumbnail-help">The image is saved in this browser and shown in the brand list.</small></div>{thumbnail && <img className="brand-form-preview" src={thumbnail} alt="New brand thumbnail preview" />}</div>{error && <p className="brand-error" role="alert">{error}</p>}<div className="form-actions"><Button type="submit"><LocalIcon name="Save" size={18} data-icon="inline-start" />Save Brand</Button><Button type="button" variant="outline" onClick={closeAdd}>Cancel</Button></div></form></CardContent></Card></div>
-      : brand && client ? <div className="product-detail-page">{back(`Back to ${client.name} brands`, () => navigate(client.id))}<div className="product-list-head"><div className="brand-catalog-heading"><Thumbnail brand={brand} /><div><h2>{brand.name} · Catalogs</h2><p>{brand.id} · {catalogs.length} {catalogs.length === 1 ? "catalog" : "catalogs"} assigned{isSampleCover(brand) ? " · Illustrative image" : ""}</p></div></div><Badge variant="outline">{brandStatus(brand)}</Badge></div><div className="product-toolbar"><label htmlFor="brand-search">Search catalogs</label><div className="product-search-field"><LocalIcon name="Search" size={18} /><Input id="brand-search" type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Search catalogs" /></div></div><div className="product-table-wrap"><table className="product-table"><thead><tr><th>Catalog ID</th><th>Catalog Name</th><th>Product Category</th><th>Designs</th></tr></thead><tbody>{matchingCatalogs.map(item => <tr key={item.catalogueId}><td>{item.catalogueId}</td><td>{item.catalogue}</td><td>{item.category}</td><td>{products.filter(product => product.client === client.name && product.catalogueId === item.catalogueId && (product.brandId === brand.id || product.brand?.trim().toLowerCase() === brand.name.toLowerCase())).length}</td></tr>)}</tbody></table>{!matchingCatalogs.length && empty(search ? "No matching catalogs" : "No catalogs assigned", search ? "Try a different catalog name or ID." : "Catalogs appear here when products are explicitly assigned to this brand.")}</div></div>
-      : client ? <div className="product-detail-page">
-        {back("Back to clients", () => navigate())}
-        <div className="product-list-head"><div><h2>{client.name} · Brands</h2><p>{client.id} · {clientBrands.length} {clientBrands.length === 1 ? "brand" : "brands"}</p></div><Badge variant="outline">Admin sample data</Badge></div>
-        <div className="product-toolbar"><label htmlFor="brand-search">Search brands</label><div className="product-search-field"><LocalIcon name="Search" size={18} /><Input id="brand-search" type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Search brands" /></div></div>
-        <div className="product-table-wrap"><table className="product-table brand-table"><thead><tr><th>Brand</th><th>Product Categories</th><th>Onboard Date</th><th>Access Validity</th><th>Action</th></tr></thead><tbody>{matchingBrands.map(item => <Fragment key={item.id}><tr>
-          <td><div className="brand-identity"><Thumbnail brand={item} /><span><button type="button" className="product-table-link" onClick={() => navigate(client.id, item.id)}>{item.name}</button><small>{item.id}{isSampleCover(item) ? " · Sample cover" : ""}</small></span></div></td>
-          <td>{item.categories || "Pending"}</td><td>{formatDate(item.onboarded)}</td><td><div className="brand-access"><strong>{formatDate(item.validTill)}</strong><Badge variant={brandStatus(item) === "Active" ? "secondary" : "outline"}>{brandStatus(item)}</Badge></div></td>
-          <td><Button variant="outline" size="sm" onClick={() => { setRenewId(renewId === item.id ? "" : item.id); setRenewDate(item.validTill >= today() ? item.validTill : ""); setError("") }}>{brandStatus(item) === "Pending activation" ? "Activate" : "Renew"}</Button></td>
-        </tr>{renewId === item.id && <tr><td colSpan={5}><div className="brand-renew"><label htmlFor={`renew-${item.id}`}>{brandStatus(item) === "Pending activation" ? "Activate access until" : "Renew access until"}</label><Input id={`renew-${item.id}`} type="date" min={today()} value={renewDate} onChange={event => setRenewDate(event.target.value)} /><Button size="sm" onClick={() => activateBrand(item)}>Save access</Button><Button size="sm" variant="ghost" onClick={() => { setRenewId(""); setError("") }}>Cancel</Button>{error && <span role="alert">{error}</span>}</div></td></tr>}</Fragment>)}</tbody></table>{!matchingBrands.length && empty(search ? "No matching brands" : "No brands yet", search ? "Try another brand name or ID." : "Add the first brand for this client.")}</div>
-      </div>
-      : <><div className="product-list-head"><div><h2>Clients</h2><p>{clients.length} {clients.length === 1 ? "client" : "clients"} in this directory</p></div><Badge variant="outline">Admin sample data</Badge></div><div className="product-toolbar"><label htmlFor="brand-search">Search clients</label><div className="product-search-field"><LocalIcon name="Search" size={18} /><Input id="brand-search" type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Search clients" /></div></div><div className="product-table-wrap"><table className="product-table"><thead><tr><th>Client ID</th><th>Client Name</th><th>Brands</th><th><span className="sr-only">Open client</span></th></tr></thead><tbody>{matchingClients.map(item => <tr key={item.id}><td>{item.id}</td><td><button type="button" className="product-table-link" onClick={() => navigate(item.id)}>{item.name}</button></td><td>{brands.filter(brand => brand.clientId === item.id).length}</td><td><button type="button" className="product-open" aria-label={`Open ${item.name} brands`} onClick={() => navigate(item.id)}><LocalIcon name="ArrowRight" size={17} /></button></td></tr>)}</tbody></table>{!matchingClients.length && empty(search ? "No matching clients" : "No clients yet", search ? "Try another client name or ID." : "Onboard a client to manage its brands.")}</div></>}
+    <div className="section-heading"><div><p className="eyebrow">Client management</p><ModuleTitle Icon={LocalIcon} onBack={() => { location.hash = "overview" }}>Brand Management</ModuleTitle><p>Browse clients, manage their brands and review catalogs assigned to each brand.</p></div>{owner && !path.brandId && !adding && canAdd && <Button onClick={() => { setAdding(true); setError("") }}><LocalIcon name="Plus" size={18} data-icon="inline-start" />Add New Brand</Button>}</div>
+    <nav className="product-crumbs" aria-label="Brand location"><button type="button" onClick={() => navigate()}>Clients</button>{owner && <><LocalIcon name="ChevronRight" size={15} />{path.brandId || adding ? <button type="button" onClick={() => navigate(owner.id)}>{owner.name}</button> : <span aria-current="page">{owner.name}</span>}</>}{brand && <><LocalIcon name="ChevronRight" size={15} /><span aria-current="page">{brand.name}</span></>}{adding && <><LocalIcon name="ChevronRight" size={15} /><span aria-current="page">Add New Brand</span></>}</nav>
+
+    {adding && owner ? <div className="product-detail-page">{back(`Back to ${owner.name}`, closeAdd)}<Card><CardHeader><CardTitle>Add New Brand</CardTitle><CardDescription>For {owner.name} · Brand ID is generated on save.</CardDescription></CardHeader><CardContent>
+      <form noValidate onSubmit={event => void addBrand(event)}>
+        <div className="brand-form-grid">
+          <label>Brand Name *<Input name="name" required maxLength={100} /></label>
+          <label>Onboard Date *<Input name="onboarded" type="date" defaultValue={today()} required /></label>
+          <label>Brand Access Validity Date *<Input name="validTill" type="date" min={today()} required /></label>
+          <fieldset className="brand-categories"><legend>Product Categories *</legend>
+            <QueryState query={categories} label="the categories">{items => items.length
+              ? <div className="brand-category-choices">{items.map(category => <label key={category.id}><input type="checkbox" name="categoryIds" value={category.id} /> {category.name}</label>)}</div>
+              : <p>No product categories exist yet.</p>}</QueryState>
+          </fieldset>
+          <div className="brand-image-field"><label htmlFor="brand-thumbnail-upload">Thumbnail Image</label><div className="upload-control"><LocalIcon name="Paperclip" size={20} /><span className="upload-copy"><strong>Attach an image</strong><small>PNG, JPG or WebP · up to 5 MB</small></span><span className="upload-browse">Browse</span><Input id="brand-thumbnail-upload" name="thumbnail" type="file" accept="image/png,image/jpeg,image/webp" /></div></div>
+        </div>
+        {error && <p className="brand-error" role="alert">{error}</p>}
+        <div className="form-actions"><Button type="submit" disabled={register.isPending}><LocalIcon name="Save" size={18} data-icon="inline-start" />{register.isPending ? "Saving…" : "Save Brand"}</Button><Button type="button" variant="outline" onClick={closeAdd}>Cancel</Button></div>
+      </form>
+    </CardContent></Card></div>
+
+    : path.brandId && path.clientId ? <div className="product-detail-page">{back(`Back to ${owner?.name ?? "client"} brands`, () => navigate(path.clientId))}
+      <QueryState query={brands} label="the brand">{() => brand ? <>
+        <div className="product-list-head"><div className="brand-catalog-heading"><Thumbnail brand={brand} /><div><h2>{brand.name} · Catalogs</h2><p>{brand.code} · {catalogues.data?.length ?? 0} {catalogues.data?.length === 1 ? "catalog" : "catalogs"} assigned</p></div></div><Badge variant="outline">{statusLabels[brand.status]}</Badge></div>
+        <QueryState query={catalogues} label="the catalogs">{items => <div className="product-table-wrap"><table className="product-table"><thead><tr><th>Catalog ID</th><th>Catalog Name</th><th>Product Category</th><th>Designs</th><th>File</th></tr></thead><tbody>{items.map(item => <tr key={item.id}><td>{item.code}</td><td>{item.name}</td><td>{item.category?.name ?? "Not set"}</td><td>{item.productCount}</td><td><a href={item.downloadUrl} target="_blank" rel="noreferrer">PDF · {formatSize(item.sizeBytes)}</a></td></tr>)}</tbody></table>{!items.length && empty("No catalogs assigned", "Catalogs appear here when an e-catalogue is uploaded for this brand.")}</div>}</QueryState>
+      </> : empty("Brand not found", "This brand does not belong to the chosen client.")}</QueryState>
+    </div>
+
+    : path.clientId ? <div className="product-detail-page">
+      {back("Back to clients", () => navigate())}
+      <div className="product-list-head"><div><h2>{owner?.name ?? "Client"} · Brands</h2><p>{owner?.code} · {brands.data?.totalCount ?? 0} {brands.data?.totalCount === 1 ? "brand" : "brands"}</p></div></div>
+      {searchBox("Search brands")}
+      {error && !adding && !renewId && <p className="brand-error" role="alert">{error}</p>}
+      <QueryState query={brands} label="the brands">{page => <div className="product-table-wrap"><table className="product-table brand-table"><thead><tr><th>Brand</th><th>Product Categories</th><th>Onboard Date</th><th>Access Validity</th><th>Action</th></tr></thead><tbody>{page.items.map(item => <Fragment key={item.id}><tr>
+        <td><div className="brand-identity"><Thumbnail brand={item} /><span><button type="button" className="product-table-link" onClick={() => navigate(path.clientId, item.id)}>{item.name}</button><small>{item.code} · {item.productCount} {item.productCount === 1 ? "product" : "products"}</small></span></div></td>
+        <td>{item.categories.map(category => category.name).join(", ") || "None"}</td><td>{formatDate(item.onboardedOn)}</td><td><div className="brand-access"><strong>{formatDate(item.accessValidTill)}</strong><Badge variant={item.status === "Active" ? "secondary" : "outline"}>{statusLabels[item.status]}</Badge></div></td>
+        <td>{canEdit && <Button variant="outline" size="sm" onClick={() => { setRenewId(renewId === item.id ? "" : item.id); setRenewDate(item.accessValidTill >= today() ? item.accessValidTill : ""); setError("") }}>{item.status === "PendingActivation" ? "Activate" : "Renew"}</Button>}</td>
+      </tr>{renewId === item.id && <tr><td colSpan={5}><div className="brand-renew"><label htmlFor={`renew-${item.id}`}>{item.status === "PendingActivation" ? "Activate access until" : "Renew access until"}</label><Input id={`renew-${item.id}`} type="date" min={today()} value={renewDate} onChange={event => setRenewDate(event.target.value)} /><Button size="sm" disabled={activate.isPending} onClick={() => void activateBrand(item)}>Save access</Button><Button size="sm" variant="ghost" onClick={() => { setRenewId(""); setError("") }}>Cancel</Button>{error && <span role="alert">{error}</span>}</div></td></tr>}</Fragment>)}</tbody></table>{!page.items.length && empty(search ? "No matching brands" : "No brands yet", search ? "Try another brand name or ID." : "Add the first brand for this client.")}</div>}</QueryState>
+    </div>
+
+    : <><div className="product-list-head"><div><h2>Clients</h2><p>{clients.data?.totalCount ?? 0} {clients.data?.totalCount === 1 ? "client" : "clients"} in this directory</p></div></div>
+      {searchBox("Search clients")}
+      <QueryState query={clients} label="the clients">{page => <div className="product-table-wrap"><table className="product-table"><thead><tr><th>Client ID</th><th>Client Name</th><th>Dealers</th><th><span className="sr-only">Open client</span></th></tr></thead><tbody>{page.items.map(item => <tr key={item.id}><td>{item.code}</td><td><button type="button" className="product-table-link" onClick={() => navigate(item.id)}>{item.name}</button></td><td>{item.dealerCount}</td><td><button type="button" className="product-open" aria-label={`Open ${item.name} brands`} onClick={() => navigate(item.id)}><LocalIcon name="ArrowRight" size={17} /></button></td></tr>)}</tbody></table>{!page.items.length && empty(search ? "No matching clients" : "No clients yet", search ? "Try another client name or ID." : "Onboard a client to manage its brands.")}</div>}</QueryState>
+    </>}
   </section>
 }

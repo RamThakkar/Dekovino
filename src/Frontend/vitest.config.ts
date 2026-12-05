@@ -35,7 +35,7 @@ export default defineConfig({
       provider: "v8",
       reportsDirectory: resolve(reports, "coverage"),
       reporter: ["text-summary", "html"],
-      include: ["packages/{api-client,auth,app-shell}/src/**", "apps/*/src/**"],
+      include: ["packages/{api-client,auth,app-shell,admin-console}/src/**", "apps/*/src/**"],
       exclude: ["**/*.test.*", "**/testing.tsx", "**/components/ui/**"],
     },
   },

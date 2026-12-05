@@ -452,6 +452,10 @@ h1 { font-size: clamp(28px, 2.4vw, 34px); }
 .brand-form-grid .brand-image-field { display: grid; gap: 8px; grid-column: 1 / -1; }
 .brand-image-field > label { font-size: 13px; font-weight: 600; }
 .brand-image-field > small { color: var(--muted-foreground); font-size: 12px; font-weight: 400; }
+.brand-form-grid .brand-categories { display: grid; gap: 8px; grid-column: 1 / -1; min-width: 0; margin: 0; padding: 0; border: 0; }
+.brand-categories > legend { margin-bottom: 8px; font-size: 13px; font-weight: 600; }
+.brand-category-choices { display: flex; flex-wrap: wrap; gap: 10px 20px; }
+.brand-form-grid .brand-category-choices label { display: inline-flex; align-items: center; gap: 8px; font-weight: 500; }
 .brand-form-preview { width: 160px; height: 120px; border: 1px solid var(--border); border-radius: 8px; object-fit: cover; }
 .brand-renew { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; padding: 4px 0; }
 .brand-renew label { font-size: 13px; font-weight: 600; }

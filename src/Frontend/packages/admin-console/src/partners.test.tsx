@@ -1,0 +1,215 @@
+import { afterEach, describe, expect, fireEvent, it, http, HttpResponse, screen, setupMockServer, waitFor, within } from "@dekovino/testing"
+import { fixtures, renderInApp, testApiBaseUrl as api } from "@dekovino/app-shell/testing"
+import type { Brand, ClientDetail, DealerDetail } from "@dekovino/api-client"
+import { PartnerConsole } from "./PartnerConsole"
+
+const Icon = () => null
+const all = ["Clients", "Dealers"].flatMap(area => ["View", "Add", "Edit"].map(action => `SuperAdmin.${area}.${action}`))
+const admin = fixtures.user({ permissions: [...all, "SuperAdmin.Brands.View"] })
+const today = new Date().toLocaleDateString("en-CA")
+
+const alpha: ClientDetail = {
+  id: "1a2b3c4d-5e6f-0718-293a-4b5c6d7e8f01", code: "CLI-0001", name: "Alpha Laminates", email: "alpha@sample.dekovino.local",
+  gst: "24ABCDE1234F1Z5", enquiryMobile: "+919800000001", salesMobile: null, status: "Active", onboardedOn: "2026-01-10",
+  accessValidTill: "2027-01-10", isAccessExpired: false, dealerCount: 1, hasSignIn: true, idProofUrl: null, createdAtUtc: "2026-01-10T09:00:00Z",
+}
+const brand: Brand = {
+  id: "1a2b3c4d-5e6f-0718-293a-4b5c6d7e8f31", code: "BRD-001", clientId: alpha.id, name: "Alpha Gloss", categories: [],
+  onboardedOn: "2026-01-10", accessValidTill: "2027-01-10", status: "Active", thumbnailUrl: null, productCount: 4,
+}
+const shah: DealerDetail = {
+  id: "1a2b3c4d-5e6f-0718-293a-4b5c6d7e8f21", code: "DLR-0001", clientId: alpha.id, name: "Shah Interiors", mobile: "+919800000010",
+  email: null, referenceCode: null, brands: [{ id: brand.id, code: brand.code, name: brand.name }], servicePincodes: ["380009"],
+  status: "Active", onboardedOn: "2026-02-01", accessValidTill: null, isAccessExpired: false, lastReminderAtUtc: null,
+  address: null, gst: null, hasSignIn: false, idProofUrl: null, createdAtUtc: "2026-02-01T09:00:00Z", activeBrandIds: [brand.id],
+}
+
+const paged = <T,>(items: T[]) => ({ items, totalCount: items.length, pageNumber: 1, pageSize: 100, totalPages: 1 })
+const summary = ({ id, code, name, email, status, onboardedOn, accessValidTill, isAccessExpired, dealerCount }: ClientDetail) =>
+  ({ id, code, name, email, status, onboardedOn, accessValidTill, isAccessExpired, dealerCount })
+const server = setupMockServer()
+afterEach(() => { history.replaceState(null, "", "/") })
+
+/** A small partners backend: records what the screen sent and answers like the API. */
+function backend(user = admin) {
+  const calls: { method: string; path: string; body?: unknown }[] = []
+  const record = async (request: Request, body = true) => {
+    const path = new URL(request.url).pathname
+    calls.push({ method: request.method, path, ...(body ? { body: await request.json() } : {}) })
+  }
+  let client = alpha
+  server.use(
+    http.get(`${api}/api/auth/me`, () => HttpResponse.json(user)),
+    http.get(`${api}/api/partners/clients`, () => HttpResponse.json(paged([summary(client)]))),
+    http.get(`${api}/api/partners/clients/:id`, () => HttpResponse.json(client)),
+    http.post(`${api}/api/partners/clients`, async ({ request }) => {
+      await record(request)
+      return HttpResponse.json({ ...alpha, id: "1a2b3c4d-5e6f-0718-293a-4b5c6d7e8f02", code: "CLI-0002", name: "Beta Surfaces", dealerCount: 0 }, { status: 201 })
+    }),
+    http.post(`${api}/api/partners/clients/import`, async ({ request }) => { await record(request); return HttpResponse.json({ created: 2, codes: ["CLI-0002", "CLI-0003"] }) }),
+    http.post(`${api}/api/partners/clients/:id/revoke`, async ({ request }) => {
+      await record(request, false)
+      client = { ...client, status: "Revoked" }
+      return new HttpResponse(null, { status: 204 })
+    }),
+    http.post(`${api}/api/partners/clients/:id/renew`, async ({ request }) => { await record(request); return new HttpResponse(null, { status: 204 }) }),
+    http.delete(`${api}/api/partners/clients/:id`, () => HttpResponse.json(
+      { status: 409, title: "Conflict", detail: "Remove the client's dealers first.", errorCode: "ClientHasDealers" }, { status: 409 })),
+    http.get(`${api}/api/partners/clients/:id/dealers`, () => HttpResponse.json(paged([shah]))),
+    http.post(`${api}/api/partners/clients/:id/dealers`, async ({ request }) => { await record(request); return HttpResponse.json({ ...shah, id: "1a2b3c4d-5e6f-0718-293a-4b5c6d7e8f22", code: "DLR-0002", name: "Mehta Decor" }, { status: 201 }) }),
+    http.get(`${api}/api/partners/dealers/:id`, ({ params }) => HttpResponse.json({ ...shah, id: params.id })),
+    http.get(`${api}/api/catalogue/clients/:id/brands`, () => HttpResponse.json(paged([brand]))),
+  )
+  return calls
+}
+
+const signedIn = { accessToken: fixtures.tokens().accessToken }
+
+describe("Client management", () => {
+  it("lists the clients from the API and opens one", async () => {
+    backend()
+    const { user } = renderInApp(<PartnerConsole kind="clients" Icon={Icon} />, signedIn)
+
+    const table = await screen.findByRole("region", { name: "Clients" })
+    expect(within(table).getByText("CLI-0001")).toBeInTheDocument()
+    expect(within(table).getByText("alpha@sample.dekovino.local")).toBeInTheDocument()
+    await user.click(within(table).getByRole("button", { name: "View details for Alpha Laminates" }))
+
+    const facts = await screen.findByLabelText("Client details")
+    expect(within(facts).getByText("24ABCDE1234F1Z5")).toBeInTheDocument()
+    expect(location.hash).toBe(`#clients?record=${alpha.id}`)
+  })
+
+  it("onboards a client with the first password, after checking the passwords match", async () => {
+    const calls = backend()
+    const { user } = renderInApp(<PartnerConsole kind="clients" Icon={Icon} onboard />, signedIn)
+
+    await user.type(await screen.findByLabelText("Company name"), "Beta Surfaces")
+    await user.type(screen.getByLabelText("Login email"), "beta@sample.dekovino.local")
+    await user.type(screen.getByLabelText("Password"), "Sample-Pass-2026!")
+    await user.type(screen.getByLabelText("Confirm password"), "Sample-Pass-2026?")
+    await user.click(screen.getByRole("button", { name: "Save client" }))
+    expect(await screen.findByRole("alert")).toHaveTextContent("The passwords do not match.")
+    expect(calls).toEqual([])
+
+    await user.clear(screen.getByLabelText("Confirm password"))
+    await user.type(screen.getByLabelText("Confirm password"), "Sample-Pass-2026!")
+    await user.click(screen.getByRole("button", { name: "Save client" }))
+
+    expect(await screen.findByText("Beta Surfaces saved.")).toBeInTheDocument()
+    expect(calls).toEqual([{
+      method: "POST", path: "/api/partners/clients", body: {
+        name: "Beta Surfaces", email: "beta@sample.dekovino.local", gst: null, enquiryMobile: null, salesMobile: null,
+        onboardedOn: today, accessValidTill: null, idProofUploadKey: null, password: "Sample-Pass-2026!",
+      },
+    }])
+    expect(location.hash).toBe("#clients?record=1a2b3c4d-5e6f-0718-293a-4b5c6d7e8f02")
+  })
+
+  it("shows the API's validation message on the form", async () => {
+    backend()
+    server.use(http.post(`${api}/api/partners/clients`, () => HttpResponse.json(
+      { status: 400, title: "One or more validation errors occurred.", errors: { Password: ["The password must have at least 12 characters."] } }, { status: 400 })))
+    const { user } = renderInApp(<PartnerConsole kind="clients" Icon={Icon} onboard />, signedIn)
+
+    await user.type(await screen.findByLabelText("Company name"), "Beta Surfaces")
+    await user.type(screen.getByLabelText("Login email"), "beta@sample.dekovino.local")
+    await user.type(screen.getByLabelText("Password"), "short")
+    await user.type(screen.getByLabelText("Confirm password"), "short")
+    await user.click(screen.getByRole("button", { name: "Save client" }))
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("The password must have at least 12 characters.")
+    expect(screen.getByRole("button", { name: "Save client" })).toBeEnabled()
+  })
+
+  it("revokes access, renews it, and explains why a client with dealers can't be removed", async () => {
+    const calls = backend()
+    history.replaceState(null, "", `#clients?record=${alpha.id}`)
+    const { user } = renderInApp(<PartnerConsole kind="clients" Icon={Icon} />, signedIn)
+
+    await user.click(await screen.findByRole("button", { name: "More actions" }))
+    await user.click(screen.getByRole("menuitem", { name: "Revoke access" }))
+    expect(await screen.findByText("Alpha Laminates's access is revoked.")).toBeInTheDocument()
+    await waitFor(() => expect(within(screen.getByLabelText("Client details")).getByText("Revoked")).toBeInTheDocument())
+
+    await user.click(screen.getByRole("button", { name: "More actions" }))
+    await user.click(screen.getByRole("menuitem", { name: "Renew Activation" }))
+    fireEvent.change(screen.getByLabelText("New access end date"), { target: { value: "2028-03-31" } })
+    await user.click(screen.getByRole("button", { name: "Renew Activation" }))
+    expect(await screen.findByText("Alpha Laminates's access is renewed until 2028-03-31.")).toBeInTheDocument()
+
+    await user.click(screen.getByRole("button", { name: "More actions" }))
+    await user.click(screen.getByRole("menuitem", { name: "Remove record" }))
+    await user.click(screen.getByRole("button", { name: "Confirm removal" }))
+    expect(await screen.findByRole("alert")).toHaveTextContent("Remove the client's dealers first.")
+
+    expect(calls.map(call => `${call.method} ${call.path}`)).toEqual([
+      `POST /api/partners/clients/${alpha.id}/revoke`,
+      `POST /api/partners/clients/${alpha.id}/renew`,
+    ])
+    expect(calls[1]?.body).toEqual({ accessValidTill: "2028-03-31" })
+  })
+
+  it("imports clients from a CSV file", async () => {
+    const calls = backend()
+    const { user } = renderInApp(<PartnerConsole kind="clients" Icon={Icon} />, signedIn)
+    const csv = "name,email,validTill\nBeta Surfaces,beta@sample.dekovino.local,2027-06-30\nGamma Decor,gamma@sample.dekovino.local,\n"
+
+    await user.upload(await screen.findByLabelText("Import clients CSV"), new File([csv], "clients.csv", { type: "text/csv" }))
+
+    expect(await screen.findByText("Imported 2 clients: CLI-0002, CLI-0003.")).toBeInTheDocument()
+    expect(calls[0]?.body).toEqual({ rows: [
+      { name: "Beta Surfaces", email: "beta@sample.dekovino.local", gst: null, enquiryMobile: null, salesMobile: null, onboardedOn: null, accessValidTill: "2027-06-30" },
+      { name: "Gamma Decor", email: "gamma@sample.dekovino.local", gst: null, enquiryMobile: null, salesMobile: null, onboardedOn: null, accessValidTill: null },
+    ] })
+  })
+
+  it("shows nothing but a notice without the Clients permission", async () => {
+    backend(fixtures.user({ permissions: ["SuperAdmin.Overview.View"] }))
+    renderInApp(<PartnerConsole kind="clients" Icon={Icon} />, signedIn)
+    expect(await screen.findByRole("heading", { name: "Access restricted" })).toBeInTheDocument()
+    expect(screen.queryByRole("region", { name: "Clients" })).not.toBeInTheDocument()
+  })
+})
+
+describe("Dealer management", () => {
+  it("adds a dealer for the chosen client with one of the client's brands", async () => {
+    const calls = backend()
+    history.replaceState(null, "", `#dealers?client=${alpha.id}`)
+    const { user } = renderInApp(<PartnerConsole kind="dealers" Icon={Icon} />, signedIn)
+
+    expect(await screen.findByRole("heading", { name: "Alpha Laminates dealers" })).toBeInTheDocument()
+    expect(within(await screen.findByRole("region", { name: "Dealers" })).getByText("Shah Interiors")).toBeInTheDocument()
+    await user.click(screen.getByRole("button", { name: "Add dealer" }))
+
+    await user.type(screen.getByLabelText("Dealer name"), "Mehta Decor")
+    await user.type(screen.getByLabelText("Login mobile number"), "+919800000011")
+    await user.type(screen.getByLabelText("Service pincodes"), "380009, 380015")
+    await user.type(screen.getByLabelText("Password"), "Sample-Pass-2026!")
+    await user.type(screen.getByLabelText("Confirm password"), "Sample-Pass-2026!")
+    await user.click(screen.getByRole("button", { name: "Save dealer" }))
+    expect(await screen.findByRole("alert")).toHaveTextContent("Choose at least one brand for the dealer.")
+
+    await user.click(await screen.findByRole("checkbox", { name: /Alpha Gloss/ }))
+    await user.click(screen.getByRole("button", { name: "Save dealer" }))
+
+    expect(await screen.findByText("Mehta Decor saved.")).toBeInTheDocument()
+    expect(calls).toEqual([{
+      method: "POST", path: `/api/partners/clients/${alpha.id}/dealers`, body: {
+        name: "Mehta Decor", mobile: "+919800000011", email: null, referenceCode: null, address: null, gst: null,
+        brandIds: [brand.id], servicePincodes: ["380009", "380015"], onboardedOn: today, accessValidTill: null,
+        idProofUploadKey: null, password: "Sample-Pass-2026!",
+      },
+    }])
+  })
+
+  it("starts from the client directory when no client is chosen", async () => {
+    backend()
+    const { user } = renderInApp(<PartnerConsole kind="dealers" Icon={Icon} />, signedIn)
+
+    const directory = await screen.findByLabelText("Choose client")
+    await user.click(within(directory).getByRole("button", { name: /Alpha Laminates/ }))
+    expect(location.hash).toBe(`#dealers?client=${alpha.id}`)
+    expect(await screen.findByRole("heading", { name: "Alpha Laminates dealers" })).toBeInTheDocument()
+  })
+})
