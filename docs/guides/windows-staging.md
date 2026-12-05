@@ -33,22 +33,34 @@ type PowerShell, right-click, **Run as administrator**) and run these one at a t
    winget install --id Microsoft.DotNet.SDK.10 -e
    winget install --id OpenJS.NodeJS.LTS -e
    ```
-2. **Web server, service manager and load-test tool:**
+2. **Web server and load-test tool:**
    ```powershell
    winget install --id CaddyServer.Caddy -e
-   winget install --id NSSM.NSSM -e
    winget install k6 --source winget
    ```
-3. **SQL Server Express.** Download it from
+3. **Service manager (NSSM), through Chocolatey.** Don't use `winget install NSSM.NSSM`:
+   winget downloads it from nssm.cc, which is often down, so the install fails.
+   Chocolatey keeps its own copy:
+   1. Install Chocolatey (one line):
+      ```powershell
+      Set-ExecutionPolicy Bypass -Scope Process -Force; [System.Net.ServicePointManager]::SecurityProtocol = 3072; iex ((New-Object System.Net.WebClient).DownloadString('https://community.chocolatey.org/install.ps1'))
+      ```
+   2. Close PowerShell and open a new one as administrator.
+   3. Install NSSM and check it works (it prints a version such as `NSSM 2.24`):
+      ```powershell
+      choco install nssm -y
+      nssm version
+      ```
+4. **SQL Server Express.** Download it from
    https://www.microsoft.com/sql-server/sql-server-downloads (Express, **Basic**
    installation). Keep the defaults; the instance is called `SQLEXPRESS`, and your Windows
    account becomes its administrator.
-4. **Close PowerShell and open a new one as administrator**, so it sees the new tools. Then:
+5. **Close PowerShell and open a new one as administrator**, so it sees the new tools. Then:
    ```powershell
    npm install -g pnpm@9
    Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
    ```
-5. **Get the code** (sign in to GitHub when asked):
+6. **Get the code** (sign in to GitHub when asked):
    ```powershell
    cd C:\
    git clone https://github.com/RamThakkar/Dekovino.git
@@ -115,6 +127,8 @@ kept with a date in the name.
 
 | Problem | Fix |
 |---|---|
+| `winget install NSSM.NSSM` fails | nssm.cc is down. Install it through Chocolatey instead (one-time setup, step 3). |
+| `nssm is not installed` when deploying | Open a new PowerShell after installing NSSM, so it sees the new tool. Check with `nssm version`. |
 | "X is not installed" | Install it (the message gives the command), open a new PowerShell, run again. |
 | "Could not set up SQL Server" | Check the SQL Server (SQLEXPRESS) service is running in `services.msc`. If your instance has another name, pass `-SqlServer`. |
 | The API doesn't start | Read the end of `api.log`. Then run the script again. |
