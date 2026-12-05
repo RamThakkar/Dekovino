@@ -26,10 +26,11 @@ export default defineConfig({
         test: { ...shared, name: app, root, include: [`apps/${app}/src/**/*.test.{ts,tsx}`] },
       })),
     ],
-    reporters: ["default", "junit", "html"],
+    // index.html is one self-contained file: it opens from disk or straight from the CI artifact.
+    reporters: ["default", "junit", ["html", { singleFile: true, outputDir: reports }]],
     // Console output only for failing tests, so the run stays readable.
     silent: "passed-only",
-    outputFile: { junit: resolve(reports, "junit.xml"), html: resolve(reports, "index.html") },
+    outputFile: { junit: resolve(reports, "junit.xml") },
     coverage: {
       provider: "v8",
       reportsDirectory: resolve(reports, "coverage"),

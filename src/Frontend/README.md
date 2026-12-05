@@ -15,11 +15,13 @@ apps/                 one app per persona, deployed independently
   end-user-web/       End-user React preview (port 5177; /customer-preview/ in the demo)
   customer-web/       Customer site, the client's static HTML/JS (no build; / in the demo)
 packages/             shared code (an app imports packages, never another app)
+  app-shell/          start-up, settings, logging to the server, errors, notices, session, sign-in
   portal-kit/         shared portal components and demo state (@dekovino/portal-kit)
-  api-client/         typed HTTP client, Zod schemas, TanStack Query hooks, logger
-  auth/               token decoding, auth provider, route guards
-  config/             shared TypeScript base config
-  testing/            test helpers (React Testing Library, MSW)
+  api-client/         typed HTTP client, Zod schemas, TanStack Query hooks per backend area
+  auth/               token storage and claims, permission checks
+  config/             shared TypeScript config and Vite settings
+  testing/            test tools, one version for all (Vitest, Testing Library, MSW)
+e2e/                  browser QA with Playwright against the real API (@dekovino/e2e)
 scripts/              workspace scripts (build-demo-bundle.mjs, serve-demo.mjs)
 ```
 
@@ -34,14 +36,16 @@ scripts/              workspace scripts (build-demo-bundle.mjs, serve-demo.mjs)
 | `pnpm build:demo` | builds all apps and assembles `dist-demo/` (same-origin demo) |
 | `pnpm demo` | `build:demo`, then serves `dist-demo/` on http://localhost:8765 (closest to the client's site) |
 | `pnpm typecheck`, `pnpm lint` | type-check and lint the workspace |
+| `pnpm test` | unit and component tests with coverage; report in `artifacts/frontend-tests/` |
+| `pnpm e2e` | browser QA of the admin app against the API at `E2E_API_URL` (default `http://localhost:5080`); report in `artifacts/e2e/report/` |
 
 ## Notes
 
-- **Demo data.** The apps run on browser-local demo records and share them only when served
-  from one origin; use `pnpm demo` for reviews. Details in the adoption doc.
-- **API access.** `@dekovino/api-client` holds the typed client (bearer token, correlation
-  id, RFC 7807 errors, silent token refresh) and the auth, access and pincode endpoints. The
-  apps use its logger today; wiring screens to the API is phase 2.
-- **Authorization is enforced by the backend.** Route guards in `@dekovino/auth` only shape
-  the UI.
+- **Wired to the API so far:** the admin app's sign-in and Overview. Everything else runs on
+  browser-local demo records, shared only when served from one origin (`pnpm demo`).
+- **No copies between apps.** Each app's `src/main.tsx` is one `startApp(...)` call from
+  `@dekovino/app-shell`; screens use `useApi()`. How errors reach the server log, and how
+  each screen is tested: [`docs/guides/frontend-qa.md`](../../docs/guides/frontend-qa.md).
+- **Authorization is enforced by the backend.** Sign-in gating and permission checks in the
+  frontend only shape the UI.
 - **Environment variables** are listed in each app's `.env.example`.

@@ -1,7 +1,9 @@
 // Vite settings every web app shares. Each app's vite.config.ts adds only its plugins and port.
 // Plain JavaScript so Node can load it while Vite reads the config.
 
-const DEFAULT_API_TARGET = 'http://localhost:5080';
+// The API's https launch profile (docs/guides/getting-started.md). Over plain http it would
+// redirect to https; CI and local-check.ps1 set VITE_API_PROXY_TARGET to its http address.
+const DEFAULT_API_TARGET = 'https://localhost:7443';
 
 /**
  * @param {import('./vite-app').AppViteOptions} options

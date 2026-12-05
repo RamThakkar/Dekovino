@@ -22,7 +22,7 @@ Copy `.env.example` to `.env.local`.
 | Variable | Purpose |
 |---|---|
 | `VITE_API_BASE_URL` | API origin. Empty = this site's origin; `pnpm dev` and `pnpm preview` forward `/api` to the API. |
-| `VITE_API_PROXY_TARGET` | Where the dev and preview servers send `/api`. Default `http://localhost:5080`. |
+| `VITE_API_PROXY_TARGET` | Where the dev and preview servers send `/api`. Default `https://localhost:7443` (the API's https profile). |
 | `VITE_RELEASE` | Release label sent with every log entry. Default: the Vite mode. |
 | `VITE_CONSOLE_LOG_LEVEL` | Lowest level written to the browser console. Default `debug` in dev, `warn` in builds. |
 | `VITE_SERVER_LOG_LEVEL` | Lowest level sent to the server log (`POST /api/client-logs`), or `off`. Default `warn`. |

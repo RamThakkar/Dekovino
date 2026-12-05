@@ -1,0 +1,118 @@
+# Frontend: shared foundation, testing and QA
+
+How the web apps share code, report errors to the server, and how each screen is tested
+before it is merged. Wiring the admin app to the API happens screen by screen. This guide
+covers the foundation (step 1) and is the pattern every later step follows.
+
+## What is shared, and where
+
+No app has its own copy of start-up, HTTP, logging or session code. Each app's
+`src/main.tsx` is one `startApp(...)` call.
+
+| Package | Owns |
+|---|---|
+| `@dekovino/app-shell` | Start-up (`startApp`), settings from `VITE_` variables, logging to the console and the server, the error boundary and global error handlers, notices (`useNotify`), the session (sign-in, sign-out, password change, staying signed in after a reload), the sign-in screens, `useApi()`, `QueryState` (loading, error and "Try again"), the theme |
+| `@dekovino/api-client` | The one `HttpClient` (access token, correlation id, ProblemDetails errors, one silent refresh on 401) and an endpoint module per backend area: Zod schemas, API functions and TanStack Query hooks |
+| `@dekovino/auth` | Token storage and claims: the access token in memory, the refresh token in this tab's `sessionStorage` |
+| `@dekovino/portal-kit` | The client-approved UI components (`AccountMenu`, `LocalIcon`, consoles, tables) |
+| `@dekovino/config` | TypeScript base config and the shared Vite settings (`appViteSettings`: paths, ports, the `/api` proxy) |
+| `@dekovino/testing` | The test tools, one version for everything: Vitest, Testing Library, MSW, jest-dom, `setupMockServer`, `fakeJwt` |
+
+A screen gets its data with `const { overview } = useApi()` and the module's hook
+(`useOverview(overview)`), and renders it inside `<QueryState>`. It never builds URLs, sets
+headers or handles tokens.
+
+## Errors: what the user sees, what the server log gets
+
+| What happens | The user sees | The server log gets (`POST /api/client-logs`, then CloudWatch) |
+|---|---|---|
+| A screen crashes while rendering | "Something went wrong" with Reload | Error, with the stack and React's component stack |
+| An uncaught error or unhandled promise rejection | Nothing extra | Error, with the stack |
+| An API call fails with 5xx | "Something went wrong on our side", with a reference | Error, with the request, status, correlation id and trace id |
+| The API can't be reached | "We can't reach the server" | Warning |
+| An API call answers 400, 404, 409 or 422 | The API's own message | Nothing (the API has already logged it; the browser console gets a debug line) |
+| A save (mutation) fails | A notice, automatically | As above, by status |
+| A response doesn't match its schema, or a handler has a bug | The screen's error state | Error ("Loading data failed" or "Saving data failed"), with the query key |
+
+Every entry carries the app (`super-admin`, ...), the release and the page URL. Signed-in
+entries are sent with the access token, so the API records them at Error level and knows
+the user; anonymous ones are capped at Warning, so strangers can't trigger alarms. The same
+error is sent once per 10 seconds, so one broken screen can't use up the relay's limit.
+
+To find an error a user reports, search the API log for the reference they were shown
+(trace id or correlation id), or for `ClientLog:` and the app name.
+
+Settings (each app's `.env.example`): `VITE_SERVER_LOG_LEVEL` (default `warn`; `off`
+disables sending), `VITE_CONSOLE_LOG_LEVEL`, `VITE_RELEASE`. On the server,
+`Api:ClientLogs` sets the length limits and the per-minute limit.
+
+## Signing in
+
+`startApp({ signIn: { title, canUse } })` puts the app behind the sign-in gate:
+
+1. Signed out: the sign-in page.
+2. A password set by someone else (`passwordChangeRequired`): "Set a new password" first.
+3. Signed in, but `canUse(user)` is false (the admin app needs a `SuperAdmin.*`
+   permission): "This account can't use this app", with Sign out.
+4. Otherwise the app.
+
+The access token stays in memory. The refresh token is kept in this tab's
+`sessionStorage`, so a reload keeps the user signed in (one token refresh) until the tab
+closes. Sign out revokes the refresh token on the server. These checks only shape the UI:
+the API authorizes every request.
+
+## The three levels of tests
+
+| Level | Tool | Runs against | Command | Report |
+|---|---|---|---|---|
+| Unit and component | Vitest + Testing Library + MSW | A mock API (MSW) inside the real providers | `pnpm test` | `artifacts/frontend-tests/index.html` (one file), `junit.xml`, `coverage/` |
+| Browser QA (end to end) | Playwright | The app's production build, the real API and database | `pnpm e2e` | `artifacts/e2e/report/index.html`, with a screenshot of every step |
+| API | Python suite | The real API | `python3 tests/Api/run_api_tests.py` | `artifacts/api-tests/index.html` |
+
+Run the first two from `src/Frontend`. All three run in CI on every pull request:
+**Frontend typecheck and build** (unit tests), **Admin app end to end** (browser QA) and
+**Backend runs end to end** (API tests). Each job uploads its report as an artifact.
+
+On Windows, `.\scripts\local-check.ps1 -ResetDatabase -OpenReport` runs all three and
+opens the reports. The first run downloads the test browser (Chromium, about 150 MB).
+
+Unit tests catch mistakes in seconds, but a mock API can be wrong. The browser QA proves
+the screen works with the real backend. Step 1 shows why both are needed: every unit test
+passed, and the browser QA then found that the API's IDs (sequential GUIDs from SQL
+Server) were refused by too strict a schema.
+
+### Browser QA cases (admin app, step 1)
+
+`src/Frontend/e2e/tests/admin/foundation.spec.ts`, one QA session in order:
+
+| ID | Checks |
+|---|---|
+| ADM-UI-001 | A signed-out visitor sees the sign-in page, not the workspace |
+| ADM-UI-002 | A wrong password is refused without saying whether the account exists |
+| ADM-UI-003 | The Super Admin signs in; every overview number matches `GET /api/overview`; the account menu shows the user |
+| ADM-UI-004 | A reload keeps the user signed in, with exactly one token refresh |
+| ADM-UI-005 | Overview links open the matching screen |
+| ADM-UI-006 | A server failure shows a plain message with a reference, and Try again recovers |
+| ADM-UI-007 | An error in the browser reaches the API log with the app name and the stack |
+| ADM-UI-008 | Sign out ends the session, also after a reload |
+| ADM-UI-009 | A client account is turned away from the admin app |
+| ADM-UI-010 | The API logged no unexpected errors during the run |
+
+The accounts and password come from `tests/Api/config.json`, shared with the API tests.
+Errors the QA causes on purpose carry the marker `e2e-probe`; the log checks skip them.
+
+## Wiring the next screen (the checklist for steps 2 to 6)
+
+1. **API client.** Add `packages/api-client/src/<area>/` with `schemas.ts` (Zod; use
+   `z.guid()` for ids), `api.ts` and `hooks.ts`, and export them from `index.ts`. Add the
+   module to `createApis` in `packages/app-shell/src/api/apis.ts`.
+2. **Screen.** Use `useApi()` and the hooks, `<QueryState>` for loading and errors, and
+   `useNotify().success(...)` after a save. Failed saves are announced automatically.
+   Remove the screen's demo data.
+3. **Unit tests.** Next to the screen (`*.test.tsx`): render it with `renderInApp` from
+   `@dekovino/app-shell/testing`, mock the endpoints with `setupMockServer`, and cover the
+   data shown, a validation error, a conflict and a server error.
+4. **Browser QA.** Add a spec under `src/Frontend/e2e/tests/admin/` that creates, edits and
+   deletes a record through the screen, and checks the API's answer. Name the cases
+   `ADM-UI-<area>-NNN` and add them to this guide.
+5. Run `.\scripts\local-check.ps1 -ResetDatabase`. Merge when CI is green.

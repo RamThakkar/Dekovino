@@ -73,7 +73,7 @@ dialog when the HTTPS dev certificate is trusted; click Yes.
 # Terminal 1: API. The first start creates the database and loads sample data (about a minute).
 dotnet run --project src/Backend/Hosts/Dekovino.Api --launch-profile https
 
-# Terminal 2: all five apps
+# Terminal 2: all five apps (or one: pnpm --filter dekovino-super-admin-web dev)
 cd src/Frontend && pnpm dev
 ```
 
@@ -93,9 +93,12 @@ Local admin account (development only): `admin@dekovino.local` / `ChangeMe!Dev12
 Sample client, dealer, user and designer accounts use the same password; see
 [`testing-with-swagger.md`](testing-with-swagger.md) for the accounts and a first test pass.
 
-The apps currently run on demo data in the browser. Real sign-in and API wiring are
-phase 2 (see `docs/design/client-ui-adoption.md`). In dev, Vite proxies `/api` to
-`https://localhost:7443`, so there is no CORS setup.
+The admin app (http://localhost:5173) asks you to sign in: use the local admin account.
+Its Overview shows live data from the API; its other screens, and the other apps, still
+run on demo data in the browser until their step is wired (see
+[`frontend-qa.md`](frontend-qa.md)). In dev, Vite forwards `/api` to
+`https://localhost:7443`, so there is no CORS setup. Browser errors appear in the API
+console as `ClientLog:` lines.
 
 To make the API console easier to read, lower the log level for one session:
 
@@ -227,11 +230,13 @@ API you are running first. See [`tests/Api/README.md`](../../tests/Api/README.md
 ```bash
 dotnet build Dekovino.sln -c Release
 ./scripts/migrations.sh check
-cd src/Frontend && pnpm typecheck && pnpm lint && pnpm build
+cd src/Frontend && pnpm typecheck && pnpm lint && pnpm test && pnpm build
 ```
 
-With the API running on a fresh database, also run the API tests:
-`python3 tests/Api/run_api_tests.py http://localhost:5080` (or `.\scripts\local-check.ps1 -ResetDatabase` on Windows).
+With the API running on a fresh database, also run the API tests and the admin app's
+browser QA: `python3 tests/Api/run_api_tests.py http://localhost:5080`, then
+`cd src/Frontend && E2E_API_URL=http://localhost:5080 pnpm e2e`. On Windows,
+`.\scripts\local-check.ps1 -ResetDatabase` runs everything.
 
 CI runs the same checks. See [`CONTRIBUTING.md`](../../CONTRIBUTING.md).
 
@@ -250,4 +255,5 @@ CI runs the same checks. See [`CONTRIBUTING.md`](../../CONTRIBUTING.md).
 | PowerShell: `The property 'EntityFrameworkCore' cannot be found` | Use braces for variable names with dots: `${env:Logging__LogLevel__Microsoft.EntityFrameworkCore} = "Warning"`. |
 | `pnpm: command not found` | Run `corepack enable`. On Windows this needs an Administrator PowerShell, or run `npm install -g pnpm@9`. |
 | `docker compose` cannot connect | Start Docker Desktop and wait until it reports it is running. |
-| Port 5173-5177, 7443 or 1433 already in use | Stop the other process, or change the port in the app's `vite.config.ts` or `launchSettings.json`. |
+| Browser QA: `Executable doesn't exist` | Run `pnpm --filter @dekovino/e2e exec playwright install chromium` in `src/Frontend` (`local-check.ps1` does it). |
+| Port 5173-5177, 6173, 7443 or 1433 already in use | Stop the other process, or change the port in the app's `vite.config.ts` or `launchSettings.json`. |
