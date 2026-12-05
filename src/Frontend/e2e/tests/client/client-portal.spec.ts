@@ -66,7 +66,7 @@ test("CLT-UI-002 The company signs in and the overview shows the API's live coun
   await signIn(page, accounts.client, samplePassword)
 
   const data = (await (await overview).json()) as { metrics: { key: string; value: number }[] }
-  await expect(page.getByText("Company action queue")).toBeVisible()
+  await expect(page.getByRole("heading", { name: /need a representative|queue is clear/ })).toBeVisible()
   for (const metric of data.metrics) {
     await expect(page.locator(`[data-metric="${metric.key}"] strong`)).toHaveText(String(metric.value))
   }
