@@ -6,7 +6,7 @@
 import '@testing-library/jest-dom/vitest';
 
 export { describe, it, expect, vi, beforeAll, afterAll, beforeEach, afterEach } from 'vitest';
-export { render, screen, waitFor, within, act, renderHook } from '@testing-library/react';
+export { render, screen, waitFor, within, act, renderHook, fireEvent } from '@testing-library/react';
 export { default as userEvent } from '@testing-library/user-event';
 export { http, HttpResponse, delay } from 'msw';
 export {

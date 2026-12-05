@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test"
-import { accounts, openAccountMenu, probeMarker, samplePassword, serverLog, serverLogErrors, serverLogPath, signIn } from "../../support/qa"
+import { accounts, openAccountMenu, probeMarker, samplePassword, serverLog, serverLogErrors, serverLogPath, signIn, unexpectedServerErrors } from "../../support/qa"
 
 // One QA session through the admin app, in order: signed out, sign-in, the live overview,
 // reload, failures, browser errors reaching the server, sign-out and a non-admin account.
@@ -148,6 +148,5 @@ test("ADM-UI-010 The API logged no unexpected errors during the run", async () =
   test.skip(!serverLogPath, "E2E_API_LOG is not set, so the API log can't be read.")
   expect(serverLog()).not.toBe("")
 
-  const unexpected = serverLogErrors().filter(entry => !entry.includes(probeMarker))
-  expect(unexpected).toEqual([])
+  expect(unexpectedServerErrors()).toEqual([])
 })

@@ -354,3 +354,13 @@ main#main-content { width:min(1220px,100%); margin:0 auto; padding:34px 38px 80p
 .metric-strip>button>.local-icon{margin-top:1px}
 .metric-strip>button>span{gap:8px}.metric-strip small{font-size:13px;line-height:20px}.metric-strip strong{font-size:32px;line-height:1.1}
 @media(max-width:760px){.metric-strip>button{padding:16px 8px;gap:8px;align-items:center}.metric-strip>button>.local-icon{margin:0}.metric-strip small{font-size:10px;line-height:16px}.metric-strip strong{font-size:28px}.topbar-actions{gap:2px}.persona-switch summary{max-width:96px}}
+
+/* Notifications (from the API) */
+.notice-list { display:grid; margin:0; padding:0; list-style:none; }
+.notice-list li { display:grid; grid-template-columns:24px minmax(0,1fr) auto; gap:12px; align-items:start; padding:14px 0; border-top:1px solid var(--line); }
+.notice-list li:first-child { border-top:0; }
+.notice-list li[data-unread="true"] strong::after { content:""; display:inline-block; width:8px; height:8px; margin-left:8px; border-radius:50%; background:var(--green); vertical-align:middle; }
+.notice-list p { margin:4px 0; color:var(--muted); font-size:13px; }
+.notice-list small { color:var(--muted); font-size:12px; }
+.notice-actions { display:flex; flex-wrap:wrap; gap:8px; }
+@media (max-width:760px) { .notice-list li { grid-template-columns:24px 1fr; } .notice-actions { grid-column:2; } }

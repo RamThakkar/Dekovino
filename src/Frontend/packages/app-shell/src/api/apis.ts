@@ -1,6 +1,9 @@
 import {
   createAccessApi,
   createAuthApi,
+  createDesignerRequestsApi,
+  createFilesApi,
+  createMyNotificationsApi,
   createOverviewApi,
   createPincodesApi,
   type HttpClient,
@@ -12,6 +15,9 @@ export function createApis(http: HttpClient) {
     http,
     auth: createAuthApi(http),
     access: createAccessApi(http),
+    designerRequests: createDesignerRequestsApi(http),
+    files: createFilesApi(http),
+    myNotifications: createMyNotificationsApi(http),
     overview: createOverviewApi(http),
     pincodes: createPincodesApi(http),
   };

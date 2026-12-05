@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { pagedSchema } from '../paging';
 
 /**
  * Zod schemas mirror the backend contracts. They validate responses at the
@@ -17,13 +18,7 @@ export const serviceablePincodeSchema = z.object({
 });
 export type ServiceablePincode = z.infer<typeof serviceablePincodeSchema>;
 
-export const pagedPincodesSchema = z.object({
-  items: z.array(serviceablePincodeSchema),
-  totalCount: z.number(),
-  pageNumber: z.number(),
-  pageSize: z.number(),
-  totalPages: z.number(),
-});
+export const pagedPincodesSchema = pagedSchema(serviceablePincodeSchema);
 export type PagedPincodes = z.infer<typeof pagedPincodesSchema>;
 
 /** Request validation (matches RegisterPincodeRequestValidator on the backend). */

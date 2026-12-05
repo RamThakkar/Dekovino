@@ -66,7 +66,7 @@ the API authorizes every request.
 | Level | Tool | Runs against | Command | Report |
 |---|---|---|---|---|
 | Unit and component | Vitest + Testing Library + MSW | A mock API (MSW) inside the real providers | `pnpm test` | `artifacts/frontend-tests/index.html` (one file), `junit.xml`, `coverage/` |
-| Browser QA (end to end) | Playwright | The app's production build, the real API and database | `pnpm e2e` | `artifacts/e2e/report/index.html`, with a screenshot of every step |
+| Browser QA (end to end) | Playwright | Each wired app's production build (admin, designer), the real API and database | `pnpm e2e` | `artifacts/e2e/report/index.html`, with a screenshot of every step |
 | API | Python suite | The real API | `python3 tests/Api/run_api_tests.py` | `artifacts/api-tests/index.html` |
 
 Run the first two from `src/Frontend`. All three run in CI on every pull request:
@@ -100,6 +100,36 @@ Server) were refused by too strict a schema.
 
 The accounts and password come from `tests/Api/config.json`, shared with the API tests.
 Errors the QA causes on purpose carry the marker `e2e-probe`; the log checks skip them.
+
+### Browser QA cases (designer app)
+
+`src/Frontend/e2e/tests/designer/request-board.spec.ts`. Before it starts, the admin raises a
+request through the API and assigns it to the sample designer (Meera), so the run never
+depends on what other tests did to the sample data.
+
+| ID | Checks |
+|---|---|
+| DSG-UI-001 | A signed-out visitor sees the designer sign-in |
+| DSG-UI-002 | Meera signs in; every work-desk count matches `GET /api/designer/overview` |
+| DSG-UI-003 | The request the admin assigned is on the request board |
+| DSG-UI-004 | Start design moves it to In progress (the API confirms) |
+| DSG-UI-005 | Nudge end user records a reminder |
+| DSG-UI-006 | Return stays disabled until the final image is uploaded; the upload attaches it (the API confirms) |
+| DSG-UI-007 | Return to customer completes it (the API says Delivered) |
+| DSG-UI-008 | The assignment is in the designer's notifications and opens the request |
+| DSG-UI-009 | A reload keeps the designer signed in |
+| DSG-UI-010 | Sign out works; an admin account is turned away from the designer app |
+| DSG-UI-011 | The API logged no unexpected errors |
+
+The designer app's unit tests (`apps/designer-web/src/designer.test.tsx`) cover the same
+flow against a mock API, plus a wrong file type, a refusal from the API, a designer without
+edit permission, an empty board and the work desk.
+
+**Designer app status:** sign-in, the work desk, the request board (start, upload the final
+image, return, nudge) and notifications use the API. Each menu entry shows only when the
+designer holds its permission (their work areas). The shared consoles behind those entries
+(products, banners, clients, ...) still run on sample data until the admin steps wire them;
+both apps will then use the same code.
 
 ## Wiring the next screen (the checklist for steps 2 to 6)
 

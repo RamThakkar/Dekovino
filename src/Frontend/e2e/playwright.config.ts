@@ -1,10 +1,13 @@
 import { resolve } from "node:path"
 import { defineConfig, devices } from "@playwright/test"
 
-// The admin app's production build served by `vite preview` (port 5173 + 1000), which
-// forwards /api to the running API. Start the API first (scripts/local-check.ps1 does).
+// Each app's production build served by `vite preview` (its dev port + 1000), which forwards
+// /api to the running API. Start the API first (scripts/local-check.ps1 does).
 const apiUrl = process.env.E2E_API_URL ?? "http://localhost:5080"
-const adminUrl = "http://localhost:6173"
+const apps = [
+  { name: "super-admin", pkg: "dekovino-super-admin-web", url: "http://localhost:6173", tests: "admin/**/*.spec.ts" },
+  { name: "designer", pkg: "dekovino-designer-web", url: "http://localhost:6176", tests: "designer/**/*.spec.ts" },
+]
 const reports = resolve(import.meta.dirname, "../../../artifacts/e2e")
 
 export default defineConfig({
@@ -23,17 +26,17 @@ export default defineConfig({
     ["junit", { outputFile: resolve(reports, "junit.xml") }],
   ],
   use: {
-    baseURL: adminUrl,
     screenshot: "on",
     trace: "retain-on-failure",
     video: "retain-on-failure",
   },
-  projects: [{ name: "super-admin", testMatch: "admin/**/*.spec.ts", use: { ...devices["Desktop Chrome"] } }],
-  webServer: {
-    command: "pnpm --filter dekovino-super-admin-web build && pnpm --filter dekovino-super-admin-web preview",
-    url: adminUrl,
+  // With one worker the apps run one after the other (the API's sign-in limit is per address).
+  projects: apps.map(app => ({ name: app.name, testMatch: app.tests, use: { ...devices["Desktop Chrome"], baseURL: app.url } })),
+  webServer: apps.map(app => ({
+    command: `pnpm --filter ${app.pkg} build && pnpm --filter ${app.pkg} preview`,
+    url: app.url,
     reuseExistingServer: !process.env.CI,
     timeout: 240_000,
     env: { VITE_API_PROXY_TARGET: apiUrl, VITE_RELEASE: "e2e" },
-  },
+  })),
 })
