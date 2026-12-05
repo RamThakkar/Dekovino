@@ -15,6 +15,7 @@ No app has its own copy of start-up, HTTP, logging or session code. Each app's
 | `@dekovino/api-client` | The one `HttpClient` (access token, correlation id, ProblemDetails errors, one silent refresh on 401) and an endpoint module per backend area: Zod schemas, API functions and TanStack Query hooks |
 | `@dekovino/auth` | Token storage and claims: the access token in memory, the refresh token in this tab's `sessionStorage` |
 | `@dekovino/portal-kit` | The client-approved UI components (`AccountMenu`, `LocalIcon`, consoles, tables) |
+| `@dekovino/admin-console` | Platform screens wired to the API that both the Super Admin and the designer app show (today: client and dealer management), and `can(user, area, action)` for the `SuperAdmin.<Area>.<View/Add/Edit>` permissions |
 | `@dekovino/config` | TypeScript base config and the shared Vite settings (`appViteSettings`: paths, ports, the `/api` proxy) |
 | `@dekovino/testing` | The test tools, one version for everything: Vitest, Testing Library, MSW, jest-dom, `setupMockServer`, `fakeJwt` |
 
@@ -128,8 +129,9 @@ edit permission, an empty board and the work desk.
 **Designer app status:** sign-in, the work desk, the request board (start, upload the final
 image, return, nudge) and notifications use the API. Each menu entry shows only when the
 designer holds its permission (their work areas). The shared consoles behind those entries
-(products, banners, clients, ...) still run on sample data until the admin steps wire them;
-both apps will then use the same code.
+use the API for clients and dealers (the same `@dekovino/admin-console` screen as the admin
+app). Products, banners, e-catalogues, offers, ranges, enquiries and orders still run on
+sample data until the admin steps wire them, and show a "Sample data" note.
 
 ### Browser QA cases (client app)
 
@@ -157,6 +159,35 @@ order reminder, enquiry answers, dealer reminders and the overview against a moc
 **Client app status:** every screen uses the API: overview, dealers, customer enquiries,
 dealer orders, direct orders, notifications and requests to the platform admin.
 
+### Browser QA cases (admin app, step 1: clients, dealers and brands)
+
+`src/Frontend/e2e/tests/admin/partners.spec.ts`. Every record it makes carries a run number
+and is removed again at the end, also when a case fails.
+
+| ID | Checks |
+|---|---|
+| ADM-PRT-001 | Manage clients lists the clients `GET /api/partners/clients` returns |
+| ADM-PRT-002 | Onboard client saves the company, the ID proof and a first password that signs in (the API confirms) |
+| ADM-PRT-003 | Edit details saves the change |
+| ADM-PRT-004 | Revoke, restore and renew change the client's access (the API confirms) |
+| ADM-PRT-005 | A weak password is refused with the API's reason; a strong one signs in |
+| ADM-PRT-006 | Brand Management registers a brand with a category and a thumbnail, and activates it |
+| ADM-PRT-007 | Add dealer saves a dealer with the client's brand and service pincodes |
+| ADM-PRT-008 | Import clients CSV creates every row |
+| ADM-PRT-009 | A client with dealers can't be removed; after removing its dealer, it can |
+| ADM-PRT-010 | Screens still on sample data say so; wired ones don't |
+| ADM-PRT-011 | The API logged no unexpected errors |
+
+Unit tests: `packages/admin-console/src/partners.test.tsx` (list, onboard, a validation
+error from the API, revoke, renew, the "has dealers" conflict, CSV import, no permission,
+add dealer with a brand, the client directory) and
+`apps/super-admin-web/src/brand-management.test.tsx` (clients, register with a thumbnail
+upload, activate, a brand's e-catalogues).
+
+**Admin app status:** sign-in, the overview, Onboard clients, Manage clients, Dealers and
+Brand Management use the API. Every other screen shows a "Sample data" note until its step
+wires it.
+
 ## Wiring the next screen (the checklist for steps 2 to 6)
 
 1. **API client.** Add `packages/api-client/src/<area>/` with `schemas.ts` (Zod; use
@@ -170,5 +201,7 @@ dealer orders, direct orders, notifications and requests to the platform admin.
    data shown, a validation error, a conflict and a server error.
 4. **Browser QA.** Add a spec under `src/Frontend/e2e/tests/admin/` that creates, edits and
    deletes a record through the screen, and checks the API's answer. Name the cases
-   `ADM-UI-<area>-NNN` and add them to this guide.
-5. Run `.\scripts\local-check.ps1 -ResetDatabase`. Merge when CI is green.
+   `ADM-<AREA>-NNN` and add them to this guide.
+5. **Sample-data note.** Add the screen to `apiSections` (admin `App.tsx`) and `apiRoutes`
+   (designer `App.tsx`) so its "Sample data" note goes away.
+6. Run `.\scripts\local-check.ps1 -ResetDatabase`. Merge when CI is green.

@@ -17,6 +17,7 @@ apps/                 one app per persona, deployed independently
 packages/             shared code (an app imports packages, never another app)
   app-shell/          start-up, settings, logging to the server, errors, notices, session, sign-in
   portal-kit/         shared portal components and demo state (@dekovino/portal-kit)
+  admin-console/      platform screens on the API, shared by the admin and designer apps
   api-client/         typed HTTP client, Zod schemas, TanStack Query hooks per backend area
   auth/               token storage and claims, permission checks
   config/             shared TypeScript config and Vite settings
