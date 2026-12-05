@@ -57,10 +57,26 @@ const clientColumns = ["name", "email", "gst", "enquiryMobile", "salesMobile", "
 const dealerColumns = ["name", "brand", "mobile", "email", "code", "address", "gst", "pincodes", "onboarded", "validTill"]
 const MAX_IMPORT_ROWS = 50
 
+/** A problem with the CSV file itself, shown to the user as is. */
+class SheetError extends Error {}
+
+/** The file's text (FileReader works in every browser and in the test DOM). */
+function readText(file: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => resolve(String(reader.result ?? ""))
+    reader.onerror = () => reject(new SheetError("The file could not be read."))
+    reader.readAsText(file)
+  })
+}
+
+/** A chosen file from a form field (an empty file input gives an empty File, or nothing). */
+const chosenFile = (value: FormDataEntryValue | null): File | null => value && typeof value !== "string" && value.size ? value : null
+
 function readSheet(text: string, columns: string[]): Record<string, string>[] {
   const [headers, ...rows] = parseCSV(text)
-  if (!headers?.includes("name") || !rows.length) throw new Error("Include a header row with a name column, and at least one data row.")
-  if (rows.length > MAX_IMPORT_ROWS) throw new Error(`Import up to ${MAX_IMPORT_ROWS} rows at a time.`)
+  if (!headers?.includes("name") || !rows.length) throw new SheetError("Include a header row with a name column, and at least one data row.")
+  if (rows.length > MAX_IMPORT_ROWS) throw new SheetError(`Import up to ${MAX_IMPORT_ROWS} rows at a time.`)
   return rows.map(cells => Object.fromEntries(columns.map(column => [column, cells[headers.indexOf(column)]?.trim() ?? ""])))
 }
 
@@ -139,9 +155,9 @@ export function PartnerConsole({ kind, Icon, area = "Admin", onboard = false }: 
 
   // ---- Changes (every one refreshes the lists and the overview) ----
   const save = usePartnerMutation(async ({ form, previous }: { form: FormData; previous: Detail | null }) => {
-    const proof = form.get("idProof")
+    const proof = chosenFile(form.get("idProof"))
     const purpose = kind === "clients" ? "client-id-proof" : "dealer-id-proof"
-    const idProofUploadKey = proof instanceof File && proof.size ? await api.files.upload(purpose, proof) : null
+    const idProofUploadKey = proof ? await api.files.upload(purpose, proof) : null
     const dates = { onboardedOn: text(form, "onboarded"), accessValidTill: optional(text(form, "validTill")) }
     const password = optional(String(form.get("password") ?? ""))
     if (kind === "clients") {
@@ -166,7 +182,7 @@ export function PartnerConsole({ kind, Icon, area = "Admin", onboard = false }: 
     kind === "clients" ? api.partners.setClientPassword(id, password) : api.partners.setDealerPassword(id, password))
   const remove = usePartnerMutation((id: string) => (kind === "clients" ? api.partners.removeClient(id) : api.partners.removeDealer(id)))
   const importRows = usePartnerMutation(async (file: File) => {
-    const rows = readSheet(await file.text(), kind === "clients" ? clientColumns : dealerColumns)
+    const rows = readSheet(await readText(file), kind === "clients" ? clientColumns : dealerColumns)
     const dates = (row: Record<string, string>) => ({ onboardedOn: optional(row.onboarded), accessValidTill: optional(row.validTill) })
     if (kind === "clients") {
       return api.partners.importClients(rows.map((row): ClientImportRow => ({
@@ -188,7 +204,7 @@ export function PartnerConsole({ kind, Icon, area = "Admin", onboard = false }: 
       notify.success(done(value))
       return { ok: true, value }
     } catch (caught) {
-      setError(formError(caught))
+      setError(caught instanceof SheetError ? caught.message : formError(caught))
       return { ok: false }
     }
   }

@@ -47,6 +47,7 @@ export function BrandManagement() {
   const [error, setError] = useState("")
   const [renewId, setRenewId] = useState("")
   const [renewDate, setRenewDate] = useState("")
+  const [thumbnail, setThumbnail] = useState<File | null>(null)
 
   const search = query.trim()
   const clients = useClients(api.partners, { ...(search && !path.clientId ? { search } : {}), pageSize: 100 })
@@ -57,8 +58,7 @@ export function BrandManagement() {
   const categories = useCategories(api.catalogue)
 
   const register = useCatalogueMutation(async (form: FormData) => {
-    const thumbnail = form.get("thumbnail")
-    const thumbnailUploadKey = thumbnail instanceof File && thumbnail.size ? await api.files.upload("brand-thumbnail", thumbnail) : null
+    const thumbnailUploadKey = thumbnail ? await api.files.upload("brand-thumbnail", thumbnail) : null
     return api.catalogue.registerBrand(path.clientId, {
       name: String(form.get("name") ?? "").trim(),
       categoryIds: form.getAll("categoryIds").map(String),
@@ -81,10 +81,10 @@ export function BrandManagement() {
     if (clientId) params.set("client", clientId)
     if (brandId) params.set("brand", brandId)
     window.history.pushState(null, "", `#brand-management${params.size ? `?${params}` : ""}`)
-    setPath({ clientId, brandId }); setAdding(false); setRenewId(""); setQuery(""); setError("")
+    setPath({ clientId, brandId }); setAdding(false); setThumbnail(null); setRenewId(""); setQuery(""); setError("")
   }
 
-  function closeAdd() { setAdding(false); setError("") }
+  function closeAdd() { setAdding(false); setThumbnail(null); setError("") }
 
   async function addBrand(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -99,6 +99,7 @@ export function BrandManagement() {
     try {
       const created = await register.mutateAsync(form)
       setAdding(false)
+      setThumbnail(null)
       notify.success(`${created.name} added (${created.code}). Activate access when ready.`)
     } catch (caught) {
       setError(formError(caught))
@@ -137,7 +138,7 @@ export function BrandManagement() {
               ? <div className="brand-category-choices">{items.map(category => <label key={category.id}><input type="checkbox" name="categoryIds" value={category.id} /> {category.name}</label>)}</div>
               : <p>No product categories exist yet.</p>}</QueryState>
           </fieldset>
-          <div className="brand-image-field"><label htmlFor="brand-thumbnail-upload">Thumbnail Image</label><div className="upload-control"><LocalIcon name="Paperclip" size={20} /><span className="upload-copy"><strong>Attach an image</strong><small>PNG, JPG or WebP · up to 5 MB</small></span><span className="upload-browse">Browse</span><Input id="brand-thumbnail-upload" name="thumbnail" type="file" accept="image/png,image/jpeg,image/webp" /></div></div>
+          <div className="brand-image-field"><label htmlFor="brand-thumbnail-upload">Thumbnail Image</label><div className="upload-control"><LocalIcon name="Paperclip" size={20} /><span className="upload-copy"><strong>{thumbnail?.name ?? "Attach an image"}</strong><small>{thumbnail ? "Choose a different image" : "PNG, JPG or WebP · up to 5 MB"}</small></span><span className="upload-browse">Browse</span><Input id="brand-thumbnail-upload" type="file" accept="image/png,image/jpeg,image/webp" onChange={event => setThumbnail(event.target.files?.[0] ?? null)} /></div></div>
         </div>
         {error && <p className="brand-error" role="alert">{error}</p>}
         <div className="form-actions"><Button type="submit" disabled={register.isPending}><LocalIcon name="Save" size={18} data-icon="inline-start" />{register.isPending ? "Saving…" : "Save Brand"}</Button><Button type="button" variant="outline" onClick={closeAdd}>Cancel</Button></div>
