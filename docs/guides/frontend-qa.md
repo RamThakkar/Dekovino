@@ -66,7 +66,7 @@ the API authorizes every request.
 | Level | Tool | Runs against | Command | Report |
 |---|---|---|---|---|
 | Unit and component | Vitest + Testing Library + MSW | A mock API (MSW) inside the real providers | `pnpm test` | `artifacts/frontend-tests/index.html` (one file), `junit.xml`, `coverage/` |
-| Browser QA (end to end) | Playwright | Each wired app's production build (admin, designer), the real API and database | `pnpm e2e` | `artifacts/e2e/report/index.html`, with a screenshot of every step |
+| Browser QA (end to end) | Playwright | Each wired app's production build (admin, designer, client), the real API and database | `pnpm e2e` | `artifacts/e2e/report/index.html`, with a screenshot of every step |
 | API | Python suite | The real API | `python3 tests/Api/run_api_tests.py` | `artifacts/api-tests/index.html` |
 
 Run the first two from `src/Frontend`. All three run in CI on every pull request:
@@ -130,6 +130,32 @@ image, return, nudge) and notifications use the API. Each menu entry shows only 
 designer holds its permission (their work areas). The shared consoles behind those entries
 (products, banners, clients, ...) still run on sample data until the admin steps wire them;
 both apps will then use the same code.
+
+### Browser QA cases (client app)
+
+`src/Frontend/e2e/tests/client/client-portal.spec.ts`. Before it starts, the admin raises an
+enquiry and a direct order for the sample company (Alpha) through the API.
+
+| ID | Checks |
+|---|---|
+| CLT-UI-001 | A signed-out visitor sees the client sign-in |
+| CLT-UI-002 | Alpha signs in; every overview count matches `GET /api/client/overview` |
+| CLT-UI-003 | A short answer is refused; a full answer is saved and the enquiry closed (the API confirms) |
+| CLT-UI-004 | A direct order is confirmed (over 30 delivery days is refused first); quantity, days and price saved |
+| CLT-UI-005 | After the admin records payment, out for delivery, then delivered (the API confirms) |
+| CLT-UI-006 | A dealer waiting for activation is reminded (the API shows the reminder time) |
+| CLT-UI-007 | Only the company's own orders are listed |
+| CLT-UI-008 | A request to the platform admin is sent from the account menu |
+| CLT-UI-009 | A reload keeps the company signed in |
+| CLT-UI-010 | Sign out works; a designer account is turned away from the client app |
+| CLT-UI-011 | The API logged no unexpected errors |
+
+The client app's unit tests (`apps/client-web/src/client.test.tsx`) cover direct-order
+confirmation (with and without a quoted price, and the day limit), fulfilment, the dealer
+order reminder, enquiry answers, dealer reminders and the overview against a mock API.
+
+**Client app status:** every screen uses the API: overview, dealers, customer enquiries,
+dealer orders, direct orders, notifications and requests to the platform admin.
 
 ## Wiring the next screen (the checklist for steps 2 to 6)
 
