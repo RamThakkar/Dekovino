@@ -35,7 +35,7 @@ function EnquiryDetail({ id }: { id: string }) {
       <div className="question"><LocalIcon name="MessageCircleQuestion" size={20} /><blockquote>{enquiry.question}</blockquote></div>
       <Facts values={[["Customer", enquiry.customerName], ["Mobile", enquiry.customerMobile ?? "Not shared"], ["Received", when(enquiry.raisedAtUtc)], ["Product", enquiry.productName ?? "Not linked"], ["Enquiry", enquiry.code], ["Answered", when(enquiry.answeredAtUtc)]]} />
       {enquiry.answer && <div className="saved-answer"><strong>Your answer</strong><p>{enquiry.answer}</p></div>}
-      {!closed && canEdit && <form className="response-form" onSubmit={event => void reply(event)}>
+      {!closed && canEdit && <form className="response-form" noValidate onSubmit={event => void reply(event)}>
         <div><label htmlFor="answer">{enquiry.answer ? "Update the answer" : "Answer"}</label><textarea id="answer" name="answer" rows={5} defaultValue={enquiry.answer ?? ""} placeholder="Give a specific product answer and any next step." required /></div>
         {error && <p className="form-error" role="alert">{error}</p>}
         <div className="form-footer"><p>Saving marks the enquiry Answered.</p><button className="button primary" type="submit" disabled={replyEnquiry.isPending}>Save answer<LocalIcon name="Send" size={17} /></button></div>

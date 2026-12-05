@@ -60,7 +60,7 @@ function OrderDetail({ id, section }: { id: string; section: Section }) {
         {order.awaiting === "Dealer" && <div className="action-row"><div><strong>Follow up with the dealer</strong><p>{order.lastReminderAtUtc ? `Last reminder: ${when(order.lastReminderAtUtc)}` : "No reminder sent yet."}</p></div><button className="button primary" disabled={!canEdit || busy} onClick={() => void actions.remindOrderDealer.mutateAsync(order.id).then(() => notify.success(`${order.dealer?.name ?? "The dealer"} was reminded about ${order.code}.`), () => undefined)}><LocalIcon name="BellRing" size={17} />Send reminder</button></div>}
       </>}
       {order.route === "Direct" && canEdit && <>
-        {order.status === "Placed" && <form className="confirm-form" onSubmit={event => void confirm(event)}>
+        {order.status === "Placed" && <form className="confirm-form" noValidate onSubmit={event => void confirm(event)}>
           <div><label htmlFor="quantity">Available quantity</label><input id="quantity" name="quantity" type="number" min="1" max={order.quantity} step="1" required /><small>Up to {order.quantity} requested sheets</small></div>
           <div><label htmlFor="days">Delivery estimate (days)</label><input id="days" name="days" type="number" min="1" max={MAX_DELIVERY_DAYS} step="1" required /><small>1–{MAX_DELIVERY_DAYS} days</small></div>
           {order.isQuotePending && <div><label htmlFor="total">Total price (₹)</label><input id="total" name="total" type="number" min="1" step="0.01" required /><small>No price is quoted yet</small></div>}
