@@ -390,7 +390,7 @@ function PartnerForm({ kind, Icon, editing, clientId, clientName, busy, onSubmit
       </fieldset>
     </>}
     <label>Onboard Date<input name="onboarded" type="date" required defaultValue={value(d => d.onboardedOn, today())} /></label>
-    <label>Access end date<input name="validTill" type="date" defaultValue={value(d => d.accessValidTill)} /></label>
+    <label>Access end date<input name="validTill" type="date" aria-describedby="partner-valid-till-help" defaultValue={value(d => d.accessValidTill)} /><small id="partner-valid-till-help">Leave empty to keep the account pending activation: it can't sign in until access is renewed.</small></label>
     <label>{kind === "clients" ? "Client" : "Dealer"} ID proof<FileUpload Icon={Icon} name="idProof" placeholder="Attach the ID proof" helper="JPG, PNG, WebP or PDF · up to 5 MB" aria-label="ID proof" accept="image/jpeg,image/png,image/webp,application/pdf" /></label>
     {!current && <fieldset className="full feedback-grid feedback-password-setup"><legend>First password</legend>
       <p className="full">Creates the sign-in. At least 12 characters, with an upper-case and a lower-case letter, a digit and a symbol. They change it at their first sign-in.</p>

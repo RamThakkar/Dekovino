@@ -72,6 +72,7 @@ test("ADM-PRT-002 Onboarding a client saves the record, the ID proof and a worki
   await open("onboard-clients")
   await page.getByLabel("Company name").fill(company.name)
   await page.getByLabel("Login email").fill(company.email)
+  await page.getByLabel("Access end date").fill(nextYear)
   await page.getByLabel("ID proof").setInputFiles({ name: "id-proof.png", mimeType: "image/png", buffer: tinyPng })
   await page.getByLabel("Password", { exact: true }).fill(company.password)
   await page.getByLabel("Confirm password").fill(company.password)
