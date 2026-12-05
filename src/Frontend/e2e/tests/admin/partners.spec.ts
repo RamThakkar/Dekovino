@@ -1,5 +1,5 @@
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test"
-import { accounts, apiAs, samplePassword, signIn, tinyPng, unexpectedServerErrors } from "../../support/qa"
+import { accounts, apiAs, samplePassword, signIn, tinyPng, unexpectedServerErrors, waitForAuthWindow } from "../../support/qa"
 
 // One QA session through client, brand and dealer management on the real API: every change
 // made on screen is checked through the API afterwards. The records it creates carry a run
@@ -38,6 +38,7 @@ test.beforeAll(async ({ browser }) => {
 })
 
 test.afterAll(async () => {
+  test.setTimeout(180_000)
   // Leave the sample data as it was, even when a case failed half-way.
   const leftovers = await json<Paged<{ id: string }>>(`/api/partners/clients?search=${run}&pageSize=100`).catch(() => ({ items: [], totalCount: 0 }))
   for (const item of leftovers.items) {
@@ -47,6 +48,8 @@ test.afterAll(async () => {
   }
   await admin.dispose()
   await page.close()
+  // This suite signs in four times (the admin twice, the new client twice).
+  await waitForAuthWindow()
 })
 
 test.afterEach(async ({}, testInfo) => {
