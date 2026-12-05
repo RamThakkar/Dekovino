@@ -78,13 +78,13 @@ builder.Services.AddCustomersModule(builder.Configuration); // customer sign-in,
 
 var app = builder.Build();
 
-// ---- Local-dev database bootstrap (no-op unless Development + Database:AutoInitialize) ----
+// ---- Database bootstrap (no-op unless Database:AutoInitialize; never in Production) ----
 await app.InitializeDevelopmentDatabaseAsync();
 
 // ---- Permissions, Super Administrator role and first admin (every environment, idempotent) ----
 await app.SyncIdentityAsync();
 
-// ---- Sample data for Swagger testing (Development + Database:SeedSampleData only) ----
+// ---- Sample data for testing (Database:SeedSampleData; never in Production) ----
 await app.SeedSampleDataAsync();
 
 // ---- Shared middleware pipeline (exception handling, headers, auth, Swagger, health) ----

@@ -8,7 +8,7 @@ namespace Dekovino.BuildingBlocks.Storage.Http;
 
 /// <summary>
 /// Stand-ins for S3 presigned URLs when <c>Storage:Provider</c> is <c>Disk</c>
-/// (local development): <c>PUT</c> uploads a file and <c>GET</c> reads one. Like a
+/// (development and the LocalStaging server): <c>PUT</c> uploads a file and <c>GET</c> reads one. Like a
 /// presigned URL, the token in the path is the only credential; it is
 /// data-protected, names one key and verb, and expires. Hidden from Swagger.
 /// </summary>
@@ -19,7 +19,10 @@ public static class DiskFileEndpoints
 
     internal static void Map(IEndpointRouteBuilder app)
     {
+        // File transfers can take longer than Api:RequestTimeoutSeconds on a slow connection;
+        // Kestrel's minimum data rate still drops clients that stall.
         var group = app.MapGroup(Route).AllowAnonymous().ExcludeFromDescription();
+        group.DisableRequestTimeout();
         group.MapPut("/{token}", UploadAsync);
         group.MapGet("/{token}", DownloadAsync);
     }

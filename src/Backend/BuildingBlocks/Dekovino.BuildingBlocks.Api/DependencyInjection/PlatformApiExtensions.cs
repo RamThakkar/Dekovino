@@ -9,6 +9,7 @@ using Dekovino.BuildingBlocks.Api.Middleware;
 using Dekovino.BuildingBlocks.Api.OpenApi;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.Timeouts;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.Server.Kestrel.Core;
@@ -50,7 +51,22 @@ public static class PlatformApiExtensions
 
         // Request-size limit for every body (JSON and multipart), from Api:MaxRequestBodyBytes.
         var maxBytes = configuration.GetValue("Api:MaxRequestBodyBytes", 10L * 1024 * 1024);
-        services.Configure<KestrelServerOptions>(o => o.Limits.MaxRequestBodySize = maxBytes);
+        services.Configure<KestrelServerOptions>(o =>
+        {
+            // Connection and header limits against slow or flooding clients, from Kestrel:Limits
+            // (MaxConcurrentConnections, RequestHeadersTimeout, KeepAliveTimeout, header counts).
+            configuration.GetSection("Kestrel:Limits").Bind(o.Limits);
+            o.Limits.MaxRequestBodySize = maxBytes;
+        });
+
+        // A request that runs longer than Api:RequestTimeoutSeconds is cancelled (504), so slow
+        // calls can't pile up and exhaust the server. File transfers opt out (DisableRequestTimeout).
+        var timeoutSeconds = configuration.GetValue("Api:RequestTimeoutSeconds", 30);
+        services.AddRequestTimeouts(o => o.DefaultPolicy = new RequestTimeoutPolicy
+        {
+            Timeout = TimeSpan.FromSeconds(timeoutSeconds),
+            TimeoutStatusCode = StatusCodes.Status504GatewayTimeout,
+        });
         services.Configure<Microsoft.AspNetCore.Http.Features.FormOptions>(o =>
             o.MultipartBodyLengthLimit = maxBytes);
 
@@ -114,6 +130,7 @@ public static class PlatformApiExtensions
         app.UseMiddleware<RequestContextLoggingMiddleware>();
         app.UseRateLimiter();
         app.UseAuthorization();
+        app.UseRequestTimeouts();
 
         // Client-side log ingest -> server logs -> CloudWatch (own per-IP limit).
         app.MapClientLogIngest();
@@ -193,10 +210,15 @@ public static class PlatformApiExtensions
     /// <summary>
     /// A global fixed-window limit on every request (per user when signed in,
     /// otherwise per client IP), plus the stricter <see cref="RateLimitPolicies.Auth"/>
-    /// policy for sign-in and token refresh. Limits are per API task.
+    /// policy for sign-in and token refresh. Limits are per API task. Callers from
+    /// <c>Api:RateLimit:ExemptNetworks</c> (CIDR, empty by default) are not limited: a load
+    /// test run from the server itself measures capacity instead of the limiter.
     /// </summary>
     private static void AddRateLimiting(IServiceCollection services, IConfiguration configuration)
     {
+        var exempt = (configuration.GetSection("Api:RateLimit:ExemptNetworks").Get<string[]>() ?? [])
+            .Select(System.Net.IPNetwork.Parse)
+            .ToArray();
         var permitPerMinute = configuration.GetValue("Api:RateLimit:PermitPerMinute", 300);
         var authPermitPerMinute = configuration.GetValue("Api:RateLimit:AuthPermitPerMinute", 10);
         var clientLogPermitPerMinute = configuration.GetValue(
@@ -218,23 +240,33 @@ public static class PlatformApiExtensions
             };
 
             options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(httpContext =>
-                RateLimitPartition.GetFixedWindowLimiter(
-                    CallerKey(httpContext),
-                    _ => FixedWindow(permitPerMinute)));
+                Partition(httpContext, exempt, CallerKey(httpContext), permitPerMinute));
 
             // Sign-in and refresh: always per IP, so one source can't spray passwords
             // or burn through accounts (Identity lockout still protects each account).
             options.AddPolicy(RateLimitPolicies.Auth, httpContext =>
-                RateLimitPartition.GetFixedWindowLimiter(
-                    "ip:" + ClientIp(httpContext),
-                    _ => FixedWindow(authPermitPerMinute)));
+                Partition(httpContext, exempt, "ip:" + ClientIp(httpContext), authPermitPerMinute));
 
             // Browser log relay: anonymous, so per IP and separate from the API budget.
             options.AddPolicy(ClientLogEndpoint.RateLimitPolicy, httpContext =>
-                RateLimitPartition.GetFixedWindowLimiter(
-                    "ip:" + ClientIp(httpContext),
-                    _ => FixedWindow(clientLogPermitPerMinute)));
+                Partition(httpContext, exempt, "ip:" + ClientIp(httpContext), clientLogPermitPerMinute));
         });
+    }
+
+    private static RateLimitPartition<string> Partition(
+        HttpContext httpContext, System.Net.IPNetwork[] exempt, string key, int permitPerMinute)
+    {
+        var ip = httpContext.Connection.RemoteIpAddress;
+        if (ip is not null && exempt.Length > 0)
+        {
+            var address = ip.IsIPv4MappedToIPv6 ? ip.MapToIPv4() : ip;
+            if (exempt.Any(network => network.Contains(address)))
+            {
+                return RateLimitPartition.GetNoLimiter("exempt");
+            }
+        }
+
+        return RateLimitPartition.GetFixedWindowLimiter(key, _ => FixedWindow(permitPerMinute));
     }
 
     private static readonly TimeSpan RateLimitWindow = TimeSpan.FromMinutes(1);

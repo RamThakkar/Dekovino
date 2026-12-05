@@ -1,0 +1,75 @@
+# Dekovino LocalStaging web server (Caddy). deploy-staging.ps1 copies this file to
+# <InstallRoot>\config and runs Caddy as the DekovinoWeb service with these variables:
+#   DEKOVINO_SITE_ADDRESS  e.g. https://staging-pc or https://192.168.1.20:8443
+#   DEKOVINO_SITE_ROOT     the built web apps (<InstallRoot>/app/site)
+#   DEKOVINO_LOGS          the log folder (<InstallRoot>/logs)
+# The API and Worker listen on 127.0.0.1 only; everything from outside comes through here.
+{
+	# Local admin endpoint only.
+	admin localhost:2019
+
+	# HTTPS only: port 80 is often taken on Windows (IIS, other system services), so no
+	# HTTP-to-HTTPS redirect. deploy-staging.ps1 trusts Caddy's certificate authority itself.
+	auto_https disable_redirects
+	skip_install_trust
+
+	# On stop, wait at most 10 seconds for open connections (the default waits forever,
+	# which hangs a service stop or a Windows shutdown).
+	grace_period 10s
+
+	servers {
+		# Drop slow or stalled clients early (slowloris), cap header size.
+		timeouts {
+			read_header 15s
+			read_body 60s
+			write 120s
+			idle 2m
+		}
+		max_header_size 32KB
+	}
+
+	log {
+		output file {$DEKOVINO_LOGS}/caddy.log {
+			roll_size 10MiB
+			roll_keep 5
+		}
+	}
+}
+
+{$DEKOVINO_SITE_ADDRESS} {
+	# HTTPS with Caddy's own certificate authority (no domain or internet needed).
+	tls internal
+
+	encode zstd gzip
+
+	# Largest upload policy is 12 MB; anything bigger never reaches the API.
+	request_body {
+		max_size 13MB
+	}
+
+	header {
+		-Server
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+	}
+
+	# The API (and its Swagger UI). Caddy passes the caller's IP in X-Forwarded-For, which the
+	# API trusts from this machine only, so rate limits apply per real caller.
+	@api path /api/* /swagger /swagger/* /openapi/*
+	handle @api {
+		reverse_proxy 127.0.0.1:5080
+	}
+
+	# The web apps: / customer site, /admin/, /client/, /dealer/, /designer/, /customer-preview/.
+	handle {
+		root * {$DEKOVINO_SITE_ROOT}
+		file_server
+	}
+
+	log {
+		output file {$DEKOVINO_LOGS}/access.log {
+			roll_size 20MiB
+			roll_keep 5
+		}
+	}
+}

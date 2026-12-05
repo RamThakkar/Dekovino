@@ -10,7 +10,7 @@ public static class StorageProvider
     /// <summary>Amazon S3 (or an S3-compatible server such as RustFS). The default.</summary>
     public const string S3 = "S3";
 
-    /// <summary>A folder on the developer's machine. Development only.</summary>
+    /// <summary>A folder on this machine (development and the LocalStaging server). Never in Production.</summary>
     public const string Disk = "Disk";
 }
 

@@ -25,9 +25,10 @@ public sealed class FakePaymentGateway : IPaymentGateway
     {
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(environment);
-        if (!environment.IsDevelopment())
+        // No real money moves: development and the LocalStaging server only.
+        if (environment.IsProduction())
         {
-            throw new InvalidOperationException("Payments:Provider=Fake is for local development only; configure a real gateway.");
+            throw new InvalidOperationException("Payments:Provider=Fake is not allowed in Production; configure a real gateway.");
         }
 
         _options = options.Value;

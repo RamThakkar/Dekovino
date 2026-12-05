@@ -103,6 +103,7 @@ Run the apps with `cd src/Frontend && pnpm dev`.
 
 - Setup, reset and troubleshooting: [`docs/guides/getting-started.md`](docs/guides/getting-started.md)
 - Testing the API: [`docs/guides/testing-with-swagger.md`](docs/guides/testing-with-swagger.md)
+- A staging server on one Windows machine (one deploy script, load tests): [`docs/guides/windows-staging.md`](docs/guides/windows-staging.md)
 - Contributing: [`CONTRIBUTING.md`](CONTRIBUTING.md). Security: [`SECURITY.md`](SECURITY.md).
 
 ## The five applications

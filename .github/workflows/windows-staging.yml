@@ -1,0 +1,86 @@
+# Deploys the whole platform on a clean Windows Server with deploy/windows/deploy-staging.ps1,
+# then runs the load tests (abuse, storefront, admin). Runs when those files change, or by
+# hand (Actions, "Windows staging", Run workflow). Takes about 15 minutes.
+name: Windows staging
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - deploy/windows/**
+      - tests/Load/**
+      - .github/workflows/windows-staging.yml
+permissions:
+  contents: read
+jobs:
+  staging:
+    name: Deploy and load test on Windows
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - uses: pnpm/action-setup@v6
+        with:
+          package_json_file: src/Frontend/package.json
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+      - name: Install SQL Server Express, Caddy, NSSM and k6
+        shell: powershell
+        run: |
+          choco install sql-server-express caddy nssm k6 -y --no-progress --limit-output
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+      - name: Deploy
+        id: deploy
+        shell: powershell
+        run: |
+          $env:Path = [Environment]::GetEnvironmentVariable('Path','Machine') + ';' + $env:Path
+          .\deploy\windows\deploy-staging.ps1 -NoPull
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+      - name: Abuse test (rate limits on)
+        shell: powershell
+        run: |
+          $env:Path = [Environment]::GetEnvironmentVariable('Path','Machine') + ';' + $env:Path
+          .\tests\Load\run-load-test.ps1 -Scenario abuse
+      - name: Redeploy in load-test mode (no build)
+        id: redeploy
+        if: success() || failure() && steps.deploy.outcome == 'success'
+        shell: powershell
+        run: |
+          $env:Path = [Environment]::GetEnvironmentVariable('Path','Machine') + ';' + $env:Path
+          .\deploy\windows\deploy-staging.ps1 -NoPull -SkipBuild -LoadTestMode
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+      - name: Storefront load test
+        if: success() || failure() && steps.redeploy.outcome == 'success'
+        shell: powershell
+        run: |
+          $env:Path = [Environment]::GetEnvironmentVariable('Path','Machine') + ';' + $env:Path
+          .\tests\Load\run-load-test.ps1 -Scenario storefront -Users 50 -Duration 1m
+      - name: Admin load test
+        if: success() || failure() && steps.redeploy.outcome == 'success'
+        shell: powershell
+        run: |
+          $env:Path = [Environment]::GetEnvironmentVariable('Path','Machine') + ';' + $env:Path
+          .\tests\Load\run-load-test.ps1 -Scenario admin -Users 20 -Duration 1m
+      - name: Services and logs
+        if: always()
+        shell: powershell
+        run: |
+          Get-Service Dekovino* | Format-Table -AutoSize
+          Get-ChildItem C:\DekovinoStaging\logs | Format-Table Name, Length
+          foreach ($f in 'api.log','worker.log','web.log') { $p = "C:\DekovinoStaging\logs\$f"; if (Test-Path $p) { "==== $f"; Get-Content $p -Tail 80 } }
+          Get-Content C:\DekovinoStaging\config\staging.json
+          Get-ChildItem C:\DekovinoStaging\logs\caddy.log -ErrorAction SilentlyContinue | ForEach-Object { Get-Content $_ -Tail 20 }
+      - name: Copy logs
+        if: always()
+        shell: powershell
+        run: New-Item -ItemType Directory -Force artifacts\staging-logs | Out-Null; Copy-Item C:\DekovinoStaging\logs\* artifacts\staging-logs -ErrorAction SilentlyContinue
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: staging-reports
+          path: |
+            artifacts/load-tests
+            artifacts/staging-logs
