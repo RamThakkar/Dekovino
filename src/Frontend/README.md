@@ -42,7 +42,7 @@ scripts/              workspace scripts (build-demo-bundle.mjs, serve-demo.mjs)
 ## Notes
 
 - **Wired to the API so far:** the admin app's sign-in and Overview; the designer app's
-  sign-in, work desk, request board and notifications. Everything else runs on
+  sign-in, work desk, request board and notifications; the whole client app. Everything else runs on
   browser-local demo records, shared only when served from one origin (`pnpm demo`).
 - **No copies between apps.** Each app's `src/main.tsx` is one `startApp(...)` call from
   `@dekovino/app-shell`; screens use `useApi()`. How errors reach the server log, and how

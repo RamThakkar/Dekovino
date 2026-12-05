@@ -1,6 +1,7 @@
 import {
   createAccessApi,
   createAuthApi,
+  createClientPortalApi,
   createDesignerRequestsApi,
   createFilesApi,
   createMyNotificationsApi,
@@ -15,6 +16,7 @@ export function createApis(http: HttpClient) {
     http,
     auth: createAuthApi(http),
     access: createAccessApi(http),
+    client: createClientPortalApi(http),
     designerRequests: createDesignerRequestsApi(http),
     files: createFilesApi(http),
     myNotifications: createMyNotificationsApi(http),
