@@ -27,6 +27,8 @@ export default defineConfig({
       })),
     ],
     reporters: ["default", "junit", "html"],
+    // Console output only for failing tests, so the run stays readable.
+    silent: "passed-only",
     outputFile: { junit: resolve(reports, "junit.xml"), html: resolve(reports, "index.html") },
     coverage: {
       provider: "v8",

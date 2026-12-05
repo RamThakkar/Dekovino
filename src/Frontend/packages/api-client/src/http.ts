@@ -165,18 +165,21 @@ export class HttpClient {
     // The auth endpoints must never trigger the refresh-retry loop themselves.
     const isAuthEndpoint = path.startsWith('/api/auth/');
 
+    const tokenSent = this.getToken();
     let response = await this.send(url, method, body, correlationId, requestLabel, options);
 
     // Reactive refresh: on 401, refresh once (single-flight) and retry the request.
-    if (
-      response.status === 401 &&
-      !isAuthEndpoint &&
-      this.refresh !== undefined &&
-      this.getRefreshToken() !== null
-    ) {
-      const refreshed = await this.ensureRefreshed();
-      if (refreshed !== null) {
+    if (response.status === 401 && !isAuthEndpoint) {
+      const current = this.getToken();
+      if (current !== null && current !== tokenSent) {
+        // Another request already refreshed while this one was in flight: just retry. A
+        // second refresh would reuse a rotated refresh token, which ends the whole session.
         response = await this.send(url, method, body, correlationId, requestLabel, options);
+      } else if (this.refresh !== undefined && this.getRefreshToken() !== null) {
+        const refreshed = await this.ensureRefreshed();
+        if (refreshed !== null) {
+          response = await this.send(url, method, body, correlationId, requestLabel, options);
+        }
       }
     }
 

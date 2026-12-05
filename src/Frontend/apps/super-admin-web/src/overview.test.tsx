@@ -1,4 +1,4 @@
-import { describe, expect, it, vi, http, HttpResponse, screen, useMockServer, within } from "@dekovino/testing"
+import { describe, expect, it, vi, http, HttpResponse, screen, setupMockServer, within } from "@dekovino/testing"
 import { renderInApp, testApiBaseUrl as api } from "@dekovino/app-shell/testing"
 import { OverviewContent } from "./overview"
 
@@ -13,7 +13,7 @@ const overview = {
   ],
 }
 
-const server = useMockServer()
+const server = setupMockServer()
 
 describe("Overview", () => {
   it("shows the live counts and what needs attention from the API", async () => {

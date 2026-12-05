@@ -1,8 +1,8 @@
-import { describe, expect, it, vi, http, HttpResponse, useMockServer } from '@dekovino/testing';
+import { delay, describe, expect, it, vi, http, HttpResponse, setupMockServer } from '@dekovino/testing';
 import { ApiError, HttpClient, type HttpClientOptions } from './http';
 
 const base = 'http://api.test';
-const server = useMockServer();
+const server = setupMockServer();
 
 function client(options: Partial<HttpClientOptions> = {}): HttpClient {
   return new HttpClient({ baseUrl: base, ...options });
@@ -50,15 +50,18 @@ describe('HttpClient', () => {
     expect(onError).toHaveBeenCalledWith(apiError);
   });
 
-  it('refreshes once for concurrent 401s and retries each request with the new token', async () => {
+  it('refreshes once for 401s that overlap or arrive after the refresh, and retries each request', async () => {
     let token = 'expired';
     server.use(
       http.get(`${base}/api/a`, ({ request }) =>
         request.headers.get('authorization') === 'Bearer fresh' ? HttpResponse.json('a') : new HttpResponse(null, { status: 401 }),
       ),
-      http.get(`${base}/api/b`, ({ request }) =>
-        request.headers.get('authorization') === 'Bearer fresh' ? HttpResponse.json('b') : new HttpResponse(null, { status: 401 }),
-      ),
+      http.get(`${base}/api/b`, async ({ request }) => {
+        // Slow: its 401 arrives after /api/a has already refreshed.
+        if (request.headers.get('authorization') === 'Bearer fresh') return HttpResponse.json('b');
+        await delay(30);
+        return new HttpResponse(null, { status: 401 });
+      }),
     );
     const refresh = vi.fn(async () => ({ accessToken: 'fresh', refreshToken: 'r2' }));
     const onTokensRefreshed = vi.fn((tokens: { accessToken: string }) => {

@@ -1,4 +1,4 @@
-import { describe, expect, it, http, HttpResponse, screen, useMockServer, waitFor } from '@dekovino/testing';
+import { describe, expect, it, http, HttpResponse, screen, setupMockServer, waitFor } from '@dekovino/testing';
 import { fixtures, renderInApp, testApiBaseUrl as api, testSessionKey } from '../testing';
 import { useSession } from './SessionProvider';
 import type { SignInOptions } from './RequireSignIn';
@@ -20,7 +20,7 @@ function Workspace() {
   );
 }
 
-const server = useMockServer();
+const server = setupMockServer();
 
 /** The API as the session sees it; returns what the test can inspect. */
 function backend({ user = fixtures.user(), login = fixtures.tokens() } = {}) {
