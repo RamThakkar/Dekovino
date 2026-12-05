@@ -62,7 +62,7 @@ test("ADM-PRT-001 Manage clients lists the clients the API returns", async () =>
   await open("clients")
   const data = (await (await listed).json()) as Paged<{ code: string }>
 
-  const table = page.getByRole("region", { name: "Clients" })
+  const table = page.getByRole("region", { name: "Clients", exact: true })
   await expect(table).toContainText(`${data.items.length} ${data.items.length === 1 ? "record" : "records"}`)
   for (const item of data.items.slice(0, 5)) await expect(table).toContainText(item.code)
   await expect(page.getByRole("note")).toHaveCount(0)
@@ -80,7 +80,7 @@ test("ADM-PRT-002 Onboarding a client saves the record, the ID proof and a worki
 
   expect((await saved).status()).toBe(201)
   await expect(page.getByText(`${company.name} saved.`)).toBeVisible()
-  await expect(page.getByRole("heading", { name: company.name })).toBeVisible()
+  await expect(page.getByRole("heading", { name: company.name, exact: true })).toBeVisible()
   clientId = new URLSearchParams(new URL(page.url()).hash.split("?")[1]).get("record") ?? ""
 
   const record = await client()
@@ -110,7 +110,7 @@ test("ADM-PRT-004 Revoke, restore and renew change the client's access", async (
 
   await moreActions("Renew Activation")
   await page.getByLabel("New access end date").fill(nextYear)
-  await page.getByRole("button", { name: "Renew Activation" }).click()
+  await page.getByRole("button", { name: "Renew Activation", exact: true }).click()
   await expect(page.getByText(`${company.name}'s access is renewed until ${nextYear}.`)).toBeVisible()
   expect((await client()).accessValidTill).toBe(nextYear)
 })
@@ -141,7 +141,7 @@ test("ADM-PRT-006 Brand Management registers a brand with a thumbnail and activa
   await page.getByRole("button", { name: "Save Brand" }).click()
   await expect(page.getByText(new RegExp(`${brandName} added \\(BRD-`))).toBeVisible()
 
-  const row = page.locator("tr", { has: page.getByRole("button", { name: brandName }) })
+  const row = page.locator("tr", { has: page.getByRole("button", { name: brandName, exact: true }) })
   await row.getByRole("button", { name: /^(Activate|Renew)$/ }).click()
   await page.getByLabel(/access until/).fill(nextYear)
   await page.getByRole("button", { name: "Save access" }).click()
@@ -154,7 +154,7 @@ test("ADM-PRT-006 Brand Management registers a brand with a thumbnail and activa
 
 test("ADM-PRT-007 Add dealer saves a dealer with the client's brand", async () => {
   await open(`dealers?client=${clientId}`)
-  await expect(page.getByRole("heading", { name: `${company.name} dealers` })).toBeVisible()
+  await expect(page.getByRole("heading", { name: `${company.name} dealers`, exact: true })).toBeVisible()
   await page.getByRole("button", { name: "Add dealer" }).click()
   await page.getByLabel("Dealer name").fill(dealer.name)
   await page.getByLabel("Login mobile number").fill(dealer.mobile)
@@ -197,7 +197,7 @@ test("ADM-PRT-009 A client with dealers can't be removed; after its dealer, it c
   await moreActions("Remove record")
   await page.getByRole("button", { name: "Confirm removal" }).click()
   await expect(page.getByText(`${company.name} removed.`)).toBeVisible()
-  await expect(page.getByRole("region", { name: "Clients" })).toBeVisible()
+  await expect(page.getByRole("region", { name: "Clients", exact: true })).toBeVisible()
   expect((await admin.get(`/api/partners/clients/${clientId}`)).status()).toBe(404)
 })
 
