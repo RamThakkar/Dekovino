@@ -1,7 +1,7 @@
 import * as React from "react"
 import { cn } from "cn"
 import { Checkbox as CheckboxPrimitive } from "radix-ui"
-import { LocalIcon } from "@/components/local-icon"
+import { LocalIcon } from "@dekovino/portal-kit/LocalIcon"
 
 function Checkbox({
   className,

@@ -1,17 +1,19 @@
 import type { HttpClient } from '../http';
 import {
   authResponseSchema,
+  currentUserSchema,
   pagedUsersSchema,
   roleSummarySchema,
   userAccessViewSchema,
   type AuthResponse,
+  type CurrentUser,
   type PagedUsers,
   type RoleSummary,
   type UpdateUserAccessInput,
   type UserAccessView,
 } from './schemas';
 
-/** Authentication API (login / refresh / logout). */
+/** Authentication API (sign-in, refresh, sign-out, current user, password change). */
 export function createAuthApi(http: HttpClient) {
   return {
     async login(email: string, password: string): Promise<AuthResponse> {
@@ -24,6 +26,14 @@ export function createAuthApi(http: HttpClient) {
     },
     async logout(refreshToken: string): Promise<void> {
       await http.post<void>('/api/auth/logout', { refreshToken });
+    },
+    async me(): Promise<CurrentUser> {
+      return currentUserSchema.parse(await http.get<unknown>('/api/auth/me'));
+    },
+    /** Returns a new token pair; the old session ends. */
+    async changePassword(currentPassword: string, newPassword: string): Promise<AuthResponse> {
+      const data = await http.post<unknown>('/api/auth/change-password', { currentPassword, newPassword });
+      return authResponseSchema.parse(data);
     },
   };
 }

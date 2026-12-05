@@ -39,7 +39,7 @@ jobs:
     name: Backend runs end to end
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    services:
+    services: &backend-services
       mssql:
         image: mcr.microsoft.com/mssql/server:2022-latest
         env:
@@ -52,7 +52,7 @@ jobs:
       redis:
         image: redis:7-alpine
         ports: ['6379:6379']
-    env:
+    env: &backend-env
       ASPNETCORE_ENVIRONMENT: Development
       DOTNET_ENVIRONMENT: Development
       ConnectionStrings__Default: Server=127.0.0.1,1433;Database=Dekovino;User Id=sa;Password=Smoke_Test_Pa55word;TrustServerCertificate=True;
@@ -60,24 +60,7 @@ jobs:
       Redis__ConnectionString: 127.0.0.1:6379
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-dotnet@v6
-        with:
-          global-json-file: global.json
-      - run: dotnet build Dekovino.sln -c Release
-      - name: Start the API (creates the database, loads sample data)
-        env:
-          ASPNETCORE_URLS: http://127.0.0.1:5080
-          Storage__Disk__BaseUrl: http://127.0.0.1:5080
-        run: |
-          nohup dotnet run --no-build -c Release --no-launch-profile --project src/Backend/Hosts/Dekovino.Api > api.log 2>&1 &
-          for i in $(seq 1 120); do
-            curl -fs http://127.0.0.1:5080/health/live > /dev/null && break
-            if ! pgrep -f Dekovino.Api > /dev/null; then echo "The API exited."; cat api.log; exit 1; fi
-            sleep 2
-          done
-          curl -fs http://127.0.0.1:5080/health/live || { echo "The API did not start."; tail -n 200 api.log; exit 1; }
-          curl -s http://127.0.0.1:5080/health/ready; echo
-          grep -E "Sample data (loaded|skipped|failed)" api.log
+      - uses: ./.github/actions/start-api
       - name: API tests (report in the api-test-report artifact)
         run: python3 tests/Api/run_api_tests.py http://127.0.0.1:5080 --out artifacts/api-tests --quiet
       - name: Upload the API test report
@@ -113,6 +96,45 @@ jobs:
           echo "::group::api.log"; cat api.log || true; echo "::endgroup::"
           echo "::group::worker.log"; cat worker.log || true; echo "::endgroup::"
 
+  e2e-admin:
+    name: Admin app end to end
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services: *backend-services
+    env: *backend-env
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/start-api
+      - uses: pnpm/action-setup@v6
+        with:
+          package_json_file: src/Frontend/package.json
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+          cache-dependency-path: src/Frontend/pnpm-lock.yaml
+      - name: Install the frontend and the test browser
+        working-directory: src/Frontend
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm --filter @dekovino/e2e exec playwright install --with-deps chromium
+      - name: Browser QA against the real API (report in the e2e-admin-report artifact)
+        working-directory: src/Frontend
+        env:
+          E2E_API_URL: http://127.0.0.1:5080
+          E2E_API_LOG: ${{ github.workspace }}/api.log
+        run: pnpm e2e
+      - name: Upload the browser QA report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-admin-report
+          path: artifacts/e2e
+          if-no-files-found: ignore
+      - name: API log
+        if: always()
+        run: cat api.log || true
+
   frontend:
     name: Frontend typecheck and build
     runs-on: ubuntu-latest
@@ -131,6 +153,15 @@ jobs:
           cache-dependency-path: src/Frontend/pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile
       - run: pnpm typecheck
+      - name: Unit and component tests (report in the frontend-test-report artifact)
+        run: pnpm test
+      - name: Upload the frontend test report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-test-report
+          path: artifacts/frontend-tests
+          if-no-files-found: ignore
       - run: pnpm build
       - name: Lint (every app)
         run: pnpm turbo run lint --continue

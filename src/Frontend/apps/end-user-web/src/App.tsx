@@ -9,8 +9,8 @@ import { Input } from "@/components/ui/input"
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { Separator } from "@/components/ui/separator"
 import { Textarea } from "@/components/ui/textarea"
-import { LocalIcon } from "@/components/local-icon"
-import { useTheme } from "@/components/theme-provider"
+import { LocalIcon } from "@dekovino/portal-kit/LocalIcon"
+import { useTheme } from "@dekovino/app-shell"
 
 type Product = { id: string; name: string; kind: "range" | "sample"; image: string; group: string; source?: string }
 type CartLine = { id: string; finish: string; quantity: number }

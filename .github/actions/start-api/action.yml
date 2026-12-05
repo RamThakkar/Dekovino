@@ -1,0 +1,29 @@
+name: Build and start the API
+description: >-
+  Builds the solution and starts the API on http://127.0.0.1:5080 in Development, which
+  creates the database and loads the sample data. The job provides the SQL Server and Redis
+  services and the connection settings. The API log is written to api.log.
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-dotnet@v6
+      with:
+        global-json-file: global.json
+    - name: Build the backend
+      shell: bash
+      run: dotnet build Dekovino.sln -c Release
+    - name: Start the API (creates the database, loads sample data)
+      shell: bash
+      env:
+        ASPNETCORE_URLS: http://127.0.0.1:5080
+        Storage__Disk__BaseUrl: http://127.0.0.1:5080
+      run: |
+        nohup dotnet run --no-build -c Release --no-launch-profile --project src/Backend/Hosts/Dekovino.Api > api.log 2>&1 &
+        for i in $(seq 1 120); do
+          curl -fs http://127.0.0.1:5080/health/live > /dev/null && break
+          if ! pgrep -f Dekovino.Api > /dev/null; then echo "The API exited."; cat api.log; exit 1; fi
+          sleep 2
+        done
+        curl -fs http://127.0.0.1:5080/health/live || { echo "The API did not start."; tail -n 200 api.log; exit 1; }
+        curl -s http://127.0.0.1:5080/health/ready; echo
+        grep -E "Sample data (loaded|skipped|failed)" api.log

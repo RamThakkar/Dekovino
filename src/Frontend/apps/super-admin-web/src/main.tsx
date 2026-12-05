@@ -1,17 +1,18 @@
-import { ErrorBoundary } from "@/observability/ErrorBoundary"
-import { registerGlobalErrorHandlers } from "@/observability/globalErrorHandlers"
-import { StrictMode } from "react"
-import { createRoot } from "react-dom/client"
-import { ThemeProvider } from "@/components/theme-provider"
+import { startApp } from "@dekovino/app-shell"
 import App from "./App"
 import "./index.css"
 
-registerGlobalErrorHandlers()
-
-createRoot(document.getElementById("root")!).render(
-  <StrictMode><ErrorBoundary>
-    <ThemeProvider defaultTheme="light" storageKey="dk-admin-theme">
-      <App />
-    </ThemeProvider>
-  </ErrorBoundary></StrictMode>
+startApp(
+  {
+    app: "super-admin",
+    env: import.meta.env,
+    theme: { storageKey: "dk-admin-theme", defaultTheme: "light" },
+    signIn: {
+      title: "Dekovino Admin",
+      logoSrc: "./assets/logo.png",
+      // Only platform staff: the API still checks every request.
+      canUse: (user) => user.permissions.some((permission) => permission.startsWith("SuperAdmin.")),
+    },
+  },
+  <App />,
 )

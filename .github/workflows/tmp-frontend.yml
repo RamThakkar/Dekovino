@@ -1,0 +1,33 @@
+name: tmp frontend (lockfile and checks)
+on:
+  push:
+    branches: [feat/admin-foundation]
+permissions:
+  contents: read
+jobs:
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: src/Frontend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+        with:
+          package_json_file: src/Frontend/package.json
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+      - run: pnpm install --no-frozen-lockfile 2>&1 | tail -40
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lockfile
+          path: src/Frontend/pnpm-lock.yaml
+      - run: pnpm typecheck --continue 2>&1 | grep -E "error|ERR|Tasks:|Failed:" | head -150
+        continue-on-error: true
+      - run: pnpm test 2>&1 | tail -150
+        continue-on-error: true
+      - run: pnpm build --continue 2>&1 | grep -E "error|ERR|Tasks:|Failed:" | head -100
+        continue-on-error: true
+      - run: pnpm turbo run lint --continue 2>&1 | grep -E "error|✖|Tasks:|Failed:" | head -100
+        continue-on-error: true

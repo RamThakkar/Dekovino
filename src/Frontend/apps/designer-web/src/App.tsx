@@ -7,7 +7,7 @@ import { permitted, useDesignerGrants } from "@dekovino/portal-kit/feedback-stat
 import { AccountMenu } from "@dekovino/portal-kit/AccountMenu"
 import { ModuleTitle } from "@dekovino/portal-kit/ModuleTitle"
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react"
-import { LocalIcon } from "@/components/local-icon"
+import { LocalIcon } from "@dekovino/portal-kit/LocalIcon"
 import { initialState, modules, type DemoState, type DesignRequest, type ModuleId, type RecordRow } from "./data"
 
 import { CatalogueConsole } from "@dekovino/portal-kit/CatalogueConsole"

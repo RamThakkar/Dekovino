@@ -1,0 +1,20 @@
+import {
+  createAccessApi,
+  createAuthApi,
+  createOverviewApi,
+  createPincodesApi,
+  type HttpClient,
+} from '@dekovino/api-client';
+
+/** Every endpoint module, built once on the app's HttpClient. Add a module here once. */
+export function createApis(http: HttpClient) {
+  return {
+    http,
+    auth: createAuthApi(http),
+    access: createAccessApi(http),
+    overview: createOverviewApi(http),
+    pincodes: createPincodesApi(http),
+  };
+}
+
+export type Apis = ReturnType<typeof createApis>;

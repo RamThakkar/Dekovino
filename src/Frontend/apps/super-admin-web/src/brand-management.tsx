@@ -1,7 +1,7 @@
 import { fillDemoFields } from "@dekovino/portal-kit/demo-records"
 import { ModuleTitle } from "@dekovino/portal-kit/ModuleTitle"
 import { Fragment, useEffect, useState, type FormEvent } from "react"
-import { LocalIcon } from "@/components/local-icon"
+import { LocalIcon } from "@dekovino/portal-kit/LocalIcon"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"

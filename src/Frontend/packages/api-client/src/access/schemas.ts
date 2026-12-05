@@ -7,8 +7,22 @@ export const authResponseSchema = z.object({
   accessTokenExpiresAtUtc: z.string(),
   refreshToken: z.string(),
   refreshTokenExpiresAtUtc: z.string(),
+  /** The password was set by someone else: change it before the token has any permissions. */
+  passwordChangeRequired: z.boolean(),
 });
 export type AuthResponse = z.infer<typeof authResponseSchema>;
+
+/** GET /api/auth/me: the signed-in user. */
+export const currentUserSchema = z.object({
+  id: z.string().uuid(),
+  email: z.string().nullable(),
+  fullName: z.string().nullable(),
+  tenantId: z.string().uuid().nullable(),
+  roles: z.array(z.string()),
+  permissions: z.array(z.string()),
+  passwordChangeRequired: z.boolean(),
+});
+export type CurrentUser = z.infer<typeof currentUserSchema>;
 
 export const userSummarySchema = z.object({
   id: z.string().uuid(),
