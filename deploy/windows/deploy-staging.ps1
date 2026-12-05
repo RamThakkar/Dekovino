@@ -234,7 +234,9 @@ function Install-DekovinoService([string]$name, [string]$program, [string]$argum
     $values = [ordered]@{
         Application = $program; AppParameters = $arguments; AppDirectory = $folder
         DisplayName = "Dekovino $($name -replace '^Dekovino', '')"; Start = 'SERVICE_AUTO_START'
-        AppStdout = $log; AppStderr = $log; AppRotateFiles = '1'; AppRotateOnline = '1'; AppRotateBytes = '10485760'
+        # A new log file at each start (the old one is kept with its date). No rotation while
+        # running: with it, NSSM 2.24 hangs in "stopping" after the program has exited.
+        AppStdout = $log; AppStderr = $log; AppRotateFiles = '1'; AppRotateOnline = '0'; AppRotateBytes = '0'
         AppStopMethodConsole = '20000'; AppExit = @('Default', 'Restart'); AppRestartDelay = '5000'
     }
     foreach ($key in $values.Keys) { Invoke-Native "Configuring $name ($key)" { & $nssm set $name $key $values[$key] | Out-Null } }
@@ -258,6 +260,11 @@ Install-DekovinoService 'DekovinoWeb' $caddy "run --config $(Join-Path $paths.Co
     "XDG_DATA_HOME=$(& $slash (Join-Path $paths.Config 'caddy'))",
     "XDG_CONFIG_HOME=$(& $slash (Join-Path $paths.Config 'caddy'))"
 ) $null (Join-Path $paths.Logs 'web.log')
+
+# Keep the 10 newest earlier log files of each service.
+foreach ($prefix in 'api', 'worker', 'web') {
+    Get-ChildItem $paths.Logs -Filter "$prefix-*.log" | Sort-Object LastWriteTime -Descending | Select-Object -Skip 10 | Remove-Item -Force
+}
 
 # The services may read their programs, and write their logs and the uploaded files; nothing else.
 foreach ($s in $services.Values) {
