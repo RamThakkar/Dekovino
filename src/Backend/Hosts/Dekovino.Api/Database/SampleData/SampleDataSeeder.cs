@@ -57,7 +57,7 @@ public static partial class SampleDataSeeder
     public static async Task SeedSampleDataAsync(this WebApplication app)
     {
         ArgumentNullException.ThrowIfNull(app);
-        if (!app.Environment.IsDevelopment() || !app.Configuration.GetValue<bool>("Database:SeedSampleData"))
+        if (app.Environment.IsProduction() || !app.Configuration.GetValue<bool>("Database:SeedSampleData"))
         {
             return;
         }

@@ -7,22 +7,22 @@ using Microsoft.EntityFrameworkCore.Storage;
 namespace Dekovino.Api.Database;
 
 /// <summary>
-/// Local-development database bootstrap so a new contributor can run the API with
-/// nothing but an empty SQL Server. Enabled only when <c>Database:AutoInitialize</c>
-/// is true AND the environment is Development (see <see cref="Program"/>).
+/// Database bootstrap so the API runs on nothing but an empty SQL Server: a contributor's
+/// machine (Development) and the single-machine LocalStaging server. Enabled only when
+/// <c>Database:AutoInitialize</c> is true, and never in Production (see <see cref="Program"/>).
 /// <list type="bullet">
 /// <item>If a context has EF migrations, they are applied.</item>
 /// <item>Otherwise its tables are created from the model (only when its schema has no tables yet).</item>
 /// </list>
-/// Production and staging never use this: schema changes ship as migrations and run
-/// in the dedicated migration step.
+/// Production and the AWS Staging environment never use this: schema changes ship as
+/// migrations and run in the dedicated migration step.
 /// </summary>
 public static class DevelopmentDatabaseInitializer
 {
     public static async Task InitializeDevelopmentDatabaseAsync(this WebApplication app)
     {
         ArgumentNullException.ThrowIfNull(app);
-        if (!app.Environment.IsDevelopment()
+        if (app.Environment.IsProduction()
             || !app.Configuration.GetValue<bool>("Database:AutoInitialize"))
         {
             return;

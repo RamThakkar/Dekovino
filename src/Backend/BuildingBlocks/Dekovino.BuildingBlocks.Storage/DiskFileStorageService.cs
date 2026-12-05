@@ -50,9 +50,10 @@ public sealed partial class DiskFileStorageService : IFileStorageService
         ArgumentNullException.ThrowIfNull(dataProtection);
         ArgumentNullException.ThrowIfNull(environment);
 
-        if (!environment.IsDevelopment())
+        // Local substitute for S3 (development, and the single-machine LocalStaging server).
+        if (environment.IsProduction())
         {
-            throw new InvalidOperationException($"{StorageProvider.ConfigurationKey}={StorageProvider.Disk} is for local development only; use S3.");
+            throw new InvalidOperationException($"{StorageProvider.ConfigurationKey}={StorageProvider.Disk} is not allowed in Production; use S3.");
         }
 
         _clock = clock;

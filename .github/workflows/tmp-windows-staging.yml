@@ -1,0 +1,71 @@
+name: tmp windows staging
+on:
+  push:
+    branches: [feat/windows-staging]
+permissions:
+  contents: read
+jobs:
+  staging:
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - uses: pnpm/action-setup@v6
+        with:
+          package_json_file: src/Frontend/package.json
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+      - name: Install SQL Server Express, Caddy, NSSM and k6
+        shell: powershell
+        run: |
+          choco install sql-server-express caddy nssm k6 -y --no-progress --limit-output
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+      - name: Deploy
+        shell: powershell
+        run: |
+          $env:Path = [Environment]::GetEnvironmentVariable('Path','Machine') + ';' + $env:Path
+          .\deploy\windows\deploy-staging.ps1 -NoPull
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+      - name: Abuse test (rate limits on)
+        shell: powershell
+        run: |
+          $env:Path = [Environment]::GetEnvironmentVariable('Path','Machine') + ';' + $env:Path
+          .\tests\Load\run-load-test.ps1 -Scenario abuse
+      - name: Redeploy in load-test mode (no build)
+        shell: powershell
+        run: |
+          $env:Path = [Environment]::GetEnvironmentVariable('Path','Machine') + ';' + $env:Path
+          .\deploy\windows\deploy-staging.ps1 -NoPull -SkipBuild -LoadTestMode
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+      - name: Storefront load test
+        if: always()
+        shell: powershell
+        run: |
+          $env:Path = [Environment]::GetEnvironmentVariable('Path','Machine') + ';' + $env:Path
+          .\tests\Load\run-load-test.ps1 -Scenario storefront -Users 50 -Duration 1m
+      - name: Admin load test
+        if: always()
+        shell: powershell
+        run: |
+          $env:Path = [Environment]::GetEnvironmentVariable('Path','Machine') + ';' + $env:Path
+          .\tests\Load\run-load-test.ps1 -Scenario admin -Users 20 -Duration 1m
+      - name: Services and logs
+        if: always()
+        shell: powershell
+        run: |
+          Get-Service Dekovino* | Format-Table -AutoSize
+          Get-ChildItem C:\Dekovino\logs | Format-Table Name, Length
+          foreach ($f in 'api.log','worker.log','web.log') { $p = "C:\Dekovino\logs\$f"; if (Test-Path $p) { "==== $f"; Get-Content $p -Tail 80 } }
+          Get-Content C:\Dekovino\config\staging.json
+          Get-ChildItem C:\Dekovino\logs\caddy.log -ErrorAction SilentlyContinue | ForEach-Object { Get-Content $_ -Tail 20 }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: staging-reports
+          path: |
+            artifacts/load-tests
+            C:/Dekovino/logs

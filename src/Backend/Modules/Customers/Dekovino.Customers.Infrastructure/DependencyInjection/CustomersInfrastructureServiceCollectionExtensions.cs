@@ -65,9 +65,9 @@ internal sealed class CustomersOptionsValidator(IHostEnvironment environment) : 
         }
 
         if (!string.IsNullOrEmpty(otp.FixedCode)
-            && (!environment.IsDevelopment() || otp.FixedCode.Length != otp.Length || !otp.FixedCode.All(char.IsAsciiDigit)))
+            && (environment.IsProduction() || otp.FixedCode.Length != otp.Length || !otp.FixedCode.All(char.IsAsciiDigit)))
         {
-            failures.Add("Customers:Otp:FixedCode is for Development only and must be Length digits.");
+            failures.Add("Customers:Otp:FixedCode is not allowed in Production and must be Length digits.");
         }
 
         return failures.Count == 0 ? ValidateOptionsResult.Success : ValidateOptionsResult.Fail(failures);
