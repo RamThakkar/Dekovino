@@ -9,7 +9,7 @@ import { z } from 'zod';
  */
 
 export const serviceablePincodeSchema = z.object({
-  id: z.string().uuid(),
+  id: z.guid(),
   code: z.string(),
   region: z.string(),
   isServiceable: z.boolean(),

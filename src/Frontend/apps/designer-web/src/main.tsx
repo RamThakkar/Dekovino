@@ -1,10 +1,6 @@
-import { ErrorBoundary } from "@/observability/ErrorBoundary"
-import { registerGlobalErrorHandlers } from "@/observability/globalErrorHandlers"
-import { StrictMode } from "react"
-import { createRoot } from "react-dom/client"
+import { startApp } from "@dekovino/app-shell"
 import App from "./App"
 import "./index.css"
 
-registerGlobalErrorHandlers()
-
-createRoot(document.getElementById("root")!).render(<StrictMode><ErrorBoundary><App /></ErrorBoundary></StrictMode>)
+// Runs on demo data until its screens are wired to the API (no sign-in yet).
+startApp({ app: "designer", env: import.meta.env }, <App />)

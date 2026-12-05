@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Shared frontend test utilities and standards (RTL render + MSW).",
+  "description": "Shared frontend test tools: Vitest, Testing Library and MSW, one version for every package and app.",
   "main": "./src/index.ts",
   "types": "./src/index.ts",
   "exports": {
@@ -14,22 +14,21 @@
     "typecheck": "tsc --noEmit"
   },
   "peerDependencies": {
-    "react": "^19.0.0",
-    "react-router-dom": "^7.0.0"
+    "react": "^19.0.0"
   },
   "dependencies": {
     "@tanstack/react-query": "5.108.4",
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/jest-dom": "8.0.0",
     "@testing-library/react": "16.3.3",
     "@testing-library/user-event": "14.6.13",
-    "msw": "2.6.4"
+    "msw": "^2.15.0",
+    "vitest": "^5.1.2"
   },
   "devDependencies": {
     "@dekovino/config": "workspace:*",
-    "@testing-library/jest-dom": "8.0.0",
     "@types/react": "19.0.0",
     "react": "19.0.0",
-    "react-router-dom": "7.18.7",
-    "typescript": "5.6.3",
-    "vitest": "2.1.5"
+    "typescript": "5.6.3"
   }
 }

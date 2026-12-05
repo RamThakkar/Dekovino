@@ -42,9 +42,13 @@ Reference the issue in the body when there is one.
 - **Sample data** (`src/Backend/Hosts/Dekovino.Api/Database/SampleData/sample-data.json`)
   goes through the real services. When you add a required field or rule, update the sample
   data so a fresh database still starts.
-- **Frontend** follows the client-approved design in `docs/design/`. Shared UI lives in
-  `@dekovino/portal-kit`, API access in `@dekovino/api-client`. Browser errors are
-  reported through the logger, which posts to `POST /api/client-logs`.
+- **Frontend** follows the client-approved design in `docs/design/`. Code two apps need
+  goes in a package, never copied into apps: start-up, session, logging and notices in
+  `@dekovino/app-shell`, API access in `@dekovino/api-client`, UI in `@dekovino/portal-kit`.
+  Log through `logger` from `@dekovino/app-shell` (it reaches the server log), never
+  `console.*`.
+- **Every wired screen has tests**: unit tests with a mock API and a browser QA case against
+  the real API. See [`docs/guides/frontend-qa.md`](docs/guides/frontend-qa.md).
 - Follow `.editorconfig`. Do not reformat files you are not changing.
 
 ## Dependencies

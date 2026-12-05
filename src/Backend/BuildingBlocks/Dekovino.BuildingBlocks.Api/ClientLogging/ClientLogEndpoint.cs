@@ -23,6 +23,10 @@ public sealed class ClientLogOptions
     [Range(16, 4096)]
     public int MaxFieldLength { get; set; } = 512;
 
+    /// <summary>Longer error details (error name, message and stack) are cut to this length.</summary>
+    [Range(256, 32_000)]
+    public int MaxDetailsLength { get; set; } = 8000;
+
     /// <summary>Entries accepted per client IP per minute (own rate-limit policy).</summary>
     [Range(1, 10_000)]
     public int PermitPerMinute { get; set; } = 60;
@@ -86,19 +90,25 @@ public static class ClientLogEndpoint
         {
             logger.Log(
                 level,
-                "ClientLog: {ClientMessage} ClientCorrelationId={ClientCorrelationId} ClientTraceId={ClientTraceId} Source={Source} Url={Url}",
+                "ClientLog: {ClientMessage} App={ClientApp} Release={ClientRelease} ClientCorrelationId={ClientCorrelationId} ClientTraceId={ClientTraceId} Source={Source} Url={Url} Details={ClientDetails}",
                 Clean(entry.Message, settings.MaxMessageLength) ?? "(no message)",
+                Clean(entry.Context?.App, settings.MaxFieldLength),
+                Clean(entry.Context?.Release, settings.MaxFieldLength),
                 Clean(entry.Context?.CorrelationId, settings.MaxFieldLength),
                 Clean(entry.Context?.TraceId, settings.MaxFieldLength),
                 Clean(entry.Context?.Source, settings.MaxFieldLength),
-                Clean(entry.Context?.Url, settings.MaxFieldLength));
+                Clean(entry.Context?.Url, settings.MaxFieldLength),
+                Clean(entry.Context?.Details, settings.MaxDetailsLength, keepLineBreaks: true));
         }
 
         return Results.Accepted();
     }
 
-    /// <summary>Strips control characters (incl. CR/LF) and truncates.</summary>
-    private static string? Clean(string? value, int maxLength)
+    /// <summary>
+    /// Strips control characters and truncates. Stacks keep their line breaks, indented, so a
+    /// client can't start a line that looks like another log entry.
+    /// </summary>
+    private static string? Clean(string? value, int maxLength, bool keepLineBreaks = false)
     {
         if (string.IsNullOrEmpty(value))
         {
@@ -109,10 +119,10 @@ public static class ClientLogEndpoint
         {
             for (var i = 0; i < span.Length; i++)
             {
-                span[i] = char.IsControl(source[i]) ? ' ' : source[i];
+                span[i] = char.IsControl(source[i]) ? (source[i] == '\n' ? '\n' : ' ') : source[i];
             }
         });
-        return cleaned;
+        return keepLineBreaks ? cleaned.Replace("\n", "\n    ", StringComparison.Ordinal) : cleaned.Replace('\n', ' ');
     }
 }
 
@@ -145,4 +155,16 @@ public sealed class ClientLogContext
 
     [JsonPropertyName("url")]
     public string? Url { get; set; }
+
+    /// <summary>Which web app sent the entry, e.g. <c>super-admin</c>.</summary>
+    [JsonPropertyName("app")]
+    public string? App { get; set; }
+
+    /// <summary>The app's build or release label.</summary>
+    [JsonPropertyName("release")]
+    public string? Release { get; set; }
+
+    /// <summary>Error name, message and stack (and the React component stack for render errors).</summary>
+    [JsonPropertyName("details")]
+    public string? Details { get; set; }
 }

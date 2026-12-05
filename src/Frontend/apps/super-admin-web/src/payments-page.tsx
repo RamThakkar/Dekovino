@@ -1,6 +1,6 @@
 import { ModuleTitle } from "@dekovino/portal-kit/ModuleTitle"
 import { useMemo, useState } from "react"
-import { LocalIcon } from "@/components/local-icon"
+import { LocalIcon } from "@dekovino/portal-kit/LocalIcon"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"

@@ -8,8 +8,8 @@ import { useLocalData, type DemoNotice } from "@dekovino/portal-kit/feedback-sta
 import { AccountMenu } from "@dekovino/portal-kit/AccountMenu"
 import { ModuleTitle } from "@dekovino/portal-kit/ModuleTitle"
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react"
-import { LocalIcon } from "@/components/local-icon"
-import { useTheme } from "@/components/theme-provider"
+import { LocalIcon } from "@dekovino/portal-kit/LocalIcon"
+import { useSession, useTheme } from "@dekovino/app-shell"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardAction, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
@@ -24,6 +24,7 @@ import { editable, fields, initialData, modules, primaryNavigation, productClien
 import { PaymentsPage } from "./payments-page"
 import { BrandManagement } from "./brand-management"
 import { UserManagement } from "./user-management"
+import { OverviewContent } from "./overview"
 
 import { CatalogueConsole } from "@dekovino/portal-kit/CatalogueConsole"
 
@@ -235,6 +236,7 @@ function App() {
   const allNotices = [...externalNotices,...data.notifications]
   const uploadRef = useRef<HTMLInputElement>(null)
   const { theme, setTheme } = useTheme()
+  const { user, signOut } = useSession()
   const module = modules.find(item => item.id === section) || modules[0]
   const collection = collectionFor(section)
   const secondaryPages = modules.filter(item => item.group === module.group && (module.group === "Platform" || module.group === "Clients" || module.group === "Users"))
@@ -360,13 +362,7 @@ function App() {
   }
 
   function overview() {
-    const metrics = [
-      { label: "Orders awaiting action", value: data.orders.filter(row => row.status.startsWith("Awaiting")).length, icon: "ShoppingBag", section: "orders" as ModuleId },
-      { label: "Open enquiries", value: data.enquiries.filter(row => row.status !== "Closed").length, icon: "MessageSquareText", section: "enquiries" as ModuleId },
-      { label: "Design requests", value: data.designs.length, icon: "ScanEye", section: "designs" as ModuleId },
-      { label: "Pending Dealer activation", value: data.dealers.filter(row => row.status === "Pending activation").length, icon: "Store", section: "dealers" as ModuleId },
-    ]
-    return <><SectionHeading eyebrow="Admin workspace" title="Overview" description="Review the work that needs attention across orders, enquiries and design requests." action={<Button variant="outline" onClick={() => { setData(structuredClone(initialData)); flash("Sample data restored in this browser.") }}><ActionIcon name="RotateCcw" />Reset sample data</Button>} /><div className="metric-grid">{metrics.map(metric => <Card key={metric.label} className="metric-card"><CardHeader><CardDescription>{metric.label}</CardDescription><CardAction><LocalIcon name={metric.icon} size={19} /></CardAction></CardHeader><CardContent><p className="metric-value">{metric.value.toString().padStart(2, "0")}</p></CardContent><CardFooter><Button variant="link" onClick={() => go(metric.section)}>View details <LocalIcon name="ArrowRight" size={16} data-icon="inline-end" /></Button></CardFooter></Card>)}</div><div className="overview-grid"><Card><CardHeader><CardTitle>Needs attention</CardTitle><CardDescription>Follow up on overdue work and open requests.</CardDescription></CardHeader><CardContent className="attention-list"><button onClick={() => { go("orders"); setSelectedId("ORD-001") }}><span className="attention-mark"><LocalIcon name="Clock3" size={18} /></span><span><strong>Dealer order overdue</strong><small>ORD-001 · Sample Dealer · Follow up with the dealer or client</small></span><Badge variant="destructive">Overdue</Badge></button><button onClick={() => { go("designs"); setSelectedId("REQ-001") }}><span className="attention-mark"><LocalIcon name="ScanEye" size={18} /></span><span><strong>Design request in progress</strong><small>REQ-001 · Assigned to Sample Designer</small></span><Badge variant="outline">Review</Badge></button><button onClick={() => { go("enquiries"); setSelectedId("ENQ-001") }}><span className="attention-mark"><LocalIcon name="MessageSquareText" size={18} /></span><span><strong>Enquiry awaiting Client</strong><small>ENQ-001 · Sample Surface Co.</small></span><Badge variant="outline">Monitor</Badge></button></CardContent></Card><Card><CardHeader><CardTitle>Manage the platform</CardTitle><CardDescription>Keep catalogues, access and offers up to date.</CardDescription></CardHeader><CardContent className="setup-links">{[{ title: "Product catalogue", text: "Designs, finishes and imagery", id: "products" as ModuleId, icon: "PanelsTopLeft" }, { title: "People and access", text: "Clients, Dealers and Designers", id: "clients" as ModuleId, icon: "UsersRound" }, { title: "Offers and packages", text: "Promotions and premium service prices", id: "offers" as ModuleId, icon: "BadgePercent" }].map(item => <button key={item.id} onClick={() => go(item.id)}><LocalIcon name={item.icon} size={20} /><span><strong>{item.title}</strong><small>{item.text}</small></span><LocalIcon name="ArrowUpRight" size={17} /></button>)}</CardContent></Card></div></>
+    return <><SectionHeading eyebrow="Admin workspace" title="Overview" description="Review the work that needs attention across orders, enquiries and design requests." /><OverviewContent go={go} /></>
   }
 
   function notifications() {
@@ -390,7 +386,7 @@ function App() {
     <div className="main-column">
       <header className="topbar">
         <div className="topbar-left"><Button variant="ghost" size="icon" className="mobile-menu" aria-label={mobileNav ? "Close category menu" : "Open category menu"} onClick={() => setMobileNav(!mobileNav)}><LocalIcon name={mobileNav ? "X" : "Menu"} size={20} /></Button><div><small>DEKOVINO / ADMIN</small><strong>{module.group === "Workspace" || module.group === "Notifications" || module.group === module.label ? module.label : `${module.group} / ${module.label}`}</strong></div></div>
-        <div className="topbar-actions"><Button variant="ghost" size="icon" className="notification-trigger" aria-label={`Notifications, ${allNotices.length} items`} aria-current={section === "notifications" ? "page" : undefined} onClick={() => go("notifications")}><LocalIcon name="Bell" size={19} />{allNotices.length > 0 && <span className="notification-count">{allNotices.length}</span>}</Button><Button variant="ghost" size="icon" aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`} onClick={() => setTheme(theme === "dark" ? "light" : "dark")}><LocalIcon name={theme === "dark" ? "Sun" : "Moon"} size={19} /></Button><details className="persona-switch"><summary><span>View as: <strong>Admin</strong></span><LocalIcon name="ChevronDown" size={16} /></summary><div className="persona-menu"><a href={appLinks.customer}>Customer</a><a href="./" aria-current="page">Admin</a><a href={appLinks.designer}>Designer</a><a href={appLinks.client}>Client</a><a href={appLinks.dealer}>Dealer</a></div></details><AccountMenu name="Platform administrator" role="Admin" Icon={LocalIcon} onSignOut={() => location.assign("../index.html#home")} /></div>
+        <div className="topbar-actions"><Button variant="ghost" size="icon" className="notification-trigger" aria-label={`Notifications, ${allNotices.length} items`} aria-current={section === "notifications" ? "page" : undefined} onClick={() => go("notifications")}><LocalIcon name="Bell" size={19} />{allNotices.length > 0 && <span className="notification-count">{allNotices.length}</span>}</Button><Button variant="ghost" size="icon" aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`} onClick={() => setTheme(theme === "dark" ? "light" : "dark")}><LocalIcon name={theme === "dark" ? "Sun" : "Moon"} size={19} /></Button><details className="persona-switch"><summary><span>View as: <strong>Admin</strong></span><LocalIcon name="ChevronDown" size={16} /></summary><div className="persona-menu"><a href={appLinks.customer}>Customer</a><a href="./" aria-current="page">Admin</a><a href={appLinks.designer}>Designer</a><a href={appLinks.client}>Client</a><a href={appLinks.dealer}>Dealer</a></div></details><AccountMenu name={user?.fullName || user?.email || "Signed in"} role={user?.roles.join(", ") || "Admin"} Icon={LocalIcon} note={null} onSignOut={() => void signOut()} /></div>
       </header>
       <main id="main" className="main-content" tabIndex={-1}>
         {message && <div className="feedback" role="status"><LocalIcon name="CircleCheck" size={18} /><span>{message}</span><Button variant="ghost" size="icon-sm" aria-label="Dismiss message" onClick={() => setMessage("")}><LocalIcon name="X" size={16} /></Button></div>}

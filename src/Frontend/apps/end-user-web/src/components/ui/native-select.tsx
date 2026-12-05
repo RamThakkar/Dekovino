@@ -1,6 +1,6 @@
 import * as React from "react"
 import { cn } from "cn"
-import { LocalIcon } from "@/components/local-icon"
+import { LocalIcon } from "@dekovino/portal-kit/LocalIcon"
 
 type NativeSelectProps = Omit<React.ComponentProps<"select">, "size"> & {
   size?: "sm" | "default"

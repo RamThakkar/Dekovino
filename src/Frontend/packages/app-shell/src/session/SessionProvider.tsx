@@ -1,0 +1,103 @@
+import { createContext, use, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { authKeys, useCurrentUser, type CurrentUser } from '@dekovino/api-client';
+import { useAuth } from '@dekovino/auth';
+import { useQueryClient, type UseQueryResult } from '@tanstack/react-query';
+import { useApi } from '../api/ApiProvider';
+
+export type SessionStatus = 'restoring' | 'signedOut' | 'signedIn';
+
+export interface Session {
+  /** restoring: renewing the tab's saved session after a reload. */
+  status: SessionStatus;
+  /** The signed-in user (GET /api/auth/me), once loaded. */
+  user: CurrentUser | undefined;
+  userQuery: UseQueryResult<CurrentUser>;
+  signIn(email: string, password: string): Promise<void>;
+  changePassword(currentPassword: string, newPassword: string): Promise<void>;
+  signOut(): Promise<void>;
+}
+
+const SessionContext = createContext<Session | undefined>(undefined);
+
+/**
+ * The user's session on top of the token store: sign-in, sign-out, password change, and
+ * renewing the session after a page reload from the refresh token kept for this tab.
+ */
+export function SessionProvider({ children }: { children: ReactNode }): ReactNode {
+  const auth = useAuth();
+  const api = useApi();
+  const queryClient = useQueryClient();
+  const [restoring, setRestoring] = useState(() => !auth.isAuthenticated && auth.getRefreshToken() !== null);
+
+  // Once per page load. A refresh token works once (the API rotates it and ends the whole
+  // session if an old one is reused), so React's development double effect must not send it twice.
+  const restoreStarted = useRef(false);
+  useEffect(() => {
+    if (!restoring || restoreStarted.current) {
+      return;
+    }
+    restoreStarted.current = true;
+    const refreshToken = auth.getRefreshToken();
+    if (refreshToken === null) {
+      setRestoring(false);
+      return;
+    }
+    api.auth
+      .refresh(refreshToken)
+      .then((tokens) => auth.login(tokens.accessToken, tokens.refreshToken))
+      .catch(() => auth.logout())
+      .finally(() => setRestoring(false));
+  }, [restoring, auth, api]);
+
+  const userQuery = useCurrentUser(api.auth, auth.isAuthenticated && !restoring);
+
+  const signIn = useCallback(
+    async (email: string, password: string) => {
+      const tokens = await api.auth.login(email.trim(), password);
+      queryClient.removeQueries({ queryKey: authKeys.all });
+      auth.login(tokens.accessToken, tokens.refreshToken);
+    },
+    [api, auth, queryClient],
+  );
+
+  const changePassword = useCallback(
+    async (currentPassword: string, newPassword: string) => {
+      const tokens = await api.auth.changePassword(currentPassword, newPassword);
+      auth.login(tokens.accessToken, tokens.refreshToken);
+      await queryClient.invalidateQueries({ queryKey: authKeys.all });
+    },
+    [api, auth, queryClient],
+  );
+
+  const signOut = useCallback(async () => {
+    const refreshToken = auth.getRefreshToken();
+    if (refreshToken !== null) {
+      // Revokes the refresh token on the server; sign out locally even if that fails.
+      await api.auth.logout(refreshToken).catch(() => undefined);
+    }
+    auth.logout();
+    queryClient.clear();
+  }, [api, auth, queryClient]);
+
+  const session = useMemo<Session>(
+    () => ({
+      status: restoring ? 'restoring' : auth.isAuthenticated ? 'signedIn' : 'signedOut',
+      user: userQuery.data,
+      userQuery,
+      signIn,
+      changePassword,
+      signOut,
+    }),
+    [restoring, auth.isAuthenticated, userQuery, signIn, changePassword, signOut],
+  );
+
+  return <SessionContext value={session}>{children}</SessionContext>;
+}
+
+export function useSession(): Session {
+  const session = use(SessionContext);
+  if (session === undefined) {
+    throw new Error('useSession must be used inside the app providers (startApp).');
+  }
+  return session;
+}

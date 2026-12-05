@@ -1,17 +1,6 @@
-import { ErrorBoundary } from "@/observability/ErrorBoundary"
-import { registerGlobalErrorHandlers } from "@/observability/globalErrorHandlers"
-import { StrictMode } from "react"
-import { createRoot } from "react-dom/client"
-import { ThemeProvider } from "@/components/theme-provider"
+import { startApp } from "@dekovino/app-shell"
 import App from "./App"
 import "./index.css"
 
-registerGlobalErrorHandlers()
-
-createRoot(document.getElementById("root")!).render(
-  <StrictMode><ErrorBoundary>
-    <ThemeProvider defaultTheme="light" storageKey="dk-client-company-demo-v1-theme">
-      <App />
-    </ThemeProvider>
-  </ErrorBoundary></StrictMode>,
-)
+// Runs on demo data until its screens are wired to the API (no sign-in yet).
+startApp({ app: "client", env: import.meta.env, theme: { storageKey: "dk-client-company-demo-v1-theme", defaultTheme: "light" } }, <App />)

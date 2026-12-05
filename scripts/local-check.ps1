@@ -1,15 +1,19 @@
 # Builds the backend, starts the API locally, runs the automated API tests (the same
-# cases as CI, tests/Api) and scans the API log for errors. Stops the API when done.
-# The test report is written to artifacts\api-tests\index.html.
+# cases as CI, tests/Api), then the frontend unit tests and the admin app's browser QA
+# against that API, and scans the API log for errors. Stops the API when done.
+# Reports: artifacts\api-tests\index.html, artifacts\frontend-tests\index.html and
+# artifacts\e2e\report\index.html.
 #
 #   .\scripts\local-check.ps1                  use the current local database
 #   .\scripts\local-check.ps1 -ResetDatabase   drop the database and local files first (recommended:
 #                                              the tests expect fresh sample data)
-#   .\scripts\local-check.ps1 -ResetDatabase -OpenReport   also open the report in the browser
+#   .\scripts\local-check.ps1 -ResetDatabase -OpenReport   also open the reports in the browser
+#   .\scripts\local-check.ps1 -SkipFrontend    backend and API tests only
 #
-# Needs: .NET 10 SDK, Python 3 (py or python), the connection string in user secrets
-# (see docs/guides/getting-started.md). The API listens on http://localhost:<Port> during the check.
-param([switch]$ResetDatabase, [switch]$OpenReport, [int]$Port = 5080)
+# Needs: .NET 10 SDK, Python 3 (py or python), Node.js 22+ and pnpm (unless -SkipFrontend), the
+# connection string in user secrets (see docs/guides/getting-started.md). The API listens on
+# http://localhost:<Port> during the check; the admin app's browser QA uses port 6173.
+param([switch]$ResetDatabase, [switch]$OpenReport, [switch]$SkipFrontend, [int]$Port = 5080)
 
 $ErrorActionPreference = 'Stop'
 Set-Location (Join-Path $PSScriptRoot '..')
@@ -19,6 +23,9 @@ $apiDir = Join-Path $root $apiProject
 $log = Join-Path $root 'api.log'
 $errLog = Join-Path $root 'api.err.log'
 $reportDir = Join-Path $root 'artifacts/api-tests'
+$unitReport = Join-Path $root 'artifacts/frontend-tests/index.html'
+$e2eReport = Join-Path $root 'artifacts/e2e/report/index.html'
+$frontendDir = Join-Path $root 'src/Frontend'
 
 function Step($text) { Write-Host ""; Write-Host "== $text ==" -ForegroundColor Cyan }
 function Fail($text) { Write-Host $text -ForegroundColor Red; exit 1 }
@@ -26,6 +33,9 @@ function Fail($text) { Write-Host $text -ForegroundColor Red; exit 1 }
 $python = Get-Command py -ErrorAction SilentlyContinue
 if (-not $python) { $python = Get-Command python -ErrorAction SilentlyContinue }
 if (-not $python) { Fail 'Python 3 is needed for the API tests: winget install Python.Python.3.12 (then open a new PowerShell).' }
+if (-not $SkipFrontend -and -not (Get-Command pnpm -ErrorAction SilentlyContinue)) {
+    Fail 'pnpm is needed for the frontend checks: npm install -g pnpm@9 (or run with -SkipFrontend).'
+}
 
 Step 'Building the backend'
 dotnet build Dekovino.sln -c Debug -nologo -v quiet
@@ -39,6 +49,9 @@ $runEnv = @{
     'ASPNETCORE_URLS' = "http://localhost:$Port"
     'Storage__Disk__BaseUrl' = "http://localhost:$Port"
     'Logging__LogLevel__Default' = 'Information'
+    # For the browser QA: where the API is, and its log (browser errors must reach it).
+    'E2E_API_URL' = "http://localhost:$Port"
+    'E2E_API_LOG' = $log
 }
 foreach ($key in $runEnv.Keys) {
     $saved[$key] = [Environment]::GetEnvironmentVariable($key)
@@ -83,18 +96,48 @@ try {
     Step 'Running the API tests'
     & $python.Source tests/Api/run_api_tests.py "http://localhost:$Port" --out $reportDir --quiet
     $tests = $LASTEXITCODE
-    if ($OpenReport -and (Test-Path (Join-Path $reportDir 'index.html'))) { Start-Process (Join-Path $reportDir 'index.html') }
+    $reports = @(Join-Path $reportDir 'index.html')
+
+    $frontend = 0
+    if (-not $SkipFrontend) {
+        Push-Location $frontendDir
+        try {
+            Step 'Installing the frontend (fast when nothing changed)'
+            pnpm install --frozen-lockfile
+            if ($LASTEXITCODE -ne 0) { Fail 'pnpm install failed (above).' }
+
+            Step 'Running the frontend unit tests'
+            pnpm test
+            if ($LASTEXITCODE -ne 0) { $frontend = 1 }
+
+            Step 'Running the admin app browser QA against the API'
+            pnpm --filter @dekovino/e2e exec playwright install chromium
+            pnpm e2e
+            if ($LASTEXITCODE -ne 0) { $frontend = 1 }
+        } finally {
+            Pop-Location
+        }
+        $reports += $unitReport, $e2eReport
+    }
+    if ($OpenReport) { $reports | Where-Object { Test-Path $_ } | ForEach-Object { Start-Process $_ } }
 
     Step 'Checking the API log for errors'
-    $errors = Select-String -Path $log -Pattern '^\S*(fail|crit):|Unhandled exception'
+    # The browser QA sends errors on purpose (marked e2e-probe) to prove they reach this log.
+    $errors = Select-String -Path $log -Pattern '^\S*(fail|crit):|Unhandled exception' -Context 0, 1 |
+        Where-Object { ($_.Line + ' ' + ($_.Context.PostContext -join ' ')) -notmatch 'e2e-probe' }
     if ($errors) { $errors | ForEach-Object { $_.Line } } else { Write-Host 'No errors logged.' }
 
     Write-Host ""
-    if ($tests -eq 0 -and -not $errors) {
-        Write-Host 'Everything is fine: build, startup, migrations, sample data and the API tests all passed.' -ForegroundColor Green
-        Write-Host "Test report: $(Join-Path $reportDir 'index.html')"
+    if ($tests -eq 0 -and $frontend -eq 0 -and -not $errors) {
+        if ($SkipFrontend) {
+            Write-Host 'Everything is fine: build, startup, migrations, sample data and the API tests all passed.' -ForegroundColor Green
+        } else {
+            Write-Host 'Everything is fine: build, startup, sample data, the API tests, the frontend unit tests and the admin app browser QA all passed.' -ForegroundColor Green
+        }
+        $reports | ForEach-Object { Write-Host "Report: $_" }
     } else {
-        Fail "Some checks failed (above). Test report: $(Join-Path $reportDir 'index.html'). Full API log: api.log"
+        $reports | ForEach-Object { Write-Host "Report: $_" }
+        Fail 'Some checks failed (above). Full API log: api.log'
     }
 } finally {
     if ($api -and -not $api.HasExited) { Stop-Process -Id $api.Id -Force -ErrorAction SilentlyContinue }

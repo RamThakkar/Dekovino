@@ -8,31 +8,24 @@
     "**/*.css"
   ],
   "exports": {
-    "./AccountMenu": "./src/AccountMenu.tsx",
-    "./CatalogueConsole": "./src/CatalogueConsole.tsx",
-    "./CommercialConsole": "./src/CommercialConsole.tsx",
-    "./FeedbackTable": "./src/FeedbackTable.tsx",
-    "./FileUpload": "./src/FileUpload.tsx",
-    "./ModuleTitle": "./src/ModuleTitle.tsx",
-    "./PartnerConsole": "./src/PartnerConsole.tsx",
-    "./PasswordInput": "./src/PasswordInput.tsx",
-    "./ProofViewer": "./src/ProofViewer.tsx",
-    "./RecordActions": "./src/RecordActions.tsx",
-    "./RecordToolbar": "./src/RecordToolbar.tsx",
-    "./SelectControl": "./src/SelectControl.tsx",
     "./account-menu.css": {
       "style": "./src/account-menu.css",
       "default": "./src/account-menu.css"
     },
+    "./AccountMenu": "./src/AccountMenu.tsx",
     "./app-links": "./src/app-links.ts",
     "./catalogue-console.css": {
       "style": "./src/catalogue-console.css",
       "default": "./src/catalogue-console.css"
     },
     "./catalogue-store.js": "./src/catalogue-store.js",
+    "./CatalogueConsole": "./src/CatalogueConsole.tsx",
     "./commercial-options": "./src/commercial-options.ts",
+    "./CommercialConsole": "./src/CommercialConsole.tsx",
     "./csv": "./src/csv.ts",
     "./demo-attachments": "./src/demo-attachments.ts",
+    "./demo-data/admin-data": "./src/demo-data/admin-data.ts",
+    "./demo-data/designer-data": "./src/demo-data/designer-data.ts",
     "./demo-records": "./src/demo-records.ts",
     "./feedback-state": "./src/feedback-state.ts",
     "./feedback-table.css": {
@@ -43,11 +36,17 @@
       "style": "./src/feedback.css",
       "default": "./src/feedback.css"
     },
+    "./FeedbackTable": "./src/FeedbackTable.tsx",
     "./file-upload.css": {
       "style": "./src/file-upload.css",
       "default": "./src/file-upload.css"
     },
+    "./FileUpload": "./src/FileUpload.tsx",
+    "./LocalIcon": "./src/LocalIcon.tsx",
+    "./ModuleTitle": "./src/ModuleTitle.tsx",
     "./partner-brands": "./src/partner-brands.ts",
+    "./PartnerConsole": "./src/PartnerConsole.tsx",
+    "./PasswordInput": "./src/PasswordInput.tsx",
     "./persona-foundations.css": {
       "style": "./src/persona-foundations.css",
       "default": "./src/persona-foundations.css"
@@ -60,6 +59,7 @@
       "style": "./src/proof-viewer.css",
       "default": "./src/proof-viewer.css"
     },
+    "./ProofViewer": "./src/ProofViewer.tsx",
     "./record-actions.css": {
       "style": "./src/record-actions.css",
       "default": "./src/record-actions.css"
@@ -68,12 +68,13 @@
       "style": "./src/record-toolbar.css",
       "default": "./src/record-toolbar.css"
     },
+    "./RecordActions": "./src/RecordActions.tsx",
+    "./RecordToolbar": "./src/RecordToolbar.tsx",
     "./select-control.css": {
       "style": "./src/select-control.css",
       "default": "./src/select-control.css"
     },
-    "./demo-data/admin-data": "./src/demo-data/admin-data.ts",
-    "./demo-data/designer-data": "./src/demo-data/designer-data.ts"
+    "./SelectControl": "./src/SelectControl.tsx"
   },
   "peerDependencies": {
     "react": "^19.0.0",
