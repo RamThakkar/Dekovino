@@ -65,10 +65,14 @@ jobs:
           foreach ($f in 'api.log','worker.log','web.log') { $p = "C:\DekovinoStaging\logs\$f"; if (Test-Path $p) { "==== $f"; Get-Content $p -Tail 80 } }
           Get-Content C:\DekovinoStaging\config\staging.json
           Get-ChildItem C:\DekovinoStaging\logs\caddy.log -ErrorAction SilentlyContinue | ForEach-Object { Get-Content $_ -Tail 20 }
+      - name: Copy logs
+        if: always()
+        shell: powershell
+        run: New-Item -ItemType Directory -Force artifacts\staging-logs | Out-Null; Copy-Item C:\DekovinoStaging\logs\* artifacts\staging-logs -ErrorAction SilentlyContinue
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: staging-reports
           path: |
             artifacts/load-tests
-            C:/DekovinoStaging/logs
+            artifacts/staging-logs

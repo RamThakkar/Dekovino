@@ -1,12 +1,17 @@
 # Dekovino LocalStaging web server (Caddy). deploy-staging.ps1 copies this file to
 # <InstallRoot>\config and runs Caddy as the DekovinoWeb service with these variables:
-#   DEKOVINO_SITE_ADDRESS  e.g. https://staging-pc
+#   DEKOVINO_SITE_ADDRESS  e.g. https://staging-pc or https://192.168.1.20:8443
 #   DEKOVINO_SITE_ROOT     the built web apps (<InstallRoot>/app/site)
 #   DEKOVINO_LOGS          the log folder (<InstallRoot>/logs)
 # The API and Worker listen on 127.0.0.1 only; everything from outside comes through here.
 {
-	# Local admin endpoint only (deploy-staging.ps1 uses it to reload).
+	# Local admin endpoint only.
 	admin localhost:2019
+
+	# HTTPS only: port 80 is often taken on Windows (IIS, other system services), so no
+	# HTTP-to-HTTPS redirect. deploy-staging.ps1 trusts Caddy's certificate authority itself.
+	auto_https disable_redirects
+	skip_install_trust
 
 	servers {
 		# Drop slow or stalled clients early (slowloris), cap header size.
@@ -28,8 +33,7 @@
 }
 
 {$DEKOVINO_SITE_ADDRESS} {
-	# HTTPS with Caddy's own certificate authority (no domain or internet needed). Port 80
-	# redirects to HTTPS. deploy-staging.ps1 trusts the authority on this machine.
+	# HTTPS with Caddy's own certificate authority (no domain or internet needed).
 	tls internal
 
 	encode zstd gzip

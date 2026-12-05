@@ -82,17 +82,18 @@ minute while the services restart. Data and uploaded files are kept.
 
 | Option | Does |
 |---|---|
-| `-SiteAddress https://192.168.1.20` | Serve on this address (an IP or a name other devices use). Saved for later runs. Default `https://<computer name>`. |
+| `-SiteAddress https://192.168.1.20` | Serve on this address (an IP or a name other devices use). Saved for later runs. Default `https://<computer name>`. If another program holds port 443, add a port: `https://192.168.1.20:8443`. |
 | `-SqlServer "localhost\SQLEXPRESS"` | Another SQL Server instance. Saved for later runs. |
 | `-NoPull` | Deploy the code as it is, without `git pull`. |
 | `-SkipBuild` | Restart with the last build (about a minute). |
 | `-LoadTestMode` | No rate limits for callers on this machine (for a capacity test, below). |
-| `-NoFirewall` | Don't open ports 80 and 443 in the Windows firewall. |
+| `-NoFirewall` | Don't open the HTTPS port in the Windows firewall. |
 
 ## Opening it from other devices
 
 1. Run the script with `-SiteAddress https://<this machine's IP>` (`ipconfig` shows it).
-   The script opens ports 80 and 443 for private and domain networks.
+   The script opens the HTTPS port (443) for private and domain networks. Type the
+   address with `https://`: there is no plain-HTTP redirect.
 2. On each device, install `C:\DekovinoStaging\dekovino-staging-root.crt` as a trusted root
    certificate. On Windows, double-click it, **Install Certificate**, **Local Machine**,
    **Trusted Root Certification Authorities**. Without it the browser warns that the site

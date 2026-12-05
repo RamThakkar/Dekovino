@@ -21,6 +21,7 @@
 .EXAMPLE
   .\deploy\windows\deploy-staging.ps1 -SiteAddress https://192.168.1.20
   Serve on this address (saved for later runs). Default: https://<computer name>.
+  Add a port when 443 is taken by another program: https://192.168.1.20:8443
 
 .EXAMPLE
   .\deploy\windows\deploy-staging.ps1 -LoadTestMode -SkipBuild
@@ -163,7 +164,8 @@ if ($SiteAddress) { Set-Setting $settings 'SiteAddress' $SiteAddress.TrimEnd('/'
 if ($SqlServer) { Set-Setting $settings 'SqlServer' $SqlServer }
 if (-not $settings.SiteAddress) { Set-Setting $settings 'SiteAddress' ("https://" + $env:COMPUTERNAME.ToLowerInvariant()) }
 if (-not $settings.SqlServer) { Set-Setting $settings 'SqlServer' 'localhost\SQLEXPRESS' }
-if ($settings.SiteAddress -notmatch '^https://[^/]+$') { Fail "SiteAddress must look like https://name-or-ip (got $($settings.SiteAddress))." }
+if ($settings.SiteAddress -notmatch '^https://[^/:]+(:\d+)?$') { Fail "SiteAddress must look like https://name-or-ip, optionally with :port (got $($settings.SiteAddress))." }
+$httpsPort = ([Uri]$settings.SiteAddress).Port
 Write-Json $settings $settingsFile
 
 $secrets = Read-Json $secretsFile
@@ -308,11 +310,17 @@ foreach ($name in $services.Keys) {
 }
 
 Step 'Starting'
+# Another program (IIS, Skype, a second web server) may hold the HTTPS port.
+try {
+    $probe = New-Object System.Net.Sockets.TcpListener([Net.IPAddress]::Any, $httpsPort)
+    $probe.Start(); $probe.Stop()
+} catch {
+    Fail "Port $httpsPort is used by another program. Stop it, or deploy with a free port: -SiteAddress $($settings.SiteAddress -replace ':\d+$', ''):8443"
+}
 if (-not $NoFirewall) {
-    foreach ($port in 80, 443) {
-        if (-not (Get-NetFirewallRule -Name "Dekovino-$port" -ErrorAction SilentlyContinue)) {
-            New-NetFirewallRule -Name "Dekovino-$port" -DisplayName "Dekovino staging (TCP $port)" -Direction Inbound -Protocol TCP -LocalPort $port -Action Allow -Profile Domain, Private | Out-Null
-        }
+    $rule = "Dekovino-$httpsPort"
+    if (-not (Get-NetFirewallRule -Name $rule -ErrorAction SilentlyContinue)) {
+        New-NetFirewallRule -Name $rule -DisplayName "Dekovino staging (HTTPS $httpsPort)" -Direction Inbound -Protocol TCP -LocalPort $httpsPort -Action Allow -Profile Domain, Private | Out-Null
     }
 }
 Start-Service DekovinoApi
