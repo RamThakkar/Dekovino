@@ -176,7 +176,7 @@ test("ADM-OFR-007 Package prices: add a package, switch it off, then remove it",
   expect(listed.items.find(item => item.id === id)).toMatchObject({ price: 799, validityDays: 45, isActive: true })
 
   await page.getByRole("button", { name: "Edit package" }).click()
-  await page.getByLabel(/^Active/).uncheck()
+  await page.getByRole("checkbox", { name: /Active/ }).uncheck()
   const updated = page.waitForResponse(r => r.request().method() === "PUT" && r.url().includes("/api/billing/packages/"))
   await page.getByRole("button", { name: "Save package" }).click()
   expect((await updated).status()).toBe(200)
