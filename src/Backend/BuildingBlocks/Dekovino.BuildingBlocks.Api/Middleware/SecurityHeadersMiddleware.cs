@@ -23,7 +23,12 @@ public sealed class SecurityHeadersMiddleware
             headers["X-Content-Type-Options"] = "nosniff";
             headers["X-Frame-Options"] = "DENY";
             headers["Referrer-Policy"] = "no-referrer";
-            headers["Cross-Origin-Resource-Policy"] = "same-origin";
+            // An endpoint may allow embedding elsewhere (signed file downloads); keep its choice.
+            if (!headers.ContainsKey("Cross-Origin-Resource-Policy"))
+            {
+                headers["Cross-Origin-Resource-Policy"] = "same-origin";
+            }
+
             headers["X-Permitted-Cross-Domain-Policies"] = "none";
 
             // Don't override Swagger UI's own needs on its path.

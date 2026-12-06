@@ -17,6 +17,8 @@ public static class DiskFileEndpoints
     /// <summary>Absolute path of the endpoints, e.g. <c>/api/files/local</c>.</summary>
     public static readonly string Route = ApiRouteExtensions.ApiPath("files/local");
 
+    private const string CrossOriginResourcePolicy = "Cross-Origin-Resource-Policy";
+
     internal static void Map(IEndpointRouteBuilder app)
     {
         // File transfers can take longer than Api:RequestTimeoutSeconds on a slow connection;
@@ -45,13 +47,18 @@ public static class DiskFileEndpoints
         return Results.Ok();
     }
 
-    private static async Task<IResult> DownloadAsync(string token, DiskFileStorageService storage, CancellationToken cancellationToken)
+    private static async Task<IResult> DownloadAsync(string token, HttpContext context, DiskFileStorageService storage, CancellationToken cancellationToken)
     {
         var ticket = storage.ReadTicket(token, HttpMethods.Get);
         if (ticket is null)
         {
             return Results.StatusCode(StatusCodes.Status403Forbidden);
         }
+
+        // Like an S3 presigned URL, the file may be shown by the portals on another origin
+        // (an <img> or a PDF link); the signed, expiring token is the only credential.
+        // SecurityHeadersMiddleware keeps this instead of its same-origin default.
+        context.Response.Headers[CrossOriginResourcePolicy] = "cross-origin";
 
         var file = await storage.FindAsync(ticket.Key, cancellationToken);
         return file is { } found
