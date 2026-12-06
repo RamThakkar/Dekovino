@@ -140,8 +140,10 @@ test("ADM-CAT-006 Product categories: add one, then switch it off", async () => 
 
   await page.getByRole("button", { name: `View details for ${categoryName}` }).click()
   await page.getByLabel("Active").uncheck()
+  const updated = page.waitForResponse(r => r.request().method() === "PUT" && r.url().includes("/api/catalogue/categories/"))
   await page.getByRole("button", { name: "Save category" }).click()
-  await expect(page.getByText(`${categoryName} saved.`).last()).toBeVisible()
+  expect((await updated).status()).toBe(200)
+  await expect(page.getByRole("region", { name: "Categories", exact: true }).getByRole("row", { name: new RegExp(categoryName) })).toContainText("Inactive")
 
   const all = await json<{ name: string; isActive: boolean }[]>("/api/catalogue/categories?includeInactive=true")
   expect(all.find(item => item.name === categoryName)).toMatchObject({ isActive: false })
