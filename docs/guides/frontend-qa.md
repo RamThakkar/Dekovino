@@ -15,7 +15,7 @@ No app has its own copy of start-up, HTTP, logging or session code. Each app's
 | `@dekovino/api-client` | The one `HttpClient` (access token, correlation id, ProblemDetails errors, one silent refresh on 401) and an endpoint module per backend area: Zod schemas, API functions and TanStack Query hooks |
 | `@dekovino/auth` | Token storage and claims: the access token in memory, the refresh token in this tab's `sessionStorage` |
 | `@dekovino/portal-kit` | The client-approved UI components (`AccountMenu`, `LocalIcon`, consoles, tables) |
-| `@dekovino/admin-console` | Platform screens wired to the API that both the Super Admin and the designer app show (clients, dealers, products, product categories, banners and e-catalogues), and `can(user, area, action)` for the `SuperAdmin.<Area>.<View/Add/Edit>` permissions |
+| `@dekovino/admin-console` | Platform screens wired to the API that both the Super Admin and the designer app show (clients, dealers, products, product categories, banners, e-catalogues, promo codes, discounted ranges and package prices), and `can(user, area, action)` for the `SuperAdmin.<Area>.<View/Add/Edit>` permissions |
 | `@dekovino/config` | TypeScript base config and the shared Vite settings (`appViteSettings`: paths, ports, the `/api` proxy) |
 | `@dekovino/testing` | The test tools, one version for everything: Vitest, Testing Library, MSW, jest-dom, `setupMockServer`, `fakeJwt` |
 
@@ -129,8 +129,8 @@ edit permission, an empty board and the work desk.
 **Designer app status:** sign-in, the work desk, the request board (start, upload the final
 image, return, nudge) and notifications use the API. Each menu entry shows only when the
 designer holds its permission (their work areas). The shared consoles behind those entries
-use the API for clients, dealers, products, banners and e-catalogues (the same
-`@dekovino/admin-console` screens as the admin app). Offers, ranges, enquiries and orders
+use the API for clients, dealers, products, banners, e-catalogues, promotions and discounted
+ranges (the same `@dekovino/admin-console` screens as the admin app). Enquiries and orders
 still run on sample data until the admin steps wire them, and show a "Sample data" note.
 
 ### Browser QA cases (client app)
@@ -210,8 +210,34 @@ and an API refusal, e-catalogue upload, categories add, switch off and a duplica
 Images on these screens come from the API (`imageUrl`, `thumbnailUrl`, `downloadUrl`), so
 they show on every deployment, not only in the demo bundle.
 
+### Browser QA cases (admin app, step 3: promo codes, discounted ranges, package prices)
+
+`src/Frontend/e2e/tests/admin/offers.spec.ts`. It works on a sample client with a brand that
+has a product and an e-catalogue; everything it adds is removed at the end.
+
+| ID | Checks |
+|---|---|
+| ADM-OFR-001 | Promo codes lists the promo codes `GET /api/marketing/promo-codes` returns |
+| ADM-OFR-002 | Add promo code saves the discount, expiry, condition and the client's product (the API confirms) |
+| ADM-OFR-003 | A second promo code with the same name for the client is refused with the API's message |
+| ADM-OFR-004 | Edit details changes the discount; the client can't be changed |
+| ADM-OFR-005 | Remove promo code deletes it |
+| ADM-OFR-006 | A discounted range needs its e-catalogue, then saves with it |
+| ADM-OFR-007 | Package prices: add, switch off (inactive in the API), remove |
+| ADM-OFR-008 | These screens show no "Sample data" note; orders still does |
+| ADM-OFR-009 | The API logged no unexpected errors |
+
+Unit tests: `packages/admin-console/src/offers.test.tsx` (list and filters, add with the
+client → category → brand → product choice, a percentage over 100, the name conflict, edit
+with the client locked, remove, a range without its e-catalogue, no permission, packages
+add, price check, switch off and a duplicate name).
+
+Checkout doesn't apply promotions yet (the API says so); the screens say it too. The
+Payments page still shows sample packages; payments are a later step.
+
 **Admin app status:** sign-in, the overview, Onboard clients, Manage clients, Dealers,
-Brand Management, Products, Product categories, Banners and Upload e-catalogue use the API. Every other screen shows a "Sample data" note until its step
+Brand Management, Products, Product categories, Banners, Upload e-catalogue, Promo codes,
+Discounted range and Package prices use the API. Every other screen shows a "Sample data" note until its step
 wires it.
 
 ## Wiring the next screen (the checklist for steps 2 to 6)
