@@ -2,10 +2,9 @@ import { useApi, useSession } from "@dekovino/app-shell"
 import { useUnreadNotificationCount, useMyDesignRequests } from "@dekovino/api-client"
 import { appLinks } from "@dekovino/portal-kit/app-links"
 import { SelectControl } from "@dekovino/portal-kit/SelectControl"
-import { PartnerConsole } from "@dekovino/admin-console"
-import { EcatalogueConsole, CommercialConsole } from "@dekovino/portal-kit/CommercialConsole"
+import { BannerConsole, ECatalogueConsole, PartnerConsole, ProductConsole } from "@dekovino/admin-console"
+import { CommercialConsole } from "@dekovino/portal-kit/CommercialConsole"
 import { AccountMenu } from "@dekovino/portal-kit/AccountMenu"
-import { CatalogueConsole } from "@dekovino/portal-kit/CatalogueConsole"
 import { LocalIcon } from "@dekovino/portal-kit/LocalIcon"
 import { SampleDataNotice } from "@dekovino/portal-kit/SampleDataNotice"
 import { useEffect, useRef, useState, type FormEvent } from "react"
@@ -17,9 +16,10 @@ import { Button, EmptyState, PageHeading, statusClass } from "./ui"
 import { WorkDesk } from "./work-desk"
 
 // Screens that use the API: the work desk, request board, notifications and the shared
-// client and dealer consoles. The other shared consoles a designer may be granted still run
-// on browser-local sample data until the Admin app's steps wire them, and say so.
-const apiRoutes = new Set<string>(["overview", "designs", "notifications", "clients", "dealers", "onboard-clients"])
+// client, dealer, product, banner and e-catalogue consoles. The other shared consoles a
+// designer may be granted still run on browser-local sample data until the Admin app's steps
+// wire them, and say so.
+const apiRoutes = new Set<string>(["overview", "designs", "notifications", "clients", "dealers", "onboard-clients", "products", "banners", "catalogues"])
 const RECORDS_KEY = "dk-designer-records-v2"
 type RecordModule = Exclude<ModuleId, "overview" | "designs" | "notifications">
 type Records = Record<RecordModule, RecordRow[]>
@@ -156,7 +156,7 @@ export default function App() {
     </aside>
     <div className="main-column">
       <header className="topbar"><div className="topbar-title"><button className="icon-button menu-button" onClick={() => setMobileNav(true)} aria-label="Open navigation"><LocalIcon name="Menu" size={21} /></button><div><small>DESIGNER / {current.short.toUpperCase()}</small><strong>{current.label}</strong></div></div><div className="topbar-actions"><button className="icon-button" onClick={() => setDark(value => !value)} aria-label={`Use ${dark ? "light" : "dark"} theme`}><LocalIcon name={dark ? "Sun" : "Moon"} size={19} /></button><button className="icon-button" aria-label={`Notifications, ${unread} unread`} onClick={openNotifications}><LocalIcon name="Bell" size={19} />{unread > 0 && <i>{unread}</i>}</button><span className="permission-chip" title="Work areas granted by your administrator"><LocalIcon name="ShieldCheck" size={16} />{areas} {areas === 1 ? "work area" : "work areas"}</span><details className="persona-switch"><summary aria-label="Switch persona, currently Designer"><span><span className="persona-prefix">View as: </span><strong>Designer</strong></span><LocalIcon name="ChevronDown" size={15} /></summary><div><a href={appLinks.customer}>Customer</a><a href={appLinks.admin}>Admin</a><a href="./" aria-current="page">Designer</a><a href={appLinks.client}>Client</a><a href={appLinks.dealer}>Dealer</a></div></details><AccountMenu name={user?.fullName || user?.email || "Signed in"} role="In-house designer" Icon={LocalIcon} note={null} onSignOut={() => void signOut()} /></div></header>
-      <main id="main-content" ref={mainRef} tabIndex={-1}>{message && <Notice message={message} onClose={() => setMessage("")} />}{allowed && !apiRoutes.has(route) && <SampleDataNotice Icon={LocalIcon} />}{!allowed ? <Restricted go={() => go("overview")} /> : route === "overview" ? <WorkDesk go={go} /> : route === "notifications" ? <NotificationsPage onBack={returnFromNotifications} /> : route === "designs" ? <DesignBoard /> : route === "clients" || route === "dealers" || route === "onboard-clients" ? <PartnerConsole key={route} kind={route === "dealers" ? "dealers" : "clients"} onboard={route === "onboard-clients"} area="Designer" Icon={LocalIcon}/> : route === "catalogues" ? <EcatalogueConsole role="Designer" Icon={LocalIcon}/> : route === "promotions" || route === "ranges" ? <CommercialConsole key={route} kind={route === "promotions" ? "offers" : "ranges"} role="Designer" Icon={LocalIcon}/> : route === "products" || route === "banners" ? <CatalogueConsole key={route} kind={route} Icon={LocalIcon} /> : recordModule ? <RecordsConsole key={recordModule} module={recordModule} rows={records[recordModule]} setRows={rows => setRecords(current => ({ ...current, [recordModule]: rows }))} notify={notify} /> : null}</main>
+      <main id="main-content" ref={mainRef} tabIndex={-1}>{message && <Notice message={message} onClose={() => setMessage("")} />}{allowed && !apiRoutes.has(route) && <SampleDataNotice Icon={LocalIcon} />}{!allowed ? <Restricted go={() => go("overview")} /> : route === "overview" ? <WorkDesk go={go} /> : route === "notifications" ? <NotificationsPage onBack={returnFromNotifications} /> : route === "designs" ? <DesignBoard /> : route === "clients" || route === "dealers" || route === "onboard-clients" ? <PartnerConsole key={route} kind={route === "dealers" ? "dealers" : "clients"} onboard={route === "onboard-clients"} area="Designer" Icon={LocalIcon}/> : route === "catalogues" ? <ECatalogueConsole area="Designer" Icon={LocalIcon} /> : route === "promotions" || route === "ranges" ? <CommercialConsole key={route} kind={route === "promotions" ? "offers" : "ranges"} role="Designer" Icon={LocalIcon}/> : route === "products" ? <ProductConsole area="Designer" Icon={LocalIcon} /> : route === "banners" ? <BannerConsole area="Designer" Icon={LocalIcon} /> : recordModule ? <RecordsConsole key={recordModule} module={recordModule} rows={records[recordModule]} setRows={rows => setRecords(current => ({ ...current, [recordModule]: rows }))} notify={notify} /> : null}</main>
     </div>
     <nav className="mobile-tabs" aria-label="Quick navigation">{modules.filter(module=>["overview","designs","products","banners"].includes(module.id)&&can(user, module.id)).map(module => <button key={module.id} aria-current={route === module.id ? "page" : undefined} onClick={() => go(module.id)}><LocalIcon name={module.icon} size={19} /><span>{module.short}</span></button>)}</nav>
   </div>

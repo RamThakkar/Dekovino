@@ -1,0 +1,218 @@
+import {
+  useBrands,
+  useCatalogueMutation,
+  useCategories,
+  useClient,
+  useECatalogues,
+  useProduct,
+  useProductGroups,
+  useProducts,
+  type DiscountType,
+  type Product,
+  type ProductInput,
+  type PublicationStatus,
+} from "@dekovino/api-client"
+import { QueryState, useApi, useSession } from "@dekovino/app-shell"
+import { FeedbackTable } from "@dekovino/portal-kit/FeedbackTable"
+import { FileUpload } from "@dekovino/portal-kit/FileUpload"
+import { ModuleTitle } from "@dekovino/portal-kit/ModuleTitle"
+import { SelectControl } from "@dekovino/portal-kit/SelectControl"
+import "@dekovino/portal-kit/catalogue-console.css"
+import "@dekovino/portal-kit/feedback.css"
+import "@dekovino/portal-kit/record-toolbar.css"
+import { useState, type FormEvent } from "react"
+import "./admin-console.css"
+import { can } from "./permissions"
+import { AccessRestricted, ClientDirectory, ConfirmRemove, Facts, InputError, formatDate, list, optional, text, useHashPlace, useRun, type IconType } from "./shared"
+
+export interface ProductConsoleProps {
+  Icon: IconType
+  /** Shown in the eyebrow: whose app this is. */
+  area?: "Admin" | "Designer"
+}
+
+const statuses: PublicationStatus[] = ["Published", "Draft"]
+/** The form's fields; the image files are uploaded when the product is saved. */
+type ProductFields = Omit<ProductInput, "imageUploadKey" | "thumbnailUploadKey">
+type ProductFiles = { image: File | null; thumbnail: File | null }
+
+/**
+ * Products on the API: choose a client, then search and filter its designs (category, brand,
+ * status), add one with its image, edit it, or remove it. Shared by the Super Admin and
+ * designer apps; what a user may do follows SuperAdmin.Products.*.
+ */
+export function ProductConsole({ Icon, area = "Admin" }: ProductConsoleProps) {
+  const api = useApi()
+  const { user } = useSession()
+  const canView = can(user, "Products")
+  const canAdd = can(user, "Products", "Add")
+  const canEdit = can(user, "Products", "Edit")
+  const { run, error, setError } = useRun()
+  const [editing, setEditing] = useState<Product | "new" | null>(null)
+  const [removing, setRemoving] = useState(false)
+  const [query, setQuery] = useState("")
+  const [status, setStatus] = useState("")
+  const [categoryId, setCategoryId] = useState("")
+  const place = useHashPlace("products", () => { setEditing(null); setRemoving(false); setError("") })
+
+  const client = useClient(api.partners, place.client || undefined)
+  const params = { ...(query.trim() ? { search: query.trim() } : {}), ...(status ? { status: status as PublicationStatus } : {}), ...(categoryId ? { categoryId } : {}), pageSize: 100 }
+  const products = useProducts(api.catalogue, place.client || undefined, params)
+  const product = useProduct(api.catalogue, place.record || undefined)
+  const categories = useCategories(api.catalogue)
+
+  const save = useCatalogueMutation(async ({ fields, files, previous }: { fields: ProductFields; files: ProductFiles; previous: Product | null }) => {
+    const upload = (file: File | null) => file ? api.files.upload("product-image", file) : Promise.resolve(null)
+    const input: ProductInput = { ...fields, imageUploadKey: await upload(files.image), thumbnailUploadKey: await upload(files.thumbnail) }
+    return previous ? api.catalogue.updateProduct(previous.id, input) : api.catalogue.createProduct(place.client, input)
+  })
+  const remove = useCatalogueMutation((id: string) => api.catalogue.removeProduct(id))
+
+  if (!canView) return <AccessRestricted />
+
+  const owner = client.data
+  function back() {
+    if (editing) { setEditing(null); setError("") }
+    else if (place.record) place.go(place.client)
+    else if (place.client) place.go()
+    else location.hash = "overview"
+  }
+
+  async function submit(fields: ProductFields, files: ProductFiles, previous: Product | null) {
+    const saved = await run(() => save.mutateAsync({ fields, files, previous }), result => `${result.name} saved.`)
+    if (saved.ok) { setEditing(null); place.go(place.client, saved.value.id) }
+  }
+
+  const detail = place.record ? product.data : undefined
+  return <section className="shared-catalogue feedback-console">
+    <header className="catalogue-heading">
+      <div>
+        <p className="eyebrow">{area} / Catalogue</p>
+        <ModuleTitle Icon={Icon} onBack={back} label={place.record ? "Back to products" : place.client ? "Back to clients" : "Back to dashboard"}>{owner ? `${owner.name} products` : "Products"}</ModuleTitle>
+        <p>{owner ? "Search, add and update this client's designs." : "Choose a client to manage their products."}</p>
+      </div>
+      {place.client && !place.record && !editing && canAdd && <button type="button" className="catalogue-button" onClick={() => { setEditing("new"); setError("") }}><Icon name="Plus" size={18} />Add product</button>}
+    </header>
+    {error && <p role="alert" className="catalogue-error">{error}</p>}
+
+    {editing ? <ProductForm Icon={Icon} clientId={place.client} editing={editing} busy={save.isPending} onError={setError}
+        onSubmit={(fields, files, previous) => void submit(fields, files, previous)} onCancel={() => { setEditing(null); setError("") }} />
+      : !place.client ? <ClientDirectory Icon={Icon} onOpen={id => place.go(id)} />
+      : place.record ? <QueryState query={product} label="the product">{() => detail && <article className="feedback-panel catalogue-record">
+          <img className="catalogue-record-image" src={detail.imageUrl} alt={`${detail.name} design`} />
+          <h2>{detail.name}</h2>
+          <Facts label="Product details" facts={[
+            ["Product ID", detail.code], ["Design code", detail.designCode], ["Status", detail.status],
+            ["Category", detail.category?.name ?? "Not set"], ["Brand", detail.brand ? `${detail.brand.name} (${detail.brand.code})` : "Not set"],
+            ["E-catalogue", detail.catalogue?.name ?? "None"], ["Surface group", detail.group], ["Dimensions", detail.dimensions ?? "Not provided"],
+            ["Finishes", detail.finishes.join(", ") || "Not provided"], ["Quantity", detail.quantity === null ? "Not provided" : String(detail.quantity)],
+            ["Discount", detail.discountType ? (detail.discountType === "Percentage" ? `${detail.discountValue}%` : `₹${detail.discountValue}`) : "None"],
+            ["Description", detail.description ?? "Not provided"], ["Updated", formatDate(detail.updatedAtUtc)],
+          ]} />
+          {canEdit && <div className="feedback-actions">
+            <button type="button" className="catalogue-button" onClick={() => { setEditing(detail); setError("") }}><Icon name="Pencil" size={18} />Edit product</button>
+            <button type="button" onClick={() => setRemoving(true)}><Icon name="Trash2" size={18} />Remove product</button>
+          </div>}
+          {canEdit && removing && <ConfirmRemove name={detail.name} busy={remove.isPending} onCancel={() => setRemoving(false)}
+            onConfirm={() => void run(() => remove.mutateAsync(detail.id), () => `${detail.name} removed.`).then(result => { if (result.ok) place.go(place.client) })} />}
+        </article>}</QueryState>
+      : <>
+          <section className="record-toolbar" aria-label="Product filters">
+            <div className="record-toolbar-main catalogue-filters">
+              <label>Search products<input type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Name, design code or group" /></label>
+              <label>Status<SelectControl Icon={Icon} value={status} onChange={event => setStatus(event.target.value)}><option value="">All statuses</option>{statuses.map(value => <option key={value}>{value}</option>)}</SelectControl></label>
+              <label>Category<SelectControl Icon={Icon} value={categoryId} onChange={event => setCategoryId(event.target.value)}><option value="">All categories</option>{categories.data?.map(category => <option key={category.id} value={category.id}>{category.name}</option>)}</SelectControl></label>
+            </div>
+          </section>
+          <QueryState query={products} label="the products">{page => <FeedbackTable<Product> rows={page.items} Icon={Icon} label="Products" onOpen={row => place.go(place.client, row.id)} columns={[
+            { key: "name", label: "Product", value: row => row.name, render: row => <span className="catalogue-row-name"><img src={row.thumbnailUrl ?? row.imageUrl} alt="" loading="lazy" /><strong>{row.name}</strong></span> },
+            { key: "design", label: "Design code", value: row => row.designCode },
+            { key: "category", label: "Category", value: row => row.category?.name ?? "" },
+            { key: "brand", label: "Brand", value: row => row.brand?.name ?? "" },
+            { key: "group", label: "Surface group", value: row => row.group },
+            { key: "status", label: "Status", value: row => row.status, render: row => <span className="table-status" data-status={row.status}>{row.status}</span> },
+            { key: "updated", label: "Updated", value: row => row.updatedAtUtc, render: row => formatDate(row.updatedAtUtc) },
+          ]} />}</QueryState>
+        </>}
+  </section>
+}
+
+function ProductForm({ Icon, clientId, editing, busy, onSubmit, onError, onCancel }: {
+  Icon: IconType; clientId: string; editing: Product | "new"; busy: boolean
+  onSubmit: (fields: ProductFields, files: ProductFiles, previous: Product | null) => void; onError: (message: string) => void; onCancel: () => void
+}) {
+  const api = useApi()
+  const current = editing === "new" ? null : editing
+  const [categoryId, setCategoryId] = useState(current?.category?.id ?? "")
+  const [brandId, setBrandId] = useState(current?.brand?.id ?? "")
+  const [discount, setDiscount] = useState<DiscountType | "">(current?.discountType ?? "")
+  const [image, setImage] = useState<File | null>(null)
+  const [thumbnail, setThumbnail] = useState<File | null>(null)
+  const categories = useCategories(api.catalogue)
+  const brands = useBrands(api.catalogue, clientId)
+  const catalogues = useECatalogues(api.catalogue, clientId)
+  const groups = useProductGroups(api.catalogue, clientId)
+  // A brand is offered under the categories it is registered for; an e-catalogue under its category and brand.
+  const brandChoices = (brands.data?.items ?? []).filter(brand => !categoryId || brand.categories.some(category => category.id === categoryId))
+  const catalogueChoices = (catalogues.data?.items ?? []).filter(item => item.category?.id === categoryId && item.brand?.id === brandId)
+
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const form = new FormData(event.currentTarget)
+    const quantity = text(form, "quantity")
+    const discountValue = text(form, "discountValue")
+    try {
+      if (!text(form, "name") || !text(form, "designCode")) throw new InputError("Enter the product name and design code.")
+      if (!categoryId || !brandId) throw new InputError("Choose the product category and brand.")
+      if (!current && !image) throw new InputError("Attach the product image.")
+      if (quantity && !/^\d+$/.test(quantity)) throw new InputError("The quantity is a whole number, 0 or more.")
+      if (discount && (!discountValue || Number.isNaN(Number(discountValue)))) throw new InputError("Enter the discount value.")
+      onError("")
+      onSubmit({
+        categoryId, brandId, catalogueId: optional(text(form, "catalogueId")),
+        name: text(form, "name"), designCode: text(form, "designCode"), group: optional(text(form, "group")),
+        description: optional(text(form, "description")), dimensions: optional(text(form, "dimensions")),
+        finishes: list(text(form, "finishes"), /,/), quantity: quantity ? Number(quantity) : null,
+        discountType: discount || null, discountValue: discount ? Number(discountValue) : null,
+        status: text(form, "status") as PublicationStatus,
+      }, { image, thumbnail }, current)
+    } catch (caught) {
+      if (!(caught instanceof InputError)) throw caught
+      onError(caught.message)
+    }
+  }
+
+  return <form className="feedback-panel feedback-grid" noValidate onSubmit={submit}>
+    <h2 className="full">{current ? `Edit ${current.name}` : "Add product"}</h2>
+    <label>Product name<input name="name" required maxLength={200} defaultValue={current?.name ?? ""} /></label>
+    <label>Design code<input name="designCode" required maxLength={64} defaultValue={current?.designCode ?? ""} /></label>
+    <label>Product category<SelectControl Icon={Icon} required value={categoryId} onChange={event => { setCategoryId(event.target.value); setBrandId("") }}>
+      <option value="">Choose a category</option>{categories.data?.map(category => <option key={category.id} value={category.id}>{category.name}</option>)}
+    </SelectControl></label>
+    <label>Brand<SelectControl Icon={Icon} required value={brandId} onChange={event => setBrandId(event.target.value)}>
+      <option value="">{categoryId && !brandChoices.length ? "No brand in this category" : "Choose a brand"}</option>{brandChoices.map(brand => <option key={brand.id} value={brand.id}>{brand.name} ({brand.code})</option>)}
+    </SelectControl></label>
+    <label>E-catalogue<SelectControl Icon={Icon} name="catalogueId" key={`${categoryId}-${brandId}`} defaultValue={current?.catalogue?.id ?? ""}>
+      <option value="">None</option>{catalogueChoices.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+    </SelectControl></label>
+    <label>Surface group<input name="group" list="product-groups" maxLength={100} placeholder="Supplied samples" defaultValue={current?.group ?? ""} />
+      <datalist id="product-groups">{groups.data?.map(group => <option key={group} value={group} />)}</datalist></label>
+    <label>Dimensions<input name="dimensions" maxLength={100} placeholder="8 ft × 4 ft" defaultValue={current?.dimensions ?? ""} /></label>
+    <label>Finishes<input name="finishes" placeholder="Matt, Gloss" defaultValue={current?.finishes.join(", ") ?? ""} /></label>
+    <label>Quantity<input name="quantity" inputMode="numeric" defaultValue={current?.quantity ?? ""} /></label>
+    <label>Status<SelectControl Icon={Icon} name="status" defaultValue={current?.status ?? "Draft"}>{statuses.map(value => <option key={value}>{value}</option>)}</SelectControl></label>
+    <label>Discount<SelectControl Icon={Icon} value={discount} onChange={event => setDiscount(event.target.value as DiscountType | "")}>
+      <option value="">No discount</option><option value="Percentage">Percentage</option><option value="Amount">Amount (₹)</option>
+    </SelectControl></label>
+    {discount && <label>Discount value<input name="discountValue" inputMode="decimal" defaultValue={current?.discountValue ?? ""} /></label>}
+    <label className="full">Description<textarea name="description" maxLength={2000} rows={3} defaultValue={current?.description ?? ""} /></label>
+    <label>Product image<FileUpload Icon={Icon} aria-label="Product image" accept="image/jpeg,image/png,image/webp" placeholder={current ? "Keep the current image" : "Attach the image"}
+      helper="JPG, PNG or WebP · up to 12 MB" onChange={event => setImage(event.target.files?.[0] ?? null)} /></label>
+    <label>Thumbnail (optional)<FileUpload Icon={Icon} aria-label="Thumbnail" accept="image/jpeg,image/png,image/webp" placeholder={current?.thumbnailUrl ? "Keep the current thumbnail" : "Attach a thumbnail"}
+      helper="Shown in lists" onChange={event => setThumbnail(event.target.files?.[0] ?? null)} /></label>
+    <div className="full feedback-actions">
+      <button type="submit" className="catalogue-button" disabled={busy}><Icon name="Save" size={18} />{busy ? "Saving…" : "Save product"}</button>
+      <button type="button" onClick={onCancel}>Cancel</button>
+    </div>
+  </form>
+}

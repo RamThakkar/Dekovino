@@ -3,3 +3,10 @@
 .partner-brand-choices { display:flex; flex-wrap:wrap; gap:10px 20px; }
 .partner-brand-choices label { display:inline-flex; align-items:center; gap:8px; font-weight:500; }
 .partner-brand-choices small { color:var(--muted,var(--muted-foreground)); }
+.catalogue-filters { grid-template-columns:minmax(220px,1fr) repeat(2,200px); }
+.catalogue-row-name { display:flex; align-items:center; gap:12px; min-width:0; }
+.catalogue-row-name img { flex:none; width:44px; height:44px; border-radius:8px; object-fit:cover; background:var(--surface-2,var(--accent)); }
+.catalogue-record-image { display:block; width:min(100%,360px); aspect-ratio:1; margin-bottom:16px; border-radius:12px; object-fit:cover; background:var(--surface-2,var(--accent)); }
+.catalogue-banner-image { width:min(100%,720px); aspect-ratio:3/1; }
+.feedback-check { display:flex !important; align-items:center; gap:8px; }
+@media(max-width:900px) { .catalogue-filters { grid-template-columns:1fr; } }

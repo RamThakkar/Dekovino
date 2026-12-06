@@ -1,0 +1,204 @@
+import { expect, test, type APIRequestContext, type Locator, type Page } from "@playwright/test"
+import { accounts, apiAs, samplePassword, signIn, tinyPng, unexpectedServerErrors, waitForAuthWindow } from "../../support/qa"
+
+// One QA session through products, categories, banners and e-catalogues on the real API.
+// Every change made on screen is checked through the API. Products and banners it adds are
+// removed again; categories and e-catalogues can't be deleted (the API has no delete), so
+// they carry the run number.
+test.describe.configure({ mode: "serial" })
+
+const run = Date.now().toString().slice(-8)
+const product = { name: `QA Oak ${run}`, designCode: `QA-${run}` }
+const bannerName = `QA Banner ${run}`
+const categoryName = `QA Category ${run}`
+const catalogueName = `QA Catalogue ${run}`
+
+type Paged<T> = { items: T[]; totalCount: number }
+type Ref = { id: string; name: string; code: string }
+type Brand = Ref & { status: string; categories: { id: string; name: string; isActive: boolean }[] }
+
+let page: Page
+let admin: APIRequestContext
+let client: Ref
+let brand: Brand
+let productId = ""
+
+const open = (hash: string) => page.evaluate(next => { location.hash = next }, hash)
+async function json<T>(path: string): Promise<T> {
+  const response = await admin.get(path)
+  expect(response.status(), `GET ${path}`).toBe(200)
+  return (await response.json()) as T
+}
+/** The image really loaded (not a broken-image icon). */
+const loaded = (image: Locator) => expect.poll(() => image.evaluate(element => (element as HTMLImageElement).naturalWidth)).toBeGreaterThan(0)
+
+test.beforeAll(async ({ browser }) => {
+  page = await browser.newPage()
+  admin = await apiAs(accounts.admin)
+  // A sample client with an active brand in an active category: what a product needs.
+  const clients = await json<Paged<Ref>>("/api/partners/clients?pageSize=100")
+  for (const candidate of clients.items) {
+    const brands = await json<Paged<Brand>>(`/api/catalogue/clients/${candidate.id}/brands?pageSize=100`)
+    const usable = brands.items.find(item => item.status === "Active" && item.categories.some(category => category.isActive))
+    if (usable) { client = candidate; brand = usable; break }
+  }
+  expect(brand, "a sample client with an active brand").toBeDefined()
+})
+
+test.afterAll(async () => {
+  test.setTimeout(180_000)
+  const products = await json<Paged<{ id: string }>>(`/api/catalogue/clients/${client.id}/products?search=${run}&pageSize=100`).catch(() => ({ items: [], totalCount: 0 }))
+  for (const item of products.items) await admin.delete(`/api/catalogue/products/${item.id}`)
+  const banners = await json<Paged<{ id: string }>>(`/api/catalogue/banners?search=${run}&pageSize=100`).catch(() => ({ items: [], totalCount: 0 }))
+  for (const item of banners.items) await admin.delete(`/api/catalogue/banners/${item.id}`)
+  await admin.dispose()
+  await page.close()
+  // Sign-in and refresh share 10 a minute per address; leave the next suite a full window.
+  await waitForAuthWindow()
+})
+
+test.afterEach(async ({}, testInfo) => {
+  await testInfo.attach("screen", { body: await page.screenshot({ fullPage: true }), contentType: "image/png" })
+})
+
+test("ADM-CAT-001 Products lists the client's products from the API, with their images", async () => {
+  await page.goto("./")
+  await signIn(page, accounts.admin, samplePassword)
+  await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible()
+
+  await open("products")
+  await page.getByLabel("Choose client").getByRole("button", { name: new RegExp(client.name) }).click()
+  const listed = await json<Paged<{ designCode: string }>>(`/api/catalogue/clients/${client.id}/products?pageSize=100`)
+  const table = page.getByRole("region", { name: "Products", exact: true })
+  await expect(table).toContainText(`${listed.items.length} ${listed.items.length === 1 ? "record" : "records"}`)
+  for (const item of listed.items.slice(0, 5)) await expect(table).toContainText(item.designCode)
+  if (listed.items.length) await loaded(table.locator("img").first())
+  await expect(page.getByRole("note")).toHaveCount(0)
+})
+
+test("ADM-CAT-002 Add product uploads the image and saves the product", async () => {
+  const category = brand.categories.find(item => item.isActive)!
+  await page.getByRole("button", { name: "Add product" }).click()
+  await page.getByLabel("Product name").fill(product.name)
+  await page.getByLabel("Design code").fill(product.designCode)
+  await page.getByLabel("Product category").selectOption({ label: category.name })
+  await page.getByRole("combobox", { name: /^Brand/ }).selectOption({ label: `${brand.name} (${brand.code})` })
+  await page.getByLabel("Finishes").fill("Matt, Suede")
+  await page.getByLabel("Quantity").fill("40")
+  await page.getByLabel("Product image").setInputFiles({ name: "oak.png", mimeType: "image/png", buffer: tinyPng })
+  await page.getByRole("button", { name: "Save product" }).click()
+
+  await expect(page.getByText(`${product.name} saved.`)).toBeVisible()
+  productId = new URLSearchParams(new URL(page.url()).hash.split("?")[1]).get("record") ?? ""
+  const saved = await json<{ name: string; designCode: string; finishes: string[]; quantity: number; status: string; brand: Ref; category: Ref; imageUrl: string }>(`/api/catalogue/products/${productId}`)
+  expect(saved).toMatchObject({ name: product.name, designCode: product.designCode, finishes: ["Matt", "Suede"], quantity: 40, status: "Draft", brand: { id: brand.id }, category: { id: category.id } })
+  await loaded(page.getByRole("img", { name: `${product.name} design` }))
+})
+
+test("ADM-CAT-003 Edit product publishes it", async () => {
+  await page.getByRole("button", { name: "Edit product" }).click()
+  await page.getByLabel("Status").selectOption("Published")
+  await page.getByRole("button", { name: "Save product" }).click()
+
+  await expect(page.getByLabel("Product details")).toContainText("Published")
+  expect((await json<{ status: string }>(`/api/catalogue/products/${productId}`)).status).toBe("Published")
+})
+
+test("ADM-CAT-004 A taken design code is refused with the API's message", async () => {
+  const category = brand.categories.find(item => item.isActive)!
+  await open(`products?client=${client.id}`)
+  await page.getByRole("button", { name: "Add product" }).click()
+  await page.getByLabel("Product name").fill(`${product.name} copy`)
+  await page.getByLabel("Design code").fill(product.designCode)
+  await page.getByLabel("Product category").selectOption({ label: category.name })
+  await page.getByRole("combobox", { name: /^Brand/ }).selectOption({ label: `${brand.name} (${brand.code})` })
+  await page.getByLabel("Product image").setInputFiles({ name: "oak.png", mimeType: "image/png", buffer: tinyPng })
+  await page.getByRole("button", { name: "Save product" }).click()
+
+  await expect(page.getByRole("alert")).toContainText(product.designCode)
+  const found = await json<Paged<unknown>>(`/api/catalogue/clients/${client.id}/products?search=${encodeURIComponent(product.designCode)}`)
+  expect(found.totalCount).toBe(1)
+  await page.getByRole("button", { name: "Cancel" }).click()
+})
+
+test("ADM-CAT-005 Remove product takes it out of the client's catalogue", async () => {
+  await open(`products?client=${client.id}&record=${productId}`)
+  await page.getByRole("button", { name: "Remove product" }).click()
+  await page.getByRole("button", { name: "Confirm removal" }).click()
+
+  await expect(page.getByText(`${product.name} removed.`)).toBeVisible()
+  const found = await json<Paged<unknown>>(`/api/catalogue/clients/${client.id}/products?search=${encodeURIComponent(product.designCode)}`)
+  expect(found.totalCount).toBe(0)
+})
+
+test("ADM-CAT-006 Product categories: add one, then switch it off", async () => {
+  await open("categories")
+  await page.getByRole("button", { name: "Add category" }).click()
+  await page.getByLabel("Category name").fill(categoryName)
+  await page.getByRole("button", { name: "Save category" }).click()
+  await expect(page.getByText(`${categoryName} saved.`)).toBeVisible()
+
+  await page.getByRole("button", { name: `View details for ${categoryName}` }).click()
+  await page.getByLabel("Active").uncheck()
+  const updated = page.waitForResponse(r => r.request().method() === "PUT" && r.url().includes("/api/catalogue/categories/"))
+  await page.getByRole("button", { name: "Save category" }).click()
+  expect((await updated).status()).toBe(200)
+  await expect(page.getByRole("region", { name: "Categories", exact: true }).getByRole("row", { name: new RegExp(categoryName) })).toContainText("Inactive")
+
+  const all = await json<{ name: string; isActive: boolean }[]>("/api/catalogue/categories?includeInactive=true")
+  expect(all.find(item => item.name === categoryName)).toMatchObject({ isActive: false })
+  const active = await json<{ name: string }[]>("/api/catalogue/categories")
+  expect(active.map(item => item.name)).not.toContain(categoryName)
+})
+
+test("ADM-CAT-007 Banners: an outside link is refused; a banner with an image is saved, then removed", async () => {
+  await open("banners")
+  await page.getByRole("button", { name: "Add banner" }).click()
+  await page.getByLabel("Banner name").fill(bannerName)
+  await page.getByLabel("Display order").fill("9")
+  await page.getByLabel("Link", { exact: true }).fill("https://example.com")
+  await page.getByLabel("Banner image").setInputFiles({ name: "banner.png", mimeType: "image/png", buffer: tinyPng })
+  await page.getByRole("button", { name: "Save banner" }).click()
+  await expect(page.getByRole("alert")).toContainText("Use an internal storefront link")
+
+  await page.getByLabel("Link", { exact: true }).fill("#catalogue")
+  await page.getByRole("button", { name: "Save banner" }).click()
+  await expect(page.getByText(`${bannerName} saved.`)).toBeVisible()
+  const saved = await json<Paged<{ name: string; sequence: number; link: string; status: string }>>(`/api/catalogue/banners?search=${run}`)
+  expect(saved.items[0]).toMatchObject({ name: bannerName, sequence: 9, link: "#catalogue", status: "Draft" })
+  await loaded(page.getByRole("img", { name: `${bannerName} banner` }))
+
+  await page.getByRole("button", { name: "Remove banner" }).click()
+  await page.getByRole("button", { name: "Confirm removal" }).click()
+  await expect(page.getByText(`${bannerName} removed.`)).toBeVisible()
+  expect((await json<Paged<unknown>>(`/api/catalogue/banners?search=${run}`)).totalCount).toBe(0)
+})
+
+test("ADM-CAT-008 Upload e-catalogue saves the PDF for the client's brand", async () => {
+  const category = brand.categories.find(item => item.isActive)!
+  await open(`catalogues?client=${client.id}`)
+  await page.getByLabel("Product category").selectOption({ label: category.name })
+  await page.getByRole("combobox", { name: /^Brand/ }).selectOption({ label: `${brand.name} (${brand.code})` })
+  await page.getByLabel("Catalogue name (optional)").fill(catalogueName)
+  const pdf = Buffer.from("%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj 2 0 obj<</Type/Pages/Kids[]/Count 0>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n")
+  await page.getByLabel("Catalogue PDF").setInputFiles({ name: "qa.pdf", mimeType: "application/pdf", buffer: pdf })
+  await page.getByRole("button", { name: "Upload e-catalogue" }).click()
+
+  await expect(page.getByText(new RegExp(`${catalogueName} uploaded \\(`))).toBeVisible()
+  const listed = await json<Paged<{ name: string; brand: Ref; category: Ref }>>(`/api/catalogue/clients/${client.id}/e-catalogues?search=${encodeURIComponent(catalogueName)}`)
+  expect(listed.items[0]).toMatchObject({ name: catalogueName, brand: { id: brand.id }, category: { id: category.id } })
+  await expect(page.getByRole("region", { name: "E-catalogues", exact: true })).toContainText(catalogueName)
+})
+
+test("ADM-CAT-009 The catalogue screens no longer say sample data; offers still do", async () => {
+  for (const section of ["products", "categories", "banners", "catalogues"]) {
+    await open(section)
+    await expect(page.getByRole("note")).toHaveCount(0)
+  }
+  await open("offers")
+  await expect(page.getByRole("note")).toContainText("Sample data.")
+})
+
+test("ADM-CAT-010 The session left no unexpected errors in the API log", async () => {
+  expect(unexpectedServerErrors()).toEqual([])
+})
