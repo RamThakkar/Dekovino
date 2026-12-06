@@ -1,5 +1,5 @@
 export type CollectionId = "products" | "banners" | "offers" | "ranges" | "designs" | "designers" | "clients" | "dealers" | "enquiries" | "access" | "orders" | "packages"
-export type ModuleId = "catalogues" | "overview" | CollectionId | "users" | "onboard-clients" | "brand-management" | "payments" | "notifications"
+export type ModuleId = "catalogues" | "categories" | "overview" | CollectionId | "users" | "onboard-clients" | "brand-management" | "payments" | "notifications"
 export type Row = { id: string; [key: string]: string }
 export type UserRecord = { id: string; name: string; role: string; roleId: string; email: string; whatsapp: string; modules: string[]; permissionType: "Custom"; permissions?: Record<string, {view:boolean;edit:boolean;add:boolean}> }
 export type Notice = { id: string; text: string; time: string; recipient: string }
@@ -22,6 +22,7 @@ export const modules: { id: ModuleId; label: string; icon: string; group: string
   { id: "overview", label: "Overview", icon: "LayoutDashboard", group: "Workspace", description: "Review orders, enquiries and design requests that need attention." },
   { id: "catalogues", label: "Upload e-catalogue", icon: "FileUp", group: "Platform", description: "Upload a client catalogue PDF." },
   { id: "products", label: "Products", icon: "PanelsTopLeft", group: "Platform", description: "Add and update product designs, finishes, images and catalogue details." },
+  { id: "categories", label: "Product categories", icon: "FolderTree", group: "Platform", description: "Add, rename, reorder and switch off product categories." },
   { id: "banners", label: "Banners", icon: "Image", group: "Platform", description: "Set banner images, display order and expiry dates." },
   { id: "offers", label: "Promo codes", icon: "BadgePercent", group: "Platform", description: "Set offer types, eligible products, dates and terms." },
   { id: "ranges", label: "Discounted range", icon: "Tags", group: "Platform", description: "Choose which products and catalogues belong in the discounted range." },

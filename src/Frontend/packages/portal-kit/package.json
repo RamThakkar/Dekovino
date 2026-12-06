@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Shared portal UI kit from the approved client design: tables, uploads, proof viewer, account menu, catalogue/commercial consoles, demo state.",
+  "description": "Shared portal UI kit from the approved client design: tables, uploads, proof viewer, account menu, commercial consoles (offers, ranges), demo state.",
   "sideEffects": [
     "**/*.css"
   ],
@@ -19,7 +19,6 @@
       "default": "./src/catalogue-console.css"
     },
     "./catalogue-store.js": "./src/catalogue-store.js",
-    "./CatalogueConsole": "./src/CatalogueConsole.tsx",
     "./commercial-options": "./src/commercial-options.ts",
     "./CommercialConsole": "./src/CommercialConsole.tsx",
     "./csv": "./src/csv.ts",

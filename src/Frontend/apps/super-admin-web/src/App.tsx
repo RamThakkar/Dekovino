@@ -2,8 +2,8 @@ import { appLinks } from "@dekovino/portal-kit/app-links"
 import { completeDemoOrder } from "@dekovino/portal-kit/demo-records"
 import { FeedbackTable } from "@dekovino/portal-kit/FeedbackTable"
 import { FileUpload } from "@dekovino/portal-kit/FileUpload"
-import { PartnerConsole } from "@dekovino/admin-console"
-import { EcatalogueConsole, CommercialConsole } from "@dekovino/portal-kit/CommercialConsole"
+import { BannerConsole, CategoryConsole, ECatalogueConsole, PartnerConsole, ProductConsole } from "@dekovino/admin-console"
+import { CommercialConsole } from "@dekovino/portal-kit/CommercialConsole"
 import { useLocalData, type DemoNotice } from "@dekovino/portal-kit/feedback-state"
 import { AccountMenu } from "@dekovino/portal-kit/AccountMenu"
 import { ModuleTitle } from "@dekovino/portal-kit/ModuleTitle"
@@ -27,11 +27,10 @@ import { BrandManagement } from "./brand-management"
 import { UserManagement } from "./user-management"
 import { OverviewContent } from "./overview"
 
-import { CatalogueConsole } from "@dekovino/portal-kit/CatalogueConsole"
 
 // Screens that read and save through the API. Every other screen still shows browser-local
 // sample data and says so; remove a screen from that state by adding it here once wired.
-const apiSections = new Set<ModuleId>(["overview", "onboard-clients", "clients", "dealers", "brand-management"])
+const apiSections = new Set<ModuleId>(["overview", "onboard-clients", "clients", "dealers", "brand-management", "products", "categories", "banners", "catalogues"])
 
 const storageKey = "dk-admin-demo-v1"
 const productSeedKey = "dk-admin-products-workbook-v2"
@@ -93,7 +92,7 @@ function currentModule(): ModuleId {
 
 function collectionFor(id: ModuleId): CollectionId | null {
   if (id === "onboard-clients") return "clients"
-  if (id === "overview" || id === "users" || id === "notifications" || id === "payments" || id === "brand-management" || id === "catalogues") return null
+  if (id === "overview" || id === "users" || id === "notifications" || id === "payments" || id === "brand-management" || id === "catalogues" || id === "categories") return null
   return id
 }
 
@@ -374,7 +373,6 @@ function App() {
     return <><SectionHeading eyebrow="Admin workspace" title="Notifications" description="Review order alerts and follow-up requests recorded in this workspace." /><Card><CardHeader><CardTitle>Recent activity</CardTitle><CardDescription>{allNotices.length} {allNotices.length === 1 ? "item" : "items"} recorded</CardDescription></CardHeader><CardContent>{allNotices.length ? <div className="notice-list">{allNotices.map(item => <article key={item.id}><span className="attention-mark"><LocalIcon name="Bell" size={17} /></span><div><strong>{item.text}</strong><small>For: {item.recipient} · {item.time}</small></div></article>)}</div> : <EmptyList search={false} label="notifications" />}</CardContent></Card></>
   }
 
-  function productsPage() { return <CatalogueConsole key="products" kind="products" Icon={LocalIcon} defaultView="list" /> }
 
   return <div className="admin-layout" data-sidebar-collapsed={sidebarCollapsed}>
     <a className="skip-link" href="#main" onClick={event => { event.preventDefault(); document.getElementById("main")?.focus() }}>Skip to main content</a>
@@ -397,7 +395,7 @@ function App() {
         {message && <div className="feedback" role="status"><LocalIcon name="CircleCheck" size={18} /><span>{message}</span><Button variant="ghost" size="icon-sm" aria-label="Dismiss message" onClick={() => setMessage("")}><LocalIcon name="X" size={16} /></Button></div>}
         {secondaryNavigation()}
         {!apiSections.has(section) && <SampleDataNotice Icon={LocalIcon} />}
-        {section === "overview" ? overview() : section === "users" ? <UserManagement users={data.users} onCreate={user => setData(current => ({ ...current, users: [user, ...current.users] }))} onUpdate={user => setData(current => ({ ...current, users: current.users.map(item => item.id === user.id ? user : item) }))} /> : section === "notifications" ? notifications() : section === "payments" ? paymentsPage() : section === "onboard-clients" ? <PartnerConsole key="onboard" kind="clients" Icon={LocalIcon} onboard /> : section === "clients" || section === "dealers" ? <PartnerConsole key={section} kind={section} Icon={LocalIcon} /> : section === "catalogues" ? <EcatalogueConsole Icon={LocalIcon}/> : section === "offers" || section === "ranges" ? <CommercialConsole key={section} kind={section} Icon={LocalIcon}/> : section === "brand-management" ? <BrandManagement /> : section === "products" ? productsPage() : section === "banners" ? <CatalogueConsole key="banners" kind="banners" Icon={LocalIcon} /> : recordsPage()}
+        {section === "overview" ? overview() : section === "users" ? <UserManagement users={data.users} onCreate={user => setData(current => ({ ...current, users: [user, ...current.users] }))} onUpdate={user => setData(current => ({ ...current, users: current.users.map(item => item.id === user.id ? user : item) }))} /> : section === "notifications" ? notifications() : section === "payments" ? paymentsPage() : section === "onboard-clients" ? <PartnerConsole key="onboard" kind="clients" Icon={LocalIcon} onboard /> : section === "clients" || section === "dealers" ? <PartnerConsole key={section} kind={section} Icon={LocalIcon} /> : section === "catalogues" ? <ECatalogueConsole Icon={LocalIcon} /> : section === "categories" ? <CategoryConsole Icon={LocalIcon} /> : section === "offers" || section === "ranges" ? <CommercialConsole key={section} kind={section} Icon={LocalIcon}/> : section === "brand-management" ? <BrandManagement /> : section === "products" ? <ProductConsole Icon={LocalIcon} /> : section === "banners" ? <BannerConsole Icon={LocalIcon} /> : recordsPage()}
       </main>
     </div>
     {mobileNav && <button className="nav-backdrop" aria-label="Close category menu" onClick={() => setMobileNav(false)} />}

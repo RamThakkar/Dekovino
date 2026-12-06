@@ -14,7 +14,7 @@ import {
   type PartnerStatus,
 } from "@dekovino/api-client"
 import type { UseQueryResult } from "@tanstack/react-query"
-import { QueryState, formError, useApi, useNotify, useSession } from "@dekovino/app-shell"
+import { QueryState, useApi, useSession } from "@dekovino/app-shell"
 import { downloadCSV, parseCSV } from "@dekovino/portal-kit/csv"
 import { FeedbackTable } from "@dekovino/portal-kit/FeedbackTable"
 import { FileUpload } from "@dekovino/portal-kit/FileUpload"
@@ -26,10 +26,10 @@ import { RecordToolbar } from "@dekovino/portal-kit/RecordToolbar"
 import "@dekovino/portal-kit/catalogue-console.css"
 import "@dekovino/portal-kit/feedback.css"
 import "./admin-console.css"
-import { useEffect, useState, type ComponentType, type FormEvent } from "react"
+import { useEffect, useState, type FormEvent } from "react"
 import { can } from "./permissions"
+import { AccessRestricted, ClientDirectory, Facts, InputError, hashParams, list, optional, text, today, useRun, type IconType } from "./shared"
 
-type IconType = ComponentType<{ name: string; size?: number }>
 type Kind = "clients" | "dealers"
 type Detail = ClientDetail | DealerDetail
 type Action = "" | "renew" | "password" | "remove"
@@ -46,26 +46,18 @@ export interface PartnerConsoleProps {
 const statusLabels: Record<PartnerStatus, string> = { PendingActivation: "Pending activation", Active: "Active", Revoked: "Revoked" }
 const statusOf = (row: { status: PartnerStatus; isAccessExpired: boolean }) =>
   row.status === "Active" && row.isAccessExpired ? "Access expired" : statusLabels[row.status]
-const today = () => new Date().toLocaleDateString("en-CA")
-const text = (form: FormData, name: string) => String(form.get(name) ?? "").trim()
-const optional = (value: string) => value || null
-const list = (value: string, separators: RegExp) => value.split(separators).map(item => item.trim()).filter(Boolean)
-const hashParams = () => new URLSearchParams(location.hash.split("?")[1])
 
 // The import sheets: the columns people fill in, and what each becomes in the API request.
 const clientColumns = ["name", "email", "gst", "enquiryMobile", "salesMobile", "onboarded", "validTill"]
 const dealerColumns = ["name", "brand", "mobile", "email", "code", "address", "gst", "pincodes", "onboarded", "validTill"]
 const MAX_IMPORT_ROWS = 50
 
-/** A problem with the CSV file itself, shown to the user as is. */
-class SheetError extends Error {}
-
 /** The file's text (FileReader works in every browser and in the test DOM). */
 function readText(file: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader()
     reader.onload = () => resolve(String(reader.result ?? ""))
-    reader.onerror = () => reject(new SheetError("The file could not be read."))
+    reader.onerror = () => reject(new InputError("The file could not be read."))
     reader.readAsText(file)
   })
 }
@@ -75,8 +67,8 @@ const chosenFile = (value: FormDataEntryValue | null): File | null => value && t
 
 function readSheet(text: string, columns: string[]): Record<string, string>[] {
   const [headers, ...rows] = parseCSV(text)
-  if (!headers?.includes("name") || !rows.length) throw new SheetError("Include a header row with a name column, and at least one data row.")
-  if (rows.length > MAX_IMPORT_ROWS) throw new SheetError(`Import up to ${MAX_IMPORT_ROWS} rows at a time.`)
+  if (!headers?.includes("name") || !rows.length) throw new InputError("Include a header row with a name column, and at least one data row.")
+  if (rows.length > MAX_IMPORT_ROWS) throw new InputError(`Import up to ${MAX_IMPORT_ROWS} rows at a time.`)
   return rows.map(cells => Object.fromEntries(columns.map(column => [column, cells[headers.indexOf(column)]?.trim() ?? ""])))
 }
 
@@ -88,7 +80,7 @@ function readSheet(text: string, columns: string[]): Record<string, string>[] {
  */
 export function PartnerConsole({ kind, Icon, area = "Admin", onboard = false }: PartnerConsoleProps) {
   const api = useApi()
-  const notify = useNotify()
+  const { run, error, setError } = useRun()
   const { user } = useSession()
   const permissionArea = kind === "clients" ? "Clients" : "Dealers"
   const canView = can(user, permissionArea)
@@ -101,11 +93,10 @@ export function PartnerConsole({ kind, Icon, area = "Admin", onboard = false }: 
   const [query, setQuery] = useState("")
   const [statusLabel, setStatusLabel] = useState("all")
   const [action, setAction] = useState<Action>("")
-  const [error, setError] = useState("")
 
   const status = (Object.keys(statusLabels) as PartnerStatus[]).find(key => statusLabels[key] === statusLabel)
   const search = { ...(query.trim() ? { search: query.trim() } : {}), ...(status ? { status } : {}), pageSize: 100 }
-  const clients = useClients(api.partners, kind === "clients" ? search : { ...(query.trim() && !clientId ? { search: query.trim() } : {}), pageSize: 100 })
+  const clients = useClients(api.partners, search)
   const dealers = useDealers(api.partners, kind === "dealers" ? clientId || undefined : undefined, search)
   const client = useClient(api.partners, kind === "dealers" && clientId ? clientId : kind === "clients" ? selected || undefined : undefined)
   const dealer = useDealer(api.partners, kind === "dealers" ? selected || undefined : undefined)
@@ -196,19 +187,6 @@ export function PartnerConsole({ kind, Icon, area = "Admin", onboard = false }: 
   })
   const busy = save.isPending || renew.isPending || access.isPending || setPassword.isPending || remove.isPending || importRows.isPending
 
-  /** Runs a change: a success notice when it works, the API's message inline when it doesn't. */
-  async function run<T>(work: () => Promise<T>, done: (result: T) => string): Promise<{ ok: true; value: T } | { ok: false }> {
-    setError("")
-    try {
-      const value = await work()
-      notify.success(done(value))
-      return { ok: true, value }
-    } catch (caught) {
-      setError(caught instanceof SheetError ? caught.message : formError(caught))
-      return { ok: false }
-    }
-  }
-
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const form = new FormData(event.currentTarget)
@@ -236,7 +214,7 @@ export function PartnerConsole({ kind, Icon, area = "Admin", onboard = false }: 
     downloadCSV(`${kind}.csv`, rows, kind === "clients" ? clientColumns : dealerColumns)
   }
 
-  if (!canView) return <section className="shared-catalogue feedback-console"><h1>Access restricted</h1><p>This module is not granted to your account.</p></section>
+  if (!canView) return <AccessRestricted />
 
   const title = onboard ? "Onboard clients" : kind === "clients" ? "Manage clients" : owner ? `${owner.name} dealers` : "Clients"
   const subtitle = kind === "dealers"
@@ -258,7 +236,7 @@ export function PartnerConsole({ kind, Icon, area = "Admin", onboard = false }: 
       ? <PartnerForm kind={kind} Icon={Icon} editing={editing} clientId={clientId} clientName={owner?.name} busy={busy}
           onSubmit={event => void submit(event)} onImport={importFile} onCancel={() => { setEditing(null); setError(""); if (onboard) location.hash = "clients" }} />
       : kind === "dealers" && !clientId
-        ? <ClientDirectory Icon={Icon} query={query} onQuery={setQuery} clients={clients} onOpen={id => navigate(id)} />
+        ? <ClientDirectory Icon={Icon} onOpen={id => navigate(id)} detail={client => `${client.dealerCount} ${client.dealerCount === 1 ? "dealer" : "dealers"}`} />
         : selected
           ? <QueryState query={detailQuery} label={kind === "clients" ? "the client" : "the dealer"}>{() => detail && <article className="feedback-panel">
               <h2>{detail.name}</h2>
@@ -327,17 +305,6 @@ export function PartnerConsole({ kind, Icon, area = "Admin", onboard = false }: 
   </section>
 }
 
-function ClientDirectory({ Icon, query, onQuery, clients, onOpen }: { Icon: IconType; query: string; onQuery: (value: string) => void; clients: ReturnType<typeof useClients>; onOpen: (id: string) => void }) {
-  return <>
-    <label className="partner-directory-search">Search clients<input type="search" value={query} onChange={event => onQuery(event.target.value)} placeholder="Client name, Client ID or email" /></label>
-    <QueryState query={clients} label="the clients">{page => page.items.length
-      ? <div className="catalogue-directory" aria-label="Choose client">{page.items.map(client => <button key={client.id} onClick={() => onOpen(client.id)}>
-          <Icon name="Building2" size={24} /><span><strong>{client.name}</strong><small>{client.code} · {client.dealerCount} {client.dealerCount === 1 ? "dealer" : "dealers"}</small></span><Icon name="ChevronRight" size={18} />
-        </button>)}</div>
-      : <p>No matching clients.</p>}</QueryState>
-  </>
-}
-
 function DetailFacts({ kind, detail }: { kind: Kind; detail: Detail }) {
   const facts: [string, string][] = "dealerCount" in detail
     ? [["Client ID", detail.code], ["Login email", detail.email ?? "Not provided"], ["GST number", detail.gst ?? "Not provided"], ["Enquiry contact number", detail.enquiryMobile ?? "Not provided"],
@@ -347,7 +314,7 @@ function DetailFacts({ kind, detail }: { kind: Kind; detail: Detail }) {
       ["Shop address", detail.address ?? "Not provided"], ["GST number", detail.gst ?? "Not provided"], ["Brand(s)", detail.brands.map(brand => `${brand.name} (${brand.code})`).join(", ")],
       ["Service pincodes", detail.servicePincodes.join(", ")], ["Onboard Date", detail.onboardedOn], ["Access end date", detail.accessValidTill ?? "No end date"],
       ["Status", statusOf(detail)], ["Sign-in", detail.hasSignIn ? "Created" : "Not created"]]
-  return <dl className="feedback-facts" aria-label={kind === "clients" ? "Client details" : "Dealer details"}>{facts.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+  return <Facts label={kind === "clients" ? "Client details" : "Dealer details"} facts={facts} />
 }
 
 function PartnerForm({ kind, Icon, editing, clientId, clientName, busy, onSubmit, onImport, onCancel }: {

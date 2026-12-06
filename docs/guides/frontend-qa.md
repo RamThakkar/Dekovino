@@ -15,7 +15,7 @@ No app has its own copy of start-up, HTTP, logging or session code. Each app's
 | `@dekovino/api-client` | The one `HttpClient` (access token, correlation id, ProblemDetails errors, one silent refresh on 401) and an endpoint module per backend area: Zod schemas, API functions and TanStack Query hooks |
 | `@dekovino/auth` | Token storage and claims: the access token in memory, the refresh token in this tab's `sessionStorage` |
 | `@dekovino/portal-kit` | The client-approved UI components (`AccountMenu`, `LocalIcon`, consoles, tables) |
-| `@dekovino/admin-console` | Platform screens wired to the API that both the Super Admin and the designer app show (today: client and dealer management), and `can(user, area, action)` for the `SuperAdmin.<Area>.<View/Add/Edit>` permissions |
+| `@dekovino/admin-console` | Platform screens wired to the API that both the Super Admin and the designer app show (clients, dealers, products, product categories, banners and e-catalogues), and `can(user, area, action)` for the `SuperAdmin.<Area>.<View/Add/Edit>` permissions |
 | `@dekovino/config` | TypeScript base config and the shared Vite settings (`appViteSettings`: paths, ports, the `/api` proxy) |
 | `@dekovino/testing` | The test tools, one version for everything: Vitest, Testing Library, MSW, jest-dom, `setupMockServer`, `fakeJwt` |
 
@@ -129,9 +129,9 @@ edit permission, an empty board and the work desk.
 **Designer app status:** sign-in, the work desk, the request board (start, upload the final
 image, return, nudge) and notifications use the API. Each menu entry shows only when the
 designer holds its permission (their work areas). The shared consoles behind those entries
-use the API for clients and dealers (the same `@dekovino/admin-console` screen as the admin
-app). Products, banners, e-catalogues, offers, ranges, enquiries and orders still run on
-sample data until the admin steps wire them, and show a "Sample data" note.
+use the API for clients, dealers, products, banners and e-catalogues (the same
+`@dekovino/admin-console` screens as the admin app). Offers, ranges, enquiries and orders
+still run on sample data until the admin steps wire them, and show a "Sample data" note.
 
 ### Browser QA cases (client app)
 
@@ -184,8 +184,34 @@ add dealer with a brand, the client directory) and
 `apps/super-admin-web/src/brand-management.test.tsx` (clients, register with a thumbnail
 upload, activate, a brand's e-catalogues).
 
-**Admin app status:** sign-in, the overview, Onboard clients, Manage clients, Dealers and
-Brand Management use the API. Every other screen shows a "Sample data" note until its step
+### Browser QA cases (admin app, step 2: products, categories, banners, e-catalogues)
+
+`src/Frontend/e2e/tests/admin/catalogue.spec.ts`. It works on a sample client that has an
+active brand. Products and banners it adds are removed at the end; categories and
+e-catalogues can't be deleted (the API has no delete), so they carry the run number.
+
+| ID | Checks |
+|---|---|
+| ADM-CAT-001 | Products lists the client's products `GET .../products` returns, and their images load |
+| ADM-CAT-002 | Add product uploads the image and saves category, brand, finishes and quantity (the API confirms) |
+| ADM-CAT-003 | Edit product publishes it |
+| ADM-CAT-004 | A design code already in use is refused with the API's message |
+| ADM-CAT-005 | Remove product takes it out of the client's catalogue |
+| ADM-CAT-006 | Product categories: add one, then switch it off (hidden from the active list) |
+| ADM-CAT-007 | Banners: an outside link is refused; a banner with an image is saved and removed |
+| ADM-CAT-008 | Upload e-catalogue saves the PDF under the client's category and brand |
+| ADM-CAT-009 | The catalogue screens show no "Sample data" note; offers still do |
+| ADM-CAT-010 | The API logged no unexpected errors |
+
+Unit tests: `packages/admin-console/src/catalogue.test.tsx` (client directory and filters, add
+with the image upload, the design-code conflict, remove, no permission, banner link check
+and an API refusal, e-catalogue upload, categories add, switch off and a duplicate name).
+
+Images on these screens come from the API (`imageUrl`, `thumbnailUrl`, `downloadUrl`), so
+they show on every deployment, not only in the demo bundle.
+
+**Admin app status:** sign-in, the overview, Onboard clients, Manage clients, Dealers,
+Brand Management, Products, Product categories, Banners and Upload e-catalogue use the API. Every other screen shows a "Sample data" note until its step
 wires it.
 
 ## Wiring the next screen (the checklist for steps 2 to 6)
