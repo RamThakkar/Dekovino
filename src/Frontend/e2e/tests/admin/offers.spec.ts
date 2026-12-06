@@ -34,7 +34,7 @@ async function chooseScope() {
   await dropdown(/^Client/).selectOption({ label: scope.client.name })
   await dropdown(/^Product category/).selectOption({ label: scope.category.name })
   await dropdown(/^Brand/).selectOption({ label: `${scope.brand.name} (${scope.brand.code})` })
-  await dropdown(/^Product (?!category)/).selectOption({ label: `${scope.product.name} (${scope.product.designCode})` })
+  await dropdown(/^Product(?! category)/).selectOption({ label: `${scope.product.name} (${scope.product.designCode})` })
 }
 
 test.beforeAll(async ({ browser }) => {
