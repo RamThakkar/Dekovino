@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # One-command local setup for Dekovino.
-#   ./scripts/setup.sh            check tools, start SQL Server + Redis in Docker, restore, install
-#   ./scripts/setup.sh --no-data --connection-string "Server=localhost;Database=Dekovino;User Id=sa;Password=...;TrustServerCertificate=True;"
-#                                 use your own SQL Server instead of Docker (no Docker needed)
+#   ./scripts/setup.sh            check tools, start PostgreSQL + Redis in Docker, restore, install
+#   ./scripts/setup.sh --no-data --connection-string "Host=localhost;Port=5432;Database=Dekovino;Username=postgres;Password=...;"
+#                                 use your own PostgreSQL instead of Docker (no Docker needed)
 # The connection string is stored in user secrets (never in Git). Redis is optional.
 # Works on macOS, Linux, WSL and Git Bash.
 set -euo pipefail
@@ -27,7 +27,7 @@ need() { # name, command, hint
 echo "== Checking tools =="
 need ".NET SDK"  dotnet "install .NET 10 SDK from https://dotnet.microsoft.com/download (version is pinned in global.json)"
 need "Node.js"   node   "install Node 22 (see .nvmrc), e.g. with nvm or fnm"
-if (( START_DATA )); then need "Docker" docker "install Docker Desktop or Docker Engine (or re-run with --no-data --connection-string \"...\" to use your own SQL Server)"; fi
+if (( START_DATA )); then need "Docker" docker "install Docker Desktop or Docker Engine (or re-run with --no-data --connection-string \"...\" to use your own PostgreSQL)"; fi
 need "git"       git    "install git"
 
 if command -v dotnet >/dev/null 2>&1; then
@@ -49,8 +49,8 @@ if ! command -v pnpm >/dev/null 2>&1; then
 fi
 
 if (( START_DATA )); then
-  echo "== Starting SQL Server and Redis (Docker) =="
-  docker compose -f deploy/local/docker-compose.yml up -d --wait sqlserver redis
+  echo "== Starting PostgreSQL and Redis (Docker) =="
+  docker compose -f deploy/local/docker-compose.yml up -d --wait postgres redis
 fi
 
 API=src/Backend/Hosts/Dekovino.Api
@@ -59,8 +59,8 @@ if [[ -n "$CONNECTION_STRING" ]]; then
   dotnet user-secrets set "ConnectionStrings:Default" "$CONNECTION_STRING" --project "$API" >/dev/null
 elif (( ! START_DATA )) && ! dotnet user-secrets list --project "$API" 2>/dev/null | grep -q '^ConnectionStrings:Default'; then
   echo
-  echo "No connection string set. Point the API at your SQL Server with:"
-  echo "  dotnet user-secrets set \"ConnectionStrings:Default\" \"Server=localhost;Database=Dekovino;User Id=sa;Password=...;TrustServerCertificate=True;\" --project $API"
+  echo "No connection string set. Point the API at your PostgreSQL with:"
+  echo "  dotnet user-secrets set \"ConnectionStrings:Default\" \"Host=localhost;Port=5432;Database=Dekovino;Username=postgres;Password=...;\" --project $API"
   echo
 fi
 

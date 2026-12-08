@@ -1,13 +1,13 @@
 output "rds_endpoint" {
-  value = aws_db_instance.sqlserver.endpoint
+  value = aws_db_instance.postgres.endpoint
 }
 
 output "rds_address" {
-  value = aws_db_instance.sqlserver.address
+  value = aws_db_instance.postgres.address
 }
 
 output "rds_instance_id" {
-  value = aws_db_instance.sqlserver.identifier
+  value = aws_db_instance.postgres.identifier
 }
 
 output "redis_replication_group_id" {
@@ -23,12 +23,12 @@ output "redis_reader_endpoint" {
 }
 
 output "db_master_username" {
-  value = aws_db_instance.sqlserver.username
+  value = aws_db_instance.postgres.username
 }
 
 output "db_master_secret_arn" {
   description = "RDS-managed Secrets Manager secret (JSON with username and password)."
-  value       = aws_db_instance.sqlserver.master_user_secret[0].secret_arn
+  value       = aws_db_instance.postgres.master_user_secret[0].secret_arn
 }
 
 output "redis_auth_token" {

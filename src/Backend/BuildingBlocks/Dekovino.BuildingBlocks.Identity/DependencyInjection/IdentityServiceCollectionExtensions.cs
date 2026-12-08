@@ -29,7 +29,7 @@ public static class IdentityServiceCollectionExtensions
         var connectionString = configuration.GetModuleConnectionString(ModuleName);
 
         services.AddDbContext<PlatformIdentityDbContext>(options =>
-            options.UsePlatformSqlServer(connectionString, PlatformIdentityDbContext.Schema, configuration));
+            options.UsePlatformPostgres(connectionString, PlatformIdentityDbContext.Schema, configuration));
         services.AddHealthChecks().AddDbContextReadinessCheck<PlatformIdentityDbContext>();
 
         services.AddOptions<IdentityTokenOptions>()

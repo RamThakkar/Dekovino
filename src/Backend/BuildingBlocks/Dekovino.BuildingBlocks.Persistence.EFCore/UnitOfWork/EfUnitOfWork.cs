@@ -42,7 +42,7 @@ public abstract class EfUnitOfWork<TContext> : IUnitOfWork
         ArgumentNullException.ThrowIfNull(operation);
 
         // Use the configured execution strategy so transient-fault retries wrap
-        // the whole transaction (required for RDS/SQL Server resiliency).
+        // the whole transaction (required for RDS/PostgreSQL resiliency).
         var strategy = _context.Database.CreateExecutionStrategy();
 
         await strategy.ExecuteAsync(async () =>

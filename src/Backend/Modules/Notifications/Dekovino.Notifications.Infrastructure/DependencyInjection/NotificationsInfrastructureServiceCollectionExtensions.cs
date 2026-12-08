@@ -21,7 +21,7 @@ public static class NotificationsInfrastructureServiceCollectionExtensions
         ArgumentNullException.ThrowIfNull(configuration);
         var connectionString = configuration.GetModuleConnectionString(ModuleName);
         services.AddDbContext<NotificationsDbContext>(options =>
-            options.UsePlatformSqlServer(connectionString, NotificationsDbContext.Schema, configuration));
+            options.UsePlatformPostgres(connectionString, NotificationsDbContext.Schema, configuration));
         services.AddModuleDbContext<NotificationsDbContext>(configuration);
         services.AddScoped<INotificationsUnitOfWork, NotificationsUnitOfWork>();
         services.AddHealthChecks().AddDbContextReadinessCheck<NotificationsDbContext>();

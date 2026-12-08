@@ -160,16 +160,16 @@ resource "aws_security_group" "worker" {
   tags = merge(var.tags, { Name = "${var.name_prefix}-worker-sg" })
 }
 
-# RDS: ingress only from ECS tasks, on SQL Server port.
+# RDS: ingress only from ECS tasks, on the PostgreSQL port.
 resource "aws_security_group" "rds" {
   name        = "${var.name_prefix}-rds-sg"
-  description = "RDS SQL Server; ingress only from ECS tasks"
+  description = "RDS PostgreSQL; ingress only from ECS tasks"
   vpc_id      = aws_vpc.this.id
 
   ingress {
-    description     = "SQL Server from ECS"
-    from_port       = 1433
-    to_port         = 1433
+    description     = "PostgreSQL from ECS"
+    from_port       = 5432
+    to_port         = 5432
     protocol        = "tcp"
     security_groups = [aws_security_group.ecs.id, aws_security_group.worker.id]
   }

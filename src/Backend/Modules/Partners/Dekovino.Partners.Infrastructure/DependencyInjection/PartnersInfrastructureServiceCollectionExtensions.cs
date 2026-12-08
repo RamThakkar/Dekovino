@@ -24,7 +24,7 @@ public static class PartnersInfrastructureServiceCollectionExtensions
 
         services.AddDbContext<PartnersDbContext>((sp, options) =>
         {
-            options.UsePlatformSqlServer(connectionString, PartnersDbContext.Schema, configuration);
+            options.UsePlatformPostgres(connectionString, PartnersDbContext.Schema, configuration);
             options.AddInterceptors(sp.GetRequiredService<AuditSaveChangesInterceptor>());
         });
 

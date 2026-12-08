@@ -9,13 +9,14 @@ variable "db_master_username" {
   default = "dkadmin"
 }
 
-variable "sqlserver_engine_version" {
-  type    = string
-  default = "16.00"
+variable "postgres_engine_version" {
+  description = "PostgreSQL major version (RDS picks the latest minor and keeps it patched)."
+  type        = string
+  default     = "17"
 }
 variable "rds_instance_class" {
   type    = string
-  default = "db.t3.xlarge"
+  default = "db.t4g.small"
 }
 variable "rds_allocated_storage" {
   type    = number

@@ -21,7 +21,7 @@ public static class CatalogueInfrastructureServiceCollectionExtensions
 
         services.AddDbContext<CatalogueDbContext>((sp, options) =>
         {
-            options.UsePlatformSqlServer(connectionString, CatalogueDbContext.Schema, configuration);
+            options.UsePlatformPostgres(connectionString, CatalogueDbContext.Schema, configuration);
             options.AddInterceptors(sp.GetRequiredService<AuditSaveChangesInterceptor>());
         });
 

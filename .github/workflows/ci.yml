@@ -40,23 +40,22 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     services: &backend-services
-      mssql:
-        image: mcr.microsoft.com/mssql/server:2022-latest
+      postgres:
+        image: postgres:17
         env:
-          ACCEPT_EULA: 'Y'
-          MSSQL_SA_PASSWORD: Smoke_Test_Pa55word
-        ports: ['1433:1433']
+          POSTGRES_PASSWORD: Smoke_Test_Pa55word
+        ports: ['5432:5432']
         options: >-
-          --health-cmd "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P Smoke_Test_Pa55word -Q 'SELECT 1'"
-          --health-interval 10s --health-timeout 5s --health-retries 20
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s --health-timeout 5s --health-retries 20
       redis:
         image: redis:7-alpine
         ports: ['6379:6379']
     env: &backend-env
       ASPNETCORE_ENVIRONMENT: Development
       DOTNET_ENVIRONMENT: Development
-      ConnectionStrings__Default: Server=127.0.0.1,1433;Database=Dekovino;User Id=sa;Password=Smoke_Test_Pa55word;TrustServerCertificate=True;
-      ConnectionStrings__HangfireDb: Server=127.0.0.1,1433;Database=Dekovino_Hangfire;User Id=sa;Password=Smoke_Test_Pa55word;TrustServerCertificate=True;
+      ConnectionStrings__Default: Host=127.0.0.1;Port=5432;Database=Dekovino;Username=postgres;Password=Smoke_Test_Pa55word;
+      ConnectionStrings__HangfireDb: Host=127.0.0.1;Port=5432;Database=Dekovino_Hangfire;Username=postgres;Password=Smoke_Test_Pa55word;
       Redis__ConnectionString: 127.0.0.1:6379
     steps:
       - uses: actions/checkout@v7
@@ -72,21 +71,23 @@ jobs:
           if-no-files-found: ignore
       - name: Migration step on an empty database (as the AWS deploy runs it)
         env:
-          ConnectionStrings__Default: Server=127.0.0.1,1433;Database=Dekovino_MigrateCheck;User Id=sa;Password=Smoke_Test_Pa55word;TrustServerCertificate=True;
-          ConnectionStrings__HangfireDb: Server=127.0.0.1,1433;Database=Dekovino_MigrateCheck_Hangfire;User Id=sa;Password=Smoke_Test_Pa55word;TrustServerCertificate=True;
+          ConnectionStrings__Default: Host=127.0.0.1;Port=5432;Database=Dekovino_MigrateCheck;Username=postgres;Password=Smoke_Test_Pa55word;
+          ConnectionStrings__HangfireDb: Host=127.0.0.1;Port=5432;Database=Dekovino_MigrateCheck_Hangfire;Username=postgres;Password=Smoke_Test_Pa55word;
         run: |
           for run in first again; do
             dotnet run --no-build -c Release --no-launch-profile --project src/Backend/Hosts/Dekovino.Api -- migrate 2>&1 | tee "migrate-$run.log"
             grep -q "The database is up to date." "migrate-$run.log"
           done
-          docker exec ${{ job.services.mssql.id }} /opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P Smoke_Test_Pa55word -b \
-            -Q "IF DB_ID('Dekovino_MigrateCheck_Hangfire') IS NULL THROW 50000, 'The Hangfire database was not created.', 1; SELECT COUNT(*) AS tables FROM Dekovino_MigrateCheck.sys.tables"
+          psql() { docker exec ${{ job.services.postgres.id }} psql -U postgres -v ON_ERROR_STOP=1 -tA "$@"; }
+          [ "$(psql -c "SELECT count(*) FROM pg_database WHERE datname = 'Dekovino_MigrateCheck_Hangfire'")" = "1" ] \
+            || { echo "The Hangfire database was not created."; exit 1; }
+          echo "Tables: $(psql -d Dekovino_MigrateCheck -c "SELECT count(*) FROM information_schema.tables WHERE table_type = 'BASE TABLE' AND table_schema NOT IN ('pg_catalog', 'information_schema')")"
       - name: Start the Worker
         env:
           ASPNETCORE_URLS: http://127.0.0.1:5081
         run: |
-          docker exec ${{ job.services.mssql.id }} /opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P Smoke_Test_Pa55word \
-            -Q "IF DB_ID('Dekovino_Hangfire') IS NULL CREATE DATABASE Dekovino_Hangfire"
+          docker exec ${{ job.services.postgres.id }} psql -U postgres -tA -c "SELECT 1 FROM pg_database WHERE datname = 'Dekovino_Hangfire'" | grep -q 1 \
+            || docker exec ${{ job.services.postgres.id }} createdb -U postgres Dekovino_Hangfire
           nohup dotnet run --no-build -c Release --no-launch-profile --project src/Backend/Hosts/Dekovino.Worker > worker.log 2>&1 &
           for i in $(seq 1 60); do
             curl -fs http://127.0.0.1:5081/health/live > /dev/null && break

@@ -2,7 +2,7 @@
 
   <!--
     Dekovino.Worker: dedicated background-processing host.
-    Hangfire (SQL Server storage) runs recurring + retryable jobs. Jobs call
+    Hangfire (PostgreSQL storage) runs recurring + retryable jobs. Jobs call
     application/building-block use cases; they NEVER duplicate business logic.
     Runs as its own ECS service (scaled independently from the API).
 
@@ -18,7 +18,7 @@
   <ItemGroup>
     <PackageReference Include="Hangfire.Core" />
     <PackageReference Include="Hangfire.AspNetCore" />
-    <PackageReference Include="Hangfire.SqlServer" />
+    <PackageReference Include="Hangfire.PostgreSql" />
     <PackageReference Include="AWSSDK.RDS" />
     <PackageReference Include="AWSSDK.Extensions.NETCore.Setup" />
   </ItemGroup>

@@ -34,7 +34,7 @@ internal sealed class ProductConfiguration : IEntityTypeConfiguration<Product>
         builder.HasOne<Brand>().WithMany().HasForeignKey(p => p.BrandId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<ECatalogue>().WithMany().HasForeignKey(p => p.CatalogueId).OnDelete(DeleteBehavior.Restrict);
 
-        builder.HasIndex(p => new { p.TenantId, p.DesignCode }).IsUnique().HasFilter("[IsDeleted] = 0")
+        builder.HasIndex(p => new { p.TenantId, p.DesignCode }).IsUnique().HasFilter("\"IsDeleted\" = false")
             .HasDatabaseName("UX_Products_Tenant_DesignCode_Active");
         builder.HasIndex(p => new { p.TenantId, p.CategoryId, p.BrandId }).HasDatabaseName("IX_Products_Placement");
         builder.HasIndex(p => p.CatalogueId).HasDatabaseName("IX_Products_CatalogueId");

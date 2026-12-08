@@ -7,12 +7,14 @@
     1. checks the tools (see docs/guides/windows-staging.md for the one-time installs);
     2. gets the latest code (git pull, when the working copy is clean);
     3. builds the API, the Worker and the web apps;
-    4. creates the databases and gives the services access;
+    4. creates the PostgreSQL databases and the app's own database login;
     5. installs or updates three Windows services: DekovinoApi, DekovinoWorker and
        DekovinoWeb (Caddy, HTTPS), which start with Windows and restart if they stop;
     6. starts everything and checks it answers.
-  The first run creates the secrets (signing key, admin and sample passwords) in
-  <InstallRoot>\config\secrets.json and shows them. Later runs reuse them.
+  The first run creates the secrets (signing key, admin, sample and database passwords) in
+  <InstallRoot>\config\secrets.json and shows them. Later runs reuse them. It also asks once
+  for the password of PostgreSQL's "postgres" account (set when PostgreSQL was installed),
+  or takes it from -PostgresPassword, and keeps it in the same file.
 
 .EXAMPLE
   .\deploy\windows\deploy-staging.ps1
@@ -24,6 +26,10 @@
   Add a port when 443 is taken by another program: https://192.168.1.20:8443
 
 .EXAMPLE
+  .\deploy\windows\deploy-staging.ps1 -PostgresPassword 'the-postgres-password'
+  First run without being asked for PostgreSQL's password.
+
+.EXAMPLE
   .\deploy\windows\deploy-staging.ps1 -LoadTestMode -SkipBuild
   Restart without rate limits for this machine's own addresses, for a capacity test
   (tests\Load\run-load-test.ps1). Run again without -LoadTestMode afterwards.
@@ -31,7 +37,9 @@
 [CmdletBinding()]
 param(
     [string]$SiteAddress,
-    [string]$SqlServer,
+    [string]$PostgresHost,
+    [int]$PostgresPort,
+    [string]$PostgresPassword,
     [string]$InstallRoot = 'C:\DekovinoStaging',
     [switch]$SkipBuild,
     [switch]$NoPull,
@@ -42,7 +50,7 @@ param(
 $ErrorActionPreference = 'Stop'
 if ($InstallRoot -match '\s') { Write-Host 'InstallRoot must not contain spaces.' -ForegroundColor Red; exit 1 }
 
-# ---- Administrator rights and Windows PowerShell (5.1 has the SQL client built in) ----
+# ---- Administrator rights and Windows PowerShell 5.1 ----
 $isAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole(
     [Security.Principal.WindowsBuiltInRole]::Administrator)
 if (-not $isAdmin -or $PSVersionTable.PSEdition -ne 'Desktop') {
@@ -144,14 +152,21 @@ function Stop-DekovinoService([string]$name) {
     }
     $global:LASTEXITCODE = 0
 }
-function Invoke-Sql([string]$sql) {
-    $connection = New-Object System.Data.SqlClient.SqlConnection("Server=$($settings.SqlServer);Database=master;Integrated Security=True;TrustServerCertificate=True;Connect Timeout=15")
+function Invoke-Psql([string]$sql) {
+    # Runs one statement as PostgreSQL's "postgres" account; returns the first value, if any.
+    $env:PGPASSWORD = $secrets.PostgresPassword
     try {
-        $connection.Open()
-        $command = $connection.CreateCommand()
-        $command.CommandText = $sql
-        [void]$command.ExecuteNonQuery()
-    } finally { $connection.Dispose() }
+        $out = & $psql -h $settings.PostgresHost -p $settings.PostgresPort -U postgres -d postgres -v ON_ERROR_STOP=1 -tAc $sql 2>&1
+        if ($LASTEXITCODE -ne 0) { throw ($out -join ' ') }
+        return ($out | Select-Object -First 1)
+    } finally { Remove-Item Env:PGPASSWORD -ErrorAction SilentlyContinue; $global:LASTEXITCODE = 0 }
+}
+function Find-Psql {
+    $tool = Get-Command psql -ErrorAction SilentlyContinue
+    if ($tool) { return $tool.Source }
+    $installed = Get-ChildItem 'C:\Program Files\PostgreSQL\*\bin\psql.exe' -ErrorAction SilentlyContinue | Sort-Object FullName -Descending | Select-Object -First 1
+    if ($installed) { return $installed.FullName }
+    Fail 'PostgreSQL is not installed. Install it with:  choco install postgresql17 -y --params "/Password:<choose one>"   (see docs/guides/windows-staging.md)'
 }
 
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
@@ -165,7 +180,8 @@ if ([int]((& $node --version).TrimStart('v').Split('.')[0]) -lt 22) { Fail 'Node
 $null = Find-Tool 'pnpm' 'npm install -g pnpm@9'
 $caddy = Find-Tool 'caddy' 'winget install CaddyServer.Caddy'
 $nssm = Find-Tool 'nssm' 'choco install nssm -y  (Chocolatey; winget fails when nssm.cc is down, see docs/guides/windows-staging.md)'
-Write-Host 'dotnet, node, pnpm, caddy and nssm found.'
+$psql = Find-Psql
+Write-Host 'dotnet, node, pnpm, caddy, nssm and PostgreSQL found.'
 
 # ---- 2. Settings (saved, so later runs need no parameters) and secrets (created once) ----
 Step 'Settings'
@@ -175,20 +191,28 @@ Set-Access $paths.Config @() -Private
 
 $settings = Read-Json $settingsFile
 if ($SiteAddress) { Set-Setting $settings 'SiteAddress' $SiteAddress.TrimEnd('/') }
-if ($SqlServer) { Set-Setting $settings 'SqlServer' $SqlServer }
+if ($PostgresHost) { Set-Setting $settings 'PostgresHost' $PostgresHost }
+if ($PostgresPort) { Set-Setting $settings 'PostgresPort' $PostgresPort }
 if (-not $settings.SiteAddress) { Set-Setting $settings 'SiteAddress' ("https://" + $env:COMPUTERNAME.ToLowerInvariant()) }
-if (-not $settings.SqlServer) { Set-Setting $settings 'SqlServer' 'localhost\SQLEXPRESS' }
+if (-not $settings.PostgresHost) { Set-Setting $settings 'PostgresHost' 'localhost' }
+if (-not $settings.PostgresPort) { Set-Setting $settings 'PostgresPort' 5432 }
 if ($settings.SiteAddress -notmatch '^https://[^/:]+(:\d+)?$') { Fail "SiteAddress must look like https://name-or-ip, optionally with :port (got $($settings.SiteAddress))." }
 $httpsPort = ([Uri]$settings.SiteAddress).Port
 Write-Json $settings $settingsFile
 
 $secrets = Read-Json $secretsFile
 $firstRun = -not $secrets.JwtSigningKey
-foreach ($name in 'JwtSigningKey', 'AdminPassword', 'SamplePassword', 'PaymentSecret') {
+foreach ($name in 'JwtSigningKey', 'AdminPassword', 'SamplePassword', 'PaymentSecret', 'DatabasePassword') {
     if (-not $secrets.$name) { Set-Setting $secrets $name (New-Secret $(if ($name -eq 'JwtSigningKey') { 64 } else { 20 })) }
 }
+if ($PostgresPassword) { Set-Setting $secrets 'PostgresPassword' $PostgresPassword }
+if (-not $secrets.PostgresPassword) {
+    $typed = Read-Host 'Password of the PostgreSQL "postgres" account (chosen when PostgreSQL was installed)' -AsSecureString
+    Set-Setting $secrets 'PostgresPassword' ([Runtime.InteropServices.Marshal]::PtrToStringAuto([Runtime.InteropServices.Marshal]::SecureStringToBSTR($typed)))
+}
 Write-Json $secrets $secretsFile
-Write-Host "Site: $($settings.SiteAddress)   SQL Server: $($settings.SqlServer)   Folder: $InstallRoot"
+Write-Host "Site: $($settings.SiteAddress)   PostgreSQL: $($settings.PostgresHost):$($settings.PostgresPort)   Folder: $InstallRoot"
+$database = { param($name) "Host=$($settings.PostgresHost);Port=$($settings.PostgresPort);Database=$name;Username=dekovino;Password=$($secrets.DatabasePassword);" }
 
 # ---- 3. Latest code ----
 if (-not $NoPull -and -not $SkipBuild -and (Get-Command git -ErrorAction SilentlyContinue)) {
@@ -227,7 +251,7 @@ if (-not $SkipBuild) {
     Fail '-SkipBuild needs an earlier build; run once without it.'
 }
 
-# ---- 5. Services (created first: SQL Server needs their accounts to exist) ----
+# ---- 5. Services ----
 Step 'Installing the services'
 function Install-DekovinoService([string]$name, [string]$program, [string]$arguments, [string]$folder, [string[]]$environment, [string]$account, [string]$log) {
     if (-not (Get-Service $name -ErrorAction SilentlyContinue)) { Invoke-Native "Creating $name" { & $nssm install $name $program | Out-Null } }
@@ -274,18 +298,24 @@ foreach ($s in $services.Values) {
 }
 
 # ---- 6. Databases ----
-Step "Preparing the databases on $($settings.SqlServer)"
+Step "Preparing the databases on PostgreSQL $($settings.PostgresHost):$($settings.PostgresPort)"
 try {
-    Invoke-Sql "IF DB_ID(N'Dekovino') IS NULL CREATE DATABASE [Dekovino]; IF DB_ID(N'Dekovino_Hangfire') IS NULL CREATE DATABASE [Dekovino_Hangfire];"
-    $access = @{ 'NT SERVICE\DekovinoApi' = @('Dekovino'); 'NT SERVICE\DekovinoWorker' = @('Dekovino', 'Dekovino_Hangfire') }
-    foreach ($login in $access.Keys) {
-        Invoke-Sql "IF SUSER_ID(N'$login') IS NULL CREATE LOGIN [$login] FROM WINDOWS;"
-        foreach ($db in $access[$login]) {
-            Invoke-Sql "USE [$db]; IF USER_ID(N'$login') IS NULL CREATE USER [$login] FOR LOGIN [$login]; ALTER ROLE db_owner ADD MEMBER [$login];"
+    # The app's own login (not the "postgres" account), owner of its two databases.
+    $role = Invoke-Psql "SELECT 1 FROM pg_roles WHERE rolname = 'dekovino'"
+    $verb = if ($role) { 'ALTER' } else { 'CREATE' }
+    Invoke-Psql "$verb ROLE dekovino LOGIN PASSWORD '$($secrets.DatabasePassword)'" | Out-Null
+    foreach ($db in 'Dekovino', 'Dekovino_Hangfire') {
+        if (-not (Invoke-Psql "SELECT 1 FROM pg_database WHERE datname = '$db'")) {
+            # createdb keeps the name's capitals (a plain CREATE DATABASE would lower-case it).
+            $env:PGPASSWORD = $secrets.PostgresPassword
+            try {
+                & (Join-Path (Split-Path $psql) 'createdb.exe') -h $settings.PostgresHost -p $settings.PostgresPort -U postgres -O dekovino $db
+                if ($LASTEXITCODE -ne 0) { throw "createdb $db failed (exit code $LASTEXITCODE)" }
+            } finally { Remove-Item Env:PGPASSWORD -ErrorAction SilentlyContinue; $global:LASTEXITCODE = 0 }
         }
     }
 } catch {
-    Fail "Could not set up SQL Server $($settings.SqlServer): $($_.Exception.Message)`nIs SQL Server Express installed and running? Use -SqlServer to name another instance."
+    Fail "Could not set up PostgreSQL at $($settings.PostgresHost):$($settings.PostgresPort): $($_.Exception.Message)`nIs PostgreSQL installed and running, and is the ""postgres"" password right? Correct it with -PostgresPassword."
 }
 Write-Host 'Databases Dekovino and Dekovino_Hangfire are ready for the services.'
 
@@ -313,7 +343,7 @@ if ($LoadTestMode) {
 }
 $machine = @{
     api    = [ordered]@{
-        'ConnectionStrings:Default'        = "Server=$($settings.SqlServer);Database=Dekovino;Integrated Security=True;TrustServerCertificate=True;"
+        'ConnectionStrings:Default'        = & $database 'Dekovino'
         'Jwt:SigningKey'                   = $secrets.JwtSigningKey
         'IdentityTokens:SeedAdminPassword' = $secrets.AdminPassword
         'SampleData:Password'              = $secrets.SamplePassword
@@ -323,8 +353,8 @@ $machine = @{
         'Api:RateLimit:ExemptNetworks'     = $exempt
     }
     worker = [ordered]@{
-        'ConnectionStrings:Default'    = "Server=$($settings.SqlServer);Database=Dekovino;Integrated Security=True;TrustServerCertificate=True;"
-        'ConnectionStrings:HangfireDb' = "Server=$($settings.SqlServer);Database=Dekovino_Hangfire;Integrated Security=True;TrustServerCertificate=True;"
+        'ConnectionStrings:Default'    = & $database 'Dekovino'
+        'ConnectionStrings:HangfireDb' = & $database 'Dekovino_Hangfire'
         'Storage:Disk:RootPath'        = $paths.Files
         'Storage:Disk:BaseUrl'         = $settings.SiteAddress
     }

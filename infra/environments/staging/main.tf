@@ -67,8 +67,9 @@ locals {
   } : {}
   api_url = local.custom_domain ? "https://${local.api_hostname}" : "https://${module.ecs.alb_dns_name}"
 
-  connection_string = "Server=${module.data.rds_address},1433;Database=Dekovino;User Id=${module.data.db_master_username};TrustServerCertificate=True;"
-  hangfire_string   = "Server=${module.data.rds_address},1433;Database=Dekovino_Hangfire;User Id=${module.data.db_master_username};TrustServerCertificate=True;"
+  # TLS required (RDS PostgreSQL enforces it); the password comes from Database__Password.
+  connection_string = "Host=${module.data.rds_address};Port=5432;Database=Dekovino;Username=${module.data.db_master_username};SSL Mode=Require;"
+  hangfire_string   = "Host=${module.data.rds_address};Port=5432;Database=Dekovino_Hangfire;Username=${module.data.db_master_username};SSL Mode=Require;"
 }
 
 # ---- KMS key for encryption at rest (RDS, S3, ECR, secrets) ----
@@ -110,7 +111,7 @@ module "data" {
   kms_key_arn             = aws_kms_key.main.arn
 
   # Staging sizing: production-like topology, smaller instances.
-  rds_instance_class    = "db.t3.xlarge"
+  rds_instance_class    = "db.t4g.small"
   multi_az              = false
   deletion_protection   = true
   skip_final_snapshot   = false

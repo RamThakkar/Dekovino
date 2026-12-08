@@ -27,17 +27,19 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version-file: .nvmrc
-      - name: Install SQL Server Express, Caddy, NSSM and k6
+      - name: Install PostgreSQL, Caddy, NSSM and k6
         shell: powershell
         run: |
-          choco install sql-server-express caddy nssm k6 -y --no-progress --limit-output
+          choco install postgresql17 -y --no-progress --limit-output --params "/Password:Ci_Postgres_Pa55word"
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          choco install caddy nssm k6 -y --no-progress --limit-output
           if ($LASTEXITCODE -ne 0) { exit 1 }
       - name: Deploy
         id: deploy
         shell: powershell
         run: |
           $env:Path = [Environment]::GetEnvironmentVariable('Path','Machine') + ';' + $env:Path
-          .\deploy\windows\deploy-staging.ps1 -NoPull
+          .\deploy\windows\deploy-staging.ps1 -NoPull -PostgresPassword 'Ci_Postgres_Pa55word'
           if ($LASTEXITCODE -ne 0) { exit 1 }
       - name: Abuse test (rate limits on)
         shell: powershell
@@ -50,7 +52,7 @@ jobs:
         shell: powershell
         run: |
           $env:Path = [Environment]::GetEnvironmentVariable('Path','Machine') + ';' + $env:Path
-          .\deploy\windows\deploy-staging.ps1 -NoPull -SkipBuild -LoadTestMode
+          .\deploy\windows\deploy-staging.ps1 -NoPull -PostgresPassword 'Ci_Postgres_Pa55word' -SkipBuild -LoadTestMode
           if ($LASTEXITCODE -ne 0) { exit 1 }
       - name: Storefront load test
         if: success() || failure() && steps.redeploy.outcome == 'success'

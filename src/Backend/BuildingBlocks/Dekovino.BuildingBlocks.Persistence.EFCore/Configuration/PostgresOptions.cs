@@ -5,12 +5,12 @@ using Microsoft.Extensions.Configuration;
 namespace Dekovino.BuildingBlocks.Persistence.EFCore.Configuration;
 
 /// <summary>
-/// SQL Server resilience settings shared by every module DbContext, bound from
-/// <c>Database:SqlServer</c>. Defaults suit RDS; tune per environment in configuration.
+/// PostgreSQL resilience settings shared by every module DbContext, bound from
+/// <c>Database:Postgres</c>. Defaults suit RDS; tune per environment in configuration.
 /// </summary>
-public sealed class SqlServerOptions
+public sealed class PostgresOptions
 {
-    public const string SectionName = "Database:SqlServer";
+    public const string SectionName = "Database:Postgres";
 
     /// <summary>Retries for transient faults (failover, throttling). 0 disables retries.</summary>
     [Range(0, 20)]
@@ -25,13 +25,13 @@ public sealed class SqlServerOptions
     public int CommandTimeoutSeconds { get; set; } = 30;
 }
 
-public static class SqlServerDbContextOptionsExtensions
+public static class PostgresDbContextOptionsExtensions
 {
     /// <summary>
-    /// Configures SQL Server with the platform settings: retry on transient faults,
+    /// Configures PostgreSQL (Npgsql) with the platform settings: retry on transient faults,
     /// command timeout and a per-schema migrations history table.
     /// </summary>
-    public static DbContextOptionsBuilder UsePlatformSqlServer(
+    public static DbContextOptionsBuilder UsePlatformPostgres(
         this DbContextOptionsBuilder options,
         string connectionString,
         string schema,
@@ -42,9 +42,9 @@ public static class SqlServerDbContextOptionsExtensions
         ArgumentException.ThrowIfNullOrWhiteSpace(schema);
         ArgumentNullException.ThrowIfNull(configuration);
 
-        var settings = configuration.GetSection(SqlServerOptions.SectionName).Get<SqlServerOptions>() ?? new SqlServerOptions();
+        var settings = configuration.GetSection(PostgresOptions.SectionName).Get<PostgresOptions>() ?? new PostgresOptions();
 
-        return options.UseSqlServer(connectionString, sql =>
+        return options.UseNpgsql(connectionString, sql =>
         {
             sql.MigrationsHistoryTable("__EFMigrationsHistory", schema);
 
@@ -57,7 +57,7 @@ public static class SqlServerDbContextOptionsExtensions
                 sql.EnableRetryOnFailure(
                     maxRetryCount: settings.MaxRetryCount,
                     maxRetryDelay: TimeSpan.FromSeconds(settings.MaxRetryDelaySeconds),
-                    errorNumbersToAdd: null);
+                    errorCodesToAdd: null);
             }
 
             sql.CommandTimeout(settings.CommandTimeoutSeconds);

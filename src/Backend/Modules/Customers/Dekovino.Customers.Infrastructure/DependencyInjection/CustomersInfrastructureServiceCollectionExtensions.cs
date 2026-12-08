@@ -27,7 +27,7 @@ public static class CustomersInfrastructureServiceCollectionExtensions
 
         services.AddDbContext<CustomersDbContext>((sp, options) =>
         {
-            options.UsePlatformSqlServer(connectionString, CustomersDbContext.Schema, configuration);
+            options.UsePlatformPostgres(connectionString, CustomersDbContext.Schema, configuration);
             options.AddInterceptors(sp.GetRequiredService<AuditSaveChangesInterceptor>());
         });
 

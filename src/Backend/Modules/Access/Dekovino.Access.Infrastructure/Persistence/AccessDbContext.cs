@@ -43,7 +43,7 @@ public sealed class AccessDbContext : AuditableDbContext
 
             // UserId is an Identity user (another schema): no foreign key.
             b.HasIndex(g => g.Code).IsUnique().HasDatabaseName("UX_DashboardGrants_Code");
-            b.HasIndex(g => new { g.UserId, g.DashboardKey }).IsUnique().HasFilter("[IsDeleted] = 0")
+            b.HasIndex(g => new { g.UserId, g.DashboardKey }).IsUnique().HasFilter("\"IsDeleted\" = false")
                 .HasDatabaseName("UX_DashboardGrants_User_Dashboard_Active");
             b.HasIndex(g => new { g.TenantId, g.ValidTill }).HasDatabaseName("IX_DashboardGrants_Tenant_ValidTill");
         });

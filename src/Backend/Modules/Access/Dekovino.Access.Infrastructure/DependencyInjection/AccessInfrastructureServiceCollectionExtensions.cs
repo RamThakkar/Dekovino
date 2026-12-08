@@ -26,7 +26,7 @@ public static class AccessInfrastructureServiceCollectionExtensions
 
         services.AddDbContext<AccessDbContext>((sp, options) =>
         {
-            options.UsePlatformSqlServer(connectionString, AccessDbContext.Schema, configuration);
+            options.UsePlatformPostgres(connectionString, AccessDbContext.Schema, configuration);
             options.AddInterceptors(sp.GetRequiredService<AuditSaveChangesInterceptor>());
         });
 

@@ -15,8 +15,8 @@ using Dekovino.Worker.HealthChecks;
 using Dekovino.Worker.Jobs;
 using Dekovino.Worker.Services;
 using Dekovino.Worker;
-using Hangfire.SqlServer;
 using Hangfire;
+using Hangfire.PostgreSql;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -63,7 +63,7 @@ builder.Services.AddScoped<TempFileCleanupJob>();
 builder.Services.AddScoped<BackupVerificationJob>();
 builder.Services.AddScoped<FailedJobMonitorJob>();
 
-// Hangfire with SQL Server storage.
+// Hangfire with PostgreSQL storage (its own database, tables created on first start).
 var hangfireConnection = builder.Configuration.GetRequiredConnectionString("HangfireDb");
 var workerOptions = builder.Configuration.GetSection(WorkerOptions.SectionName).Get<WorkerOptions>()
     ?? new WorkerOptions();
@@ -72,14 +72,12 @@ builder.Services.AddHangfire(config => config
     .SetDataCompatibilityLevel(CompatibilityLevel.Version_180)
     .UseSimpleAssemblyNameTypeSerializer()
     .UseRecommendedSerializerSettings()
-    .UseSqlServerStorage(hangfireConnection, new SqlServerStorageOptions
+    .UsePostgreSqlStorage(storage => storage.UseNpgsqlConnection(hangfireConnection), new PostgreSqlStorageOptions
     {
-        // Resilient defaults for RDS SQL Server.
-        CommandBatchMaxTimeout = TimeSpan.FromMinutes(workerOptions.StorageCommandTimeoutMinutes),
-        SlidingInvisibilityTimeout = TimeSpan.FromMinutes(workerOptions.JobInvisibilityTimeoutMinutes),
-        QueuePollInterval = TimeSpan.Zero,
-        UseRecommendedIsolationLevel = true,
-        DisableGlobalLocks = true,
+        InvisibilityTimeout = TimeSpan.FromMinutes(workerOptions.JobInvisibilityTimeoutMinutes),
+        DistributedLockTimeout = TimeSpan.FromMinutes(workerOptions.StorageCommandTimeoutMinutes),
+        QueuePollInterval = TimeSpan.FromSeconds(5),
+        PrepareSchemaIfNecessary = true,
     }));
 
 builder.Services.AddHangfireServer(options =>

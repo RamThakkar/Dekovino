@@ -21,7 +21,7 @@ public static class MarketingInfrastructureServiceCollectionExtensions
 
         services.AddDbContext<MarketingDbContext>((sp, options) =>
         {
-            options.UsePlatformSqlServer(connectionString, MarketingDbContext.Schema, configuration);
+            options.UsePlatformPostgres(connectionString, MarketingDbContext.Schema, configuration);
             options.AddInterceptors(sp.GetRequiredService<AuditSaveChangesInterceptor>());
         });
 

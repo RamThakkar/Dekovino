@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore.Storage;
 namespace Dekovino.Api.Database;
 
 /// <summary>
-/// Database bootstrap so the API runs on nothing but an empty SQL Server: a contributor's
+/// Database bootstrap so the API runs on nothing but an empty PostgreSQL server: a contributor's
 /// machine (Development) and the single-machine LocalStaging server. Enabled only when
 /// <c>Database:AutoInitialize</c> is true, and never in Production (see <see cref="Program"/>).
 /// <list type="bullet">
@@ -37,7 +37,7 @@ public static class DevelopmentDatabaseInitializer
         foreach (var contextType in registry.ContextTypes)
         {
             var db = (DbContext)scope.ServiceProvider.GetRequiredService(contextType);
-            await InitializeAsync(db, db.Model.GetDefaultSchema() ?? "dbo", logger).ConfigureAwait(false);
+            await InitializeAsync(db, db.Model.GetDefaultSchema() ?? "public", logger).ConfigureAwait(false);
         }
 
         await InitializeAsync(scope.ServiceProvider.GetRequiredService<PlatformIdentityDbContext>(),
@@ -57,14 +57,14 @@ public static class DevelopmentDatabaseInitializer
 
         var tables = await db.Database
             .SqlQueryRaw<int>(
-                "SELECT COUNT(*) AS [Value] FROM sys.tables t JOIN sys.schemas s ON s.schema_id = t.schema_id WHERE s.name = {0} AND t.name <> '__EFMigrationsHistory'",
+                "SELECT COUNT(*)::int AS \"Value\" FROM information_schema.tables WHERE table_schema = {0} AND table_type = 'BASE TABLE' AND table_name <> '__EFMigrationsHistory'",
                 schema)
             .SingleAsync().ConfigureAwait(false);
 
         if (db.Database.GetMigrations().Any())
         {
             // Tables created from the model before migrations existed have no history,
-            // so applying migrations would fail with "There is already an object named ...".
+            // so applying migrations would fail with "relation ... already exists".
             if (tables > 0 && !(await db.Database.GetAppliedMigrationsAsync().ConfigureAwait(false)).Any())
             {
                 throw new InvalidOperationException(
