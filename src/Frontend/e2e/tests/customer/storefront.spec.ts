@@ -142,12 +142,14 @@ test("CUS-UI-009 The customer buys a design package and sends a room photo", asy
   const sheet = page.getByRole("dialog", { name: "Request a custom design" })
   await sheet.getByLabel("Room or project").fill(roomTitle)
   await sheet.getByLabel("Room photo (optional)").setInputFiles({ name: "my-room.png", mimeType: "image/png", buffer: tinyPng })
+  const raised = page.waitForResponse(r => r.url().endsWith("/api/customer/design-requests") && r.request().method() === "POST")
   await sheet.getByRole("button", { name: "Send request" }).click()
-  await expect(page.getByText(/Request .* sent/)).toBeVisible()
-
-  const found = (await (await admin.get(`/api/engagement/design-requests?search=${encodeURIComponent(roomTitle)}`)).json()) as { items: { id: string; hasReferenceImage: boolean }[] }
-  expect(found.items[0]?.hasReferenceImage).toBe(true)
-  designId = found.items[0]!.id
+  const response = await raised
+  expect(response.status()).toBe(200)
+  const created = (await response.json()) as { id: string; code: string; hasReferenceImage: boolean }
+  expect(created.hasReferenceImage).toBe(true)
+  await expect(page.getByText(`Request ${created.code} sent. A designer will pick it up soon.`)).toBeVisible()
+  designId = created.id
 })
 
 test("CUS-UI-010 The room returned with hotspots opens in My rooms with the designer's pick, and a version saves", async () => {
