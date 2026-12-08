@@ -270,21 +270,22 @@ wires it.
 
 ### Browser QA cases (dealer app)
 
-`src/Frontend/e2e/tests/dealer/dealer-portal.spec.ts`. The admin places a dealer order for the
-sample dealer (Shree Laminates) through the API; the dealer signs in with its **mobile
+`src/Frontend/e2e/tests/dealer/dealer-portal.spec.ts`. The admin sets a temporary password for the
+sample dealer (Shree Laminates) and places a dealer order for it through the API; the dealer signs in with its **mobile
 number** (the shared sign-in takes `identifier: "mobile"`) and takes the order through.
 
 | ID | Checks |
 |---|---|
 | DLR-UI-001 | A signed-out visitor sees the dealer sign-in, by mobile number |
-| DLR-UI-002 | The dealer signs in and has the order's brand active (switches it on if needed; the API confirms) |
-| DLR-UI-003 | The overview counts match `GET /api/dealer/overview` |
-| DLR-UI-004 | A new request is confirmed with quantity, delivery days and the price (the API says Confirmed) |
-| DLR-UI-005 | After payment the customer's details show, and the order goes out today |
-| DLR-UI-006 | Uploading the challan completes the order (Delivered, challan saved) |
-| DLR-UI-007 | A reload keeps the dealer signed in |
-| DLR-UI-008 | Sign out ends the session, also after a reload |
-| DLR-UI-009 | The API logged no unexpected errors |
+| DLR-UI-002 | With a temporary password (set by the admin through the API) the dealer must set its own password first |
+| DLR-UI-003 | The dealer has the order's brand active (switches it on if needed; the API confirms) |
+| DLR-UI-004 | The overview counts match `GET /api/dealer/overview` |
+| DLR-UI-005 | A new request is confirmed with quantity, delivery days and the price (the API says Confirmed) |
+| DLR-UI-006 | After payment the customer's details show, and the order goes out today |
+| DLR-UI-007 | Uploading the challan completes the order (Delivered, challan saved) |
+| DLR-UI-008 | A reload keeps the dealer signed in |
+| DLR-UI-009 | Sign out ends the session, also after a reload |
+| DLR-UI-010 | The API logged no unexpected errors |
 
 Unit tests: `apps/dealer-web/src/dealer.test.tsx` (confirm with a pending quote, the 30-day
 limit, fulfilment with the challan upload, brand activation).
