@@ -81,6 +81,8 @@ test("DLR-UI-002 The dealer signs in with its mobile number and must set its own
   await page.getByLabel("New password", { exact: true }).fill(dealerPassword)
   await page.getByLabel("Confirm the new password").fill(dealerPassword)
   await page.getByRole("button", { name: "Save password" }).click()
+  // The dealer workspace (or its brand activation page) opens once the new password is saved.
+  await expect(page.getByRole("heading", { name: "Activate your brands." }).or(page.getByRole("heading", { name: new RegExp(`${profile.name}\\.`) }))).toBeVisible()
   dealerApi = await apiAs(accounts.dealerMobile, dealerPassword, "mobile")
 })
 
