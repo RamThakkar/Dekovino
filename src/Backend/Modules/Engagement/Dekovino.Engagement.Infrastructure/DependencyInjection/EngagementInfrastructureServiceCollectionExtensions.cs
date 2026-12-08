@@ -20,7 +20,7 @@ public static class EngagementInfrastructureServiceCollectionExtensions
         var connectionString = configuration.GetModuleConnectionString(ModuleName);
         services.AddDbContext<EngagementDbContext>((sp, options) =>
         {
-            options.UsePlatformSqlServer(connectionString, EngagementDbContext.Schema, configuration);
+            options.UsePlatformPostgres(connectionString, EngagementDbContext.Schema, configuration);
             options.AddInterceptors(sp.GetRequiredService<AuditSaveChangesInterceptor>());
         });
         services.AddModuleDbContext<EngagementDbContext>(configuration);

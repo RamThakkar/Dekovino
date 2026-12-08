@@ -61,7 +61,7 @@ Cross-module data has no foreign keys; it is referenced by id.
 2. Add the projects to `Dekovino.sln`.
 3. In Infrastructure: a `DbContext` deriving `AuditableDbContext` with its schema,
    `ApplyConfiguration(new AuditEntryConfiguration(ownsTable: false))` and
-   `ApplyGlobalConventions`; register it with `UsePlatformSqlServer`,
+   `ApplyGlobalConventions`; register it with `UsePlatformPostgres`,
    `AddModuleDbContext<T>()`, a `<Name>UnitOfWork` and `AddDbContextReadinessCheck<T>()`.
 4. Add its permissions to `BuildingBlocks.Security/Permissions`, its settings section
    to `appsettings.json` and any code kinds under `Codes`.

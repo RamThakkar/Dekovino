@@ -33,7 +33,7 @@ public sealed class WorkerOptions
     [Range(1, 240)]
     public int JobInvisibilityTimeoutMinutes { get; set; } = 5;
 
-    /// <summary>Timeout for Hangfire's batched storage commands.</summary>
+    /// <summary>How long a worker waits for one of Hangfire's storage locks.</summary>
     [Range(1, 60)]
     public int StorageCommandTimeoutMinutes { get; set; } = 5;
 

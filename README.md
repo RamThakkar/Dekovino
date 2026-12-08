@@ -46,11 +46,11 @@ libraries, background processing, and Docker and Terraform/AWS infrastructure.
 | Area | Choices |
 |---|---|
 | Backend | C#, ASP.NET Core, **.NET 10 LTS**, EF Core 10, FluentValidation, OpenAPI |
-| Database | SQL Server (Amazon RDS); EF Core migrations run as a dedicated step (not at API startup) |
+| Database | PostgreSQL 17 (Amazon RDS); EF Core migrations run as a dedicated step (not at API startup) |
 | Patterns | Generic Repository, Unit of Work, Specification; Clean Architecture (Api / Application / Domain / Infrastructure) |
 | Caching | Amazon ElastiCache (Redis/Valkey) via a swappable `ICacheService` |
 | Storage | Amazon S3 via `IFileStorageService` (private bucket, presigned uploads/downloads, CloudFront for public files; RustFS locally) |
-| Background | Hangfire (SQL Server storage) in a dedicated worker |
+| Background | Hangfire (PostgreSQL storage) in a dedicated worker |
 | Observability | OpenTelemetry → CloudWatch; structured logs; correlation IDs; health checks |
 | Frontend | React 19, TypeScript, Vite 8, Tailwind v4 + shadcn/Radix (client design); API client with TanStack Query + Zod |
 | Monorepo | pnpm workspaces + Turborepo |
@@ -82,18 +82,18 @@ Dekovino/
 
 ## Quick start
 
-Requires the **.NET 10 SDK**, **Node 22**, git, and **SQL Server**: your own install, or
+Requires the **.NET 10 SDK**, **Node 22**, git, and **PostgreSQL**: your own install, or
 Docker to run it for you.
 
 ```powershell
 git clone https://github.com/RamThakkar/Dekovino.git
 cd Dekovino
 
-# With Docker (starts SQL Server and Redis):
+# With Docker (starts PostgreSQL and Redis):
 .\scripts\setup.ps1                       # macOS / Linux / WSL: ./scripts/setup.sh
 
-# Or with your own SQL Server (no Docker):
-.\scripts\setup.ps1 -NoData -ConnectionString "Server=localhost;Database=Dekovino;Trusted_Connection=True;TrustServerCertificate=True;"
+# Or with your own PostgreSQL (no Docker):
+.\scripts\setup.ps1 -NoData -ConnectionString "Host=localhost;Port=5432;Database=Dekovino;Username=postgres;Password=<your password>;"
 ```
 
 Then run the API with `dotnet run --project src/Backend/Hosts/Dekovino.Api --launch-profile https`

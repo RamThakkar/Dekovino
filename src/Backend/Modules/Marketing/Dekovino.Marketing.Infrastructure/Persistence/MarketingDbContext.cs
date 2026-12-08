@@ -48,7 +48,7 @@ public sealed class MarketingDbContext : AuditableDbContext
 
             // Category, brand, product and e-catalogue are Catalogue ids (another module): no foreign keys.
             b.HasIndex(p => p.Code).IsUnique().HasDatabaseName("UX_Promotions_Code");
-            b.HasIndex(p => new { p.Kind, p.TenantId, p.Name }).IsUnique().HasFilter("[IsDeleted] = 0")
+            b.HasIndex(p => new { p.Kind, p.TenantId, p.Name }).IsUnique().HasFilter("\"IsDeleted\" = false")
                 .HasDatabaseName("UX_Promotions_Kind_Tenant_Name_Active");
             b.HasIndex(p => new { p.Kind, p.ValidTill }).HasDatabaseName("IX_Promotions_Kind_ValidTill");
             b.HasIndex(p => p.ProductId).HasDatabaseName("IX_Promotions_ProductId");

@@ -15,7 +15,7 @@ internal sealed class DealerConfiguration : IEntityTypeConfiguration<Dealer>
         builder.Property(d => d.ReferenceCode).HasMaxLength(Dealer.ReferenceCodeMaxLength);
         builder.Property(d => d.Address).HasMaxLength(Dealer.AddressMaxLength);
 
-        builder.HasIndex(d => d.Mobile).IsUnique().HasFilter("[IsDeleted] = 0").HasDatabaseName("UX_Dealers_Mobile_Active");
+        builder.HasIndex(d => d.Mobile).IsUnique().HasFilter("\"IsDeleted\" = false").HasDatabaseName("UX_Dealers_Mobile_Active");
         builder.HasIndex(d => new { d.TenantId, d.Name }).HasDatabaseName("IX_Dealers_Tenant_Name");
 
         // Brands are Catalogue brands (another module): stored by id, no cross-schema foreign key.

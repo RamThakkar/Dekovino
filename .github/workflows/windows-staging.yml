@@ -27,17 +27,31 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version-file: .nvmrc
-      - name: Install SQL Server Express, Caddy, NSSM and k6
+      - name: Install PostgreSQL, Caddy, NSSM and k6
         shell: powershell
         run: |
-          choco install sql-server-express caddy nssm k6 -y --no-progress --limit-output
+          # GitHub's Windows image ships PostgreSQL (service stopped, "postgres" password "root").
+          # Use it and set the CI password; install it only on images without it.
+          $pg = Get-Service -Name 'postgresql*' -ErrorAction SilentlyContinue | Select-Object -First 1
+          if ($pg) {
+            Set-Service -Name $pg.Name -StartupType Automatic
+            Start-Service -Name $pg.Name
+            $psql = if ($env:PGBIN) { Join-Path $env:PGBIN 'psql.exe' } else { (Get-ChildItem 'C:\Program Files\PostgreSQL\*\bin\psql.exe' | Sort-Object FullName | Select-Object -Last 1).FullName }
+            $env:PGPASSWORD = 'root'
+            & $psql -h localhost -U postgres -d postgres -v ON_ERROR_STOP=1 -c "ALTER USER postgres PASSWORD 'Ci_Postgres_Pa55word'"
+            if ($LASTEXITCODE -ne 0) { exit 1 }
+          } else {
+            choco install postgresql17 -y --no-progress --limit-output --params "/Password:Ci_Postgres_Pa55word"
+            if ($LASTEXITCODE -ne 0) { exit 1 }
+          }
+          choco install caddy nssm k6 -y --no-progress --limit-output
           if ($LASTEXITCODE -ne 0) { exit 1 }
       - name: Deploy
         id: deploy
         shell: powershell
         run: |
           $env:Path = [Environment]::GetEnvironmentVariable('Path','Machine') + ';' + $env:Path
-          .\deploy\windows\deploy-staging.ps1 -NoPull
+          .\deploy\windows\deploy-staging.ps1 -NoPull -PostgresPassword 'Ci_Postgres_Pa55word'
           if ($LASTEXITCODE -ne 0) { exit 1 }
       - name: Abuse test (rate limits on)
         shell: powershell
@@ -50,7 +64,7 @@ jobs:
         shell: powershell
         run: |
           $env:Path = [Environment]::GetEnvironmentVariable('Path','Machine') + ';' + $env:Path
-          .\deploy\windows\deploy-staging.ps1 -NoPull -SkipBuild -LoadTestMode
+          .\deploy\windows\deploy-staging.ps1 -NoPull -PostgresPassword 'Ci_Postgres_Pa55word' -SkipBuild -LoadTestMode
           if ($LASTEXITCODE -ne 0) { exit 1 }
       - name: Storefront load test
         if: success() || failure() && steps.redeploy.outcome == 'success'

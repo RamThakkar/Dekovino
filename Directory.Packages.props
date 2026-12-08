@@ -28,11 +28,12 @@
     <AwsSdkCoreVersion>4.0.0</AwsSdkCoreVersion>
   </PropertyGroup>
 
-  <ItemGroup Label="EF Core (SQL Server)">
+  <ItemGroup Label="EF Core (PostgreSQL)">
     <PackageVersion Include="Microsoft.EntityFrameworkCore" Version="$(EfCoreVersion)" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore.Relational" Version="$(EfCoreVersion)" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore.Design" Version="$(EfCoreVersion)" />
-    <PackageVersion Include="Microsoft.EntityFrameworkCore.SqlServer" Version="$(EfCoreVersion)" />
+    <!-- The Npgsql provider tracks EF Core: keep its 10.0.x matched with EfCoreVersion. -->
+    <PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.0" />
   </ItemGroup>
 
   <ItemGroup Label="ASP.NET Core / hosting / Identity">
@@ -64,10 +65,10 @@
     <PackageVersion Include="Swashbuckle.AspNetCore.SwaggerUI" Version="10.0.0" />
   </ItemGroup>
 
-  <ItemGroup Label="Background jobs (Hangfire + SQL Server)">
+  <ItemGroup Label="Background jobs (Hangfire + PostgreSQL)">
     <PackageVersion Include="Hangfire.Core" Version="1.8.17" />
     <PackageVersion Include="Hangfire.AspNetCore" Version="1.8.17" />
-    <PackageVersion Include="Hangfire.SqlServer" Version="1.8.17" />
+    <PackageVersion Include="Hangfire.PostgreSql" Version="1.21.1" />
   </ItemGroup>
 
   <ItemGroup Label="AWS SDK">
@@ -86,7 +87,7 @@
     <PackageVersion Include="OpenTelemetry.Extensions.Hosting" Version="$(OpenTelemetryVersion)" />
     <PackageVersion Include="OpenTelemetry.Instrumentation.AspNetCore" Version="$(OpenTelemetryInstrumentationVersion)" />
     <PackageVersion Include="OpenTelemetry.Instrumentation.Http" Version="$(OpenTelemetryInstrumentationVersion)" />
-    <PackageVersion Include="OpenTelemetry.Instrumentation.SqlClient" Version="1.11.0-beta.1" />
+    <PackageVersion Include="Npgsql.OpenTelemetry" Version="10.0.0" />
     <PackageVersion Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="$(OpenTelemetryVersion)" />
     <PackageVersion Include="OpenTelemetry.Instrumentation.Runtime" Version="$(OpenTelemetryInstrumentationVersion)" />
   </ItemGroup>
@@ -99,7 +100,7 @@
   <ItemGroup Label="Security pins (transitive)">
     <!-- GHSA-v5pm-xwqc-g5wc (high), via Microsoft.AspNetCore.OpenApi and Swashbuckle. -->
     <PackageVersion Include="Microsoft.OpenApi" Version="2.7.5" />
-    <!-- GHSA-846f-f764-76mx (high), via Microsoft.Data.SqlClient. -->
+    <!-- GHSA-846f-f764-76mx (high), via a transitive dependency of the API host. -->
     <PackageVersion Include="System.Security.Cryptography.Pkcs" Version="10.0.13" />
     <!-- GHSA-5crp-9r3c-p9vr (high), via Hangfire in the Worker. -->
     <PackageVersion Include="Newtonsoft.Json" Version="13.0.3" />
@@ -110,7 +111,7 @@
 
   <!--
     NOTE: Testing package versions (xUnit, FluentAssertions, NSubstitute,
-    Testcontainers.MsSql, Mvc.Testing, NetArchTest) are intentionally omitted
+    Testcontainers.PostgreSql, Mvc.Testing, NetArchTest) are intentionally omitted
     for now. Re-add a "Testing" ItemGroup here when test projects are introduced.
   -->
 

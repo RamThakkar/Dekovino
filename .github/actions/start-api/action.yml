@@ -1,7 +1,7 @@
 name: Build and start the API
 description: >-
   Builds the solution and starts the API on http://127.0.0.1:5080 in Development, which
-  creates the database and loads the sample data. The job provides the SQL Server and Redis
+  creates the database and loads the sample data. The job provides the PostgreSQL and Redis
   services and the connection settings. The API log is written to api.log.
 runs:
   using: composite

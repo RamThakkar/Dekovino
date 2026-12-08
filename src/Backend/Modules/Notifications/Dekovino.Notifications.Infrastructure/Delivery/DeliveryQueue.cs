@@ -2,23 +2,23 @@ using Dekovino.BuildingBlocks.Abstractions.Time;
 using Dekovino.Notifications.Application.Delivery;
 using Dekovino.Notifications.Domain;
 using Dekovino.Notifications.Infrastructure.Persistence;
-using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 namespace Dekovino.Notifications.Infrastructure.Delivery;
 
 /// <summary>
-/// The outbox in SQL Server. A claim is one <c>UPDATE TOP (n) … WITH (UPDLOCK, READPAST)</c>:
-/// rows another instance is claiming are skipped instead of waited for, and each claimed
-/// row carries this round's lease token, so every later update is guarded by the token and
-/// a stale instance can't overwrite a newer claim.
+/// The outbox in PostgreSQL. A claim is one <c>UPDATE … WHERE id IN (SELECT … FOR UPDATE
+/// SKIP LOCKED)</c>: rows another instance is claiming are skipped instead of waited for,
+/// and each claimed row carries this round's lease token, so every later update is guarded
+/// by the token and a stale instance can't overwrite a newer claim.
 /// </summary>
 internal sealed class DeliveryQueue(NotificationsDbContext db, IClock clock) : IDeliveryQueue
 {
     public async Task<IReadOnlyList<NoticeDelivery>> ClaimAsync(int batchSize, TimeSpan lease, CancellationToken cancellationToken = default)
     {
         var entity = db.Model.FindEntityType(typeof(NoticeDelivery))!;
-        var table = $"[{entity.GetSchema() ?? NotificationsDbContext.Schema}].[{entity.GetTableName()}]";
+        var table = $"\"{entity.GetSchema() ?? NotificationsDbContext.Schema}\".\"{entity.GetTableName()}\"";
         var token = Guid.NewGuid();
         var now = clock.UtcNow;
 
@@ -26,21 +26,25 @@ internal sealed class DeliveryQueue(NotificationsDbContext db, IClock clock) : I
 #pragma warning disable EF1002
         var claimed = await db.Database.ExecuteSqlRawAsync(
             $"""
-            UPDATE TOP (@batch) d
-            SET d.[{nameof(NoticeDelivery.LeaseToken)}] = @token,
-                d.[{nameof(NoticeDelivery.LeaseUntilUtc)}] = @until,
-                d.[{nameof(NoticeDelivery.Attempts)}] = d.[{nameof(NoticeDelivery.Attempts)}] + 1
-            FROM {table} d WITH (UPDLOCK, READPAST, ROWLOCK)
-            WHERE d.[{nameof(NoticeDelivery.State)}] = @pending
-              AND d.[{nameof(NoticeDelivery.NextAttemptAtUtc)}] <= @now
-              AND (d.[{nameof(NoticeDelivery.LeaseUntilUtc)}] IS NULL OR d.[{nameof(NoticeDelivery.LeaseUntilUtc)}] < @now);
+            UPDATE {table}
+            SET "{nameof(NoticeDelivery.LeaseToken)}" = @token,
+                "{nameof(NoticeDelivery.LeaseUntilUtc)}" = @until,
+                "{nameof(NoticeDelivery.Attempts)}" = "{nameof(NoticeDelivery.Attempts)}" + 1
+            WHERE "{nameof(NoticeDelivery.Id)}" IN (
+                SELECT "{nameof(NoticeDelivery.Id)}" FROM {table}
+                WHERE "{nameof(NoticeDelivery.State)}" = @pending
+                  AND "{nameof(NoticeDelivery.NextAttemptAtUtc)}" <= @now
+                  AND ("{nameof(NoticeDelivery.LeaseUntilUtc)}" IS NULL OR "{nameof(NoticeDelivery.LeaseUntilUtc)}" < @now)
+                ORDER BY "{nameof(NoticeDelivery.NextAttemptAtUtc)}"
+                LIMIT @batch
+                FOR UPDATE SKIP LOCKED);
             """,
             [
-                new SqlParameter("@batch", batchSize),
-                new SqlParameter("@token", token),
-                new SqlParameter("@until", now + lease),
-                new SqlParameter("@pending", nameof(DeliveryState.Pending)),
-                new SqlParameter("@now", now),
+                new NpgsqlParameter("batch", batchSize),
+                new NpgsqlParameter("token", token),
+                new NpgsqlParameter("until", now + lease),
+                new NpgsqlParameter("pending", nameof(DeliveryState.Pending)),
+                new NpgsqlParameter("now", now),
             ],
             cancellationToken).ConfigureAwait(false);
 #pragma warning restore EF1002

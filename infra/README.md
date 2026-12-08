@@ -7,7 +7,7 @@ Reusable modules + per-environment compositions for the AWS platform.
 ```
 modules/
   network/             # VPC, public/private subnets, NAT, security groups
-  data/                # RDS SQL Server (backups + PITR) + ElastiCache (Valkey, TLS + auth token)
+  data/                # RDS PostgreSQL (backups + PITR) + ElastiCache (Valkey, TLS + auth token)
   storage/             # Private S3 assets bucket + per-app frontend buckets
   ecs/                 # ECR, Fargate cluster, ALB, API + Worker services, IAM, autoscaling, WAF
   cdn/                 # CloudFront + OAC per frontend bucket (private origin, SPA routing)
@@ -32,7 +32,7 @@ All three environments compose the same modules; they differ only in variable va
 ## Security posture
 
 - **RDS and ElastiCache are private** (private subnets, no public IP). Only the
-  ECS task security group may reach them (ports 1433 / 6379).
+  ECS task security group may reach them (ports 5432 / 6379).
 - **S3 buckets block all public access**; the assets bucket is SSE-KMS + versioned.
   Frontend buckets are served via CloudFront with Origin Access Control (private).
 - **IAM is least-privilege**: separate execution vs task roles; the API task may

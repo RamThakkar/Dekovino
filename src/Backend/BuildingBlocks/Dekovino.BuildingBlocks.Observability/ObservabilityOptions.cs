@@ -29,6 +29,9 @@ public sealed class ObservabilityOptions
     /// </summary>
     public string[] UntracedPathPrefixes { get; set; } = [];
 
-    /// <summary>Record SQL statement text on database spans. Keep off in shared environments (may contain data).</summary>
+    /// <summary>
+    /// Kept for configuration compatibility. With PostgreSQL, database spans always carry the
+    /// statement text with parameter placeholders (never parameter values).
+    /// </summary>
     public bool RecordSqlText { get; set; }
 }

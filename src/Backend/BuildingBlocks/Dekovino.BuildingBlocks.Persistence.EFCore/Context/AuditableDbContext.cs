@@ -2,6 +2,7 @@ using System.Linq.Expressions;
 using Dekovino.BuildingBlocks.Abstractions.Entities;
 using Dekovino.BuildingBlocks.Abstractions.Security;
 using Dekovino.BuildingBlocks.Abstractions.Time;
+using Dekovino.BuildingBlocks.Persistence.EFCore.Conventions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Metadata;
@@ -59,7 +60,7 @@ public abstract class AuditableDbContext : DbContext
         return base.SaveChanges();
     }
 
-    /// <summary>Name of the optimistic-concurrency column added to every aggregate root.</summary>
+    /// <summary>Name of the optimistic-concurrency property added to every aggregate root.</summary>
     public const string RowVersionProperty = "RowVersion";
 
     /// <summary>
@@ -68,24 +69,28 @@ public abstract class AuditableDbContext : DbContext
     /// <list type="bullet">
     ///   <item>soft-delete and tenant global query filters (by marker interface);</item>
     ///   <item>a <c>RowVersion</c> concurrency token on each <see cref="IAggregateRoot"/>,
-    ///   unless the configuration already mapped one.</item>
+    ///   unless the configuration already mapped one: PostgreSQL's <c>xmin</c> system column,
+    ///   which changes on every update;</item>
+    ///   <item>case-insensitive text for string columns (<see cref="CaseInsensitiveText"/>).</item>
     /// </list>
     /// </summary>
     protected void ApplyGlobalConventions(ModelBuilder modelBuilder)
     {
         ArgumentNullException.ThrowIfNull(modelBuilder);
+        modelBuilder.UseCaseInsensitiveText();
 
         foreach (var entityType in modelBuilder.Model.GetEntityTypes().ToList())
         {
             var clrType = entityType.ClrType;
 
             // Optimistic concurrency: a stale update fails instead of silently
-            // overwriting someone else's change (surfaced as HTTP 409).
+            // overwriting someone else's change (surfaced as HTTP 409). Npgsql maps a uint
+            // row version to the xmin system column (no extra column to maintain).
             if (typeof(IAggregateRoot).IsAssignableFrom(clrType)
                 && !entityType.IsOwned()
                 && entityType.FindProperty(RowVersionProperty) is null)
             {
-                modelBuilder.Entity(clrType).Property<byte[]>(RowVersionProperty).IsRowVersion();
+                modelBuilder.Entity(clrType).Property<uint>(RowVersionProperty).IsRowVersion();
             }
 
             var isSoftDeletable = typeof(ISoftDeletable).IsAssignableFrom(clrType);

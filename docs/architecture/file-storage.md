@@ -99,7 +99,7 @@ public files get presigned URLs too. Inside compose the API reaches storage as
 
 `Storage:Provider` picks the implementation of `IFileStorageService`: `S3` (the
 default, used in AWS and by docker compose) or `Disk`. `appsettings.Development.json`
-sets `Disk`, so `dotnet run` works with only SQL Server. `DiskFileStorageService`
+sets `Disk`, so `dotnet run` works with only PostgreSQL. `DiskFileStorageService`
 keeps files under `Storage:Disk:RootPath` (relative to the API's content root) with a
 `.meta.json` sidecar holding the content type and original name. It uses the same
 upload policies, checks (`UploadRules`) and key layout as S3.

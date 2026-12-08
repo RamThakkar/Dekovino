@@ -1,4 +1,5 @@
 using Dekovino.BuildingBlocks.Identity.Entities;
+using Dekovino.BuildingBlocks.Persistence.EFCore.Conventions;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
@@ -43,7 +44,7 @@ public sealed class PlatformIdentityDbContext
 
             // One account per email (Identity's own index is not unique, and RequireUniqueEmail
             // is off because dealers may have no email). Login looks accounts up by email.
-            b.HasIndex(u => u.NormalizedEmail).HasDatabaseName("EmailIndex").IsUnique().HasFilter("[NormalizedEmail] IS NOT NULL");
+            b.HasIndex(u => u.NormalizedEmail).HasDatabaseName("EmailIndex").IsUnique().HasFilter("\"NormalizedEmail\" IS NOT NULL");
         });
 
         builder.Entity<ApplicationRole>(b =>
@@ -94,5 +95,8 @@ public sealed class PlatformIdentityDbContext
             b.Property(t => t.RevokedReason).HasMaxLength(32);
             b.HasOne(t => t.User).WithMany().HasForeignKey(t => t.UserId);
         });
+
+        // Names, emails and numbers compare and search without letter case (citext columns).
+        builder.UseCaseInsensitiveText();
     }
 }

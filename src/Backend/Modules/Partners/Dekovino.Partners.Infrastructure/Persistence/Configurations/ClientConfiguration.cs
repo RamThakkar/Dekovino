@@ -17,7 +17,7 @@ internal sealed class ClientConfiguration : IEntityTypeConfiguration<Client>
         builder.HasMany(c => c.Dealers).WithOne().HasForeignKey(d => d.TenantId).OnDelete(DeleteBehavior.Restrict);
         builder.Navigation(c => c.Dealers).UsePropertyAccessMode(PropertyAccessMode.Field);
 
-        builder.HasIndex(c => c.Email).IsUnique().HasFilter("[IsDeleted] = 0").HasDatabaseName("UX_Clients_Email_Active");
+        builder.HasIndex(c => c.Email).IsUnique().HasFilter("\"IsDeleted\" = false").HasDatabaseName("UX_Clients_Email_Active");
         builder.HasIndex(c => c.Name).HasDatabaseName("IX_Clients_Name");
     }
 }

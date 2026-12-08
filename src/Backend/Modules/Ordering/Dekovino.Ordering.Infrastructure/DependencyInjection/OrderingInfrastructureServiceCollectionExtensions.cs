@@ -21,7 +21,7 @@ public static class OrderingInfrastructureServiceCollectionExtensions
 
         services.AddDbContext<OrderingDbContext>((sp, options) =>
         {
-            options.UsePlatformSqlServer(connectionString, OrderingDbContext.Schema, configuration);
+            options.UsePlatformPostgres(connectionString, OrderingDbContext.Schema, configuration);
             options.AddInterceptors(sp.GetRequiredService<AuditSaveChangesInterceptor>());
         });
 

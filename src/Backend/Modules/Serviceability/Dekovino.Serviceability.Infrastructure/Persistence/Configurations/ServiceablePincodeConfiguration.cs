@@ -48,7 +48,7 @@ public sealed class ServiceablePincodeConfiguration
         // Unique code among non-deleted rows (filtered unique index).
         builder.HasIndex(p => p.Code)
             .IsUnique()
-            .HasFilter("[IsDeleted] = 0")
+            .HasFilter("\"IsDeleted\" = false")
             .HasDatabaseName("UX_ServiceablePincodes_Code_Active");
 
         builder.HasIndex(p => p.Region)

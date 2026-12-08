@@ -10,14 +10,14 @@ docker compose -f deploy/local/docker-compose.yml up --build
 # API + Swagger: http://localhost:8080/swagger
 ```
 
-### Without Docker (your own SQL Server)
+### Without Docker (your own PostgreSQL)
 
-Needs the .NET 10 SDK and a SQL Server you can sign in to. Redis and RustFS are not
+Needs the .NET 10 SDK and a PostgreSQL server you can sign in to. Redis and RustFS are not
 needed. Run the setup script once with your connection string (it is saved in user
 secrets), then start the API:
 
 ```powershell
-.\scripts\setup.ps1 -NoData -ConnectionString "Server=localhost;Database=Dekovino;Trusted_Connection=True;TrustServerCertificate=True;"
+.\scripts\setup.ps1 -NoData -ConnectionString "Host=localhost;Port=5432;Database=Dekovino;Username=postgres;Password=<your password>;"
 dotnet run --project src\Backend\Hosts\Dekovino.Api --launch-profile https
 ```
 
@@ -25,10 +25,10 @@ Swagger: `https://localhost:7443/swagger`. Files are kept in
 `src/Backend/Hosts/Dekovino.Api/.local-storage`. To start over, see
 "Reset the local database" in [`getting-started.md`](getting-started.md).
 
-### Docker for SQL Server, Redis and RustFS; the API from your machine
+### Docker for PostgreSQL, Redis and RustFS; the API from your machine
 
 ```bash
-docker compose -f deploy/local/docker-compose.yml up -d --wait sqlserver redis rustfs
+docker compose -f deploy/local/docker-compose.yml up -d --wait postgres redis rustfs
 dotnet run --project src/Backend/Hosts/Dekovino.Api --launch-profile https -- --Storage:Provider=S3
 ```
 

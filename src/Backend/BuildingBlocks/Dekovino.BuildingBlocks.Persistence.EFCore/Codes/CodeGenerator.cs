@@ -54,7 +54,7 @@ public static partial class CodeSequences
 }
 
 /// <summary>
-/// <see cref="ICodeGenerator"/> over SQL Server sequences. Finds the module context
+/// <see cref="ICodeGenerator"/> over PostgreSQL sequences. Finds the module context
 /// whose model declares the kind's sequence (cached), takes the next value and
 /// formats it with <see cref="CodeFormat"/>.
 /// </summary>
@@ -84,8 +84,8 @@ internal sealed class SequenceCodeGenerator : ICodeGenerator
         var (contextType, sql) = Sequences.GetOrAdd(kind, Locate);
         var db = (DbContext)_scope.GetRequiredService(contextType);
 
-        // Plain command, not an EF query: SQL Server rejects NEXT VALUE FOR inside the
-        // derived table EF may wrap a raw query in. Joins the context's transaction, if any.
+        // Plain command, not an EF query (EF may wrap a raw query in a derived table).
+        // Joins the context's transaction, if any.
         var connection = db.Database.GetDbConnection();
         var opened = connection.State != System.Data.ConnectionState.Open;
         if (opened)
@@ -123,8 +123,8 @@ internal sealed class SequenceCodeGenerator : ICodeGenerator
             if (sequence is not null)
             {
                 // Names are validated identifiers from code, never user input.
-                var schema = sequence.Schema ?? model.GetDefaultSchema() ?? "dbo";
-                return (type, string.Concat("SELECT NEXT VALUE FOR [", schema, "].[", name, "]"));
+                var schema = sequence.Schema ?? model.GetDefaultSchema() ?? "public";
+                return (type, string.Concat("SELECT nextval('\"", schema, "\".\"", name, "\"')"));
             }
         }
 

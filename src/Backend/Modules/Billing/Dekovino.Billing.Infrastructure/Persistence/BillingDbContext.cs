@@ -46,7 +46,7 @@ public sealed class BillingDbContext : AuditableDbContext
             b.Property(p => p.ModifiedBy).HasMaxLength(256);
             b.Property(p => p.DeletedBy).HasMaxLength(256);
             b.HasIndex(p => p.Code).IsUnique().HasDatabaseName("UX_Packages_Code");
-            b.HasIndex(p => p.Name).IsUnique().HasFilter("[IsDeleted] = 0").HasDatabaseName("UX_Packages_Name_Active");
+            b.HasIndex(p => p.Name).IsUnique().HasFilter("\"IsDeleted\" = false").HasDatabaseName("UX_Packages_Name_Active");
         });
         modelBuilder.Entity<PackagePurchase>(b =>
         {

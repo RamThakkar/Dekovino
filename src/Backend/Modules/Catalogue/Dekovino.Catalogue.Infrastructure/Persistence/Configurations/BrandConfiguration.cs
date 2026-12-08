@@ -16,7 +16,7 @@ internal sealed class BrandConfiguration : IEntityTypeConfiguration<Brand>
         builder.Property(b => b.Status).HasConversion<string>().HasMaxLength(32).IsUnicode(false);
         builder.Property(b => b.ThumbnailKey).HasMaxLength(Brand.FileKeyMaxLength);
 
-        builder.HasIndex(b => new { b.TenantId, b.Name }).IsUnique().HasFilter("[IsDeleted] = 0")
+        builder.HasIndex(b => new { b.TenantId, b.Name }).IsUnique().HasFilter("\"IsDeleted\" = false")
             .HasDatabaseName("UX_Brands_Tenant_Name_Active");
 
         // TenantId is a Partners client id (another module): no cross-schema foreign key.

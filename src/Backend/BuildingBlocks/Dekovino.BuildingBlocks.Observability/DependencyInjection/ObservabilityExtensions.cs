@@ -3,6 +3,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using Npgsql;
 using OpenTelemetry.Logs;
 using OpenTelemetry.Metrics;
 using OpenTelemetry.Resources;
@@ -68,11 +69,8 @@ public static class ObservabilityExtensions
                         o.Filter = context => !IsUntraced(context.Request.Path, options.UntracedPathPrefixes);
                     })
                     .AddHttpClientInstrumentation(o => o.RecordException = true)
-                    .AddSqlClientInstrumentation(o =>
-                    {
-                        o.SetDbStatementForText = options.RecordSqlText;
-                        o.RecordException = true;
-                    })
+                    // Database calls (Npgsql): the SQL text with parameter placeholders, never the values.
+                    .AddNpgsql()
                     // Custom spans (messaging sends, payment gateway calls) use the "Dekovino." prefix.
                     .AddSource($"{nameof(Dekovino)}.*");
 

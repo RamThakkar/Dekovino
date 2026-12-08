@@ -21,7 +21,7 @@ public static class BillingInfrastructureServiceCollectionExtensions
 
         services.AddDbContext<BillingDbContext>((sp, options) =>
         {
-            options.UsePlatformSqlServer(connectionString, BillingDbContext.Schema, configuration);
+            options.UsePlatformPostgres(connectionString, BillingDbContext.Schema, configuration);
             options.AddInterceptors(sp.GetRequiredService<AuditSaveChangesInterceptor>());
         });
 

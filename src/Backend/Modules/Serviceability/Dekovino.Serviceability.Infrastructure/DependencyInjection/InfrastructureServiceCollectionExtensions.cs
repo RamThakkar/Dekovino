@@ -11,7 +11,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Dekovino.Serviceability.Infrastructure.DependencyInjection;
 
 /// <summary>
-/// Registers the Serviceability infrastructure: the DbContext (SQL Server), the
+/// Registers the Serviceability infrastructure: the DbContext (PostgreSQL), the
 /// generic repositories and the unit of work.
 /// <para>
 /// IMPORTANT: this does NOT run migrations. Schema is applied by the dedicated
@@ -33,7 +33,7 @@ public static class InfrastructureServiceCollectionExtensions
 
         services.AddDbContext<ServiceabilityDbContext>((sp, options) =>
         {
-            options.UsePlatformSqlServer(connectionString, ServiceabilityDbContext.Schema, configuration);
+            options.UsePlatformPostgres(connectionString, ServiceabilityDbContext.Schema, configuration);
 
             // Audit interceptor: writes AuditEntry rows in the same transaction as
             // the business change. Resolved from the scoped provider so it sees the

@@ -8,7 +8,7 @@ deferred; this layout fixes where they land.
 tests/
   Api/            run_api_tests.py                    API acceptance tests and the test report (in use)
   Unit/           Dekovino.<Project>.Tests            one test project per production project
-  Integration/    Dekovino.<Area>.IntegrationTests    SQL Server (Testcontainers), Redis, S3
+  Integration/    Dekovino.<Area>.IntegrationTests    PostgreSQL (Testcontainers), Redis, S3
   Architecture/   Dekovino.Architecture.Tests         dependency rules (see docs/guides/project-structure.md)
   EndToEnd/       browser tests (Playwright) against the combined demo bundle or a deployed environment
 ```
