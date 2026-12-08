@@ -8,7 +8,6 @@ const apps = [
   { name: "super-admin", pkg: "dekovino-super-admin-web", url: "http://localhost:6173", tests: "admin/**/*.spec.ts" },
   { name: "designer", pkg: "dekovino-designer-web", url: "http://localhost:6176", tests: "designer/**/*.spec.ts" },
   { name: "client", pkg: "dekovino-client-web", url: "http://localhost:6174", tests: "client/**/*.spec.ts" },
-  { name: "dealer", pkg: "dekovino-dealer-web", url: "http://localhost:6175", tests: "dealer/**/*.spec.ts" },
   { name: "customer", pkg: "dekovino-end-user-web", url: "http://localhost:6177", tests: "customer/**/*.spec.ts" },
 ]
 const reports = resolve(import.meta.dirname, "../../../artifacts/e2e")

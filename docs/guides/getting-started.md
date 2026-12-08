@@ -73,7 +73,7 @@ dialog when the HTTPS dev certificate is trusted; click Yes.
 # Terminal 1: API. The first start creates the database and loads sample data (about a minute).
 dotnet run --project src/Backend/Hosts/Dekovino.Api --launch-profile https
 
-# Terminal 2: all five apps (or one: pnpm --filter dekovino-super-admin-web dev)
+# Terminal 2: all four apps (or one: pnpm --filter dekovino-super-admin-web dev)
 cd src/Frontend && pnpm dev
 ```
 
@@ -85,7 +85,6 @@ cd src/Frontend && pnpm dev
 | API Swagger UI | https://localhost:7443/swagger (the root URL redirects there) |
 | super-admin-web | http://localhost:5173 |
 | client-web | http://localhost:5174 |
-| dealer-web | http://localhost:5175 |
 | designer-web | http://localhost:5176 |
 | end-user-web | http://localhost:5177 |
 
@@ -115,7 +114,7 @@ cd src/Frontend && pnpm demo
 
 This builds every app and serves them together on http://localhost:8765, the same layout
 as the client's site: the customer site at `/`, and the portals at `/admin/`, `/client/`,
-`/dealer/` and `/designer/`. The "View as" menu switches between them and records are
+and `/designer/`. The "View as" menu switches between them and records are
 shared, because everything runs on one origin. The per-app dev servers above run on
 separate ports, so they do not share records and the catalogue images are missing there.
 

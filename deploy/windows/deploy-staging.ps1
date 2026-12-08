@@ -385,7 +385,6 @@ Write-Host ''
 Write-Host "  Customer site    $site/"
 Write-Host "  Admin            $site/admin/"
 Write-Host "  Client           $site/client/"
-Write-Host "  Dealer           $site/dealer/"
 Write-Host "  Designer         $site/designer/"
 Write-Host "  API (Swagger)    $site/swagger"
 Write-Host ''

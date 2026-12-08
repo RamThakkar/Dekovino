@@ -112,7 +112,7 @@ The designer's own workspace:
 
 ## Dealer app
 
-Dealers use the mobile app only (the dealer-web screens are the design reference). A dealer
+Dealers use the mobile app only (the web app was removed; its API client stays in `@dekovino/api-client`). A dealer
 signs in with the mobile number (`POST /auth/login` `{ mobile, password }`). The password
 Admin sets is temporary (`Partners:DealerMustChangePassword`): the response says
 `passwordChangeRequired: true` and that token carries no permissions until

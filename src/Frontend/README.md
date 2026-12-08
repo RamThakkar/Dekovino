@@ -10,7 +10,6 @@ the client-approved DEKOVINO design; see
 apps/                 one app per persona, deployed independently
   super-admin-web/    Super Admin   (port 5173)
   client-web/         Client        (port 5174)
-  dealer-web/         Dealer        (port 5175)
   designer-web/       Designer      (port 5176)
   end-user-web/       Customer storefront (port 5177; / in the demo)
 packages/             shared code (an app imports packages, never another app)

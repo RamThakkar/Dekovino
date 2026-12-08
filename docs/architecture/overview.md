@@ -16,7 +16,7 @@ the audit trail.
   Api/App/Dom/Infra  (each module: 4 layers + its own schema)
 ```
 
-Why: the five apps share one domain (clients, dealers, products, orders, pricing,
+Why: the apps share one domain (clients, dealers, products, orders, pricing,
 pincodes); independent deployment/scaling is not yet justified. A module can later be
 promoted to a standalone deployable service by giving it its own thin `Program.cs` —
 no code moves, because each module is already isolated.

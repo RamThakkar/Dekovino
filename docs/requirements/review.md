@@ -20,7 +20,7 @@ the client must make before development starts.
 | Admin | Web | yes | `super-admin-web` (demo) |
 | In-house designer | Web, plus notifications by email/WhatsApp | yes | `designer-web` (demo) |
 | Client (company) | Web | yes | `client-web` (demo) |
-| Client dealer | **App only** | — | `dealer-web` (a web demo, see Q1) |
+| Client dealer | **App only** | — | mobile app (the dealer web app was removed, see Q1) |
 | Customer / end user | **Web and app, "no mobile web"** | — | `end-user-web` (storefront on the API) |
 | Delivery partner | **Phase 4** | — | none |
 
@@ -243,7 +243,7 @@ are Admin, Designer, Client and Customer.
 
 | Q | Answer | Status |
 |---|---|---|
-| 1 | Dealers use the mobile app only. `dealer-web` is not built as a product. | Answered |
+| 1 | Dealers use the mobile app only. The `dealer-web` app was removed. | Answered |
 | 2 | React Native/Expo for Android and iOS. Phase and minimum OS versions not given. | Partly answered |
 | 3 | Customers get both a mobile app and a web portal. | Answered |
 | 4 | Focus on the Admin portal for now. Phases 1–3 not defined. | Partly answered |
