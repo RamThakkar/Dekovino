@@ -132,7 +132,7 @@ export function Checkout() {
     if (!/^\d{6}$/.test(pin)) { setCoverage(""); return }
     try {
       const result = await api.store.pincode(pin)
-      setCoverage(result.isServiceable ? `We deliver to ${pin}${result.region ? ` (${result.region})` : ""}.` : `${pin} isn't covered by a dealer yet; the company will handle your order directly.`)
+      setCoverage(result.isServiceable ? `We deliver to ${pin}${result.region ? ` (${result.region})` : ""}.` : `We don't deliver to ${pin} yet. Choose another address, or ask us about it from Help.`)
     } catch { setCoverage("") }
   }
 

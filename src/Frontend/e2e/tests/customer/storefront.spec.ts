@@ -10,7 +10,8 @@ test.describe.configure({ mode: "serial" })
 const run = Date.now().toString().slice(-6)
 const mobile = `98${run}11`.slice(0, 10)
 const name = `QA Customer ${run}`
-const pincode = "999999"
+// A pincode the platform delivers to but no dealer serves (registered in beforeAll).
+const pincode = `9${run.slice(-5)}`
 
 let page: Page
 let admin: APIRequestContext
@@ -24,6 +25,8 @@ test.beforeAll(async ({ browser }) => {
   page = await browser.newPage()
   admin = await apiAs(accounts.admin)
   client = await apiAs(accounts.client)
+  const registered = await admin.post("/api/serviceability/pincodes", { data: { code: pincode, region: "QA region", isServiceable: true } })
+  expect([201, 409], await registered.text()).toContain(registered.status())
   const company = (await (await client.get("/api/client/profile")).json()) as { id: string }
   // A published Alpha design the store shows as in stock.
   const products = (await (await admin.get(`/api/catalogue/clients/${company.id}/products?status=Published&pageSize=20`)).json()) as { items: { id: string }[] }

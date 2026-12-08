@@ -376,7 +376,7 @@ export function PinSheet({ onClose }: { onClose: () => void }) {
     try {
       const result = await api.store.pincode(pin)
       customer.setPin(pin)
-      notify.success(result.isServiceable ? `We deliver to ${pin}${result.region ? ` (${result.region})` : ""}.` : `${pin} saved. No dealer covers it yet, so DEKOVINO will handle your orders directly.`)
+      notify.success(result.isServiceable ? `We deliver to ${pin}${result.region ? ` (${result.region})` : ""}.` : `${pin} saved. We don't deliver there yet; you can still browse and save designs.`)
       onClose()
     } catch (caught) { setError(fieldError(caught, "code") ?? formError(caught)); setBusy(false) }
   }

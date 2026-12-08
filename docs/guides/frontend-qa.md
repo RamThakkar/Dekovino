@@ -298,7 +298,7 @@ with no active brand sees the brand activation page first.
 
 `src/Frontend/e2e/tests/customer/storefront.spec.ts`. A guest browses, then signs in with a
 new mobile number and Development's fixed code `123456`, and orders a published Alpha design
-to pincode 999999, which no dealer serves, so the order goes to the company. The company
+to a pincode the admin registers for the run (no dealer serves it), so the order goes to the company. The company
 confirms it through the API and the customer pays on the test (`Fake`) gateway.
 
 | Case | Checks |
