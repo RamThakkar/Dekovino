@@ -19,9 +19,9 @@
     <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
 
     <!-- Single source of truth for the EF Core / Extensions line. -->
-    <EfCoreVersion>10.0.0</EfCoreVersion>
-    <ExtensionsVersion>10.0.0</ExtensionsVersion>
-    <AspNetCoreVersion>10.0.0</AspNetCoreVersion>
+    <EfCoreVersion>10.0.15</EfCoreVersion>
+    <ExtensionsVersion>11.0.0</ExtensionsVersion>
+    <AspNetCoreVersion>10.0.15</AspNetCoreVersion>
     <!-- Core OpenTelemetry packages (released together); instrumentation packages version on their own. -->
     <OpenTelemetryVersion>1.15.3</OpenTelemetryVersion>
     <OpenTelemetryInstrumentationVersion>1.11.0</OpenTelemetryInstrumentationVersion>
