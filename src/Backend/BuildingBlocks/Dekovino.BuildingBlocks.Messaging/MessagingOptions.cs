@@ -22,6 +22,15 @@ public static class MessagingProviders
 
     /// <summary>Push notifications through the Expo push service (the React Native/Expo apps).</summary>
     public const string Expo = "Expo";
+
+    /// <summary>Email over SMTP (for example Gmail or Google Workspace).</summary>
+    public const string Smtp = "Smtp";
+
+    /// <summary>SMS through MSG91 (India, DLT flow templates).</summary>
+    public const string Msg91 = "Msg91";
+
+    /// <summary>SMS through Gupshup Enterprise (India, DLT templates).</summary>
+    public const string Gupshup = "Gupshup";
 }
 
 /// <summary>Messaging settings, bound from <c>Messaging</c>. Secrets (tokens) come from the secret store, never from files.</summary>
@@ -65,10 +74,10 @@ public sealed class QueueOptions
 
 public sealed class EmailOptions
 {
-    /// <summary><c>None</c>, <c>Log</c> or <c>Ses</c>.</summary>
+    /// <summary><c>None</c>, <c>Log</c>, <c>Ses</c> or <c>Smtp</c>.</summary>
     public string Provider { get; set; } = MessagingProviders.Log;
 
-    /// <summary>Sender address (a verified SES identity), e.g. <c>no-reply@dekovino.com</c>.</summary>
+    /// <summary>Sender address (a verified SES identity, or the SMTP account), e.g. <c>no-reply@dekovino.com</c>.</summary>
     public string FromAddress { get; set; } = string.Empty;
 
     /// <summary>Display name shown with <see cref="FromAddress"/>.</summary>
@@ -76,11 +85,28 @@ public sealed class EmailOptions
 
     /// <summary>SES configuration set for bounce/complaint tracking (optional).</summary>
     public string? ConfigurationSetName { get; set; }
+
+    /// <summary>The <c>Smtp</c> provider's server and sign-in.</summary>
+    public SmtpOptions Smtp { get; set; } = new();
+}
+
+/// <summary>SMTP settings. Gmail: host smtp.gmail.com, port 587, the account and a Google app password.</summary>
+public sealed class SmtpOptions
+{
+    public string Host { get; set; } = "smtp.gmail.com";
+
+    /// <summary>587 with STARTTLS (TLS is always on).</summary>
+    public int Port { get; set; } = 587;
+
+    public string UserName { get; set; } = string.Empty;
+
+    /// <summary>For Gmail an app password (16 letters), never the account password. From the secret store.</summary>
+    public string Password { get; set; } = string.Empty;
 }
 
 public sealed class SmsOptions
 {
-    /// <summary><c>None</c>, <c>Log</c> or <c>Sns</c>.</summary>
+    /// <summary><c>None</c>, <c>Log</c>, <c>Sns</c>, <c>Msg91</c> or <c>Gupshup</c>.</summary>
     public string Provider { get; set; } = MessagingProviders.Log;
 
     /// <summary>Sender ID shown on the handset (where the country allows it).</summary>
@@ -91,6 +117,35 @@ public sealed class SmsOptions
 
     /// <summary>India DLT: the registered template ID of the message.</summary>
     public string? DltTemplateId { get; set; }
+
+    /// <summary>The <c>Msg91</c> provider's account.</summary>
+    public Msg91Options Msg91 { get; set; } = new();
+
+    /// <summary>The <c>Gupshup</c> provider's account.</summary>
+    public GupshupOptions Gupshup { get; set; } = new();
+}
+
+/// <summary>MSG91 Flow API. A message's template name (or <see cref="FlowId"/>) names the approved flow.</summary>
+public sealed class Msg91Options
+{
+    public string BaseUrl { get; set; } = "https://control.msg91.com/api/v5/flow";
+
+    /// <summary>The account's auth key. From the secret store.</summary>
+    public string AuthKey { get; set; } = string.Empty;
+
+    /// <summary>The flow (DLT-approved template) used when a message names none.</summary>
+    public string FlowId { get; set; } = string.Empty;
+}
+
+/// <summary>Gupshup Enterprise SMS gateway (HTTP API v1.1).</summary>
+public sealed class GupshupOptions
+{
+    public string BaseUrl { get; set; } = "https://enterprise.smsgupshup.com/GatewayAPI/rest";
+
+    public string UserId { get; set; } = string.Empty;
+
+    /// <summary>The account password. From the secret store.</summary>
+    public string Password { get; set; } = string.Empty;
 }
 
 public sealed class WhatsAppOptions

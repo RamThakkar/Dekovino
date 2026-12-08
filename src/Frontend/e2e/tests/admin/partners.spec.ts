@@ -205,9 +205,7 @@ test("ADM-PRT-009 A client with dealers can't be removed; after its dealer, it c
   expect((await admin.get(`/api/partners/clients/${clientId}`)).status()).toBe(404)
 })
 
-test("ADM-PRT-010 Screens still on sample data say so", async () => {
-  await open("payments")
-  await expect(page.getByRole("note")).toContainText("Sample data.")
+test("ADM-PRT-010 The partner screens show no sample-data note", async () => {
   await open("clients")
   await expect(page.getByRole("note")).toHaveCount(0)
 })

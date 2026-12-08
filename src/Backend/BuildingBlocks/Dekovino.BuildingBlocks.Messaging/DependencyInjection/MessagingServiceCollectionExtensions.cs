@@ -35,12 +35,24 @@ public static class MessagingServiceCollectionExtensions
             services.TryAddAWSService<IAmazonSimpleEmailServiceV2>();
             services.AddSingleton<SesEmailSender>();
             return sp => sp.GetRequiredService<SesEmailSender>();
+        }), (MessagingProviders.Smtp, () =>
+        {
+            services.AddSingleton<SmtpEmailSender>();
+            return sp => sp.GetRequiredService<SmtpEmailSender>();
         }));
         Register(services, MessageChannel.Sms, options.Sms.Provider, (MessagingProviders.Sns, () =>
         {
             services.TryAddAWSService<IAmazonSimpleNotificationService>();
             services.AddSingleton<SnsSmsSender>();
             return sp => sp.GetRequiredService<SnsSmsSender>();
+        }), (MessagingProviders.Msg91, () =>
+        {
+            services.AddHttpClient<Msg91SmsSender>(Msg91SmsSender.HttpClientName, c => c.Timeout = timeout);
+            return sp => sp.GetRequiredService<Msg91SmsSender>();
+        }), (MessagingProviders.Gupshup, () =>
+        {
+            services.AddHttpClient<GupshupSmsSender>(GupshupSmsSender.HttpClientName, c => c.Timeout = timeout);
+            return sp => sp.GetRequiredService<GupshupSmsSender>();
         }));
         Register(services, MessageChannel.WhatsApp, options.WhatsApp.Provider, (MessagingProviders.Meta, () =>
         {
@@ -66,7 +78,7 @@ public static class MessagingServiceCollectionExtensions
         IServiceCollection services,
         MessageChannel channel,
         string? provider,
-        (string Name, Func<Func<IServiceProvider, IMessageSender>> Add) real)
+        params (string Name, Func<Func<IServiceProvider, IMessageSender>> Add)[] providers)
     {
         if (string.Equals(provider, MessagingProviders.None, StringComparison.OrdinalIgnoreCase))
         {
@@ -79,10 +91,12 @@ public static class MessagingServiceCollectionExtensions
             return;
         }
 
-        if (!string.Equals(provider, real.Name, StringComparison.OrdinalIgnoreCase))
+        var real = providers.FirstOrDefault(p => string.Equals(provider, p.Name, StringComparison.OrdinalIgnoreCase));
+        if (real.Add is null)
         {
+            var names = string.Join("', '", providers.Select(p => p.Name));
             throw new InvalidOperationException(
-                $"Messaging:{channel}:Provider must be '{MessagingProviders.None}', '{MessagingProviders.Log}' or '{real.Name}', not '{provider}'.");
+                $"Messaging:{channel}:Provider must be '{MessagingProviders.None}', '{MessagingProviders.Log}' or '{names}', not '{provider}'.");
         }
 
         var factory = real.Add();
@@ -110,6 +124,27 @@ internal sealed class MessagingOptionsValidator : IValidateOptions<MessagingOpti
         if (Is(options.Email.Provider, MessagingProviders.Ses) && string.IsNullOrWhiteSpace(options.Email.FromAddress))
         {
             failures.Add("Messaging:Email:FromAddress is required for the Ses provider.");
+        }
+
+        if (Is(options.Email.Provider, MessagingProviders.Smtp)
+            && (string.IsNullOrWhiteSpace(options.Email.FromAddress) || string.IsNullOrWhiteSpace(options.Email.Smtp.Host)
+                || string.IsNullOrWhiteSpace(options.Email.Smtp.UserName) || string.IsNullOrWhiteSpace(options.Email.Smtp.Password)
+                || options.Email.Smtp.Port is < 1 or > 65535))
+        {
+            failures.Add("Messaging:Email:FromAddress and Smtp:Host, Port, UserName and Password are required for the Smtp provider.");
+        }
+
+        if (Is(options.Sms.Provider, MessagingProviders.Msg91)
+            && (string.IsNullOrWhiteSpace(options.Sms.Msg91.AuthKey) || !Uri.TryCreate(options.Sms.Msg91.BaseUrl, UriKind.Absolute, out _)))
+        {
+            failures.Add("Messaging:Sms:Msg91:AuthKey and an absolute BaseUrl are required for the Msg91 provider.");
+        }
+
+        if (Is(options.Sms.Provider, MessagingProviders.Gupshup)
+            && (string.IsNullOrWhiteSpace(options.Sms.Gupshup.UserId) || string.IsNullOrWhiteSpace(options.Sms.Gupshup.Password)
+                || !Uri.TryCreate(options.Sms.Gupshup.BaseUrl, UriKind.Absolute, out _)))
+        {
+            failures.Add("Messaging:Sms:Gupshup:UserId, Password and an absolute BaseUrl are required for the Gupshup provider.");
         }
 
         if (Is(options.WhatsApp.Provider, MessagingProviders.Meta)

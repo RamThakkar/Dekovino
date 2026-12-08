@@ -12,7 +12,7 @@ public sealed class PaymentOptions
 {
     public const string SectionName = "Payments";
 
-    /// <summary>The gateway: <c>None</c> (no gateway yet) or <c>Fake</c> (development only) until the client chooses one.</summary>
+    /// <summary>The gateway: <c>None</c> (payments off), <c>Razorpay</c>, or <c>Fake</c> (development and tests only).</summary>
     [Required]
     public string Provider { get; set; } = PaymentProviders.None;
 
@@ -28,6 +28,28 @@ public sealed class PaymentOptions
     public int TimeoutSeconds { get; set; } = 20;
 
     public FakeGatewayOptions Fake { get; set; } = new();
+
+    public RazorpayOptions Razorpay { get; set; } = new();
+}
+
+/// <summary>
+/// Razorpay account settings. Use the test-mode keys (rzp_test_...) until QA signs off. The key
+/// secret and webhook secret come from the secret store.
+/// </summary>
+public sealed class RazorpayOptions
+{
+    public string BaseUrl { get; set; } = "https://api.razorpay.com/v1/";
+
+    /// <summary>The public key id (rzp_test_... or rzp_live_...); the checkout needs it.</summary>
+    public string KeyId { get; set; } = string.Empty;
+
+    public string KeySecret { get; set; } = string.Empty;
+
+    /// <summary>The secret set on the webhook in the Razorpay dashboard (signs X-Razorpay-Signature).</summary>
+    public string WebhookSecret { get; set; } = string.Empty;
+
+    /// <summary>The business name shown in the checkout.</summary>
+    public string MerchantName { get; set; } = "Dekovino";
 }
 
 public sealed class FakeGatewayOptions
@@ -42,6 +64,9 @@ public static class PaymentProviders
     public const string None = "None";
 
     public const string Fake = "Fake";
+
+    /// <summary>Razorpay (orders, checkout signature, webhooks, refunds).</summary>
+    public const string Razorpay = "Razorpay";
 }
 
 /// <summary>Amount conversions: gateways work in minor units (paise), the platform in decimal rupees.</summary>

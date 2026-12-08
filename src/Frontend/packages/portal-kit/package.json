@@ -21,10 +21,7 @@
     "./catalogue-store.js": "./src/catalogue-store.js",
     "./csv": "./src/csv.ts",
     "./demo-attachments": "./src/demo-attachments.ts",
-    "./demo-data/admin-data": "./src/demo-data/admin-data.ts",
     "./demo-data/designer-data": "./src/demo-data/designer-data.ts",
-    "./demo-records": "./src/demo-records.ts",
-    "./feedback-state": "./src/feedback-state.ts",
     "./feedback-table.css": {
       "style": "./src/feedback-table.css",
       "default": "./src/feedback-table.css"
@@ -65,11 +62,6 @@
     },
     "./RecordActions": "./src/RecordActions.tsx",
     "./RecordToolbar": "./src/RecordToolbar.tsx",
-    "./sample-data-notice.css": {
-      "style": "./src/sample-data-notice.css",
-      "default": "./src/sample-data-notice.css"
-    },
-    "./SampleDataNotice": "./src/SampleDataNotice.tsx",
     "./select-control.css": {
       "style": "./src/select-control.css",
       "default": "./src/select-control.css"

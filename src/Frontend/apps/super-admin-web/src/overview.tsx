@@ -4,7 +4,7 @@ import { LocalIcon } from "@dekovino/portal-kit/LocalIcon"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardAction, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
-import type { ModuleId } from "./data"
+import type { ModuleId } from "./navigation"
 
 interface Destination { section: ModuleId; icon: string }
 
