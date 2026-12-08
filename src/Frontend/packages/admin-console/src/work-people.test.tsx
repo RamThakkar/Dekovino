@@ -33,7 +33,7 @@ const enquiry = {
 const design = {
   id: id(30), code: "REQ-0001", title: "Kitchen wall", brief: null, customerName: "Neha Joshi", customerMobile: null, packageId: null, designer: null, status: "New",
   referenceImageUrl: null, raisedAtUtc: "2026-11-01T09:00:00Z", statusChangedAtUtc: "2026-11-01T09:00:00Z", resultImageUrl: null, isReadyToReturn: false,
-  startedAtUtc: null, deliveredAtUtc: null, hasReferenceImage: false, hasResultImage: false,
+  startedAtUtc: null, deliveredAtUtc: null, hasReferenceImage: false, hasResultImage: false, hotspots: [], looks: [],
 }
 const meera = { id: id(40), name: "Meera Iyer", employeeId: "EMP-7", whatsApp: null, email: "meera@sample.dekovino.local", workAreas: [{ key: "designs", label: "Custom designs" }], status: "Active", createdAtUtc: "2026-01-01T00:00:00Z" }
 const alphaUser = { id: id(50), name: "Alpha Admin", role: "Client", roleKind: "Client", referenceId: "CLI-0001", email: "alpha@sample.dekovino.local", whatsApp: null, isActive: true, clientId, modules: [], createdAtUtc: "2026-01-01T00:00:00Z" }

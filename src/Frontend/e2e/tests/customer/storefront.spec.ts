@@ -1,5 +1,5 @@
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test"
-import { accounts, apiAs, unexpectedServerErrors, waitForAuthWindow } from "../../support/qa"
+import { accounts, apiAs, samplePassword, tinyPng, unexpectedServerErrors, waitForAuthWindow } from "../../support/qa"
 
 // One QA session through the customer storefront on the real API. A guest browses, signs in
 // with a mobile code (Development's fixed code 123456) as a new customer, orders a design of
@@ -128,6 +128,51 @@ test("CUS-UI-006 A saved design shows in the wishlist", async () => {
   await expect(page.getByRole("button", { name: "Remove from wishlist" })).toBeVisible()
   await page.evaluate(() => { location.hash = "saved" })
   await expect(page.getByRole("heading", { name: product.name })).toBeVisible()
+})
+
+const roomTitle = `QA bedroom ${run}`
+let designId = ""
+
+test("CUS-UI-009 The customer buys a design package and sends a room photo", async () => {
+  await page.evaluate(() => { location.hash = "custom" })
+  await page.getByRole("button", { name: "Buy package" }).first().click()
+  await expect(page.getByText(/is ready to use/)).toBeVisible()
+
+  await page.getByRole("button", { name: "Request a design" }).click()
+  const sheet = page.getByRole("dialog", { name: "Request a custom design" })
+  await sheet.getByLabel("Room or project").fill(roomTitle)
+  await sheet.getByLabel("Room photo (optional)").setInputFiles({ name: "my-room.png", mimeType: "image/png", buffer: tinyPng })
+  await sheet.getByRole("button", { name: "Send request" }).click()
+  await expect(page.getByText(/Request .* sent/)).toBeVisible()
+
+  const found = (await (await admin.get(`/api/engagement/design-requests?search=${encodeURIComponent(roomTitle)}`)).json()) as { items: { id: string; hasReferenceImage: boolean }[] }
+  expect(found.items[0]?.hasReferenceImage).toBe(true)
+  designId = found.items[0]!.id
+})
+
+test("CUS-UI-010 The room returned with hotspots opens in My rooms with the designer's pick, and a version saves", async () => {
+  // The admin assigns the sample designer, who marks a hotspot and returns the room (API).
+  const designers = (await (await admin.get(`/api/access/designers?search=${encodeURIComponent(accounts.designer)}`)).json()) as { items: { id: string }[] }
+  expect((await admin.put(`/api/engagement/design-requests/${designId}/designer`, { data: { designerId: designers.items[0]!.id } })).status()).toBe(200)
+  const designer = await apiAs(accounts.designer, samplePassword)
+  try {
+    expect((await designer.post(`/api/designer/design-requests/${designId}/start`)).status()).toBe(200)
+    const square = [{ x: 0.2, y: 0.2 }, { x: 0.8, y: 0.2 }, { x: 0.8, y: 0.8 }, { x: 0.2, y: 0.8 }]
+    const marked = await designer.put(`/api/designer/design-requests/${designId}/hotspots`, { data: { hotspots: [
+      { id: "wall", name: "Bed wall", points: square, suggestedProductIds: [product.id], pickProductId: product.id },
+    ] } })
+    expect(marked.status(), await marked.text()).toBe(200)
+    expect((await designer.post(`/api/designer/design-requests/${designId}/return`)).status()).toBe(200)
+
+    await page.evaluate(id => { location.hash = `visualizer?design=${id}` }, designId)
+    await expect(page.getByAltText(`${product.name} on Bed wall`)).toBeVisible()
+    await page.getByRole("button", { name: "Save room" }).click()
+    await expect(page.getByText(`Version 1 of ${roomTitle} saved to your account.`)).toBeVisible()
+    const saved = (await (await designer.get(`/api/designer/design-requests/${designId}`)).json()) as { looks: { assignments: Record<string, string> }[] }
+    expect(saved.looks).toEqual([expect.objectContaining({ assignments: { wall: product.id } })])
+  } finally {
+    await designer.dispose()
+  }
 })
 
 test("CUS-UI-007 Sign out returns to guest browsing", async () => {

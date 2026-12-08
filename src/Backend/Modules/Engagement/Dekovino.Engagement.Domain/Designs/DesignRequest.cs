@@ -16,7 +16,9 @@ public enum DesignRequestStatus
 /// A customer's custom design request (platform-wide), optionally for a paid
 /// package, worked on by one designer. Flow: New → Assigned → InProgress →
 /// Delivered; Cancelled from any open state. While in progress the designer attaches
-/// the final image (<see cref="IsReadyToReturn"/>); delivering needs that image.
+/// the hotspots on the customer's room photo and/or a final image
+/// (<see cref="IsReadyToReturn"/>); delivering needs one of them. Once delivered, the customer
+/// tries designs on the hotspots and saves versions of the room (<see cref="Looks"/>).
 /// </summary>
 public sealed class DesignRequest : AuditableAggregate
 {
@@ -71,10 +73,25 @@ public sealed class DesignRequest : AuditableAggregate
 
     public DateTimeOffset StatusChangedAtUtc { get; private set; }
 
+    /// <summary>The hotspots (JSON); null when there are none.</summary>
+    public string? HotspotsJson { get; private set; }
+
+    /// <summary>The customer's saved versions of the room (JSON); null when there are none.</summary>
+    public string? LooksJson { get; private set; }
+
+    /// <summary>The areas of the room photo the designer marked as changeable.</summary>
+    public IReadOnlyList<Hotspot> Hotspots => DesignScene.Read<Hotspot>(HotspotsJson);
+
+    /// <summary>The customer's saved versions of the room.</summary>
+    public IReadOnlyList<DesignLook> Looks => DesignScene.Read<DesignLook>(LooksJson);
+
+    /// <summary>Whether the designer's work is attached: hotspots on the photo or a final image.</summary>
+    public bool HasDesign => ResultImageKey is not null || HotspotsJson is not null;
+
     public bool IsOpen => Status is not (DesignRequestStatus.Delivered or DesignRequestStatus.Cancelled);
 
     /// <summary>"Ready to return": in progress with the final image attached.</summary>
-    public bool IsReadyToReturn => Status == DesignRequestStatus.InProgress && ResultImageKey is not null;
+    public bool IsReadyToReturn => Status == DesignRequestStatus.InProgress && HasDesign;
 
     /// <summary>
     /// Who may see the room photo. A customer's photo is private: only that customer and the
@@ -137,9 +154,9 @@ public sealed class DesignRequest : AuditableAggregate
             throw new DomainException($"A design request can't move from {Status} to {to}.", EngagementErrors.InvalidTransition);
         }
 
-        if (to == DesignRequestStatus.Delivered && ResultImageKey is null)
+        if (to == DesignRequestStatus.Delivered && !HasDesign)
         {
-            throw new DomainException("Attach the final image before returning the design.", EngagementErrors.ResultRequired);
+            throw new DomainException("Mark the hotspots on the room photo (or attach a final image) before returning the design.", EngagementErrors.ResultRequired);
         }
 
         Move(to, now);
@@ -169,6 +186,40 @@ public sealed class DesignRequest : AuditableAggregate
         ResultImageKey = EngagementErrors.Required(imageKey, FileKeyMaxLength, "Final image");
         ResultAttachedAtUtc = now;
         return replaced;
+    }
+
+    /// <summary>
+    /// Saves the hotspots on the customer's room photo while the design is in progress (an
+    /// empty list removes them). Products are checked by the caller.
+    /// </summary>
+    public void SetHotspots(IReadOnlyList<Hotspot> hotspots, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(hotspots);
+        EnsureOpen();
+        if (Status != DesignRequestStatus.InProgress)
+        {
+            throw new DomainException("Start the design before marking hotspots.", EngagementErrors.InvalidTransition);
+        }
+
+        if (ReferenceImageKey is null)
+        {
+            throw new DomainException("This request has no room photo to mark; attach a final image instead.", EngagementErrors.PhotoRequired);
+        }
+
+        HotspotsJson = DesignScene.Write(DesignScene.Check(hotspots));
+        ResultAttachedAtUtc = now;
+    }
+
+    /// <summary>The customer's saved versions of the delivered room (replaces the list).</summary>
+    public void SaveLooks(IReadOnlyList<DesignLook> looks, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(looks);
+        if (Status != DesignRequestStatus.Delivered || HotspotsJson is null)
+        {
+            throw new DomainException("Versions can be saved once the designer returns the room with hotspots.", EngagementErrors.InvalidTransition);
+        }
+
+        LooksJson = DesignScene.Write(DesignScene.Check(looks, Hotspots, now));
     }
 
     private void EnsureOpen()

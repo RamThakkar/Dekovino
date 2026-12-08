@@ -96,7 +96,8 @@ The designer's own workspace:
 | Work desk | all modules | `GET /designer/overview` (`Overview:Designer`: open requests, ready to return, overdue follow-ups; queue `my-design-request`, ready first) | `Designer.Workspace.View` | **built** |
 | Request board | Engagement | `GET /designer/design-requests?openOnly&oldestFirst&status&search`, `GET .../{id}` (assigned to me only) | `Designer.Workspace.View` | **built** |
 | Design in progress | Engagement | `POST /designer/design-requests/{id}/start` | `Designer.Designs.Edit` | **built** |
-| Final visualisation | Engagement | upload with purpose `design-result` (`POST /files/uploads`), then `PUT .../{id}/result` `{ uploadKey }`: "Ready to return" (`isReadyToReturn`) | `Designer.Designs.Edit` | **built** |
+| Room hotspots | Engagement | `PUT /designer/design-requests/{id}/hotspots` `{ hotspots: [{ id, name, points: [{ x, y }], suggestedProductIds, pickProductId }] }` (fractions of the room photo; up to 20 hotspots of 3 to 40 corners, 8 suggestions): "Ready to return" | `Designer.Designs.Edit` | **built** |
+| Final visualisation | Engagement | optional with hotspots: upload with purpose `design-result` (`POST /files/uploads`), then `PUT .../{id}/result` `{ uploadKey }`: "Ready to return" (`isReadyToReturn`). Return needs hotspots or this image | `Designer.Designs.Edit` | **built** |
 | Return to customer | Engagement | `POST .../{id}/return`: Delivered (needs the final image); the customer gets `design-ready` | `Designer.Designs.Edit` | **built** |
 | Nudge end user | Engagement | `POST .../{id}/nudge` (`customer-follow-up`) | `Designer.Designs.Edit` | **built** |
 | Notifications (bell) | Notifications | `GET /me/notifications?pendingOnly`, `POST /me/notifications/{id}/acknowledge` (any signed-in user's own notices) | signed in | **built** |
@@ -176,7 +177,8 @@ no password. A new number registers on the first verification, after accepting t
 | Make payment | Ordering, Billing | `GET /customer/orders/{id}/payment?promoCode` (total, discount, payable, codes on offer), `POST /customer/orders/{id}/payment` `{ promoCode, acceptTerms }` (gateway session), `POST /customer/payments/{id}/verify` `{ gatewayOrderId, gatewayPaymentId, signature }` | `EndUser.Orders.Pay` | **built** |
 | Enquiries | Engagement | `POST /customer/enquiries` `{ productId, question, contactConsent }`, `GET /customer/enquiries[/{id}]` | `EndUser.Enquiries.Manage` | **built** |
 | Packages | Billing | `POST /customer/packages/{id}/purchase` (payment, then verify), `GET /customer/packages` (usable or used) | `EndUser.Designs.Manage` | **built** |
-| Custom design | Engagement | `POST /customer/design-requests` `{ packageId, title, brief, referenceImageUploadKey }` (uses up a purchase), `GET /customer/design-requests[/{id}]` | `EndUser.Designs.Manage` | **built** |
+| Custom design | Engagement | `POST /customer/design-requests` `{ packageId, title, brief, referenceImageUploadKey }` (uses up a purchase), `GET /customer/design-requests[/{id}]` (hotspots once returned) | `EndUser.Designs.Manage` | **built** |
+| My rooms (visualizer) | Engagement | `PUT /customer/design-requests/{id}/looks` `{ looks: [{ id, name, assignments: { hotspotId: productId }, savedAtUtc }] }` (returned rooms with hotspots; up to 20 versions) | `EndUser.Designs.Manage` | **built** |
 | Feedback, data protection | Customers | `POST /customer/requests/feedback` `{ topic, note }`, `POST /customer/requests/data` `{ kind: Copy \| Delete, note }` (notices to Admin) | `EndUser.Account.Manage` | **built** |
 | Visualizer | none | Room library, saved rooms and own-room upload wait for stakeholder question 33. Download and share happen in the app. | | *planned* |
 

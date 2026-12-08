@@ -127,6 +127,12 @@ namespace Dekovino.Engagement.Infrastructure.Persistence.Migrations
                     b.Property<Guid?>("DesignerId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<string>("HotspotsJson")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("LooksJson")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<DateTimeOffset?>("ModifiedAtUtc")
                         .HasColumnType("datetimeoffset");
 

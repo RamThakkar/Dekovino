@@ -1,26 +1,13 @@
+import type { Assignments, RoomImage } from "@dekovino/portal-kit/room-scene"
+
+export { composeRoom, surfaceStyle, type Assignments, type RoomImage, type Surface } from "@dekovino/portal-kit/room-scene"
+
 /**
- * The visualizer's room photographs and the surfaces a design can be painted on, from the
+ * The visualizer's sample room photographs and the surfaces a design can be painted on, from the
  * client-approved storefront. Coordinates are fractions of the photo: the surface's box
  * (x, y, w, h) and its outline inside that box (clip). A concept preview only: colour,
  * scale and finish must be checked with a physical sample.
  */
-export interface Surface {
-  id: string
-  name: string
-  x: number
-  y: number
-  w: number
-  h: number
-  clip: [number, number][]
-}
-
-export interface RoomImage {
-  id: string
-  name: string
-  image: string
-  surfaces: Surface[]
-}
-
 export interface RoomType {
   id: string
   name: string
@@ -80,18 +67,6 @@ export const allRooms = roomTypes.flatMap(type => type.images)
 export const roomById = (id: string | null | undefined) => allRooms.find(room => room.id === id) ?? allRooms[0]!
 export const roomTypeOf = (room: RoomImage) => roomTypes.find(type => type.images.includes(room)) ?? roomTypes[0]!
 
-/** Positions a texture over its surface, as the approved studio does. */
-export const surfaceStyle = (surface: Surface) => ({
-  left: `${surface.x * 100}%`,
-  top: `${surface.y * 100}%`,
-  width: `${surface.w * 100}%`,
-  height: `${surface.h * 100}%`,
-  clipPath: `polygon(${surface.clip.map(([x, y]) => `${x * 100}% ${y * 100}%`).join(",")})`,
-})
-
-/** One product (image and name) on each painted surface. */
-export type Assignments = Record<string, { productId: string; name: string; imageUrl: string }>
-
 /** A room design the customer saved (kept in this browser). */
 export interface SavedVisual {
   id: string
@@ -113,40 +88,4 @@ export function readVisuals(): SavedVisual[] {
 
 export function writeVisuals(visuals: SavedVisual[]) {
   localStorage.setItem(VISUALS_KEY, JSON.stringify(visuals.slice(-24)))
-}
-
-function loadImage(src: string) {
-  return new Promise<HTMLImageElement>((resolve, reject) => {
-    const image = new Image()
-    image.crossOrigin = "anonymous"
-    image.onload = () => resolve(image)
-    image.onerror = () => reject(new Error(`Could not load ${src}`))
-    image.src = src
-  })
-}
-
-/** Draws the room with its painted surfaces on a 1600x1200 canvas and returns a JPEG. */
-export async function composeRoom(room: RoomImage, assignments: Assignments): Promise<Blob> {
-  const canvas = document.createElement("canvas")
-  canvas.width = 1600
-  canvas.height = 1200
-  const context = canvas.getContext("2d")
-  if (!context) throw new Error("This browser cannot draw the room design.")
-  context.drawImage(await loadImage(room.image), 0, 0, canvas.width, canvas.height)
-  for (const surface of room.surfaces) {
-    const assigned = assignments[surface.id]
-    if (!assigned) continue
-    const texture = await loadImage(assigned.imageUrl)
-    const x = surface.x * canvas.width, y = surface.y * canvas.height, w = surface.w * canvas.width, h = surface.h * canvas.height
-    context.save()
-    context.beginPath()
-    surface.clip.forEach(([cx, cy], index) => (index ? context.lineTo(x + cx * w, y + cy * h) : context.moveTo(x + cx * w, y + cy * h)))
-    context.closePath()
-    context.clip()
-    context.globalAlpha = 0.67
-    context.globalCompositeOperation = "multiply"
-    context.drawImage(texture, x, y, w, h)
-    context.restore()
-  }
-  return new Promise((resolve, reject) => canvas.toBlob(blob => (blob ? resolve(blob) : reject(new Error("The room design could not be saved."))), "image/jpeg", 0.9))
 }

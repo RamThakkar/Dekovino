@@ -289,6 +289,7 @@ export function CustomDesigns() {
         <h3 style={{ margin: "10px 0" }}>{item.title} · {item.code}</h3>
         <p>Sent {day(item.raisedAtUtc)}{item.designer?.name ? ` · Designer ${item.designer.name}` : ""}</p>
         {item.brief && <p>{item.brief}</p>}
+        {item.status === "Delivered" && item.hotspots.length > 0 && <p><a className="btn" href={`#visualizer?design=${item.id}&return=%23custom`}><Icon name="ScanEye" size={18} /> Try designs in your room</a>{item.looks.length > 0 && <span className="tiny muted"> · {item.looks.length} saved {item.looks.length === 1 ? "version" : "versions"}</span>}</p>}
         <div className="stack">
           {item.referenceImageUrl && <figure className="request-figure"><img className="request-image" src={item.referenceImageUrl} alt={`Your room photo for ${item.code}`} /><figcaption className="tiny muted">Your photo</figcaption></figure>}
           {item.resultImageUrl && <figure className="request-figure"><img className="request-image" src={item.resultImageUrl} alt={`Designed room for ${item.code}`} /><figcaption className="tiny"><a className="text-link" href={item.resultImageUrl} target="_blank" rel="noopener noreferrer" download>Download the design</a></figcaption></figure>}

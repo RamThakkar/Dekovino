@@ -514,11 +514,22 @@ def _(t):
     t.ctx.design_assigned = True
 
 
-@S.case("Privacy: the result reaches the customer only when returned", kind=SECURITY, priority=P1, needs=("design_assigned",),
+@S.case("Privacy: the result reaches the customer only when returned", kind=SECURITY, priority=P1, needs=("design_assigned", "store_products"),
         expected="Before return: hasResultImage but no link; after return: Delivered with a link; design-ready notice")
 def _(t):
     rid = t.ctx.design_id
     t.status(t.post(f"/api/designer/design-requests/{rid}/start", "meera"), 200)
+    # The hotspots on the customer's photo: the room is ready to return with them alone.
+    walnut, oak = t.ctx.store_products["BRV-1001"]["id"], t.ctx.store_products["BRV-1002"]["id"]
+    square = [{"x": 0.2, "y": 0.2}, {"x": 0.5, "y": 0.2}, {"x": 0.5, "y": 0.6}, {"x": 0.2, "y": 0.6}]
+    hotspots = [{"id": "wall", "name": "Feature wall", "points": square, "suggestedProductIds": [walnut, oak], "pickProductId": walnut},
+                {"id": "shutter", "name": "Top shutters", "points": square[:3], "suggestedProductIds": [], "pickProductId": None}]
+    t.status(t.put(f"/api/designer/design-requests/{rid}/hotspots", "meera", {"hotspots": [dict(hotspots[0], points=square[:2])]}), 422)
+    r = t.status(t.put(f"/api/designer/design-requests/{rid}/hotspots", "meera", {"hotspots": hotspots}), 200)
+    t.check(r.field("isReadyToReturn") and len(r.field("hotspots")) == 2, "ready with hotspots", r.json)
+    hidden = t.status(t.get(f"/api/customer/design-requests/{rid}", "customer"), 200)
+    t.check(hidden.field("hotspots") == [], "hidden until returned", hidden.json)
+    t.ctx.hotspots_set = True
     key = upload_png(t, "meera", "design-result", "kitchen-final.png")
     t.status(t.put(f"/api/designer/design-requests/{rid}/result", "meera", {"uploadKey": key}), 200)
     before = t.status(t.get(f"/api/customer/design-requests/{rid}", "customer"), 200)
@@ -529,6 +540,20 @@ def _(t):
     t.status(t.get(None, url=after.field("resultImageUrl")), 200)
     t.check("design-ready" in notice_kinds(t, "customer", rid), "the customer is told")
     t.ctx.design_returned = True
+
+
+@S.case("The customer saves versions of the returned room", priority=P1, needs=("hotspots_set", "design_returned"),
+        expected="The customer sees the hotspots; a version with a design on a hotspot saves; an unknown hotspot is 422")
+def _(t):
+    rid = t.ctx.design_id
+    r = t.status(t.get(f"/api/customer/design-requests/{rid}", "customer"), 200)
+    t.check([h["id"] for h in r.field("hotspots")] == ["wall", "shutter"], "hotspots visible", r.json)
+    oak = t.ctx.store_products["BRV-1002"]["id"]
+    look = {"id": "v1", "name": "Warm walnut", "assignments": {"wall": oak}, "savedAtUtc": "2026-01-01T00:00:00Z"}
+    saved = t.status(t.put(f"/api/customer/design-requests/{rid}/looks", "customer", {"looks": [look]}), 200)
+    t.check(saved.field("looks")[0]["assignments"] == {"wall": oak}, "the version is saved", saved.json)
+    t.status(t.put(f"/api/customer/design-requests/{rid}/looks", "customer", {"looks": [dict(look, assignments={"floor": oak})]}), 422)
+    t.status(t.put(f"/api/customer/design-requests/{rid}/looks", "customer2", {"looks": [look]}), 404)
 
 
 @S.case("Privacy: the admin never sees the customer's photo or design", kind=SECURITY, priority=P1, needs=("design_returned",),

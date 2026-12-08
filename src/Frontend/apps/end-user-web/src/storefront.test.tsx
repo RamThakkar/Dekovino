@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, http, HttpResponse, screen, setupMockServer, vi, waitFor, within } from "@dekovino/testing"
 import { fixtures, renderInApp, testApiBaseUrl as api } from "@dekovino/app-shell/testing"
 import { ThemeProvider } from "@dekovino/app-shell"
-import type { Cart, CustomerOrder, CustomerProfile, StoreProduct } from "@dekovino/api-client"
+import type { Cart, CustomerOrder, CustomerProfile, DesignLook, DesignRequest, StoreProduct } from "@dekovino/api-client"
 import App from "./App"
 
 const id = (n: number) => `1a2b3c4d-5e6f-0718-293a-4b5c6d7e8f${String(n).padStart(2, "0")}`
@@ -15,6 +15,14 @@ const product: StoreProduct = {
   catalogueId: null, dimensions: "8 x 4 ft", finishes: ["Matt", "Gloss"], discountType: null, discountValue: null, inStock: true,
   imageUrl: `${api}/api/files/public/oak.jpg`, thumbnailUrl: `${api}/api/files/public/oak-thumb.jpg`,
 }
+const walnut: StoreProduct = { ...product, id: id(11), name: "Walnut Gloss", designCode: "ALP-002", imageUrl: `${api}/api/files/public/walnut.jpg`, thumbnailUrl: `${api}/api/files/public/walnut-thumb.jpg` }
+const room = (overrides: Partial<DesignRequest> = {}): DesignRequest => ({
+  id: id(80), code: "DSR-0009", title: "Master bedroom", brief: null, customerName: "Asha Patel", customerMobile: null, packageId: id(81), designer: { id: id(82), name: "Meera Iyer" },
+  status: "Delivered", referenceImageUrl: `${api}/api/files/local/room.jpg`, raisedAtUtc: "2026-10-01T09:00:00Z", statusChangedAtUtc: "2026-10-03T09:00:00Z", resultImageUrl: null,
+  isReadyToReturn: false, startedAtUtc: "2026-10-02T09:00:00Z", deliveredAtUtc: "2026-10-03T09:00:00Z", hasReferenceImage: true, hasResultImage: false,
+  hotspots: [{ id: "wall", name: "Feature wall", points: [{ x: 0.2, y: 0.2 }, { x: 0.6, y: 0.2 }, { x: 0.6, y: 0.7 }], suggestedProductIds: [product.id, id(11)], pickProductId: product.id }],
+  looks: [], ...overrides,
+})
 const address = { id: id(20), label: "Home", recipientName: "Asha Patel", recipientMobile: "9820011001", line: "12 MG Road", city: "Ahmedabad", state: "Gujarat", pincode: "380009", isDefault: true }
 const profile = (overrides: Partial<CustomerProfile> = {}): CustomerProfile => ({
   userId: id(30), mobile: "+919820011001", name: "Asha Patel", email: null, profileComplete: true, termsVersion: "2026-01", termsAcceptedAtUtc: "2026-01-01T00:00:00Z", addresses: [address], ...overrides,
@@ -45,6 +53,7 @@ function backend({ cart: startCart = [] as Cart["lines"], current = order() } = 
   const calls: string[] = []
   let lines = startCart
   let placed = current
+  let designed = room()
   const cart = (): Cart => ({ lines, designCount: lines.length, itemCount: lines.reduce((sum, line) => sum + line.quantity, 0) })
   server.use(
     http.get(`${api}/api/auth/me`, () => HttpResponse.json(customerUser)),
@@ -55,7 +64,14 @@ function backend({ cart: startCart = [] as Cart["lines"], current = order() } = 
     http.get(`${api}/api/store/offers`, () => HttpResponse.json([])),
     http.get(`${api}/api/store/products/filters`, () => HttpResponse.json({ groups: ["Woodgrain"], finishes: ["Matt", "Gloss"] })),
     http.get(`${api}/api/store/products`, ({ request }) => { calls.push(`products ${new URL(request.url).search}`); return HttpResponse.json(paged([product])) }),
-    http.get(`${api}/api/store/products/:id`, () => HttpResponse.json({ product, description: "A warm oak woodgrain.", catalogue: null, related: [] })),
+    http.get(`${api}/api/store/products/:id`, ({ params }) => HttpResponse.json({ product: params.id === walnut.id ? walnut : product, description: "A warm oak woodgrain.", catalogue: null, related: [] })),
+    http.get(`${api}/api/customer/design-requests`, () => HttpResponse.json([designed])),
+    http.put(`${api}/api/customer/design-requests/:id/looks`, async ({ request }) => {
+      const { looks } = await request.json() as { looks: DesignLook[] }
+      calls.push(`looks ${JSON.stringify(looks.map(look => ({ name: look.name, assignments: look.assignments })))}`)
+      designed = { ...designed, looks }
+      return HttpResponse.json(designed)
+    }),
     http.post(`${api}/api/customer/auth/code`, async ({ request }) => {
       const { mobile } = await request.json() as { mobile: string }
       calls.push(`code ${mobile}`)
@@ -199,5 +215,19 @@ describe("Customer storefront", () => {
     await user.click(within(sheet).getByRole("button", { name: /Send enquiry/ }))
     await waitFor(() => expect(calls).toContain(`enquiry ${JSON.stringify({ productId: product.id, question: "Short question: is it available in 1 mm?", contactConsent: true })}`))
     expect(await screen.findByText(/Enquiry ENQ-0007 sent/)).toBeInTheDocument()
+  })
+
+  it("opens the customer's own room with the designer's pick, and saves a version to the account", async () => {
+    const calls = backend()
+    const { user } = open(`#visualizer?design=${id(80)}`, true)
+
+    expect(await screen.findByAltText("Woodgrain Oak on Feature wall")).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Suggested" })).toHaveAttribute("aria-pressed", "true")
+    await user.click(screen.getByRole("button", { name: "Apply Walnut Gloss to Feature wall" }))
+    expect(await screen.findByAltText("Walnut Gloss on Feature wall")).toBeInTheDocument()
+
+    await user.click(screen.getByRole("button", { name: "Save room" }))
+    await waitFor(() => expect(calls).toContain(`looks ${JSON.stringify([{ name: "Version 1", assignments: { wall: id(11) } }])}`))
+    expect(await screen.findByText("Version 1 of Master bedroom saved to your account.")).toBeInTheDocument()
   })
 })

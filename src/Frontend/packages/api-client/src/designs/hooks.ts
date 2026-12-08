@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query';
 import type { FilesApi } from '../files/api';
 import type { DesignerRequestsApi } from './api';
-import type { DesignRequest, PagedDesignRequests, SearchMyDesignRequestsParams } from './schemas';
+import type { DesignRequest, Hotspot, PagedDesignRequests, SearchMyDesignRequestsParams } from './schemas';
 
 /** Upload purpose of a finished design (Storage:UploadPolicies). */
 export const DESIGN_RESULT_PURPOSE = 'design-result';
@@ -52,6 +52,7 @@ export function useDesignRequestActions(
       mutationFn: async ({ id, file }: { id: string; file: File }) => api.attachResult(id, await files.upload(DESIGN_RESULT_PURPOSE, file)),
       ...options,
     }),
+    saveHotspots: useMutation({ mutationFn: ({ id, hotspots }: { id: string; hotspots: Hotspot[] }) => api.saveHotspots(id, hotspots), ...options }),
     returnToCustomer: useMutation({ mutationFn: (id: string) => api.returnToCustomer(id), ...options }),
     nudgeCustomer: useMutation({ mutationFn: (id: string) => api.nudgeCustomer(id), ...options }),
   };
