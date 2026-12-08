@@ -190,12 +190,12 @@ test("ADM-OFR-007 Package prices: add a package, switch it off, then remove it",
   expect((await json<Paged<unknown>>(`/api/billing/packages?search=${run}`)).totalCount).toBe(0)
 })
 
-test("ADM-OFR-008 These screens no longer say sample data; orders still does", async () => {
+test("ADM-OFR-008 These screens no longer say sample data; payments still does", async () => {
   for (const section of ["offers", "ranges", "packages"]) {
     await open(section)
     await expect(page.getByRole("note")).toHaveCount(0)
   }
-  await open("orders")
+  await open("payments")
   await expect(page.getByRole("note")).toContainText("Sample data.")
 })
 

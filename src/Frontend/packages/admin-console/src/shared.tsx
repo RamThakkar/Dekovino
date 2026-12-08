@@ -1,6 +1,11 @@
 import { useClients } from "@dekovino/api-client"
 import { QueryState, formError, useApi, useNotify } from "@dekovino/app-shell"
+import { ModuleTitle } from "@dekovino/portal-kit/ModuleTitle"
+import "@dekovino/portal-kit/catalogue-console.css"
+import "@dekovino/portal-kit/feedback.css"
+import "@dekovino/portal-kit/record-toolbar.css"
 import { useEffect, useState, type ComponentType, type ReactNode } from "react"
+import "./admin-console.css"
 
 /** The icon component the apps pass in (LocalIcon). */
 export type IconType = ComponentType<{ name: string; size?: number }>
@@ -95,4 +100,34 @@ export function ConfirmRemove({ name, note, busy, onConfirm, onCancel }: { name:
 /** Label/value pairs for a record's detail panel. */
 export function Facts({ label, facts }: { label: string; facts: [string, ReactNode][] }) {
   return <dl className="feedback-facts" aria-label={label}>{facts.map(([name, value]) => <div key={name}><dt>{name}</dt><dd>{value}</dd></div>)}</dl>
+}
+
+/** The filter bar above a list. */
+export function Filters({ label, children }: { label: string; children: ReactNode }) {
+  return <section className="record-toolbar" aria-label={label}><div className="record-toolbar-main catalogue-filters">{children}</div></section>
+}
+
+/** A status badge in a table or detail panel. */
+export function Status({ value }: { value: string }) {
+  return <span className="table-status" data-status={value}>{value}</span>
+}
+
+/** Splits "InProgress" into "In progress" for display. */
+export const words = (value: string) => value.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/ (\w)/g, (_, letter: string) => ` ${letter.toLowerCase()}`)
+
+export const money = (value: number | null, currency = "INR") =>
+  value === null ? "Quote pending" : value.toLocaleString("en-IN", { style: "currency", currency, minimumFractionDigits: 0, maximumFractionDigits: 2 })
+
+/** The screen heading: eyebrow, title with a back button, description and an optional action. */
+export function Heading({ Icon, eyebrow, title, description, back, backLabel, action }: {
+  Icon: IconType; eyebrow: string; title: string; description: string; back: () => void; backLabel: string; action?: ReactNode
+}) {
+  return <header className="catalogue-heading">
+    <div>
+      <p className="eyebrow">{eyebrow}</p>
+      <ModuleTitle Icon={Icon} onBack={back} label={backLabel}>{title}</ModuleTitle>
+      <p>{description}</p>
+    </div>
+    {action}
+  </header>
 }

@@ -206,7 +206,7 @@ test("ADM-PRT-009 A client with dealers can't be removed; after its dealer, it c
 })
 
 test("ADM-PRT-010 Screens still on sample data say so", async () => {
-  await open("orders")
+  await open("payments")
   await expect(page.getByRole("note")).toContainText("Sample data.")
   await open("clients")
   await expect(page.getByRole("note")).toHaveCount(0)

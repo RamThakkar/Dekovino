@@ -1,0 +1,207 @@
+import { expect, test, type APIRequestContext, type Page } from "@playwright/test"
+import { accounts, apiAs, samplePassword, signIn, unexpectedServerErrors, waitForAuthWindow } from "../../support/qa"
+
+// One QA session through the order console, enquiries, custom designs, users, designers,
+// dashboard access and pincodes on the real API. The admin raises the order, enquiry and
+// design request through the API first, so the run never depends on other tests' data;
+// every change made on screen is then checked through the API.
+test.describe.configure({ mode: "serial" })
+
+const run = Date.now().toString().slice(-8)
+const nextYear = `${new Date().getFullYear() + 1}-12-31`
+const pincode = `5${run.slice(-5)}`
+
+type Paged<T> = { items: T[]; totalCount: number }
+let page: Page
+let admin: APIRequestContext
+const made = { orderId: "", orderCode: "", enquiryId: "", designId: "", designerId: "", grantId: "", alphaUserId: "", alphaClientId: "" }
+
+const open = (hash: string) => page.evaluate(next => { location.hash = next }, hash)
+const dropdown = (name: RegExp) => page.getByRole("combobox", { name })
+async function json<T>(path: string): Promise<T> {
+  const response = await admin.get(path)
+  expect(response.status(), `GET ${path}`).toBe(200)
+  return (await response.json()) as T
+}
+async function post<T>(path: string, data: unknown): Promise<T> {
+  const response = await admin.post(path, { data })
+  expect(response.status(), `POST ${path}: ${await response.text()}`).toBe(201)
+  return (await response.json()) as T
+}
+
+test.beforeAll(async ({ browser }) => {
+  page = await browser.newPage()
+  admin = await apiAs(accounts.admin)
+  // The sample company (Alpha) and its sign-in user.
+  const users = await json<Paged<{ id: string; email: string | null; clientId: string | null }>>(`/api/access/user-management?search=${encodeURIComponent(accounts.client)}`)
+  const alpha = users.items.find(item => item.email === accounts.client)!
+  made.alphaUserId = alpha.id
+  made.alphaClientId = alpha.clientId!
+  // A direct order for one of Alpha's products, delivered to a pincode an existing order uses.
+  const products = await json<Paged<{ id: string }>>(`/api/catalogue/clients/${made.alphaClientId}/products?pageSize=1`)
+  const existing = await json<Paged<{ id: string }>>("/api/ordering/orders?pageSize=1")
+  const deliveryPincode = (await json<{ deliveryPincode: string }>(`/api/ordering/orders/${existing.items[0]!.id}`)).deliveryPincode
+  const order = await post<{ summary: { id: string; code: string } }>("/api/ordering/orders", {
+    clientId: made.alphaClientId, route: "Direct", dealerId: null, productId: products.items[0]!.id, quantity: 3,
+    customerName: `QA Customer ${run}`, customerMobile: null, deliveryAddress: "QA address", deliveryPincode, total: null, customerUserId: null, finish: null,
+  })
+  made.orderId = order.summary.id
+  made.orderCode = order.summary.code
+  made.enquiryId = (await post<{ id: string }>("/api/engagement/enquiries", {
+    clientId: made.alphaClientId, subject: `QA question ${run}`, question: "Is this laminate fire rated?", customerName: `QA Customer ${run}`, customerMobile: null, productId: null, customerUserId: null,
+  })).id
+  made.designId = (await post<{ id: string }>("/api/engagement/design-requests", {
+    title: `QA design ${run}`, brief: null, customerName: `QA Customer ${run}`, customerMobile: null, packageId: null, referenceImageUploadKey: null, customerUserId: null,
+  })).id
+})
+
+test.afterAll(async () => {
+  test.setTimeout(180_000)
+  if (made.designerId) await admin.delete(`/api/access/designers/${made.designerId}`)
+  if (made.grantId) await admin.delete(`/api/access/dashboard-access/${made.grantId}`)
+  await admin.delete(`/api/serviceability/pincodes/${pincode}`)
+  await admin.dispose()
+  await page.close()
+  // Sign-in and refresh share 10 a minute per address; leave the next suite a full window.
+  await waitForAuthWindow()
+})
+
+test.afterEach(async ({}, testInfo) => {
+  await testInfo.attach("screen", { body: await page.screenshot({ fullPage: true }), contentType: "image/png" })
+})
+
+test("ADM-OPS-001 The order console lists the orders the API returns", async () => {
+  await page.goto("./")
+  await signIn(page, accounts.admin, samplePassword)
+  await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible()
+
+  await open("orders")
+  const listed = await json<Paged<{ code: string }>>("/api/ordering/orders?pageSize=100")
+  const table = page.getByRole("region", { name: "Orders", exact: true })
+  await expect(table).toContainText(`${listed.items.length} ${listed.items.length === 1 ? "record" : "records"}`)
+  await expect(table).toContainText(made.orderCode)
+  await expect(page.getByRole("note")).toHaveCount(0)
+})
+
+test("ADM-OPS-002 Payment needs a quote first; with the quote the order moves to payment done", async () => {
+  await open(`orders?record=${made.orderId}`)
+  await dropdown(/^Move to/).selectOption({ label: "Payment done" })
+  await page.getByRole("button", { name: "Update status" }).click()
+  await expect(page.getByRole("alert")).toContainText("quoted total")
+
+  await page.getByLabel("Quoted total (₹)").fill("4500")
+  await page.getByRole("button", { name: "Save quote" }).click()
+  await expect(page.getByText(`The quote for ${made.orderCode} is saved.`)).toBeVisible()
+  await dropdown(/^Move to/).selectOption({ label: "Payment done" })
+  await page.getByLabel("Note (optional)").fill("QA payment")
+  await page.getByRole("button", { name: "Update status" }).click()
+  await expect(page.getByText(`${made.orderCode} is now payment done.`)).toBeVisible()
+
+  const saved = await json<{ summary: { status: string; total: number }; history: { to: string; note: string | null }[] }>(`/api/ordering/orders/${made.orderId}`)
+  expect(saved.summary).toMatchObject({ status: "PaymentDone", total: 4500 })
+  expect(saved.history.at(-1)).toMatchObject({ to: "PaymentDone", note: "QA payment" })
+})
+
+test("ADM-OPS-003 Enquiries: the platform answers a customer's question", async () => {
+  await open(`enquiries?record=${made.enquiryId}`)
+  await expect(page.getByLabel("Enquiry details")).toContainText("Is this laminate fire rated?")
+  await page.getByLabel("Answer for the customer").fill("Yes, this laminate is rated class B1 for fire safety.")
+  await page.getByRole("button", { name: "Save answer" }).click()
+
+  await expect(page.getByLabel("Enquiry details")).toContainText("class B1")
+  expect(await json<{ status: string; answer: string }>(`/api/engagement/enquiries/${made.enquiryId}`)).toMatchObject({ status: "Answered" })
+})
+
+test("ADM-OPS-004 Custom designs: a new request is assigned to the sample designer", async () => {
+  const designers = await json<Paged<{ id: string; name: string; email: string | null; status: string }>>("/api/access/designers?pageSize=100")
+  const meera = designers.items.find(item => item.email === accounts.designer)!
+  await open(`designs?record=${made.designId}`)
+  await dropdown(/^Assign to/).selectOption({ value: meera.id })
+  await page.getByRole("button", { name: "Save designer" }).click()
+
+  await expect(page.getByText(new RegExp(`is assigned to ${meera.name}`))).toBeVisible()
+  expect(await json<{ status: string; designer: { id: string } }>(`/api/engagement/design-requests/${made.designId}`)).toMatchObject({ status: "Assigned", designer: { id: meera.id } })
+})
+
+test("ADM-PPL-001 Designer access: add a designer with a work area, then revoke access", async () => {
+  await open("designers")
+  await page.getByRole("button", { name: "Add designer" }).click()
+  await page.getByLabel("Name", { exact: true }).fill(`QA Designer ${run}`)
+  await page.getByLabel("Employee ID").fill(`QA-${run}`)
+  await page.locator("input[name=workAreas]").first().check()
+  await page.getByRole("button", { name: "Save designer" }).click()
+  await expect(page.getByText(`QA Designer ${run} saved.`)).toBeVisible()
+  made.designerId = new URLSearchParams(new URL(page.url()).hash.split("?")[1]).get("record") ?? ""
+
+  await page.getByRole("button", { name: "Revoke access" }).click()
+  await expect(page.getByText(`QA Designer ${run}'s access is revoked.`)).toBeVisible()
+  const found = await json<Paged<{ id: string; status: string; workAreas: unknown[] }>>(`/api/access/designers?search=${run}`)
+  expect(found.items.find(item => item.id === made.designerId)).toMatchObject({ status: "Revoked" })
+})
+
+test("ADM-PPL-002 User Management: create a user with module access", async () => {
+  await open("users")
+  await page.getByRole("button", { name: "Create user" }).click()
+  await page.getByLabel("Name", { exact: true }).fill(`QA User ${run}`)
+  await dropdown(/^Role/).selectOption({ index: 1 })
+  await page.getByLabel("Role ID").fill(`QA-U-${run}`)
+  await page.getByLabel("Email").fill(`qa.user.${run}@sample.dekovino.local`)
+  await page.getByLabel("WhatsApp number").fill(`+9196${run}`)
+  await page.getByLabel("Password", { exact: true }).fill(`Qa-User-${run}!`)
+  await page.getByLabel("Confirm password").fill(`Qa-User-${run}!`)
+  await page.locator(".user-matrix tbody tr").first().locator("input").nth(1).check()
+  await page.getByRole("button", { name: "Create user" }).click()
+
+  await expect(page.getByText(`QA User ${run} saved.`)).toBeVisible()
+  const found = await json<Paged<{ email: string; modules: { view: boolean; add: boolean }[] }>>(`/api/access/user-management?search=${run}`)
+  expect(found.items[0]).toMatchObject({ email: `qa.user.${run}@sample.dekovino.local` })
+  expect(found.items[0]!.modules[0]).toMatchObject({ view: true, add: true })
+})
+
+test("ADM-PPL-003 Dashboard access: grant the sample company a dashboard until next year", async () => {
+  const dashboards = await json<{ key: string; label: string }[]>("/api/access/dashboard-access/dashboards")
+  const granted = await json<Paged<{ dashboard: { key: string }; user: { id: string } | null }>>(`/api/access/dashboard-access?clientId=${made.alphaClientId}&pageSize=100`)
+  const free = dashboards.find(item => !granted.items.some(grant => grant.user?.id === made.alphaUserId && grant.dashboard.key === item.key))
+  test.skip(!free, "The sample company already has every dashboard.")
+  const clients = await json<Paged<{ id: string; name: string }>>("/api/partners/clients?pageSize=100")
+
+  await open("access")
+  await page.getByRole("button", { name: "Grant access" }).click()
+  await dropdown(/^Client/).selectOption({ label: clients.items.find(item => item.id === made.alphaClientId)!.name })
+  await dropdown(/^User/).selectOption({ value: made.alphaUserId })
+  await dropdown(/^Dashboard/).selectOption({ value: free!.key })
+  await page.getByLabel("Access end date").fill(nextYear)
+  await page.getByRole("button", { name: "Save access" }).click()
+
+  await expect(page.getByText(new RegExp(`can see ${free!.label} until`))).toBeVisible()
+  made.grantId = new URLSearchParams(new URL(page.url()).hash.split("?")[1]).get("record") ?? ""
+  const saved = await json<Paged<{ id: string; validTill: string; status: string }>>(`/api/access/dashboard-access?clientId=${made.alphaClientId}&pageSize=100`)
+  expect(saved.items.find(item => item.id === made.grantId)).toMatchObject({ validTill: nextYear, status: "Active" })
+})
+
+test("ADM-PPL-004 Pincodes: register one, then switch delivery off", async () => {
+  await open("pincodes")
+  await page.getByRole("button", { name: "Add pincode" }).click()
+  await page.getByLabel("Pincode").fill(pincode)
+  await page.getByLabel("Region").fill(`QA region ${run}`)
+  await page.getByRole("button", { name: "Save pincode" }).click()
+  await expect(page.getByText(`Pincode ${pincode} is registered.`)).toBeVisible()
+
+  await page.getByLabel("Search pincodes").fill(pincode)
+  await page.getByRole("row", { name: new RegExp(pincode) }).getByRole("button", { name: "Switch off" }).click()
+  await expect(page.getByText(`Pincode ${pincode} is switched off.`)).toBeVisible()
+  expect(await json<{ isServiceable: boolean }>(`/api/serviceability/pincodes/${pincode}`)).toMatchObject({ isServiceable: false })
+})
+
+test("ADM-PPL-005 Only notifications and payments still say sample data", async () => {
+  for (const section of ["orders", "enquiries", "designs", "users", "designers", "access", "pincodes"]) {
+    await open(section)
+    await expect(page.getByRole("note")).toHaveCount(0)
+  }
+  await open("payments")
+  await expect(page.getByRole("note")).toContainText("Sample data.")
+})
+
+test("ADM-PPL-006 The session left no unexpected errors in the API log", async () => {
+  expect(unexpectedServerErrors()).toEqual([])
+})
