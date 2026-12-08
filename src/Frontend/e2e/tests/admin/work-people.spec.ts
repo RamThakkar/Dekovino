@@ -143,7 +143,7 @@ test("ADM-PPL-002 User Management: create a user with module access", async () =
   await open("users")
   await page.getByRole("button", { name: "Create user" }).click()
   await page.getByLabel("Name", { exact: true }).fill(`QA User ${run}`)
-  await dropdown(/^Role/).selectOption({ index: 1 })
+  await dropdown(/^Role/).selectOption({ label: "Employee" })
   await page.getByLabel("Role ID").fill(`QA-U-${run}`)
   await page.getByLabel("Email").fill(`qa.user.${run}@sample.dekovino.local`)
   await page.getByLabel("WhatsApp number").fill(`+9196${run}`)
