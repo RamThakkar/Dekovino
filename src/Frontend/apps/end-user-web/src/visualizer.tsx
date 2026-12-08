@@ -53,6 +53,9 @@ export function Visualizer({ place }: { place: Place }) {
   const [fullscreen, setFullscreen] = useState(false)
   const [suggestedOnly, setSuggestedOnly] = useState(true)
   const applied = useRef<string | null>(null)
+  const stageRef = useRef<HTMLDivElement>(null)
+  const sceneRef = useRef<HTMLDivElement>(null)
+  const [aspects, setAspects] = useState<Record<string, number>>({})
 
   const mine = myRooms.rooms.find(item => item.room.id === roomId)
   const room: RoomImage = mine?.room ?? allRooms.find(item => item.id === roomId) ?? allRooms[0]!
@@ -81,6 +84,25 @@ export function Visualizer({ place }: { place: Place }) {
     applied.current = product.id
     setRooms(current => ({ ...current, [room.id]: { ...current[room.id], [room.surfaces[0]!.id]: { productId: product.id, name: product.name, imageUrl: product.imageUrl } } }))
   }, [start.data, room, savedId, designId])
+
+  // The photo covers the stage at its own proportions (the approved studio's fit): the scene
+  // is sized in pixels so the surfaces, which are fractions of the photo, stay on the photo.
+  const aspect = aspects[room.image] ?? 4 / 3
+  useEffect(() => {
+    const stage = stageRef.current, scene = sceneRef.current
+    if (!stage || !scene) return
+    const fit = () => {
+      const { width, height } = stage.getBoundingClientRect()
+      const w = Math.max(width, height * aspect)
+      scene.style.width = `${w}px`
+      scene.style.height = `${w / aspect}px`
+    }
+    fit()
+    if (typeof ResizeObserver === "undefined") return
+    const observer = new ResizeObserver(fit)
+    observer.observe(stage)
+    return () => observer.disconnect()
+  }, [aspect])
 
   useEffect(() => {
     const update = () => setFullscreen(!!document.fullscreenElement)
@@ -143,8 +165,9 @@ export function Visualizer({ place }: { place: Place }) {
   if (designId && !mine && myRooms.pending) return <section className="wrap section"><div className="loading" role="status" aria-label="Loading your room" /></section>
   return <section className={`visualizer-studio ${materialsOpen ? "" : "materials-closed"} ${panels ? "" : "panels-hidden"}`} aria-label="Interactive room visualizer">
     <h1 className="sr-only">DEKOVINO room visualizer</h1>
-    <div className="studio-stage"><div className="studio-scene">
-      <img className="studio-room-image" src={room.image} alt={`${room.name} · Illustrative interior`} />
+    <div ref={stageRef} className="studio-stage"><div ref={sceneRef} className="studio-scene">
+      <img className="studio-room-image" src={room.image} alt={`${room.name} · Illustrative interior`}
+        onLoad={event => { const { naturalWidth: w, naturalHeight: h } = event.currentTarget; if (w && h) setAspects(current => ({ ...current, [room.image]: w / h })) }} />
       <div className="studio-surface-layers">{room.surfaces.map(item => {
         const assigned = assignments[item.id]
         return assigned ? <img key={item.id} className="studio-surface-texture" style={surfaceStyle(item)} data-surface-id={item.id} src={assigned.imageUrl} alt={`${assigned.name} on ${item.name}`} /> : null

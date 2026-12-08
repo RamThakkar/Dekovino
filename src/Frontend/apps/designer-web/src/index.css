@@ -372,6 +372,9 @@ main#main-content { width:min(1220px,100%); margin:0 auto; padding:34px 38px 80p
 .hotspot-head p:not(.eyebrow) { margin:0; color:var(--muted); max-width:640px; }
 .hotspot-tools { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
 .hotspot-toggle { display:inline-flex; gap:6px; align-items:center; font-weight:700; }
+.hotspot-toggle input { width:18px; height:18px; margin:0; accent-color:var(--green); }
+.hotspot-stage.shows-picks polygon:not(.is-selected) { fill:transparent; }
+.hotspot-stage.shows-picks polygon.is-selected { fill:color-mix(in srgb,#fff 8%,transparent); }
 .hotspot-workspace { display:grid; grid-template-columns:minmax(0,1fr) 320px; gap:18px; align-items:start; }
 .hotspot-stage { position:relative; overflow:hidden; border-radius:10px; background:var(--green-soft); touch-action:none; user-select:none; }
 .hotspot-stage > img:first-child { display:block; width:100%; height:auto; }
