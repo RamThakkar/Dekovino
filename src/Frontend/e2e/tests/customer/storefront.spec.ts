@@ -179,6 +179,8 @@ test("CUS-UI-010 The room returned with hotspots opens in My rooms with the desi
 })
 
 test("CUS-UI-007 Sign out returns to guest browsing", async () => {
+  // The visualizer is full screen (no shop header): go back to the shop first.
+  await page.evaluate(() => { location.hash = "home" })
   await page.getByLabel("Account menu").click()
   await page.getByRole("button", { name: "Sign out" }).click()
   await page.evaluate(() => { location.hash = "orders" })
