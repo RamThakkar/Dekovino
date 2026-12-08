@@ -12,7 +12,8 @@ export interface Session {
   /** The signed-in user (GET /api/auth/me), once loaded. */
   user: CurrentUser | undefined;
   userQuery: UseQueryResult<CurrentUser>;
-  signIn(email: string, password: string): Promise<void>;
+  /** Signs in with an email, or with `{ mobile }`. */
+  signIn(identity: string | { mobile: string }, password: string): Promise<void>;
   changePassword(currentPassword: string, newPassword: string): Promise<void>;
   signOut(): Promise<void>;
 }
@@ -52,8 +53,8 @@ export function SessionProvider({ children }: { children: ReactNode }): ReactNod
   const userQuery = useCurrentUser(api.auth, auth.isAuthenticated && !restoring);
 
   const signIn = useCallback(
-    async (email: string, password: string) => {
-      const tokens = await api.auth.login(email.trim(), password);
+    async (identity: string | { mobile: string }, password: string) => {
+      const tokens = await api.auth.login(typeof identity === 'string' ? identity.trim() : { mobile: identity.mobile.trim() }, password);
       queryClient.removeQueries({ queryKey: authKeys.all });
       auth.login(tokens.accessToken, tokens.refreshToken);
     },

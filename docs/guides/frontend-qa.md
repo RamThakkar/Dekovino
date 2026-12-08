@@ -268,6 +268,31 @@ Razorpay, Gmail and MSG91 or Gupshup are switched on by settings:
 [payments-and-messaging.md](payments-and-messaging.md). Every other screen shows a "Sample data" note until its step
 wires it.
 
+### Browser QA cases (dealer app)
+
+`src/Frontend/e2e/tests/dealer/dealer-portal.spec.ts`. The admin places a dealer order for the
+sample dealer (Shree Laminates) through the API; the dealer signs in with its **mobile
+number** (the shared sign-in takes `identifier: "mobile"`) and takes the order through.
+
+| ID | Checks |
+|---|---|
+| DLR-UI-001 | A signed-out visitor sees the dealer sign-in, by mobile number |
+| DLR-UI-002 | The dealer signs in and has the order's brand active (switches it on if needed; the API confirms) |
+| DLR-UI-003 | The overview counts match `GET /api/dealer/overview` |
+| DLR-UI-004 | A new request is confirmed with quantity, delivery days and the price (the API says Confirmed) |
+| DLR-UI-005 | After payment the customer's details show, and the order goes out today |
+| DLR-UI-006 | Uploading the challan completes the order (Delivered, challan saved) |
+| DLR-UI-007 | A reload keeps the dealer signed in |
+| DLR-UI-008 | Sign out ends the session, also after a reload |
+| DLR-UI-009 | The API logged no unexpected errors |
+
+Unit tests: `apps/dealer-web/src/dealer.test.tsx` (confirm with a pending quote, the 30-day
+limit, fulfilment with the challan upload, brand activation).
+
+**Dealer app status:** every screen uses the API: overview, buy order requests, pending
+fulfilment, completed orders (with the challan), notifications, access and brands. A dealer
+with no active brand sees the brand activation page first.
+
 ## Wiring the next screen (the checklist for steps 2 to 6)
 
 1. **API client.** Add `packages/api-client/src/<area>/` with `schemas.ts` (Zod; use

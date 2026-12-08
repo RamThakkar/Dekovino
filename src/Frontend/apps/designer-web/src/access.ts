@@ -1,5 +1,5 @@
 import type { CurrentUser } from "@dekovino/api-client"
-import type { ModuleId } from "./data"
+import type { ModuleId } from "./navigation"
 
 export type ModuleAction = "view" | "add" | "edit"
 

@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Shared portal UI kit from the approved client design: tables, uploads, proof viewer, account menu, demo state.",
+  "description": "Shared portal UI kit from the approved client design: tables, uploads, proof viewer, account menu, icons.",
   "sideEffects": [
     "**/*.css"
   ],
@@ -18,10 +18,7 @@
       "style": "./src/catalogue-console.css",
       "default": "./src/catalogue-console.css"
     },
-    "./catalogue-store.js": "./src/catalogue-store.js",
     "./csv": "./src/csv.ts",
-    "./demo-attachments": "./src/demo-attachments.ts",
-    "./demo-data/designer-data": "./src/demo-data/designer-data.ts",
     "./feedback-table.css": {
       "style": "./src/feedback-table.css",
       "default": "./src/feedback-table.css"
