@@ -14,7 +14,8 @@ export const designRequestSchema = z.object({
   customerName: z.string(),
   customerMobile: z.string().nullable(),
   packageId: z.guid().nullable(),
-  designer: z.object({ id: z.guid(), name: z.string() }).nullable(),
+  // The admin list may not resolve a designer's name; an empty name then.
+  designer: z.object({ id: z.guid(), name: z.string().nullable().transform((name) => name ?? ''), employeeId: z.string().nullable().optional() }).nullable(),
   status: designRequestStatusSchema,
   referenceImageUrl: z.string().nullable(),
   raisedAtUtc: z.string(),

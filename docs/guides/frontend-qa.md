@@ -15,7 +15,7 @@ No app has its own copy of start-up, HTTP, logging or session code. Each app's
 | `@dekovino/api-client` | The one `HttpClient` (access token, correlation id, ProblemDetails errors, one silent refresh on 401) and an endpoint module per backend area: Zod schemas, API functions and TanStack Query hooks |
 | `@dekovino/auth` | Token storage and claims: the access token in memory, the refresh token in this tab's `sessionStorage` |
 | `@dekovino/portal-kit` | The client-approved UI components (`AccountMenu`, `LocalIcon`, consoles, tables) |
-| `@dekovino/admin-console` | Platform screens wired to the API that both the Super Admin and the designer app show (clients, dealers, products, product categories, banners, e-catalogues, promo codes, discounted ranges and package prices), and `can(user, area, action)` for the `SuperAdmin.<Area>.<View/Add/Edit>` permissions |
+| `@dekovino/admin-console` | Platform screens wired to the API that both the Super Admin and the designer app show (every admin screen except notifications and payments), and `can(user, area, action)` for the `SuperAdmin.<Area>.<View/Add/Edit>` permissions |
 | `@dekovino/config` | TypeScript base config and the shared Vite settings (`appViteSettings`: paths, ports, the `/api` proxy) |
 | `@dekovino/testing` | The test tools, one version for everything: Vitest, Testing Library, MSW, jest-dom, `setupMockServer`, `fakeJwt` |
 
@@ -131,7 +131,7 @@ image, return, nudge) and notifications use the API. Each menu entry shows only 
 designer holds its permission (their work areas). The shared consoles behind those entries
 use the API for clients, dealers, products, banners, e-catalogues, promotions and discounted
 ranges (the same `@dekovino/admin-console` screens as the admin app). Enquiries and orders
-still run on sample data until the admin steps wire them, and show a "Sample data" note.
+use the API too, so every designer screen is on the API.
 
 ### Browser QA cases (client app)
 
@@ -235,9 +235,32 @@ add, price check, switch off and a duplicate name).
 Checkout doesn't apply promotions yet (the API says so); the screens say it too. The
 Payments page still shows sample packages; payments are a later step.
 
-**Admin app status:** sign-in, the overview, Onboard clients, Manage clients, Dealers,
-Brand Management, Products, Product categories, Banners, Upload e-catalogue, Promo codes,
-Discounted range and Package prices use the API. Every other screen shows a "Sample data" note until its step
+### Browser QA cases (admin app, steps 4 and 5: work queues and people)
+
+`src/Frontend/e2e/tests/admin/work-people.spec.ts`. The admin first raises a direct order, an
+enquiry and a design request through the API, so the run never depends on other tests.
+Orders, enquiries, design requests and users have no delete in the API, so those carry the
+run number; the designer, dashboard grant and pincode are removed at the end.
+
+| ID | Checks |
+|---|---|
+| ADM-OPS-001 | The order console lists the orders `GET /api/ordering/orders` returns |
+| ADM-OPS-002 | Payment is refused before a quote (API message); with the quote the order moves to payment done, with the note in its history |
+| ADM-OPS-003 | Enquiries: the platform answers a question (the API says Answered) |
+| ADM-OPS-004 | Custom designs: a new request is assigned to the sample designer |
+| ADM-PPL-001 | Designer access: add a designer with a work area, then revoke access |
+| ADM-PPL-002 | User Management: create a user with module access (Add switches View on) |
+| ADM-PPL-003 | Dashboard access: grant the sample company a dashboard until next year |
+| ADM-PPL-004 | Pincodes: register one, then switch delivery off |
+| ADM-PPL-005 | Only notifications and payments still say sample data |
+| ADM-PPL-006 | The API logged no unexpected errors |
+
+Unit tests: `packages/admin-console/src/work-people.test.tsx` (order quote and status with the
+API's refusal, enquiry answer, designer assignment, user create with the module matrix,
+designer add and revoke, dashboard grant, pincode conflict, register and switch off).
+
+**Admin app status:** every screen uses the API except Notifications and Payments, which
+still show browser-local sample data and say so. Every other screen shows a "Sample data" note until its step
 wires it.
 
 ## Wiring the next screen (the checklist for steps 2 to 6)

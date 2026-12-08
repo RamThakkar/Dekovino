@@ -25,7 +25,7 @@ public sealed class UserManagementService
 
     public UserFormOptionsDto FormOptions() => new(
         Options.UserRoles.Select(r => new RoleChoiceDto(r.Name, r.Kind)).ToList(),
-        Options.PortalModules.Select(m => new ModuleChoiceDto(m.Key, m.Label)).ToList());
+        Options.PortalModules.Select(m => new ModuleChoiceDto(m.Key, m.Label, m.Add.Length > 0, m.Edit.Length > 0)).ToList());
 
     public async Task<PagedResult<UserDto>> SearchAsync(SearchUsersQuery query, CancellationToken cancellationToken = default)
     {

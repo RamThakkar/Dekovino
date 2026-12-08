@@ -1,0 +1,125 @@
+import { useManagedUsers, usePeopleMutation, useUserOptions, type ManagedUser, type ModuleAccessInput } from "@dekovino/api-client"
+import { QueryState, useApi, useSession } from "@dekovino/app-shell"
+import { FeedbackTable } from "@dekovino/portal-kit/FeedbackTable"
+import { PasswordInput } from "@dekovino/portal-kit/PasswordInput"
+import { SelectControl } from "@dekovino/portal-kit/SelectControl"
+import { useState, type FormEvent } from "react"
+import { can } from "./permissions"
+import { AccessRestricted, Facts, Filters, Heading, InputError, Status, text, useHashPlace, useRun, type IconType } from "./shared"
+
+type Matrix = Record<string, { view: boolean; add: boolean; edit: boolean }>
+const actions = ["view", "add", "edit"] as const
+
+/**
+ * User Management on the API: platform users, their role and Role ID, and which modules they
+ * may view, add to and edit. Follows SuperAdmin.Users.*. Passwords are set on create; a
+ * forgotten password goes through the sign-in page's reset.
+ */
+export function UserConsole({ Icon }: { Icon: IconType }) {
+  const api = useApi()
+  const { user } = useSession()
+  const canAdd = can(user, "Users", "Add")
+  const canEdit = can(user, "Users", "Edit")
+  const { run, error, setError } = useRun()
+  const [editing, setEditing] = useState<ManagedUser | "new" | null>(null)
+  const [query, setQuery] = useState("")
+  const [role, setRole] = useState("")
+  const place = useHashPlace("users", () => { setEditing(null); setError("") })
+  const options = useUserOptions(api.people)
+  const users = useManagedUsers(api.people, { ...(query.trim() ? { search: query.trim() } : {}), ...(role ? { role } : {}) })
+  const all = useManagedUsers(api.people)
+  const save = usePeopleMutation(({ form, modules, previous }: { form: FormData; modules: ModuleAccessInput[]; previous: ManagedUser | null }) => {
+    const input = { name: text(form, "name"), role: text(form, "role"), referenceId: text(form, "referenceId"), email: text(form, "email"), whatsApp: text(form, "whatsApp"), modules }
+    return previous ? api.people.updateUser(previous.id, input) : api.people.createUser({ ...input, password: String(form.get("password") ?? "") })
+  })
+
+  if (!can(user, "Users")) return <AccessRestricted />
+  const detail = place.record ? all.data?.items.find(item => item.id === place.record) : undefined
+
+  async function submit(event: FormEvent<HTMLFormElement>, matrix: Matrix) {
+    event.preventDefault()
+    const form = new FormData(event.currentTarget)
+    const previous = editing && editing !== "new" ? editing : null
+    const modules = Object.entries(matrix).filter(([, flags]) => flags.view || flags.add || flags.edit).map(([key, flags]) => ({ key, ...flags }))
+    const saved = await run(async () => {
+      if (!text(form, "name") || !text(form, "role") || !text(form, "referenceId") || !text(form, "email")) throw new InputError("Enter the name, role, Role ID and email.")
+      if (!modules.length) throw new InputError("Select at least one module.")
+      if (modules.some(item => (item.add || item.edit) && !item.view)) throw new InputError("Add and Edit need View.")
+      if (!previous && form.get("password") !== form.get("confirm")) throw new InputError("The passwords do not match.")
+      return save.mutateAsync({ form, modules, previous })
+    }, result => `${result.name} saved.`)
+    if (saved.ok) { setEditing(null); place.go("", saved.value.id) }
+  }
+
+  return <section className="shared-catalogue feedback-console">
+    <Heading Icon={Icon} eyebrow="Admin / Users" title="User Management" description="Platform users, their role and the modules they can view, add to and edit."
+      back={() => { if (editing) setEditing(null); else if (place.record) place.go(); else location.hash = "overview" }} backLabel={place.record || editing ? "Back to users" : "Back to dashboard"}
+      action={!editing && !place.record && canAdd ? <button type="button" className="catalogue-button" onClick={() => { setEditing("new"); setError("") }}><Icon name="Plus" size={18} />Create user</button> : undefined} />
+    {error && <p role="alert" className="catalogue-error">{error}</p>}
+    {editing ? <QueryState query={options} label="the roles and modules">{choices => <UserForm Icon={Icon} editing={editing} choices={choices} busy={save.isPending}
+        onSubmit={(event, matrix) => void submit(event, matrix)} onCancel={() => { setEditing(null); setError("") }} />}</QueryState>
+      : place.record ? <QueryState query={all} label="the user">{() => detail ? <article className="feedback-panel">
+          <h2>{detail.name}</h2>
+          <Facts label="User details" facts={[
+            ["Role", detail.role ?? "None"], ["Role ID", detail.referenceId ?? "None"], ["Email", detail.email ?? "None"], ["WhatsApp", detail.whatsApp ?? "None"],
+            ["Status", <Status key="s" value={detail.isActive ? "Active" : "Inactive"} />],
+            ["Modules", detail.modules.map(item => `${item.label} (${actions.filter(action => item[action]).join(", ")})`).join("; ") || "None"],
+          ]} />
+          {canEdit && <div className="feedback-actions"><button type="button" className="catalogue-button" onClick={() => { setEditing(detail); setError("") }}><Icon name="Pencil" size={18} />Edit user</button></div>}
+        </article> : <p>This user no longer exists.</p>}</QueryState>
+      : <>
+          <Filters label="User filters">
+            <label>Search users<input type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Name, email, Role ID or WhatsApp" /></label>
+            <label>Role<SelectControl Icon={Icon} value={role} onChange={event => setRole(event.target.value)}><option value="">All roles</option>{options.data?.roles.map(item => <option key={item.name}>{item.name}</option>)}</SelectControl></label>
+          </Filters>
+          <QueryState query={users} label="the users">{page => <FeedbackTable<ManagedUser> rows={page.items} Icon={Icon} label="Users" onOpen={row => place.go("", row.id)} columns={[
+            { key: "name", label: "Name", value: row => row.name, render: row => <strong className="table-record-name">{row.name}</strong> },
+            { key: "role", label: "Role", value: row => row.role ?? "" },
+            { key: "ref", label: "Role ID", value: row => row.referenceId ?? "" },
+            { key: "email", label: "Email", value: row => row.email ?? "" },
+            { key: "modules", label: "Modules", value: row => String(row.modules.length).padStart(3, "0"), render: row => String(row.modules.length) },
+            { key: "status", label: "Status", value: row => (row.isActive ? "Active" : "Inactive"), render: row => <Status value={row.isActive ? "Active" : "Inactive"} /> },
+          ]} />}</QueryState>
+        </>}
+  </section>
+}
+
+function UserForm({ Icon, editing, choices, busy, onSubmit, onCancel }: {
+  Icon: IconType; editing: ManagedUser | "new"; choices: { roles: { name: string }[]; modules: { key: string; label: string; canAdd: boolean; canEdit: boolean }[] }; busy: boolean
+  onSubmit: (event: FormEvent<HTMLFormElement>, matrix: Matrix) => void; onCancel: () => void
+}) {
+  const current = editing === "new" ? null : editing
+  const [matrix, setMatrix] = useState<Matrix>(() => Object.fromEntries((current?.modules ?? []).map(item => [item.key, { view: item.view, add: item.add, edit: item.edit }])))
+  const toggle = (key: string, action: typeof actions[number], on: boolean) => setMatrix(previous => {
+    const flags = { ...(previous[key] ?? { view: false, add: false, edit: false }), [action]: on }
+    if (action !== "view" && on) flags.view = true // Add and Edit need View.
+    if (action === "view" && !on) { flags.add = false; flags.edit = false }
+    return { ...previous, [key]: flags }
+  })
+  return <form className="feedback-panel feedback-grid" noValidate onSubmit={event => onSubmit(event, matrix)}>
+    <h2 className="full">{current ? `Edit ${current.name}` : "Create user"}</h2>
+    <label>Name<input name="name" required maxLength={200} defaultValue={current?.name ?? ""} /></label>
+    <label>Role<SelectControl Icon={Icon} name="role" defaultValue={current?.role ?? ""}><option value="">Choose a role</option>{choices.roles.map(item => <option key={item.name}>{item.name}</option>)}</SelectControl></label>
+    <label>Role ID<input name="referenceId" required maxLength={64} placeholder="Employee ID, client or dealer code" defaultValue={current?.referenceId ?? ""} /></label>
+    <label>Email<input name="email" type="email" required maxLength={256} defaultValue={current?.email ?? ""} /></label>
+    <label>WhatsApp number<input name="whatsApp" type="tel" required defaultValue={current?.whatsApp ?? ""} /></label>
+    {!current && <>
+      <label>Password<PasswordInput Icon={Icon} name="password" required autoComplete="new-password" /></label>
+      <label>Confirm password<PasswordInput Icon={Icon} name="confirm" required autoComplete="new-password" /></label>
+      <p className="full">At least 12 characters, with an upper-case and a lower-case letter, a digit and a symbol.</p>
+    </>}
+    <fieldset className="full"><legend>Module access</legend>
+      <table className="feedback-table user-matrix"><thead><tr><th scope="col">Module</th>{actions.map(action => <th key={action} scope="col">{action[0]!.toUpperCase() + action.slice(1)}</th>)}</tr></thead>
+        <tbody>{choices.modules.map(item => <tr key={item.key}><th scope="row">{item.label}</th>{actions.map(action => <td key={action}>
+          {/* Some modules are view only: no Add or Edit right to grant. */}
+          {(action === "view" || (action === "add" ? item.canAdd : item.canEdit))
+            ? <input type="checkbox" aria-label={`${item.label}: ${action}`} checked={!!matrix[item.key]?.[action]} onChange={event => toggle(item.key, action, event.target.checked)} />
+            : <span aria-hidden="true">–</span>}
+        </td>)}</tr>)}</tbody></table>
+    </fieldset>
+    <div className="full feedback-actions">
+      <button type="submit" className="catalogue-button" disabled={busy}><Icon name="Save" size={18} />{busy ? "Saving…" : current ? "Save changes" : "Create user"}</button>
+      <button type="button" onClick={onCancel}>Cancel</button>
+    </div>
+  </form>
+}

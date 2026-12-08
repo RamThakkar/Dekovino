@@ -24,7 +24,8 @@ public sealed record UserDto(
 
 public sealed record RoleChoiceDto(string Name, UserKind Kind);
 
-public sealed record ModuleChoiceDto(string Key, string Label);
+/// <summary>A portal module and whether it has Add and Edit rights (some modules are view only).</summary>
+public sealed record ModuleChoiceDto(string Key, string Label, bool CanAdd, bool CanEdit);
 
 /// <summary>The form's choices: assignable roles and the portal modules of the matrix.</summary>
 public sealed record UserFormOptionsDto(IReadOnlyList<RoleChoiceDto> Roles, IReadOnlyList<ModuleChoiceDto> Modules);

@@ -1,49 +1,32 @@
 import { appLinks } from "@dekovino/portal-kit/app-links"
 import { completeDemoOrder } from "@dekovino/portal-kit/demo-records"
-import { FeedbackTable } from "@dekovino/portal-kit/FeedbackTable"
-import { FileUpload } from "@dekovino/portal-kit/FileUpload"
-import { BannerConsole, CategoryConsole, ECatalogueConsole, PackageConsole, PartnerConsole, ProductConsole, PromotionConsole } from "@dekovino/admin-console"
+import {
+  BannerConsole, CategoryConsole, DashboardAccessConsole, DesignRequestConsole, DesignerConsole, ECatalogueConsole, EnquiryConsole, OrderConsole,
+  PackageConsole, PartnerConsole, PincodeConsole, ProductConsole, PromotionConsole, UserConsole,
+} from "@dekovino/admin-console"
 import { useLocalData, type DemoNotice } from "@dekovino/portal-kit/feedback-state"
 import { AccountMenu } from "@dekovino/portal-kit/AccountMenu"
 import { ModuleTitle } from "@dekovino/portal-kit/ModuleTitle"
 import { SampleDataNotice } from "@dekovino/portal-kit/SampleDataNotice"
-import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react"
+import { useEffect, useState, type ReactNode } from "react"
 import { LocalIcon } from "@dekovino/portal-kit/LocalIcon"
 import { useSession, useTheme } from "@dekovino/app-shell"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Card, CardAction, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
-import { Checkbox } from "@/components/ui/checkbox"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
-import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field"
-import { Input } from "@/components/ui/input"
-import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
-import { Separator } from "@/components/ui/separator"
-import { Textarea } from "@/components/ui/textarea"
-import { editable, fields, initialData, modules, primaryNavigation, productClients, type CollectionId, type DemoData, type ModuleId, type Notice, type Row } from "./data"
+import { initialData, modules, primaryNavigation, type DemoData, type ModuleId } from "./data"
 import { PaymentsPage } from "./payments-page"
 import { BrandManagement } from "./brand-management"
-import { UserManagement } from "./user-management"
 import { OverviewContent } from "./overview"
 
 
-// Screens that read and save through the API. Every other screen still shows browser-local
-// sample data and says so; remove a screen from that state by adding it here once wired.
-const apiSections = new Set<ModuleId>(["overview", "onboard-clients", "clients", "dealers", "brand-management", "products", "categories", "banners", "catalogues", "offers", "ranges", "packages"])
+// Every screen reads and saves through the API except notifications and payments, which
+// still show browser-local sample data and say so.
+const apiSections = new Set<ModuleId>(modules.map(item => item.id).filter(id => id !== "notifications" && id !== "payments"))
 
 const storageKey = "dk-admin-demo-v1"
 const productSeedKey = "dk-admin-products-workbook-v2"
-const designerModules = ["Products", "Banners", "Discounts", "Custom designs", "Clients", "Dealers", "Orders", "Enquiries"]
-const prefixes: Record<CollectionId, string> = { products: "PRD", banners: "BAN", offers: "OFF", ranges: "RNG", designs: "REQ", designers: "DSN", clients: "CLI", dealers: "DLR", enquiries: "ENQ", access: "ACC", orders: "ORD", packages: "PKG" }
-const collectionCopy: Record<CollectionId, { singular: string; plural: string }> = {
-  products: { singular: "product", plural: "products" }, banners: { singular: "banner", plural: "banners" },
-  offers: { singular: "promo code", plural: "promo codes" }, ranges: { singular: "range item", plural: "range items" },
-  designs: { singular: "design request", plural: "design requests" }, designers: { singular: "designer", plural: "designers" },
-  clients: { singular: "client", plural: "clients" }, dealers: { singular: "dealer", plural: "dealers" },
-  enquiries: { singular: "enquiry", plural: "enquiries" }, access: { singular: "dashboard grant", plural: "dashboard grants" },
-  orders: { singular: "order", plural: "orders" }, packages: { singular: "package", plural: "packages" },
-}
-
 function readData(): DemoData {
   try {
     const stored = JSON.parse(localStorage.getItem(storageKey) || "null") as DemoData | null
@@ -89,254 +72,38 @@ function currentModule(): ModuleId {
 }
 
 
-function collectionFor(id: ModuleId): CollectionId | null {
-  if (id === "onboard-clients") return "clients"
-  if (id === "overview" || id === "users" || id === "notifications" || id === "payments" || id === "brand-management" || id === "catalogues" || id === "categories") return null
-  return id
-}
-
-function idFor(kind: CollectionId, rows: Row[]) {
-  const max = rows.reduce((n, row) => Math.max(n, Number(row.id.split("-").at(-1)) || 0), 0)
-  return `${prefixes[kind]}-${String(max + 1).padStart(3, "0")}`
-}
-
-function visibleStatus(row: Row, kind: CollectionId) {
-  if (kind === "banners" && row.expiry && row.expiry < new Date().toISOString().slice(0, 10)) return "Expired"
-  return row.status || "Draft"
-}
-
-function Status({ value }: { value: string }) {
-  const variant = /overdue|expired|revoked|failed/i.test(value) ? "destructive" : /active|completed|done/i.test(value) ? "secondary" : "outline"
-  return <Badge variant={variant}>{value}</Badge>
-}
-
-function ActionIcon({ name }: { name: string }) { return <LocalIcon name={name} size={18} data-icon="inline-start" /> }
-
 function SectionHeading({ eyebrow, title, description, action, onBack, backLabel }: { eyebrow: string; title: string; description: string; action?: ReactNode; onBack?: () => void; backLabel?: string }) {
   return <div className="section-heading"><div><p className="eyebrow">{eyebrow}</p><ModuleTitle Icon={LocalIcon} onBack={onBack || (currentModule() === "overview" ? undefined : () => { location.hash = "overview" })} label={backLabel || "Back to dashboard"}>{title}</ModuleTitle><p>{description}</p></div>{action}</div>
 }
 
-function RecordForm({ kind, record, defaults, onSave, onCancel, title }: { kind: CollectionId; record?: Row; defaults?: Row; onSave: (row: Row) => void; onCancel: () => void; title?: string }) {
-  const [error, setError] = useState("")
-  const [fileNames, setFileNames] = useState<Record<string, string>>({})
-  const [modulesGranted, setModulesGranted] = useState<string[]>(() => record?.modules?.split(",").map(value => value.trim()).filter(Boolean) || ["Custom designs"])
-  const config = fields[kind] || []
-
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    setError("")
-    const values: Row = { ...(record || defaults || { id: "" }) }
-    const form = new FormData(event.currentTarget)
-    for (const field of config) {
-      if (field.key === "modules") {
-        values.modules = modulesGranted.join(", ")
-        continue
-      }
-      const entry = form.get(field.key)
-      if (field.kind === "file") {
-        if (entry instanceof File && entry.name) values[field.key] = entry.name
-      } else values[field.key] = String(entry || "").trim()
-      if (field.required && !values[field.key]) { setError(`${field.label} is required.`); return }
-    }
-    if (kind === "designers" && !modulesGranted.length) { setError("Select at least one module."); return }
-    if (kind === "banners" && values.expiry && values.expiry < new Date().toISOString().slice(0, 10)) { setError("Choose an expiry date after today."); return }
-    if (kind === "offers" && values.validTill && values.validTill < new Date().toISOString().slice(0, 10)) { setError("Choose an offer end date after today."); return }
-    if (kind === "packages" && (Number(values.price) <= 0 || Number(values.days) <= 0)) { setError("Enter a price and validity period greater than zero."); return }
-    if (kind === "products") {
-      if (values.discount === "Yes" && (!values.discountType || !values.discountValue || Number(values.discountValue) <= 0 || values.discountType === "Percentage" && Number(values.discountValue) > 100)) { setError("Choose a discount type and enter a valid value."); return }
-      if (values.discount !== "Yes") { values.discountType = ""; values.discountValue = "" }
-      const client = productClients.find(item => item.name.toLowerCase() === values.client.toLowerCase())
-      if (client) values.clientId = client.id
-      else if (values.client !== (record || defaults)?.client && values.clientId === (record || defaults)?.clientId) values.clientId = ""
-    }
-    onSave(values)
-  }
-
-  function showDatePicker(id: string) {
-    const input = document.getElementById(id)
-    if (!(input instanceof HTMLInputElement)) return
-    if (typeof input.showPicker === "function") input.showPicker()
-    else input.focus()
-  }
-
-  return <Card className="edit-card">
-    <CardHeader>
-      <CardTitle>{title || (record ? `Edit ${record.name}` : `Add ${collectionCopy[kind].singular}`)}</CardTitle>
-      <CardDescription>Changes here are saved in this browser. They do not update live accounts or storefront content.</CardDescription>
-    </CardHeader>
-    <CardContent>
-      <form id="record-form" onSubmit={submit}>
-        <FieldGroup className="form-grid">
-          {config.map(field => {
-            if (field.key === "modules") return <FieldSet className="full-field" key={field.key}>
-              <FieldLegend>Work area access</FieldLegend>
-              <FieldDescription>Choose the areas this designer can open.</FieldDescription>
-              <div className="module-choices">{designerModules.map(option => <label key={option} className="module-choice"><Checkbox checked={modulesGranted.includes(option)} onCheckedChange={checked => setModulesGranted(current => checked ? [...current, option] : current.filter(value => value !== option))} /><span>{option}</span></label>)}</div>
-            </FieldSet>
-
-            const id = `field-${field.key}`
-            const fileName = fileNames[field.key] || record?.[field.key] || defaults?.[field.key]
-            return <Field key={field.key} className={field.kind === "textarea" ? "full-field" : undefined} data-invalid={error === `${field.label} is required.` || undefined}>
-              <FieldLabel htmlFor={id}>{field.label}{field.required ? " *" : ""}</FieldLabel>
-              {field.kind === "textarea" ? <Textarea id={id} name={field.key} defaultValue={record?.[field.key] || defaults?.[field.key] || ""} required={field.required} aria-invalid={error === `${field.label} is required.`} />
-                : field.kind === "select" ? <NativeSelect className="w-full" id={id} name={field.key} defaultValue={record?.[field.key] || defaults?.[field.key] || ""} required={field.required}><NativeSelectOption value="">Select an option</NativeSelectOption>{field.options?.map(option => <NativeSelectOption key={option} value={option}>{option}</NativeSelectOption>)}</NativeSelect>
-                  : field.kind === "file" ? <>
-                    <FileUpload Icon={LocalIcon} id={id} name={field.key} selectedName={fileName} placeholder="Attach an image" helper={fileName ? "Choose a different image" : "PNG, JPG or WebP"} accept="image/png,image/jpeg,image/webp" aria-describedby={`${id}-help`} onChange={event => setFileNames(current => ({ ...current, [field.key]: event.target.files?.[0]?.name || "" }))} />
-                    <FieldDescription id={`${id}-help`}>Only the filename is saved in this browser. Image preview is pending.</FieldDescription>
-                  </>
-                    : field.kind === "date" ? <div className="date-control"><Input id={id} name={field.key} type="date" defaultValue={record?.[field.key] || defaults?.[field.key] || ""} required={field.required} aria-invalid={error === `${field.label} is required.`} /><button type="button" aria-label={`Choose ${field.label.toLowerCase()}`} onClick={() => showDatePicker(id)}><LocalIcon name="CalendarDays" size={18} /></button></div>
-                      : <Input id={id} name={field.key} type={field.kind || "text"} defaultValue={record?.[field.key] || defaults?.[field.key] || ""} min={field.kind === "number" ? "0" : undefined} required={field.required} aria-invalid={error === `${field.label} is required.`} />}
-            </Field>
-          })}
-        </FieldGroup>
-        {error && <FieldError>{error}</FieldError>}
-        <div className="form-actions"><Button type="submit"><ActionIcon name="Save" />{record ? "Save changes" : `Save ${collectionCopy[kind].singular}`}</Button><Button type="button" variant="outline" onClick={onCancel}>Cancel</Button></div>
-      </form>
-    </CardContent>
-  </Card>
-}
-
-function InfoRow({ label, value }: { label: string; value: string }) { return <div className="info-row"><dt>{label}</dt><dd>{value || "—"}</dd></div> }
-
-function recordSummary(row: Row) {
-  const context = row.client || row.catalogue || row.customer || row.dashboard || row.type || row.employeeId
-  return context ? `${row.id} · ${context}` : row.id
-}
-
 function EmptyList({ search, label = "records", actionLabel }: { search: boolean; label?: string; actionLabel?: string }) { return <Empty className="empty-result"><EmptyHeader><EmptyMedia variant="icon"><LocalIcon name={search ? "SearchX" : "Inbox"} size={18} /></EmptyMedia><EmptyTitle>{search ? "No matching results" : `No ${label.toLowerCase()} yet`}</EmptyTitle><EmptyDescription>{search ? "Try a different keyword or status." : actionLabel ? `Choose ${actionLabel} to create the first one.` : "New items will appear here when available."}</EmptyDescription></EmptyHeader></Empty> }
-
-function csvCell(value: string) { return `"${value.replaceAll('"', '""')}"` }
-function parseCSV(text: string): string[][] {
-  const rows: string[][] = []; let row: string[] = []; let cell = ""; let quoted = false
-  for (let i = 0; i < text.length; i++) {
-    const char = text[i]
-    if (char === '"' && quoted && text[i + 1] === '"') { cell += '"'; i++ }
-    else if (char === '"') quoted = !quoted
-    else if (char === "," && !quoted) { row.push(cell); cell = "" }
-    else if ((char === "\n" || char === "\r") && !quoted) { if (char === "\r" && text[i + 1] === "\n") i++; row.push(cell); if (row.some(value => value.trim())) rows.push(row); row = []; cell = "" }
-    else cell += char
-  }
-  row.push(cell); if (row.some(value => value.trim())) rows.push(row)
-  if (quoted) throw new Error("The CSV contains an unclosed quoted value.")
-  return rows
-}
 
 function App() {
   const [section, setSection] = useState<ModuleId>(currentModule)
-  const [data, setData] = useState<DemoData>(readData)
-  const [query, setQuery] = useState(() => sessionStorage.getItem("dk-admin-query-" + currentModule()) || "")
-  const [statusFilter, setStatusFilter] = useState(() => sessionStorage.getItem("dk-admin-status-" + currentModule()) || "all")
-  const [selectedId, selectRecord] = useState<string | null>(() => new URLSearchParams(location.hash.split("?")[1]).get("record"))
-  function setSelectedId(id: string | null) { const [path, search] = location.hash.split("?"); const params = new URLSearchParams(search); if (id) params.set("record", id); else params.delete("record"); history.pushState(null, "", path + (params.size ? "?" + params : "")); selectRecord(id) }
-  const [editing, setEditing] = useState<Row | "new" | null>(null)
-  const [confirmRemove, setConfirmRemove] = useState(false)
+  // Notifications and payments are not wired yet; they still read the browser-local sample data.
+  const [data] = useState<DemoData>(readData)
   const [mobileNav, setMobileNav] = useState(false)
   const [sidebarCollapsed, setSidebarCollapsed] = useState(() => localStorage.getItem("dk-admin-sidebar-collapsed") === "true")
   const [subnavOpen, setSubnavOpen] = useState(false)
   const [message, setMessage] = useState("")
-  const [orderRoute,setOrderRoute] = useState("Dealer")
   const [externalNotices] = useLocalData<DemoNotice[]>("dk-feedback-notifications-v1",()=>[])
   const allNotices = [...externalNotices,...data.notifications]
-  const uploadRef = useRef<HTMLInputElement>(null)
   const { theme, setTheme } = useTheme()
   const { user, signOut } = useSession()
   const module = modules.find(item => item.id === section) || modules[0]
-  const collection = collectionFor(section)
   const secondaryPages = modules.filter(item => item.group === module.group && (module.group === "Platform" || module.group === "Clients" || module.group === "Users"))
-  const rows = useMemo(() => collection ? data[collection] : [], [collection, data])
-  const selected = rows.find(row => row.id === selectedId)
-  const canEdit = collection && editable.includes(collection)
-  const filtered = useMemo(() => rows.filter(row => {
-    const matchesText = !query || Object.values(row).some(value => value.toLowerCase().includes(query.toLowerCase()))
-    const matchesStatus = statusFilter === "all" || visibleStatus(row, collection!) === statusFilter
-    return matchesText && matchesStatus && (collection !== "orders" || row.route === orderRoute)
-  }), [rows, query, statusFilter, collection, orderRoute])
-  const statuses = [...new Set(rows.map(row => visibleStatus(row, collection!)))]
 
-  useEffect(() => { sessionStorage.setItem("dk-admin-query-" + section, query); sessionStorage.setItem("dk-admin-status-" + section, statusFilter) }, [query, statusFilter, section])
-  useEffect(() => { localStorage.setItem(storageKey, JSON.stringify(data)) }, [data])
   useEffect(() => { localStorage.setItem("dk-admin-sidebar-collapsed", String(sidebarCollapsed)) }, [sidebarCollapsed])
   useEffect(() => {
-    const update = () => { const id = currentModule(); setSection(id); selectRecord(new URLSearchParams(location.hash.split("?")[1]).get("record")); setEditing(null); setQuery(sessionStorage.getItem("dk-admin-query-" + id) || ""); setStatusFilter(sessionStorage.getItem("dk-admin-status-" + id) || "all"); setMobileNav(false); setSubnavOpen(false); setMessage("") }
+    const update = () => { setSection(currentModule()); setMobileNav(false); setSubnavOpen(false); setMessage("") }
     window.addEventListener("hashchange", update)
     window.addEventListener("popstate", update)
     return () => { window.removeEventListener("hashchange", update); window.removeEventListener("popstate", update) }
   }, [])
 
-  function go(id: ModuleId) { window.history.pushState(null, "", `#${id}`); setSection(id); selectRecord(null); setEditing(null); setQuery(""); setStatusFilter("all"); setMobileNav(false); setSubnavOpen(false); setMessage(""); if (id === "users") window.dispatchEvent(new HashChangeEvent("hashchange")) }
-  function flash(text: string) { setMessage(text); window.setTimeout(() => setMessage(""), 6000) }
-  function notice(text: string, recipient: string) {
-    const entry: Notice = { id: `N-${Date.now()}`, text, recipient, time: new Date().toLocaleString("en-IN") }
-    setData(current => ({ ...current, notifications: [entry, ...current.notifications] }))
-    flash(`Request logged for ${recipient}. No message was sent.`)
-  }
-  function save(row: Row) {
-    if (!collection) return
-    const key = collection
-    const existing = data[key]
-    const uniqueField = key === "products" ? "designId" : key === "designers" ? "employeeId" : key === "clients" ? "email" : key === "dealers" ? "mobile" : ""
-    if (uniqueField && row[uniqueField] && existing.some(item => item.id !== row.id && item[uniqueField]?.toLowerCase() === row[uniqueField].toLowerCase())) { flash(`This ${uniqueField} is already used by another record.`); return null }
-    const value: Row = { ...row, id: row.id || idFor(key, existing), status: row.status || (key === "banners" ? "Scheduled" : key === "offers" || key === "products" ? "Draft" : "Active") }
-    setData(current => ({ ...current, [key]: row.id ? current[key].map(item => item.id === row.id ? value : item) : [value, ...current[key]] }))
-    if (section === "onboard-clients") go("clients")
-    setSelectedId(value.id); setEditing(null); flash(`${value.name} saved in this browser.`)
-    return value
-  }
-  function remove(row: Row) {
-    if (!collection) return
-    const key = collection
-    setData(current => ({ ...current, [key]: current[key].filter(item => item.id !== row.id) }))
-    setSelectedId(null); setConfirmRemove(false); flash(`${row.name} removed from this workspace.`)
-  }
-  function toggleAccess(row: Row) {
-    if (!collection) return
-    const key = collection
-    const next = row.status === "Revoked" ? "Active" : "Revoked"
-    setData(current => ({ ...current, [key]: current[key].map(item => item.id === row.id ? { ...item, status: next } : item) }))
-    flash(`${row.name} is now marked ${next.toLowerCase()} in this workspace.`)
-  }
-  function exportCSV() {
-    if (!collection) return
-    const keys = ["id", ...(fields[collection] || []).filter(field => field.kind !== "file").map(field => field.key), "status"]
-    const csv = [keys.map(csvCell).join(","), ...rows.map(row => keys.map(key => csvCell(row[key] || "")).join(","))].join("\r\n")
-    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }))
-    const link = document.createElement("a"); link.href = url; link.download = `sample-${collection}.csv`; link.click(); URL.revokeObjectURL(url)
-    flash(`Downloaded ${rows.length} ${collection} ${rows.length === 1 ? "record" : "records"} as CSV.`)
-  }
-  async function importCSV(file: File) {
-    if (collection !== "clients" && collection !== "dealers") return
-    const key = collection
-    try {
-      const parsed = parseCSV(await file.text())
-      const [headers, ...items] = parsed
-      if (!headers?.includes("name") || !items.length) throw new Error("Add a name column and at least one data row to the CSV file.")
-      if (items.length > 50) throw new Error("Import up to 50 rows at a time.")
-      const created = items.map((cells, index) => {
-        const value: Row = { id: `${prefixes[key]}-${String(Date.now() + index).slice(-7)}`, status: "Active" }
-        headers.forEach((header, column) => { if ((fields[key] || []).some(field => field.key === header)) value[header] = cells[column]?.trim() || "" })
-        const missing = (fields[key] || []).find(field => field.required && !value[field.key])
-        if (missing) throw new Error(`Row ${index + 2} is missing ${missing.label}.`)
-        return value
-      })
-      const identifier = key === "clients" ? "email" : "mobile"
-      const identifiers = [...data[key], ...created].map(row => row[identifier]?.toLowerCase())
-      if (new Set(identifiers).size !== identifiers.length) throw new Error(`Each ${identifier} must be unique. Check the file and existing records.`)
-      setData(current => ({ ...current, [key]: [...created, ...current[key]] }))
-      if (section === "onboard-clients") go("clients")
-      flash(`Imported ${created.length} ${key} ${created.length === 1 ? "record" : "records"} into this browser.`)
-    } catch (error) { flash(error instanceof Error ? error.message : "We couldn’t read this CSV file. Check its format and try again.") }
-    if (uploadRef.current) uploadRef.current.value = ""
-  }
-
-  function detailActions(row: Row) {
-    if (!collection) return null
-    if (collection === "access") return <div className="action-stack"><Button onClick={() => notice(`${row.id}: dashboard password reset requested for ${row.name}.`, "Admin")}>Reset password</Button><Button variant="outline" onClick={()=>setEditing(row)}>Edit details</Button></div>
-    if (collection === "orders") return <div className="action-stack"><label>Current Order Status<NativeSelect aria-label="Current Order Status" value={row.currentOrderStatus || "Order placed"} onChange={e=>{const value=e.target.value;setData(current=>({...current,orders:current.orders.map(x=>x.id===row.id?{...x,currentOrderStatus:value}:x)}))}}>{["Order placed","Order confirmed","Payment Done","Out for Delivery","Delivered"].map(s=><NativeSelectOption key={s}>{s}</NativeSelectOption>)}</NativeSelect></label><Button onClick={() => notice(`${row.id}: escalation requested for ${row.client}.`, "Client")}><ActionIcon name="ArrowUpRight" />Log client escalation</Button>{row.route === "Dealer" && <Button variant="outline" onClick={() => notice(`${row.id}: follow-up requested for ${row.dealer}.`, "Dealer")}>Log dealer follow-up</Button>}<Button variant="outline" onClick={() => notice(`${row.id}: customer follow-up requested.`, "Customer")}>Log customer follow-up</Button></div>
-    if (collection === "designs") return <Button onClick={() => notice(`${row.id}: reminder requested for ${row.designer}.`, "Designer")}><ActionIcon name="BellRing" />Log designer reminder</Button>
-    if (collection === "enquiries") return <p className="detail-note">The client replies to this enquiry and updates its status.</p>
-    return <div className="action-stack"><Button onClick={() => setEditing(row)}><ActionIcon name="Pencil" />Edit details</Button>{["clients", "dealers", "designers"].includes(collection) && <><Button variant="outline" onClick={() => toggleAccess(row)}>{row.status === "Revoked" ? "Restore access" : "Revoke access"}</Button><Button variant="outline" onClick={() => notice(`${row.id}: password reset requested.`, row.name)}>Log reset request</Button>{collection === "clients" && <Button variant="outline" onClick={() => notice(`${row.id}: login email requested.`, row.name)}>Log login email request</Button>}</>}{confirmRemove ? <div className="remove-confirm"><p>Remove {row.name} from this workspace?</p><Button variant="destructive" onClick={() => remove(row)}>Remove {row.name}</Button><Button variant="outline" onClick={() => setConfirmRemove(false)}>Cancel</Button></div> : <Button variant="outline" onClick={() => setConfirmRemove(true)}>Remove record</Button>}</div>
-  }
-
+  // Each screen keeps its place in the hash and follows hash changes, so moving between
+  // screens is a real hash change.
+  function go(id: ModuleId) { location.hash = id; setSection(id); setMobileNav(false); setSubnavOpen(false); setMessage("") }
   function secondaryNavigation() {
     if (!secondaryPages.length) return null
     return <>
@@ -346,22 +113,7 @@ function App() {
   }
 
   function paymentsPage() {
-    return <PaymentsPage orders={data.orders} packages={data.packages} onOpenOrders={() => go("orders")} onOpenOrder={id => { go("orders"); setSelectedId(id) }} onOpenPackages={() => go("packages")} />
-  }
-
-  function recordsPage() {
-    if (!collection) return null
-    const copy = collectionCopy[collection]
-    const actionLabel = section === "clients" ? "Onboard client" : canEdit ? `Add ${copy.singular}` : undefined
-    return <><SectionHeading eyebrow={module.group === "Platform" ? "Platform management" : module.group === "Clients" ? "Client management" : module.group} title={module.label} description={module.description} onBack={editing ? () => setEditing(null) : selected ? () => setSelectedId(null) : undefined} backLabel={editing ? "Back to record" : selected ? "Back to list" : undefined} action={section === "clients" ? <Button onClick={() => go("onboard-clients")}><ActionIcon name="Plus" />Onboard client</Button> : canEdit ? <Button onClick={() => { setEditing("new"); setSelectedId(null) }}><ActionIcon name="Plus" />Add {copy.singular}</Button> : undefined} />
-      {collection === "orders" && <div className="feedback-console"><div className="feedback-tabs" role="group" aria-label="Order route">{["Dealer","Direct"].map(value=><Button key={value} variant="outline" aria-pressed={orderRoute===value} onClick={()=>{setOrderRoute(value);setSelectedId(null);setStatusFilter("all")}}>{value}</Button>)}</div></div>}{collection === "offers" && <p className="module-note">Promo codes saved here do not affect checkout prices. Eligibility and stacking rules are still being defined.</p>}
-      {editing ? <RecordForm key={`${collection}-${editing === "new" ? "new" : editing.id}`} kind={collection} record={editing === "new" ? undefined : editing} onSave={save} onCancel={() => setEditing(null)} /> : <div className="content-grid"><Card className="list-card"><CardHeader><CardTitle>{module.label}</CardTitle><CardDescription>{rows.length} {rows.length === 1 ? copy.singular : copy.plural} · Select a row to view details</CardDescription></CardHeader><CardContent><FieldGroup className="list-filters"><Field><FieldLabel htmlFor="record-search">Search {copy.plural}</FieldLabel><Input id="record-search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Search by name or ID" /></Field><Field><FieldLabel htmlFor="status-filter">Status</FieldLabel><NativeSelect className="w-full" id="status-filter" value={statusFilter} onChange={event => setStatusFilter(event.target.value)}><NativeSelectOption value="all">All statuses</NativeSelectOption>{statuses.map(status => <NativeSelectOption key={status} value={status}>{status}</NativeSelectOption>)}</NativeSelect></Field></FieldGroup>{collection === "clients" && <div className="csv-actions"><Button variant="outline" size="sm" onClick={exportCSV}><ActionIcon name="Download" />Export clients</Button></div>}{collection === "dealers" && <div className="csv-actions"><input className="sr-only" ref={uploadRef} type="file" accept=".csv,text/csv" aria-label="Import dealers CSV" onChange={event => { const file = event.target.files?.[0]; if (file) void importCSV(file) }} /><Button variant="outline" size="sm" onClick={() => uploadRef.current?.click()}><ActionIcon name="Upload" />Import dealers</Button><Button variant="outline" size="sm" onClick={exportCSV}><ActionIcon name="Download" />Export dealers</Button></div>}{collection === "designs" ? <FeedbackTable rows={filtered} Icon={LocalIcon} label="Custom design requests" initialSort="raised" initialDirection="desc" onOpen={row=>{setSelectedId(row.id);setConfirmRemove(false)}} columns={[
-        {key:"name",label:"Request",value:row=>row.name || row.id},
-        {key:"id",label:"Request ID",value:row=>row.id},
-        {key:"customer",label:"Customer",value:row=>row.customer || ""},
-        {key:"raised",label:"Raised on",value:row=>row.raised || ""},
-        {key:"status",label:"Status",value:row=>visibleStatus(row,collection)},
-      ]}/> : filtered.length ? <div className="record-list" role="list">{filtered.map(row => <button type="button" role="listitem" className="record-row" data-selected={selectedId === row.id} key={row.id} onClick={() => { setSelectedId(row.id); setConfirmRemove(false) }}><span className="row-main"><strong>{row.name || row.id}</strong><small>{recordSummary(row)}</small></span><Status value={visibleStatus(row, collection)} /><LocalIcon name="ChevronRight" size={18} /></button>)}</div> : <EmptyList search={!!query || statusFilter !== "all"} label={copy.plural} actionLabel={actionLabel} />}</CardContent></Card>{selected ? <Card className="detail-card"><CardHeader><CardTitle>{selected.name}</CardTitle><CardDescription>{selected.id}</CardDescription><CardAction><Button variant="ghost" size="icon-sm" aria-label="Close detail" onClick={() => setSelectedId(null)}><LocalIcon name="X" size={18} /></Button></CardAction></CardHeader><CardContent><Status value={visibleStatus(selected, collection)} /><Separator className="my-5" /><dl className="info-list">{Object.entries(selected).filter(([key]) => !["id", "name", "status"].includes(key)).map(([key, value]) => <InfoRow key={key} label={(fields[collection] || []).find(field => field.key === key)?.label || (key === "tat" ? "TAT" : key === "raised" ? "Raised on" : key === "total" ? "Total Amount" : key === "dealerMobile" ? "Dealer Mobile No." : key === "brandName" ? "Brand Name" : key === "deliveryAddress" ? "Delivery address" : key.replace(/([A-Z])/g, " $1"))} value={value} />)}</dl></CardContent><CardFooter>{detailActions(selected)}</CardFooter></Card> : <Card className="detail-card placeholder-detail"><CardHeader><CardTitle>Details</CardTitle><CardDescription>Choose a row to review its information and actions.</CardDescription></CardHeader><CardContent><Empty><EmptyHeader><EmptyMedia variant="icon"><LocalIcon name="MousePointerClick" size={18} /></EmptyMedia><EmptyTitle>Select a row</EmptyTitle><EmptyDescription>Its details will appear here.</EmptyDescription></EmptyHeader></Empty></CardContent></Card>}</div>}</>
+    return <PaymentsPage orders={data.orders} packages={data.packages} onOpenOrders={() => go("orders")} onOpenOrder={() => go("orders")} onOpenPackages={() => go("packages")} />
   }
 
   function overview() {
@@ -394,11 +146,36 @@ function App() {
         {message && <div className="feedback" role="status"><LocalIcon name="CircleCheck" size={18} /><span>{message}</span><Button variant="ghost" size="icon-sm" aria-label="Dismiss message" onClick={() => setMessage("")}><LocalIcon name="X" size={16} /></Button></div>}
         {secondaryNavigation()}
         {!apiSections.has(section) && <SampleDataNotice Icon={LocalIcon} />}
-        {section === "overview" ? overview() : section === "users" ? <UserManagement users={data.users} onCreate={user => setData(current => ({ ...current, users: [user, ...current.users] }))} onUpdate={user => setData(current => ({ ...current, users: current.users.map(item => item.id === user.id ? user : item) }))} /> : section === "notifications" ? notifications() : section === "payments" ? paymentsPage() : section === "onboard-clients" ? <PartnerConsole key="onboard" kind="clients" Icon={LocalIcon} onboard /> : section === "clients" || section === "dealers" ? <PartnerConsole key={section} kind={section} Icon={LocalIcon} /> : section === "catalogues" ? <ECatalogueConsole Icon={LocalIcon} /> : section === "categories" ? <CategoryConsole Icon={LocalIcon} /> : section === "offers" ? <PromotionConsole key="offers" kind="promo-codes" Icon={LocalIcon} /> : section === "ranges" ? <PromotionConsole key="ranges" kind="discounted-ranges" Icon={LocalIcon} /> : section === "packages" ? <PackageConsole Icon={LocalIcon} /> : section === "brand-management" ? <BrandManagement /> : section === "products" ? <ProductConsole Icon={LocalIcon} /> : section === "banners" ? <BannerConsole Icon={LocalIcon} /> : recordsPage()}
+        {section === "overview" ? overview() : section === "notifications" ? notifications() : section === "payments" ? paymentsPage() : <ApiScreen section={section} />}
       </main>
     </div>
     {mobileNav && <button className="nav-backdrop" aria-label="Close category menu" onClick={() => setMobileNav(false)} />}
   </div>
+}
+
+/** The screens that read and save through the API (packages/admin-console and Brand Management). */
+function ApiScreen({ section }: { section: ModuleId }) {
+  switch (section) {
+    case "onboard-clients": return <PartnerConsole key="onboard" kind="clients" Icon={LocalIcon} onboard />
+    case "clients":
+    case "dealers": return <PartnerConsole key={section} kind={section} Icon={LocalIcon} />
+    case "brand-management": return <BrandManagement />
+    case "products": return <ProductConsole Icon={LocalIcon} />
+    case "categories": return <CategoryConsole Icon={LocalIcon} />
+    case "banners": return <BannerConsole Icon={LocalIcon} />
+    case "catalogues": return <ECatalogueConsole Icon={LocalIcon} />
+    case "offers": return <PromotionConsole key="offers" kind="promo-codes" Icon={LocalIcon} />
+    case "ranges": return <PromotionConsole key="ranges" kind="discounted-ranges" Icon={LocalIcon} />
+    case "packages": return <PackageConsole Icon={LocalIcon} />
+    case "designs": return <DesignRequestConsole Icon={LocalIcon} />
+    case "orders": return <OrderConsole Icon={LocalIcon} />
+    case "enquiries": return <EnquiryConsole Icon={LocalIcon} />
+    case "users": return <UserConsole Icon={LocalIcon} />
+    case "designers": return <DesignerConsole Icon={LocalIcon} />
+    case "access": return <DashboardAccessConsole Icon={LocalIcon} />
+    case "pincodes": return <PincodeConsole Icon={LocalIcon} />
+    default: return null
+  }
 }
 
 export default App

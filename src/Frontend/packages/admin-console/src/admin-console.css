@@ -10,3 +10,9 @@
 .catalogue-banner-image { width:min(100%,720px); aspect-ratio:3/1; }
 .feedback-check { display:flex !important; align-items:center; gap:8px; }
 @media(max-width:900px) { .catalogue-filters { grid-template-columns:1fr; } }
+.order-history { display:grid; gap:8px; margin:0 0 16px; padding-left:20px; }
+.order-history small, .order-overdue { color:var(--muted,var(--muted-foreground)); }
+.order-overdue { font-weight:600; }
+.order-actions { margin-top:16px; }
+.user-matrix th, .user-matrix td { padding:8px 12px; text-align:left; }
+.user-matrix td { text-align:center; }
