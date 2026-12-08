@@ -14,6 +14,18 @@ const signInHeading = () => page.getByRole("heading", { name: "Sign in" })
 const board = () => page.getByRole("region", { name: `Request ${code}` })
 const asAdmin = async () => (await (await admin.get(`/api/engagement/design-requests/${requestId}`)).json()) as {
   status: string; isReadyToReturn: boolean; hasResultImage: boolean; startedAtUtc: string | null
+  hotspots: { name: string; points: unknown[]; suggestedProductIds: string[]; pickProductId: string | null }[]
+}
+let design = { id: "", name: "", designCode: "" }
+
+/** Uploads a file through the API's upload ticket and returns its key. */
+async function upload(api: APIRequestContext, purpose: string, name: string) {
+  const ticket = await api.post("/api/files/uploads", { data: { purpose, fileName: name, contentType: "image/png", sizeBytes: tinyPng.length } })
+  expect(ticket.status(), await ticket.text()).toBe(200)
+  const { uploadKey, url, method, headers } = (await ticket.json()) as { uploadKey: string; url: string; method: string; headers: Record<string, string> }
+  const sent = await api.fetch(url, { method, headers, data: tinyPng })
+  expect(sent.ok(), `upload ${sent.status()}`).toBe(true)
+  return uploadKey
 }
 
 test.beforeAll(async ({ browser }) => {
@@ -22,12 +34,18 @@ test.beforeAll(async ({ browser }) => {
   const designers = (await (await admin.get(`/api/access/designers?search=${encodeURIComponent(accounts.designer)}`)).json()) as { items: { id: string }[] }
   const designerId = designers.items[0]?.id
   expect(designerId, "the sample designer exists").toBeTruthy()
+  // The walk-in customer's room photo, so the designer can mark hotspots on it.
+  const photo = await upload(admin, "design-reference", "walk-in-room.png")
   const created = await admin.post("/api/engagement/design-requests", {
-    data: { title, brief: "Warm oak slats behind the TV.", customerName: "E2E Walk-in", customerMobile: null, packageId: null, referenceImageUploadKey: null, customerUserId: null },
+    data: { title, brief: "Warm oak slats behind the TV.", customerName: "E2E Walk-in", customerMobile: null, packageId: null, referenceImageUploadKey: photo, customerUserId: null },
   })
   expect(created.status()).toBe(201)
   ;({ id: requestId, code } = (await created.json()) as { id: string; code: string })
   expect((await admin.put(`/api/engagement/design-requests/${requestId}/designer`, { data: { designerId } })).status()).toBe(200)
+  // A storefront design to suggest on the hotspot.
+  const products = (await (await admin.get("/api/store/products?pageSize=1")).json()) as { items: { id: string; name: string; designCode: string }[] }
+  expect(products.items[0], "a published design").toBeDefined()
+  design = products.items[0]!
   page = await browser.newPage()
 })
 
@@ -96,6 +114,27 @@ test("DSG-UI-006 Return is only possible after the final image is attached", asy
   const saved = await asAdmin()
   expect(saved.isReadyToReturn).toBe(true)
   expect(saved.hasResultImage).toBe(true)
+})
+
+test("DSG-UI-012 The designer marks a hotspot on the room photo and suggests a design", async () => {
+  const editor = board().getByRole("region", { name: "Room hotspots" })
+  await editor.getByRole("button", { name: "Add hotspot" }).click()
+  const stage = editor.getByAltText(`The customer's room photo for ${code}`).locator("..")
+  const box = (await stage.boundingBox())!
+  for (const [x, y] of [[0.2, 0.2], [0.7, 0.2], [0.7, 0.7], [0.2, 0.7]]) await stage.click({ position: { x: box.width * x!, y: box.height * y! } })
+  await editor.getByRole("button", { name: "Finish" }).click()
+  await editor.getByLabel("Name").fill("TV wall")
+  await editor.getByLabel("Suggest a design").fill(design.designCode)
+  await editor.getByRole("list", { name: "Designs found" }).getByRole("button").filter({ hasText: design.designCode }).first().click()
+  await expect(editor.getByRole("button", { name: "Designer's pick" })).toBeVisible()
+
+  const saved = page.waitForResponse(r => r.url().endsWith(`/api/designer/design-requests/${requestId}/hotspots`))
+  await editor.getByRole("button", { name: "Save hotspots" }).click()
+  expect((await saved).status()).toBe(200)
+  await expect(page.getByText(/1 hotspot saved/)).toBeVisible()
+  const [hotspot] = (await asAdmin()).hotspots
+  expect(hotspot).toMatchObject({ name: "TV wall", suggestedProductIds: [design.id], pickProductId: design.id })
+  expect(hotspot!.points).toHaveLength(4)
 })
 
 test("DSG-UI-007 Return to customer completes the request", async () => {

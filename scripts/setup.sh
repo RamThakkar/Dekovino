@@ -84,7 +84,7 @@ Setup finished.
             First run creates the local database and the admin user
             (admin@dekovino.local / ChangeMe!Dev12345, development only).
 
-  Frontend  cd src/Frontend && pnpm dev          (all five apps, ports 5173-5177)
+  Frontend  cd src/Frontend && pnpm dev          (all four apps, ports 5173, 5174, 5176 and 5177)
 
 Details: docs/guides/getting-started.md
 MSG

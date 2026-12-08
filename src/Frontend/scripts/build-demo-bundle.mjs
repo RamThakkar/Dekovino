@@ -1,5 +1,5 @@
-// Assembles the five built apps into ONE same-origin layout, matching the client's
-// original static hosting:  /  (customer storefront)  /admin  /client  /dealer  /designer
+// Assembles the four built apps into ONE same-origin layout, matching the client's
+// original static hosting:  /  (customer storefront)  /admin  /client  /designer
 //
 // Why: one address for demos and local staging, with /api served next to it, so every
 // app reaches the API without CORS. Real environments can deploy each app on its own.
@@ -17,7 +17,6 @@ const layout = [
   { app: "end-user-web", mount: "" },
   { app: "super-admin-web", mount: "admin" },
   { app: "client-web", mount: "client" },
-  { app: "dealer-web", mount: "dealer" },
   { app: "designer-web", mount: "designer" },
 ]
 

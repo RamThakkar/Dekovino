@@ -81,7 +81,6 @@ scripts/    workspace scripts (build-demo-bundle.mjs, serve-demo.mjs)
 |---|---|
 | `super-admin-web` | Super Admin |
 | `client-web` | Client |
-| `dealer-web` | Dealer |
 | `designer-web` | Designer & Visualizer |
 | `end-user-web` | Customer storefront (guests and customers) |
 
@@ -110,7 +109,7 @@ Copy an existing app folder, set its name (`dekovino-<name>-web`) and port, add 
 | .NET project | `Dekovino.<Area>.<Layer>` | `Dekovino.Partners.Application` |
 | Building block | `Dekovino.BuildingBlocks.<Name>` | `Dekovino.BuildingBlocks.Caching` |
 | npm package | `@dekovino/<name>` | `@dekovino/api-client` |
-| npm app | `dekovino-<name>-web` | `dekovino-dealer-web` |
+| npm app | `dekovino-<name>-web` | `dekovino-client-web` |
 | Permission | `<Module>.<Resource>.<Action>` | `SuperAdmin.Pincodes.View` |
 
 ## Keeping it tidy

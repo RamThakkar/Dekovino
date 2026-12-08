@@ -46,11 +46,16 @@ public static class DesignerPortalEndpoints
                 TypedResults.Ok(await service.AttachResultAsync(user.RequireUserId(), id, request, cancellationToken)))
             .WithValidation<AttachDesignResultRequest>().RequireAuthorization(edit).WithName("AttachMyDesignResult")
             .WithSummary("Attach or replace the final image (upload purpose design-result); the request becomes Ready to return.");
+        group.MapPut("/{id:guid}/hotspots", async Task<Ok<DesignRequestDto>> (
+                DesignRequestService service, ICurrentUser user, Guid id, SaveHotspotsRequest request, CancellationToken cancellationToken) =>
+                TypedResults.Ok(await service.SetHotspotsAsync(user.RequireUserId(), id, request, cancellationToken)))
+            .WithValidation<SaveHotspotsRequest>().RequireAuthorization(edit).WithName("SaveMyDesignHotspots")
+            .WithSummary("Mark the changeable areas of the room photo, with suggested designs; the request becomes Ready to return.");
         group.MapPost("/{id:guid}/return", async Task<Ok<DesignRequestDto>> (
                 DesignRequestService service, ICurrentUser user, Guid id, CancellationToken cancellationToken) =>
                 TypedResults.Ok(await service.ReturnAsync(user.RequireUserId(), id, cancellationToken)))
             .RequireAuthorization(edit).WithName("ReturnMyDesign")
-            .WithSummary("Return to customer: Delivered (needs the final image); the customer is notified in the background.");
+            .WithSummary("Return to customer: Delivered (needs hotspots or the final image); the customer is notified in the background.");
         group.MapPost("/{id:guid}/nudge", async Task<Ok<LoggedNotice>> (
                 DesignRequestService service, ICurrentUser user, Guid id, CancellationToken cancellationToken) =>
                 TypedResults.Ok(await service.NudgeCustomerAsync(user.RequireUserId(), id, cancellationToken)))

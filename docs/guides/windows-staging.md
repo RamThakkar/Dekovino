@@ -78,7 +78,7 @@ The script asks for administrator rights if it doesn't have them. It takes about
 minutes the first time (5 on later runs). When it finishes it shows:
 
 - the addresses: `https://<computer name>/` (customer site), `/admin/`, `/client/`,
-  `/dealer/`, `/designer/` and `/swagger` (the API);
+  `/designer/` and `/swagger` (the API);
 - the admin sign-in (`admin@dekovino.local` and a generated password) and the sample
   accounts' password.
 

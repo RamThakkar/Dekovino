@@ -17,6 +17,8 @@ public static class EngagementErrors
     public const string PackageRequired = "engagement.package_required";
     public const string ResultRequired = "engagement.design_result_required";
     public const string NoDesigner = "engagement.no_designer_assigned";
+    public const string InvalidScene = "engagement.invalid_room_scene";
+    public const string PhotoRequired = "engagement.room_photo_required";
 
     internal static string Required(string? value, int maxLength, string field) =>
         Optional(value, maxLength, field) ?? throw new DomainException($"{field} is required.", RequiredField);

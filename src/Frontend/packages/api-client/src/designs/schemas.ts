@@ -6,6 +6,20 @@ export const designRequestStatusSchema = z.enum(['New', 'Assigned', 'InProgress'
 export type DesignRequestStatus = z.infer<typeof designRequestStatusSchema>;
 
 /** Mirrors DesignRequestDto. Image URLs are short-lived links, present only for callers allowed to see the image. */
+/** A changeable area the designer marked on the customer's room photo (fractions of the photo). */
+export const hotspotSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  points: z.array(z.object({ x: z.number(), y: z.number() })),
+  suggestedProductIds: z.array(z.guid()),
+  pickProductId: z.guid().nullable(),
+});
+export type Hotspot = z.infer<typeof hotspotSchema>;
+
+/** A version of the returned room the customer saved: the design on each hotspot (by hotspot id). */
+export const designLookSchema = z.object({ id: z.string(), name: z.string(), assignments: z.record(z.string(), z.guid()), savedAtUtc: z.string() });
+export type DesignLook = z.infer<typeof designLookSchema>;
+
 export const designRequestSchema = z.object({
   id: z.guid(),
   code: z.string(),
@@ -26,6 +40,9 @@ export const designRequestSchema = z.object({
   deliveredAtUtc: z.string().nullable(),
   hasReferenceImage: z.boolean(),
   hasResultImage: z.boolean(),
+  /** The designer and, once returned, the customer see these; others get empty lists. */
+  hotspots: z.array(hotspotSchema).default([]),
+  looks: z.array(designLookSchema).default([]),
 });
 export type DesignRequest = z.infer<typeof designRequestSchema>;
 

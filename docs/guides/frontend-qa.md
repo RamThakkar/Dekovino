@@ -116,6 +116,7 @@ depends on what other tests did to the sample data.
 | DSG-UI-004 | Start design moves it to In progress (the API confirms) |
 | DSG-UI-005 | Nudge end user records a reminder |
 | DSG-UI-006 | Return stays disabled until the final image is uploaded; the upload attaches it (the API confirms) |
+| DSG-UI-012 | The designer outlines a hotspot on the room photo (4 clicks), names it, suggests a design (the pick) and saves it (the API confirms) |
 | DSG-UI-007 | Return to customer completes it (the API says Delivered) |
 | DSG-UI-008 | The assignment is in the designer's notifications and opens the request |
 | DSG-UI-009 | A reload keeps the designer signed in |
@@ -268,31 +269,10 @@ Razorpay, Gmail and MSG91 or Gupshup are switched on by settings:
 [payments-and-messaging.md](payments-and-messaging.md). Every other screen shows a "Sample data" note until its step
 wires it.
 
-### Browser QA cases (dealer app)
+### Dealers
 
-`src/Frontend/e2e/tests/dealer/dealer-portal.spec.ts`. The admin sets a temporary password for the
-sample dealer (Shree Laminates) and places a dealer order for it through the API; the dealer signs in with its **mobile
-number** (the shared sign-in takes `identifier: "mobile"`) and takes the order through.
-
-| ID | Checks |
-|---|---|
-| DLR-UI-001 | A signed-out visitor sees the dealer sign-in, by mobile number |
-| DLR-UI-002 | With a temporary password (set by the admin through the API) the dealer must set its own password first |
-| DLR-UI-003 | The dealer has the order's brand active (switches it on if needed; the API confirms) |
-| DLR-UI-004 | The overview counts match `GET /api/dealer/overview` |
-| DLR-UI-005 | A new request is confirmed with quantity, delivery days and the price (the API says Confirmed) |
-| DLR-UI-006 | After payment the customer's details show, and the order goes out today |
-| DLR-UI-007 | Uploading the challan completes the order (Delivered, challan saved) |
-| DLR-UI-008 | A reload keeps the dealer signed in |
-| DLR-UI-009 | Sign out ends the session, also after a reload |
-| DLR-UI-010 | The API logged no unexpected errors |
-
-Unit tests: `apps/dealer-web/src/dealer.test.tsx` (confirm with a pending quote, the 30-day
-limit, fulfilment with the challan upload, brand activation).
-
-**Dealer app status:** every screen uses the API: overview, buy order requests, pending
-fulfilment, completed orders (with the challan), notifications, access and brands. A dealer
-with no active brand sees the brand activation page first.
+Dealers use the mobile app only; the dealer web app was removed. The dealer API is covered by
+the API tests (`tests/Api`).
 
 ### Browser QA cases (customer storefront)
 
@@ -309,6 +289,8 @@ confirms it through the API and the customer pays on the test (`Fake`) gateway.
 | CUS-UI-004 | After the company confirms, the customer pays online; the order is `PaymentDone` |
 | CUS-UI-005 | A question about the design shows in My enquiries |
 | CUS-UI-006 | A saved design shows in the wishlist |
+| CUS-UI-009 | The customer buys a design package (test gateway) and sends a room photo |
+| CUS-UI-010 | The designer returns the room with a hotspot (API); the visualizer's My rooms shows the designer's pick, and Save room stores a version in the account |
 | CUS-UI-007 | Sign out returns to guest browsing |
 | CUS-UI-008 | The API logged no unexpected errors |
 
@@ -321,7 +303,8 @@ categories, brands, product listings and search, product detail, e-catalogues, w
 cart, checkout, orders and payment, enquiries, custom designs (packages and requests with a
 room photo), account details and addresses, data requests, feedback, notifications and the
 delivery pincode. The room visualizer paints any published design on the sample room photos
-in the browser; saved room designs stay in the browser.
+in the browser; sample-room designs stay in the browser. "My rooms" shows the customer's own
+room photos a designer returned with hotspots; their saved versions are kept in the account.
 
 ## Wiring the next screen (the checklist for steps 2 to 6)
 

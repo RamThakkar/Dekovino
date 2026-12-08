@@ -4,6 +4,7 @@ import {
   loggedNoticeSchema,
   pagedDesignRequestsSchema,
   type DesignRequest,
+  type Hotspot,
   type LoggedNotice,
   type PagedDesignRequests,
   type SearchMyDesignRequestsParams,
@@ -30,6 +31,10 @@ export function createDesignerRequestsApi(http: HttpClient) {
       return designRequestSchema.parse(await http.put<unknown>(`${one(id)}/result`, { uploadKey }));
     },
     /** Return to the customer (Delivered); needs the final image. */
+    /** The hotspots on the customer's room photo (replaces them); the request becomes Ready to return. */
+    async saveHotspots(id: string, hotspots: Hotspot[]): Promise<DesignRequest> {
+      return designRequestSchema.parse(await http.put<unknown>(`${one(id)}/hotspots`, { hotspots }));
+    },
     async returnToCustomer(id: string): Promise<DesignRequest> {
       return designRequestSchema.parse(await http.post<unknown>(`${one(id)}/return`));
     },

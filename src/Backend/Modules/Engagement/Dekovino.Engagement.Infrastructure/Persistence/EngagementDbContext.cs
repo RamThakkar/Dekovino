@@ -36,6 +36,12 @@ public sealed class EngagementDbContext : AuditableDbContext
             b.HasKey(d => d.Id);
             b.Property(d => d.Id).ValueGeneratedNever();
             b.Ignore(d => d.IsOpen);
+            b.Ignore(d => d.Hotspots);
+            b.Ignore(d => d.Looks);
+            b.Ignore(d => d.HasDesign);
+            // The room scene: hotspots (designer) and saved looks (customer), JSON.
+            b.Property(d => d.HotspotsJson).HasColumnType("nvarchar(max)");
+            b.Property(d => d.LooksJson).HasColumnType("nvarchar(max)");
             b.Property(d => d.Code).HasMaxLength(DesignRequest.CodeMaxLength).IsUnicode(false).IsRequired();
             b.Property(d => d.Title).HasMaxLength(DesignRequest.TitleMaxLength).IsRequired();
             b.Property(d => d.Brief).HasMaxLength(DesignRequest.BriefMaxLength);

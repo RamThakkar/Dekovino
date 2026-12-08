@@ -58,6 +58,7 @@
       "default": "./src/record-toolbar.css"
     },
     "./RecordActions": "./src/RecordActions.tsx",
+    "./room-scene": "./src/room-scene.ts",
     "./RecordToolbar": "./src/RecordToolbar.tsx",
     "./select-control.css": {
       "style": "./src/select-control.css",

@@ -28,7 +28,6 @@ Copy `.env.example` to `.env.local`.
 | `VITE_APP_URL_END_USER` | "View as" target for that persona. Empty = the client relative link (combined demo bundle). |
 | `VITE_APP_URL_SUPER_ADMIN` | "View as" target for that persona. Empty = the client relative link (combined demo bundle). |
 | `VITE_APP_URL_CLIENT` | "View as" target for that persona. Empty = the client relative link (combined demo bundle). |
-| `VITE_APP_URL_DEALER` | "View as" target for that persona. Empty = the client relative link (combined demo bundle). |
 | `VITE_APP_URL_DESIGNER` | "View as" target for that persona. Empty = the client relative link (combined demo bundle). |
 
 ## Notes

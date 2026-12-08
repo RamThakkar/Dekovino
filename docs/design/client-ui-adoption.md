@@ -15,7 +15,7 @@ The client's design notes are in [`DESIGN_SYSTEM.md`](DESIGN_SYSTEM.md) and
 |---|---|---|---|
 | `admin-ui` | `src/Frontend/apps/super-admin-web` | 5173 | shadcn/Radix + Tailwind v4 |
 | `client-ui` | `src/Frontend/apps/client-web` | 5174 | hand-written CSS |
-| `dealer-ui` | `src/Frontend/apps/dealer-web` | 5175 | hand-written CSS |
+| `dealer-ui` | removed (dealers use the mobile app) | n/a | the dealer API stays in `@dekovino/api-client` |
 | `designer-ui` | `src/Frontend/apps/designer-web` | 5176 | hand-written CSS |
 | `customer-ui` | `src/Frontend/apps/end-user-web` | 5177 | the client's storefront CSS (`public/*.css`); the full storefront on the API |
 | `shared/` | `src/Frontend/packages/portal-kit` | n/a | `@dekovino/portal-kit` |
@@ -56,7 +56,7 @@ or five separate CloudFront domains, each app sees its own empty storage.
 cd src/Frontend
 pnpm install
 pnpm demo                  # builds all apps, assembles dist-demo/, serves :8765
-# /  customer storefront   /admin  /client  /dealer  /designer
+# /  customer storefront   /admin  /client  /designer
 ```
 
 Use that bundle for client reviews. Once the apps use the API, shared state comes from

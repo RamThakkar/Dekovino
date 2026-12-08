@@ -39,6 +39,11 @@ public static class CustomerPortalEndpoints
                 DesignRequestService service, ICurrentUser user, Guid id, CancellationToken cancellationToken) =>
                 TypedResults.Ok(await service.GetForCustomerAsync(user.RequireUserId(), id, cancellationToken)))
             .WithName("GetCustomerDesignRequest");
+        designs.MapPut("/{id:guid}/looks", async Task<Ok<DesignRequestDto>> (
+                DesignRequestService service, ICurrentUser user, Guid id, SaveLooksRequest request, CancellationToken cancellationToken) =>
+                TypedResults.Ok(await service.SaveLooksAsync(user.RequireUserId(), id, request, cancellationToken)))
+            .WithValidation<SaveLooksRequest>().WithName("SaveCustomerDesignLooks")
+            .WithSummary("Save versions of my returned room: the design on each hotspot.");
         designs.MapPost("/", async Task<Ok<DesignRequestDto>> (
                 DesignRequestService service, ICurrentUser user, CustomerDesignRequest request, CancellationToken cancellationToken) =>
                 TypedResults.Ok(await service.RaiseForCustomerAsync(user.RequireUserId(), request, cancellationToken)))

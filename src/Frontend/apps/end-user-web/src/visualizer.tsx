@@ -1,17 +1,21 @@
-import { useStoreBrands, useStoreCategories, useStoreFilters, useStoreProduct, useStoreProducts, useWishlist } from "@dekovino/api-client"
-import { useApi, useNotify, useSession, useTheme } from "@dekovino/app-shell"
+import { useCustomerMutation, useStoreBrands, useStoreCategories, useStoreFilters, useStoreProduct, useStoreProducts, useWishlist, type DesignLook } from "@dekovino/api-client"
+import { formError, useApi, useNotify, useSession, useTheme } from "@dekovino/app-shell"
+import { downloadBlob } from "@dekovino/portal-kit/room-scene"
 import { useEffect, useRef, useState } from "react"
 import { useCustomer } from "./customer"
 import {
-  composeRoom, readVisuals, roomById, roomTypeOf, roomTypes, surfaceStyle, writeVisuals, type Assignments, type RoomImage, type SavedVisual,
+  allRooms, composeRoom, readVisuals, roomById, roomTypes, surfaceStyle, writeVisuals, type Assignments, type RoomImage, type RoomType, type SavedVisual,
 } from "./rooms"
+import { lookAssignments, myRoomId, picksOf, useMyRooms, useRoomProducts } from "./my-rooms"
 import { Empty, Icon, Sheet, Title, type Place } from "./ui"
 
 const safeReturn = (value: string | null) => (value && /^#[\w/?=&%:.,+-]*$/.test(value) && !value.startsWith("#visualizer") ? value : "#home")
 
 /**
  * The room visualizer from the approved design: pick a room photograph, a surface, and a
- * design to paint on it. A concept preview in the browser; room designs are saved here.
+ * design to paint on it. Besides the sample rooms, "My rooms" holds the customer's own room
+ * photos that a designer returned with hotspots: the designer's suggestions show first, and
+ * versions are saved to the account. Sample room designs are saved in this browser.
  */
 export function Visualizer({ place }: { place: Place }) {
   const api = useApi()
@@ -26,7 +30,10 @@ export function Visualizer({ place }: { place: Place }) {
   const categories = useStoreCategories(api.store)
   const wishlist = useWishlist(api.customer, signedIn)
 
-  const [room, setRoom] = useState<RoomImage>(() => roomById(place.query.get("room") ?? readVisuals().find(item => item.id === savedId)?.roomId))
+  const designId = place.query.get("design")
+  const lookId = place.query.get("look")
+  const myRooms = useMyRooms()
+  const [roomId, setRoomId] = useState<string>(() => (designId ? myRoomId(designId) : roomById(place.query.get("room") ?? readVisuals().find(item => item.id === savedId)?.roomId).id))
   const [surfaceId, setSurfaceId] = useState("main")
   const [rooms, setRooms] = useState<Record<string, Assignments>>(() => {
     const saved = readVisuals().find(item => item.id === savedId)
@@ -44,7 +51,14 @@ export function Visualizer({ place }: { place: Place }) {
   const [panels, setPanels] = useState(true)
   const [help, setHelp] = useState(false)
   const [fullscreen, setFullscreen] = useState(false)
+  const [suggestedOnly, setSuggestedOnly] = useState(true)
   const applied = useRef<string | null>(null)
+
+  const mine = myRooms.rooms.find(item => item.room.id === roomId)
+  const room: RoomImage = mine?.room ?? allRooms.find(item => item.id === roomId) ?? allRooms[0]!
+  const types: RoomType[] = myRooms.rooms.length ? [{ id: "my-rooms", name: "My rooms", icon: "House", images: myRooms.rooms.map(item => item.room) }, ...roomTypes] : roomTypes
+  const roomProducts = useRoomProducts(mine ? [mine.request] : [])
+  const saveLooks = useCustomerMutation(({ id, looks }: { id: string; looks: DesignLook[] }) => api.customer.saveLooks(id, looks))
 
   const category = categoryId || start.data?.product.category.id || categories.data?.find(item => item.slug === "laminates")?.id || categories.data?.[0]?.id || ""
   const brands = useStoreBrands(api.store, { categoryId: category }, !!category)
@@ -52,7 +66,10 @@ export function Visualizer({ place }: { place: Place }) {
   const filters = useStoreFilters(api.store, { categoryId: category || undefined, brandId: brand || undefined })
   const products = useStoreProducts(api.store, { categoryId: category || undefined, brandId: brand || undefined, group: group || undefined, finish: finish || undefined, search: search.trim() || undefined, pageSize: 48 }, !!category && !shortlist)
 
-  const assignments = rooms[room.id] ?? {}
+  // A returned room starts with the saved version asked for, or the designer's picks.
+  const look = mine?.request.looks.find(item => item.id === lookId)
+  const starting: Assignments = mine ? (look ? lookAssignments(look, roomProducts) : picksOf(mine.request, roomProducts)) : {}
+  const assignments = rooms[room.id] ?? starting
   const surface = room.surfaces.find(item => item.id === surfaceId) ?? room.surfaces[0]!
   const active = assignments[surface.id]
   const hasDesign = Object.keys(assignments).length > 0
@@ -60,10 +77,10 @@ export function Visualizer({ place }: { place: Place }) {
   // Open with the design the customer came from, painted on the room's main surface.
   useEffect(() => {
     const product = start.data?.product
-    if (!product || applied.current === product.id || savedId) return
+    if (!product || applied.current === product.id || savedId || designId) return
     applied.current = product.id
     setRooms(current => ({ ...current, [room.id]: { ...current[room.id], [room.surfaces[0]!.id]: { productId: product.id, name: product.name, imageUrl: product.imageUrl } } }))
-  }, [start.data, room, savedId])
+  }, [start.data, room, savedId, designId])
 
   useEffect(() => {
     const update = () => setFullscreen(!!document.fullscreenElement)
@@ -73,13 +90,31 @@ export function Visualizer({ place }: { place: Place }) {
 
   const change = (next: Assignments) => { setUndo(history => [...history.slice(-19), rooms]); setRooms(current => ({ ...current, [room.id]: next })) }
   const paint = (item: { productId: string; name: string; imageUrl: string }) => change({ ...assignments, [surface.id]: item })
-  const chooseRoom = (next: RoomImage) => { setRoom(next); setSurfaceId(next.surfaces[0]!.id) }
-  const swatches = shortlist
+  const chooseRoom = (next: RoomImage) => { setRoomId(next.id); setSurfaceId(next.surfaces[0]!.id); setSuggestedOnly(true) }
+  const hotspot = mine?.request.hotspots.find(item => item.id === surface.id)
+  const suggestions = (hotspot?.suggestedProductIds ?? []).flatMap(id => (roomProducts[id] ? [roomProducts[id]] : []))
+  const showSuggested = suggestedOnly && suggestions.length > 0 && !shortlist
+  const swatches = showSuggested
+    ? suggestions.map(item => ({ productId: item.id, name: item.name, code: item.designCode, imageUrl: item.imageUrl }))
+    : shortlist
     ? (wishlist.data ?? []).filter(item => item.isAvailable).map(item => ({ productId: item.productId, name: item.name, code: item.designCode, imageUrl: item.thumbnailUrl }))
     : (products.data?.items ?? []).map(item => ({ productId: item.id, name: item.name, code: item.designCode, imageUrl: item.imageUrl }))
   const filtered = !!(search || group || finish || shortlist)
 
   function saveRoom() {
+    if (mine) {
+      const looks = mine.request.looks
+      const existing = looks.find(item => item.id === lookId)
+      const look: DesignLook = {
+        id: existing?.id ?? `v${crypto.randomUUID().slice(0, 8)}`,
+        name: existing?.name ?? `Version ${looks.length + 1}`,
+        assignments: Object.fromEntries(Object.entries(assignments).map(([hotspotId, item]) => [hotspotId, item.productId])),
+        savedAtUtc: new Date().toISOString(),
+      }
+      void saveLooks.mutateAsync({ id: mine.request.id, looks: existing ? looks.map(item => (item.id === look.id ? look : item)) : [...looks, look] })
+        .then(() => notify.success(`${look.name} of ${mine.request.title} saved to your account.`), caught => notify.error(formError(caught)))
+      return
+    }
     const visuals = readVisuals()
     const id = savedId ?? crypto.randomUUID()
     const entry: SavedVisual = { id, roomId: room.id, assignments, savedAt: new Date().toISOString() }
@@ -89,12 +124,7 @@ export function Visualizer({ place }: { place: Place }) {
 
   async function download() {
     try {
-      const blob = await composeRoom(room, assignments)
-      const link = document.createElement("a")
-      link.href = URL.createObjectURL(blob)
-      link.download = `dekovino-${room.id}.jpg`
-      link.click()
-      setTimeout(() => URL.revokeObjectURL(link.href), 1000)
+      downloadBlob(await composeRoom(room, assignments), `dekovino-${room.id}.jpg`)
     } catch (caught) {
       notify.error(caught)
     }
@@ -102,14 +132,15 @@ export function Visualizer({ place }: { place: Place }) {
 
   async function share() {
     const used = Object.values(assignments)[0]
-    const url = `${location.href.split("#")[0]}#visualizer${used ? `/${used.productId}` : ""}?room=${room.id}`
+    const url = mine ? `${location.href.split("#")[0]}#visualizer?design=${mine.request.id}` : `${location.href.split("#")[0]}#visualizer${used ? `/${used.productId}` : ""}?room=${room.id}`
     try {
       if (navigator.share) await navigator.share({ title: "My DEKOVINO room design", url })
       else { await navigator.clipboard.writeText(url); notify.success("Link copied.") }
     } catch { /* The customer closed the share sheet. */ }
   }
 
-  const type = roomTypeOf(room)
+  const type = types.find(item => item.images.some(image => image.id === room.id)) ?? types[0]!
+  if (designId && !mine && myRooms.pending) return <section className="wrap section"><div className="loading" role="status" aria-label="Loading your room" /></section>
   return <section className={`visualizer-studio ${materialsOpen ? "" : "materials-closed"} ${panels ? "" : "panels-hidden"}`} aria-label="Interactive room visualizer">
     <h1 className="sr-only">DEKOVINO room visualizer</h1>
     <div className="studio-stage"><div className="studio-scene">
@@ -139,13 +170,13 @@ export function Visualizer({ place }: { place: Place }) {
     </div>
     <div className="studio-room-picker" data-open={roomsOpen}>
       <nav className="studio-room-rail" aria-label="Room types">
-        {roomTypes.map(item => <button key={item.id} type="button" aria-pressed={item.id === type.id} onClick={() => chooseRoom(item.images[0]!)}><Icon name={item.icon} size={28} /><span>{item.name}</span></button>)}
+        {types.map(item => <button key={item.id} type="button" aria-pressed={item.id === type.id} onClick={() => chooseRoom(item.images[0]!)}><Icon name={item.icon} size={28} /><span>{item.name}</span></button>)}
         <a className="studio-upload" href="#custom" aria-label="Get your own room designed"><Icon name="ImagePlus" size={24} /><span>Your room</span></a>
       </nav>
       <aside className="studio-room-list" aria-label={`${type.name} images`}>
-        <div className="studio-panel-heading"><h2>{type.name} rooms</h2><span>{type.images.length}</span></div>
+        <div className="studio-panel-heading"><h2>{type.id === "my-rooms" ? "My rooms" : `${type.name} rooms`}</h2><span>{type.images.length}</span></div>
         <div className="studio-room-thumbnails">{type.images.map(item => <button key={item.id} type="button" aria-pressed={item.id === room.id} onClick={() => chooseRoom(item)}><img src={item.image} alt={item.name} /><span>{item.name}</span>{item.id === room.id && <Icon name="Check" size={14} />}</button>)}</div>
-        <p>Choose a room, then select a surface to edit.</p>
+        <p>{type.id === "my-rooms" ? "Your room photos, marked by your designer. Select a numbered area to try designs." : "Choose a room, then select a surface to edit."}</p>
       </aside>
     </div>
     <aside className="studio-materials" aria-label="Material library">
@@ -155,16 +186,17 @@ export function Visualizer({ place }: { place: Place }) {
         <div><label htmlFor="studio-brand">Brand</label><select id="studio-brand" value={brand} onChange={event => { setBrandId(event.target.value); setGroup(""); setFinish("") }}><option value="">All brands</option>{brands.data?.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></div>
       </div>
       <div className="studio-style-tabs" aria-label="Surface style">
+        {suggestions.length > 0 && <button type="button" aria-pressed={showSuggested} onClick={() => { setSuggestedOnly(true); setShortlist(false) }}><span className="studio-style-orb"><Icon name="Sparkles" size={20} /></span><span>Suggested</span></button>}
         <button type="button" aria-pressed={shortlist} onClick={() => customer.whenSignedIn(() => setShortlist(value => !value))}><span className="studio-style-orb"><Icon name="Heart" size={20} /></span><span>Shortlist</span></button>
-        <button type="button" aria-pressed={!group && !shortlist} onClick={() => { setGroup(""); setShortlist(false) }}><span className="studio-style-orb"><Icon name="LayoutGrid" size={20} /></span><span>All</span></button>
-        {filters.data?.groups.map(item => <button key={item} type="button" aria-pressed={group === item && !shortlist} onClick={() => { setGroup(item); setShortlist(false) }}><span className="studio-style-orb"><Icon name="Layers3" size={20} /></span><span>{item}</span></button>)}
+        <button type="button" aria-pressed={!group && !shortlist && !showSuggested} onClick={() => { setGroup(""); setShortlist(false); setSuggestedOnly(false) }}><span className="studio-style-orb"><Icon name="LayoutGrid" size={20} /></span><span>All</span></button>
+        {filters.data?.groups.map(item => <button key={item} type="button" aria-pressed={group === item && !shortlist && !showSuggested} onClick={() => { setGroup(item); setShortlist(false); setSuggestedOnly(false) }}><span className="studio-style-orb"><Icon name="Layers3" size={20} /></span><span>{item}</span></button>)}
       </div>
       <div className="studio-search-tools">
-        <label className="studio-search-field" htmlFor="studio-search"><Icon name="Search" size={17} /><input type="search" id="studio-search" value={search} onChange={event => setSearch(event.target.value)} placeholder="Search name or design ID" autoComplete="off" /></label>
+        <label className="studio-search-field" htmlFor="studio-search"><Icon name="Search" size={17} /><input type="search" id="studio-search" value={search} onChange={event => { setSearch(event.target.value); setSuggestedOnly(false) }} placeholder="Search name or design ID" autoComplete="off" /></label>
         <div className="studio-finish-filter"><label className="sr-only" htmlFor="studio-finish">Filter by finish</label><select id="studio-finish" value={finish} onChange={event => setFinish(event.target.value)}><option value="">All finishes</option>{filters.data?.finishes.map(item => <option key={item}>{item}</option>)}</select></div>
       </div>
       <div className="studio-material-results">
-        <div className="studio-results-summary"><span role="status">{swatches.length} {swatches.length === 1 ? "design" : "designs"}</span>{filtered ? <button type="button" onClick={() => { setSearch(""); setGroup(""); setFinish(""); setShortlist(false) }}>Clear filters</button> : <span>Choose a swatch to apply</span>}</div>
+        <div className="studio-results-summary"><span role="status">{swatches.length} {swatches.length === 1 ? "design" : "designs"}{showSuggested ? " suggested by your designer" : ""}</span>{filtered ? <button type="button" onClick={() => { setSearch(""); setGroup(""); setFinish(""); setShortlist(false) }}>Clear filters</button> : <span>Choose a swatch to apply</span>}</div>
         {swatches.length ? <div className="studio-swatch-grid">{swatches.map(item => <article key={item.productId} className="studio-swatch">
           <button type="button" className="studio-paint" aria-label={`Apply ${item.name} to ${surface.name}`} aria-pressed={active?.productId === item.productId} onClick={() => paint(item)}><img src={item.imageUrl} alt={item.name} loading="lazy" /><strong>{item.code}</strong><span>{item.name}</span>{active?.productId === item.productId && <span className="swatch-selected"><Icon name="Check" size={14} /></span>}</button>
           <button type="button" className="studio-favourite" aria-label={`${customer.isSaved(item.productId) ? "Unshortlist" : "Shortlist"} ${item.name}`} aria-pressed={customer.isSaved(item.productId)} onClick={() => customer.toggleSaved(item.productId, item.name)}><Icon name="Heart" size={16} /></button>
@@ -194,21 +226,50 @@ export function Visualizer({ place }: { place: Place }) {
   </section>
 }
 
-/** The room designs saved from the visualizer (kept in this browser). */
+/** A room painted with designs (a saved card's picture). */
+function RoomPreview({ room, assignments }: { room: RoomImage; assignments: Assignments }) {
+  return <div className="room-stage saved-room-stage"><img src={room.image} alt={`${room.name} saved concept`} />{room.surfaces.map(surface => {
+    const assigned = assignments[surface.id]
+    return assigned ? <img key={surface.id} className="room-overlay" style={surfaceStyle(surface)} src={assigned.imageUrl} alt={`${assigned.name} on ${surface.name}`} /> : null
+  })}</div>
+}
+
+/** The customer's returned rooms: the designer's picks and every saved version. */
+function MyRoomVersions() {
+  const { rooms } = useMyRooms()
+  const products = useRoomProducts(rooms.map(item => item.request))
+  if (!rooms.length) return null
+  return <>
+    <h2 style={{ marginTop: 12 }}>Your rooms</h2>
+    <div className="grid">{rooms.flatMap(({ room, request }) => [
+      <article key={`${request.id}-pick`} className="panel">
+        <RoomPreview room={room} assignments={picksOf(request, products)} />
+        <h3>{request.title}</h3><p>Your designer's picks · {request.hotspots.length} {request.hotspots.length === 1 ? "area" : "areas"}</p>
+        <a className="btn-outline" href={`#visualizer?design=${request.id}&return=%23visuals`}>Try designs</a>
+      </article>,
+      ...request.looks.map(look => <article key={`${request.id}-${look.id}`} className="panel">
+        <RoomPreview room={room} assignments={lookAssignments(look, products)} />
+        <h3>{look.name}</h3><p>{request.title} · saved to your account</p>
+        <a className="btn-outline" href={`#visualizer?design=${request.id}&look=${look.id}&return=%23visuals`}>Open version</a>
+      </article>),
+    ])}</div>
+    <h2 style={{ marginTop: 32 }}>Sample rooms</h2>
+  </>
+}
+
+/** Saved room designs: the customer's own rooms (in the account) and sample rooms (in this browser). */
 export function Visuals() {
   const [visuals, setVisuals] = useState(readVisuals)
   const remove = (id: string) => { const next = visuals.filter(item => item.id !== id); writeVisuals(next); setVisuals(next) }
   return <section className="wrap section">
     <div className="eyebrow">Saved room ideas</div><Title back="#account">Saved visualizations.</Title>
+    <MyRoomVersions />
     {visuals.length ? <div className="grid">{[...visuals].reverse().map(visual => {
       const room = roomById(visual.roomId)
       const names = Object.values(visual.assignments).map(item => item.name)
       const first = Object.values(visual.assignments)[0]
       return <article key={visual.id} className="panel">
-        <div className="room-stage saved-room-stage"><img src={room.image} alt={`${room.name} saved concept`} />{room.surfaces.map(surface => {
-          const assigned = visual.assignments[surface.id]
-          return assigned ? <img key={surface.id} className="room-overlay" style={surfaceStyle(surface)} src={assigned.imageUrl} alt={`${assigned.name} on ${surface.name}`} /> : null
-        })}</div>
+        <RoomPreview room={room} assignments={visual.assignments} />
         <h3>{names.join(", ") || room.name}</h3><p>{room.name} · Concept preview</p>
         <div className="stack"><a className="btn-outline" href={`#visualizer${first ? `/${first.productId}` : ""}?room=${room.id}&saved=${visual.id}&return=%23visuals`}>Open saved preview</a><button type="button" className="text-link" onClick={() => remove(visual.id)}>Remove</button></div>
       </article>

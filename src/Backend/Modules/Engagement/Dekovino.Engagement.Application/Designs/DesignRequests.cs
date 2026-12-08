@@ -8,6 +8,7 @@ using Dekovino.BuildingBlocks.Abstractions.Storage;
 using Dekovino.BuildingBlocks.Abstractions.Time;
 using Dekovino.BuildingBlocks.Abstractions.Values;
 using Dekovino.Billing.Contracts;
+using Dekovino.Catalogue.Contracts;
 using Dekovino.Customers.Contracts;
 using Dekovino.Engagement.Domain;
 using Dekovino.Engagement.Domain.Designs;
@@ -25,6 +26,9 @@ public sealed record DesignerDto(Guid Id, string? Name, string? EmployeeId);
 /// private: <see cref="ReferenceImageUrl"/> and <see cref="ResultImageUrl"/> are null for anyone
 /// but that customer and the assigned designer (the customer sees the result once returned);
 /// <see cref="HasReferenceImage"/> and <see cref="HasResultImage"/> still tell staff they exist.
+/// <see cref="Hotspots"/> (the areas marked on the room photo) and <see cref="Looks"/> (the
+/// customer's saved versions) follow the final image's rule: the designer, and the customer
+/// once the design is returned.
 /// </summary>
 public sealed record DesignRequestDto(
     Guid Id,
@@ -44,7 +48,25 @@ public sealed record DesignRequestDto(
     DateTimeOffset? StartedAtUtc,
     DateTimeOffset? DeliveredAtUtc,
     bool HasReferenceImage,
-    bool HasResultImage);
+    bool HasResultImage,
+    IReadOnlyList<Hotspot> Hotspots,
+    IReadOnlyList<DesignLook> Looks);
+
+/// <summary>The designer's hotspots on the room photo (replaces them; an empty list removes them).</summary>
+public sealed record SaveHotspotsRequest(IReadOnlyList<Hotspot> Hotspots);
+
+/// <summary>The customer's saved versions of a returned room (replaces them).</summary>
+public sealed record SaveLooksRequest(IReadOnlyList<DesignLook> Looks);
+
+public sealed class SaveHotspotsRequestValidator : AbstractValidator<SaveHotspotsRequest>
+{
+    public SaveHotspotsRequestValidator() => RuleFor(x => x.Hotspots).NotNull();
+}
+
+public sealed class SaveLooksRequestValidator : AbstractValidator<SaveLooksRequest>
+{
+    public SaveLooksRequestValidator() => RuleFor(x => x.Looks).NotNull();
+}
 
 /// <summary>Filters of "Custom designs" and the request board; newest raised first unless <see cref="OldestFirst"/>.</summary>
 public sealed record SearchDesignRequestsQuery(
@@ -195,7 +217,7 @@ internal sealed class DesignerRequestsSpec : Specification<DesignRequest>
         AddCriteria(d => d.DesignerId == designerId && d.Status != DesignRequestStatus.Delivered && d.Status != DesignRequestStatus.Cancelled);
         if (readyOnly)
         {
-            AddCriteria(d => d.Status == DesignRequestStatus.InProgress && d.ResultImageKey != null);
+            AddCriteria(d => d.Status == DesignRequestStatus.InProgress && (d.ResultImageKey != null || d.HotspotsJson != null));
         }
 
         AddOrderBy(d => d.RaisedAtUtc);
@@ -225,6 +247,7 @@ public sealed class DesignRequestService
     private readonly INotificationLog _notices;
     private readonly ICustomerDirectory _customers;
     private readonly IPackageEntitlements _packages;
+    private readonly IStoreCatalogue _store;
     private readonly EngagementOptions _options;
 
     public DesignRequestService(
@@ -238,9 +261,11 @@ public sealed class DesignRequestService
         INotificationLog notices,
         ICustomerDirectory customers,
         IPackageEntitlements packages,
+        IStoreCatalogue store,
         IOptions<EngagementOptions> options)
     {
         ArgumentNullException.ThrowIfNull(options);
+        _store = store;
         _customers = customers;
         _packages = packages;
         _requests = requests;
@@ -429,6 +454,64 @@ public sealed class DesignRequestService
         return await GetAsync(id, cancellationToken).ConfigureAwait(false);
     }
 
+    /// <summary>
+    /// "Mark hotspots": the designer outlines the changeable areas of the customer's room photo
+    /// and suggests designs (and a pick) for each; the request becomes "Ready to return".
+    /// </summary>
+    public async Task<DesignRequestDto> SetHotspotsAsync(Guid designerId, Guid id, SaveHotspotsRequest request, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        var design = await LoadOwnAsync(designerId, id, cancellationToken).ConfigureAwait(false);
+        await EnsureProductsExistAsync(request.Hotspots.SelectMany(ProductsOf), cancellationToken).ConfigureAwait(false);
+        design.SetHotspots(request.Hotspots, _clock.UtcNow);
+        await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        return await GetAsync(id, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>The customer saves versions of the returned room (the design on each hotspot).</summary>
+    public async Task<DesignRequestDto> SaveLooksAsync(Guid customerUserId, Guid id, SaveLooksRequest request, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        var design = await LoadAsync(id, cancellationToken).ConfigureAwait(false);
+        if (design.CustomerUserId != customerUserId)
+        {
+            throw new NotFoundException($"Design request {id} was not found.", EngagementErrors.DesignNotFound);
+        }
+
+        await EnsureProductsExistAsync(request.Looks.SelectMany(l => (l.Assignments ?? new Dictionary<string, Guid>()).Values), cancellationToken).ConfigureAwait(false);
+        design.SaveLooks(request.Looks, _clock.UtcNow);
+        await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        return await GetAsync(id, cancellationToken).ConfigureAwait(false);
+    }
+
+    private static IEnumerable<Guid> ProductsOf(Hotspot hotspot)
+    {
+        foreach (var id in hotspot.SuggestedProductIds ?? [])
+        {
+            yield return id;
+        }
+
+        if (hotspot.PickProductId is { } pick)
+        {
+            yield return pick;
+        }
+    }
+
+    private async Task EnsureProductsExistAsync(IEnumerable<Guid> productIds, CancellationToken cancellationToken)
+    {
+        var ids = productIds.Where(g => g != Guid.Empty).Distinct().ToList();
+        if (ids.Count == 0)
+        {
+            return;
+        }
+
+        var found = await _store.FindProductsAsync(ids, cancellationToken).ConfigureAwait(false);
+        if (found.Count < ids.Count)
+        {
+            throw new DomainException("A chosen design is no longer in the catalogue. Choose another one.", EngagementErrors.InvalidScene);
+        }
+    }
+
     /// <summary>"Return to customer": delivers the design (needs the final image) and tells the customer.</summary>
     public async Task<DesignRequestDto> ReturnAsync(Guid designerId, Guid id, CancellationToken cancellationToken = default)
     {
@@ -501,7 +584,8 @@ public sealed class DesignRequestService
                 r.ReferenceImageKey is not null && r.IsReferenceVisibleTo(viewer) ? await _files.GetDownloadUrlAsync(r.ReferenceImageKey).ConfigureAwait(false) : null,
                 r.RaisedAtUtc, r.StatusChangedAtUtc,
                 r.ResultImageKey is not null && r.IsResultVisibleTo(viewer) ? await _files.GetDownloadUrlAsync(r.ResultImageKey).ConfigureAwait(false) : null,
-                r.IsReadyToReturn, r.StartedAtUtc, r.DeliveredAtUtc, r.ReferenceImageKey is not null, r.ResultImageKey is not null));
+                r.IsReadyToReturn, r.StartedAtUtc, r.DeliveredAtUtc, r.ReferenceImageKey is not null, r.ResultImageKey is not null,
+                r.IsResultVisibleTo(viewer) ? r.Hotspots : [], r.IsResultVisibleTo(viewer) ? r.Looks : []));
         }
 
         return result;

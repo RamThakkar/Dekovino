@@ -1,6 +1,6 @@
 import type { HttpClient } from '../http';
 import { enquirySchema, type Enquiry } from '../client/schemas';
-import { designRequestSchema, type DesignRequest } from '../designs/schemas';
+import { designRequestSchema, type DesignLook, type DesignRequest } from '../designs/schemas';
 import {
   cartSchema, codeSentSchema, customerOrderSchema, customerPaymentSchema, customerProfileSchema, customerSignInSchema, packagePurchaseSchema, pagedCustomerOrdersSchema,
   paymentQuoteSchema, paymentSessionSchema, wishlistItemSchema,
@@ -55,6 +55,10 @@ export function createCustomerApi(http: HttpClient) {
     designRequests: async (): Promise<DesignRequest[]> => designRequestSchema.array().parse(await http.get<unknown>('/api/customer/design-requests')),
     requestDesign: async (input: { packageId: string; title: string; brief: string | null; referenceImageUploadKey: string | null }): Promise<DesignRequest> =>
       designRequestSchema.parse(await http.post<unknown>('/api/customer/design-requests', input)),
+
+    /** Versions of a returned room: the design on each hotspot (replaces them). */
+    saveLooks: async (id: string, looks: DesignLook[]): Promise<DesignRequest> =>
+      designRequestSchema.parse(await http.put<unknown>(`/api/customer/design-requests/${enc(id)}/looks`, { looks })),
 
     sendFeedback: async (topic: string, note: string) => http.post<unknown>('/api/customer/requests/feedback', { topic, note }),
     requestData: async (kind: 'Copy' | 'Delete', note: string | null) => http.post<unknown>('/api/customer/requests/data', { kind, note }),

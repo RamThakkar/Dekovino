@@ -1,7 +1,7 @@
 # Dekovino
 
 Dekovino is a **multi-application business platform**: a .NET 10 modular-monolith backend,
-five React web apps (Super Admin, Client, Dealer, Designer & Visualizer, End-user), shared
+four React web apps (Super Admin, Client, Designer & Visualizer, End-user; dealers get the mobile app), shared
 libraries, background processing, and Docker and Terraform/AWS infrastructure.
 
 > **Status:** the backend is complete for every role (Super Admin, client, designer, dealer
@@ -112,7 +112,7 @@ Run the apps with `cd src/Frontend && pnpm dev`.
 |---|---|---|
 | **Super Admin** | clients, dealers, pincode mapping, approvals, pricing, settlements, oversight | `super-admin-web` |
 | **Client** | dashboard, product catalogue, categories, orders, invoices, dealer visibility | `client-web` |
-| **Dealer** | authorized catalogue, order intake/dispatch/tracking, invoices, serviceability | `dealer-web` |
+| **Dealer** | authorized catalogue, order intake/dispatch/tracking, invoices, serviceability | mobile app (planned) |
 | **Designer & Visualizer** | room library, photo upload, hotspot engine, visualization, work queue, approvals | `designer-web` |
 | **End-user** | guest browsing, search/filters, wishlist, cart, checkout, payments, order tracking | `end-user-web` (customer storefront) |
 

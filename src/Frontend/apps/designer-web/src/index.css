@@ -364,3 +364,44 @@ main#main-content { width:min(1220px,100%); margin:0 auto; padding:34px 38px 80p
 .notice-list small { color:var(--muted); font-size:12px; }
 .notice-actions { display:flex; flex-wrap:wrap; gap:8px; }
 @media (max-width:760px) { .notice-list li { grid-template-columns:24px 1fr; } .notice-actions { grid-column:2; } }
+
+/* Hotspot editor: the customer's room photo with the areas the designer marked. */
+.hotspot-editor { margin:0 var(--ds-space-card, 24px) var(--ds-space-section, 24px); padding:20px; border:1px solid var(--line); border-radius:var(--radius); background:var(--surface); }
+.hotspot-head { display:flex; justify-content:space-between; gap:16px; align-items:flex-start; flex-wrap:wrap; margin-bottom:16px; }
+.hotspot-head h3 { margin:0 0 6px; }
+.hotspot-head p:not(.eyebrow) { margin:0; color:var(--muted); max-width:640px; }
+.hotspot-tools { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+.hotspot-toggle { display:inline-flex; gap:6px; align-items:center; font-weight:700; }
+.hotspot-workspace { display:grid; grid-template-columns:minmax(0,1fr) 320px; gap:18px; align-items:start; }
+.hotspot-stage { position:relative; overflow:hidden; border-radius:10px; background:var(--green-soft); touch-action:none; user-select:none; }
+.hotspot-stage > img:first-child { display:block; width:100%; height:auto; }
+.hotspot-stage.is-drawing { cursor:crosshair; }
+.hotspot-texture { position:absolute; object-fit:cover; opacity:.67; mix-blend-mode:multiply; pointer-events:none; }
+.hotspot-stage svg { position:absolute; inset:0; width:100%; height:100%; }
+.hotspot-stage polygon { fill:color-mix(in srgb,var(--lime) 18%,transparent); stroke:var(--lime); stroke-width:2; vector-effect:non-scaling-stroke; cursor:pointer; }
+.hotspot-stage polygon.is-selected { fill:color-mix(in srgb,var(--green) 22%,transparent); stroke:#fff; stroke-dasharray:6 4; }
+.hotspot-stage polyline { fill:none; stroke:#fff; stroke-width:2; stroke-dasharray:4 3; vector-effect:non-scaling-stroke; }
+.hotspot-corner { fill:#fff; stroke:var(--green-dark); stroke-width:2; vector-effect:non-scaling-stroke; cursor:grab; }
+.hotspot-number { position:absolute; transform:translate(-50%,-50%); width:30px; height:30px; border:2px solid #fff; border-radius:50%; background:var(--green); color:#fff; font-weight:900; cursor:pointer; box-shadow:0 2px 8px #0004; }
+.hotspot-number[aria-pressed="true"] { background:var(--green-dark); outline:3px solid var(--lime); }
+.hotspot-panel { display:grid; gap:14px; }
+.hotspot-list { list-style:none; margin:0; padding:0; display:grid; gap:6px; }
+.hotspot-list button { display:grid; grid-template-columns:26px 1fr; gap:2px 8px; width:100%; padding:9px 10px; border:1px solid var(--line); border-radius:8px; background:var(--paper); text-align:left; cursor:pointer; font-weight:700; }
+.hotspot-list button[aria-current="true"] { border-color:var(--green); background:var(--green-soft); }
+.hotspot-list b { grid-row:span 2; display:grid; place-items:center; width:24px; height:24px; border-radius:50%; background:var(--green); color:#fff; font-size:12px; }
+.hotspot-list small { color:var(--muted); font-weight:600; }
+.hotspot-details { display:grid; gap:10px; }
+.hotspot-details label, .hotspot-search label { display:grid; gap:6px; font-weight:800; }
+.hotspot-details input, .hotspot-search input { min-height:var(--ds-control-size, 42px); padding:8px 10px; border:1px solid var(--line); border-radius:8px; background:var(--paper); color:var(--ink); font:inherit; font-weight:500; }
+.hotspot-products, .hotspot-search ul { list-style:none; margin:0; padding:0; display:grid; gap:6px; }
+.hotspot-product { display:grid; grid-template-columns:40px 1fr auto auto; gap:8px; align-items:center; padding:6px; border:1px solid var(--line); border-radius:8px; }
+.hotspot-product[data-pick="true"] { border-color:var(--green); }
+.hotspot-product img, .hotspot-product-blank, .hotspot-search img { width:40px; height:40px; border-radius:6px; object-fit:cover; background:var(--green-soft); }
+.hotspot-product strong, .hotspot-search strong { display:block; font-size:13px; }
+.hotspot-product small, .hotspot-search small { color:var(--muted); font-size:12px; }
+.hotspot-product .button { min-height:32px; padding:4px 8px; font-size:12px; }
+.hotspot-search ul { margin-top:6px; max-height:240px; overflow:auto; }
+.hotspot-search ul button { display:grid; grid-template-columns:40px 1fr auto; gap:8px; align-items:center; width:100%; padding:6px; border:1px solid var(--line); border-radius:8px; background:var(--paper); text-align:left; cursor:pointer; }
+.hotspot-empty, .hotspot-search-empty { margin:0; color:var(--muted); font-size:14px; }
+.hotspot-foot { display:flex; justify-content:flex-end; align-items:center; gap:12px; margin-top:16px; color:var(--muted); font-weight:700; }
+@media (max-width: 980px) { .hotspot-workspace { grid-template-columns:1fr; } }

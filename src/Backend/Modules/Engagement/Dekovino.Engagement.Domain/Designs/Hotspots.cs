@@ -1,0 +1,113 @@
+using System.Text.Json;
+using Dekovino.BuildingBlocks.Abstractions.Errors;
+
+namespace Dekovino.Engagement.Domain.Designs;
+
+/// <summary>A corner of a hotspot's outline, as a fraction of the photo's width (X) and height (Y).</summary>
+public sealed record HotspotPoint(double X, double Y);
+
+/// <summary>
+/// An area of the customer's room photo the designer marked as changeable (a wall, a wardrobe
+/// door, a bed back): its outline, the designs the designer suggests for it, and the designer's
+/// pick. The customer tries any design on it in the visualizer.
+/// </summary>
+public sealed record Hotspot(string Id, string Name, IReadOnlyList<HotspotPoint> Points, IReadOnlyList<Guid> SuggestedProductIds, Guid? PickProductId);
+
+/// <summary>A version of the room the customer saved: the design on each hotspot (by hotspot id).</summary>
+public sealed record DesignLook(string Id, string Name, IReadOnlyDictionary<string, Guid> Assignments, DateTimeOffset SavedAtUtc);
+
+/// <summary>The limits and checks of hotspots and saved looks; stored as JSON on the request.</summary>
+public static class DesignScene
+{
+    public const int MaxHotspots = 20;
+    public const int MinPoints = 3;
+    public const int MaxPoints = 40;
+    public const int MaxSuggestions = 8;
+    public const int IdMaxLength = 40;
+    public const int NameMaxLength = 80;
+    public const int MaxLooks = 20;
+
+    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
+
+    internal static string? Write<T>(IReadOnlyList<T> items) => items.Count == 0 ? null : JsonSerializer.Serialize(items, Json);
+
+    internal static IReadOnlyList<T> Read<T>(string? json) =>
+        string.IsNullOrEmpty(json) ? [] : JsonSerializer.Deserialize<List<T>>(json, Json) ?? [];
+
+    /// <summary>Checks and tidies the designer's hotspots (trimmed names, points kept inside the photo).</summary>
+    internal static List<Hotspot> Check(IReadOnlyList<Hotspot> hotspots)
+    {
+        if (hotspots.Count > MaxHotspots)
+        {
+            throw Invalid($"A room can have at most {MaxHotspots} hotspots.");
+        }
+
+        var ids = new HashSet<string>(StringComparer.Ordinal);
+        var result = new List<Hotspot>(hotspots.Count);
+        foreach (var hotspot in hotspots)
+        {
+            var id = EngagementErrors.Required(hotspot.Id, IdMaxLength, "Hotspot id");
+            if (!ids.Add(id))
+            {
+                throw Invalid("Each hotspot needs its own id.");
+            }
+
+            var name = EngagementErrors.Required(hotspot.Name, NameMaxLength, "Hotspot name");
+            var points = hotspot.Points ?? [];
+            if (points.Count is < MinPoints or > MaxPoints)
+            {
+                throw Invalid($"Outline \"{name}\" with {MinPoints} to {MaxPoints} corners.");
+            }
+
+            if (points.Any(p => !double.IsFinite(p.X) || !double.IsFinite(p.Y) || p.X < 0 || p.X > 1 || p.Y < 0 || p.Y > 1))
+            {
+                throw Invalid($"Keep the outline of \"{name}\" inside the photo.");
+            }
+
+            var suggested = (hotspot.SuggestedProductIds ?? []).Where(g => g != Guid.Empty).Distinct().ToList();
+            if (suggested.Count > MaxSuggestions)
+            {
+                throw Invalid($"Suggest at most {MaxSuggestions} designs for \"{name}\".");
+            }
+
+            result.Add(new Hotspot(id, name, points.Select(p => new HotspotPoint(Math.Round(p.X, 5), Math.Round(p.Y, 5))).ToList(), suggested,
+                hotspot.PickProductId is { } pick && pick != Guid.Empty ? pick : null));
+        }
+
+        return result;
+    }
+
+    /// <summary>Checks the customer's looks against the room's hotspots.</summary>
+    internal static List<DesignLook> Check(IReadOnlyList<DesignLook> looks, IReadOnlyList<Hotspot> hotspots, DateTimeOffset now)
+    {
+        if (looks.Count > MaxLooks)
+        {
+            throw Invalid($"Save at most {MaxLooks} versions of a room.");
+        }
+
+        var known = hotspots.Select(h => h.Id).ToHashSet(StringComparer.Ordinal);
+        var ids = new HashSet<string>(StringComparer.Ordinal);
+        var result = new List<DesignLook>(looks.Count);
+        foreach (var look in looks)
+        {
+            var id = EngagementErrors.Required(look.Id, IdMaxLength, "Version id");
+            if (!ids.Add(id))
+            {
+                throw Invalid("Each saved version needs its own id.");
+            }
+
+            var name = EngagementErrors.Required(look.Name, NameMaxLength, "Version name");
+            var assignments = (look.Assignments ?? new Dictionary<string, Guid>()).Where(a => a.Value != Guid.Empty).ToDictionary(a => a.Key, a => a.Value, StringComparer.Ordinal);
+            if (assignments.Count == 0 || assignments.Keys.Any(k => !known.Contains(k)))
+            {
+                throw Invalid($"Choose a design for at least one hotspot of the room in \"{name}\".");
+            }
+
+            result.Add(new DesignLook(id, name, assignments, look.SavedAtUtc == default ? now : look.SavedAtUtc));
+        }
+
+        return result;
+    }
+
+    private static DomainException Invalid(string message) => new(message, EngagementErrors.InvalidScene);
+}
