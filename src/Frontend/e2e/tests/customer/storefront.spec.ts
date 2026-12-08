@@ -53,13 +53,15 @@ test("CUS-UI-001 A guest sees the storefront and every product category", async 
   await page.goto("./")
   await expect(page.getByRole("heading", { name: "Explore Products" })).toBeVisible()
   await page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: "Explore Products" }).click()
-  for (const category of categories) await expect(page.getByRole("link", { name: new RegExp(category.name) })).toBeVisible()
+  const directory = page.locator(".category-directory")
+  for (const category of categories) await expect(directory.getByRole("link", { name: new RegExp(`^${category.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`) })).toBeVisible()
 })
 
 test("CUS-UI-002 A guest opens a design and signs in with a mobile code to add it to the cart", async () => {
   await page.evaluate(id => { location.hash = `product/${id}` }, product.id)
   await expect(page.getByRole("heading", { level: 1, name: product.name })).toBeVisible()
-  await page.getByRole("button", { name: /Add to cart/ }).click()
+  // The design's own button (related designs below have their own).
+  await page.locator(".pdp-purchase").getByRole("button", { name: "Add to cart" }).click()
 
   const sheet = page.getByRole("dialog", { name: "Sign in or register" })
   await sheet.getByLabel("Mobile number").fill(mobile)
