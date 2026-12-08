@@ -9,7 +9,7 @@ change to tune.
 | Signal | Produced by | Destination in AWS |
 |---|---|---|
 | Logs | `ILogger`, JSON console formatter (`Logging:Console`) | CloudWatch Logs `/ecs/<env>/api`, `/ecs/<env>/worker` |
-| Traces | OpenTelemetry (ASP.NET Core, HttpClient, SqlClient) | ADOT sidecar → X-Ray |
+| Traces | OpenTelemetry (ASP.NET Core, HttpClient, Npgsql) | ADOT sidecar → X-Ray |
 | Metrics | OpenTelemetry (runtime, HTTP, `Dekovino.*` meters such as `Dekovino.Cache`) | ADOT sidecar → CloudWatch (EMF) |
 | Alarms | CloudWatch metric filters on log event ids, AWS service metrics | SNS topic `<env>-alerts` |
 
@@ -78,7 +78,7 @@ whether automated backups are on, how far point-in-time restore reaches
 | `Api` | `MaxRequestBodyBytes` (all request bodies), `RequestTimeoutSeconds` (504 after this; file transfers exempt), `RateLimit:PermitPerMinute`, `RateLimit:AuthPermitPerMinute`, `RateLimit:ExemptNetworks` (CIDR list not limited, for load tests; empty by default) |
 | `Kestrel:Limits` | `MaxConcurrentConnections`, `MaxConcurrentUpgradedConnections`, `MaxRequestHeaderCount`, `MaxRequestHeadersTotalSize`, `RequestHeadersTimeout`, `KeepAliveTimeout` |
 | `IdentityPolicy` | password rules, `MaxFailedSignInAttempts`, `LockoutMinutes` |
-| `Database:SqlServer` | `MaxRetryCount`, `MaxRetryDelaySeconds`, `CommandTimeoutSeconds` |
+| `Database:Postgres` | `MaxRetryCount`, `MaxRetryDelaySeconds`, `CommandTimeoutSeconds` |
 | `Backup` | `Enabled`, `DbInstanceIdentifier`, `MaxSnapshotAgeHours`, `MaxRestoreLagMinutes` |
 | `Worker` | job schedules, `JobInvisibilityTimeoutMinutes`, `StorageCommandTimeoutMinutes`, `FailedJobAlertThreshold` |
 

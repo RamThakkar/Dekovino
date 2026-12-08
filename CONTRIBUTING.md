@@ -4,7 +4,7 @@
 
 Follow [`docs/guides/getting-started.md`](docs/guides/getting-started.md). The short
 version is `./scripts/setup.sh` (macOS, Linux, WSL) or `.\scripts\setup.ps1` (Windows),
-with Docker or with your own SQL Server (`-NoData -ConnectionString "..."`). Read
+with Docker or with your own PostgreSQL (`-NoData -ConnectionString "..."`). Read
 [`docs/guides/project-structure.md`](docs/guides/project-structure.md) before adding code,
 so it lands in the right project, and
 [`docs/guides/testing-with-swagger.md`](docs/guides/testing-with-swagger.md) to try the API.

@@ -96,7 +96,7 @@ public sealed class PlatformIdentityDbContext
             b.HasOne(t => t.User).WithMany().HasForeignKey(t => t.UserId);
         });
 
-        // Names, emails and numbers compare and search without letter case (as before on SQL Server).
+        // Names, emails and numbers compare and search without letter case (citext columns).
         builder.UseCaseInsensitiveText();
     }
 }

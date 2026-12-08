@@ -9,7 +9,7 @@ one file deploys and starts everything, and you run the same file for every upda
   own certificate (no domain or internet needed).
 - The API and the Worker listen on this machine only (127.0.0.1); every outside request
   comes through Caddy.
-- SQL Server Express holds the data. Uploaded files are kept in `C:\DekovinoStaging\data\files`.
+- PostgreSQL holds the data. Uploaded files are kept in `C:\DekovinoStaging\data\files`.
 - All three start with Windows as services (`DekovinoApi`, `DekovinoWorker`, `DekovinoWeb`)
   and restart by themselves if they stop.
 
@@ -51,10 +51,14 @@ type PowerShell, right-click, **Run as administrator**) and run these one at a t
       choco install nssm -y
       nssm version
       ```
-4. **SQL Server Express.** Download it from
-   https://www.microsoft.com/sql-server/sql-server-downloads (Express, **Basic**
-   installation). Keep the defaults; the instance is called `SQLEXPRESS`, and your Windows
-   account becomes its administrator.
+4. **PostgreSQL** (free). Choose a password for its `postgres` account and keep it; the
+   first deploy asks for it once:
+   ```powershell
+   choco install postgresql17 -y --params "/Password:<choose a password>"
+   ```
+   Or use the installer from https://www.postgresql.org/download/windows/ (keep the
+   defaults, port 5432; you set the password during the install). PostgreSQL then runs
+   as a Windows service and starts with Windows.
 5. **Close PowerShell and open a new one as administrator**, so it sees the new tools. Then:
    ```powershell
    npm install -g pnpm@9
@@ -82,9 +86,10 @@ minutes the first time (5 on later runs). When it finishes it shows:
 - the admin sign-in (`admin@dekovino.local` and a generated password) and the sample
   accounts' password.
 
-**The first run creates the passwords and shows them. Write them down.** They are kept in
+**The first run asks for the `postgres` password (from setup step 4), creates the
+other passwords and shows them. Write them down.** They are kept in
 `C:\DekovinoStaging\config\secrets.json`, which only administrators can open, and every later run
-reuses them. The first run also loads the sample data (clients, dealers, products).
+reuses them. The app uses its own database account (`dekovino`), not `postgres`. The first run also loads the sample data (clients, dealers, products).
 
 **To update:** run the same file again. It gets the latest code (`git pull`, when you
 have no local changes), builds, and restarts the services. The site is down for about a
@@ -95,7 +100,8 @@ minute while the services restart. Data and uploaded files are kept.
 | Option | Does |
 |---|---|
 | `-SiteAddress https://192.168.1.20` | Serve on this address (an IP or a name other devices use). Saved for later runs. Default `https://<computer name>`. If another program holds port 443, add a port: `https://192.168.1.20:8443`. |
-| `-SqlServer "localhost\SQLEXPRESS"` | Another SQL Server instance. Saved for later runs. |
+| `-PostgresPassword '<password>'` | The `postgres` account's password, so the first run doesn't ask. Also use it if the password changes. Saved in `secrets.json`. |
+| `-PostgresHost db.example.local -PostgresPort 5433` | PostgreSQL on another machine or port. Default `localhost`, `5432`. Saved for later runs. |
 | `-NoPull` | Deploy the code as it is, without `git pull`. |
 | `-SkipBuild` | Restart with the last build (about a minute). |
 | `-LoadTestMode` | No rate limits for this machine's own addresses (for a capacity test, below). Other devices are still limited. |
@@ -130,7 +136,8 @@ kept with a date in the name.
 | `winget install NSSM.NSSM` fails | nssm.cc is down. Install it through Chocolatey instead (one-time setup, step 3). |
 | `nssm is not installed` when deploying | Open a new PowerShell after installing NSSM, so it sees the new tool. Check with `nssm version`. |
 | "X is not installed" | Install it (the message gives the command), open a new PowerShell, run again. |
-| "Could not set up SQL Server" | Check the SQL Server (SQLEXPRESS) service is running in `services.msc`. If your instance has another name, pass `-SqlServer`. |
+| "PostgreSQL is not installed" | Install it (one-time setup, step 4), open a new PowerShell, run again. |
+| "Could not set up PostgreSQL" | Check the `postgresql-x64-17` service is running in `services.msc`. If the message says `password authentication failed`, run again with `-PostgresPassword '<the right password>'`. |
 | The API doesn't start | Read the end of `api.log`. Then run the script again. |
 | The browser says the site isn't secure | Install the root certificate (above), restart the browser. |
 | `/health/ready` says Degraded | Normal here: there is no Redis cache. Optional: install Memurai (a Redis for Windows), and the cache is used automatically. |

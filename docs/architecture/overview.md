@@ -104,7 +104,7 @@ design follows a real use case.
 
 ## Data & multi-tenancy
 
-- One SQL Server database; per-module schemas + a shared `audit` schema. Clear table
+- One PostgreSQL database; per-module schemas + a shared `audit` schema. Clear table
   ownership per schema.
 - **Row-level multi-tenancy** keyed by `TenantId` (a "Client" is a tenant), enforced
   in `AuditableDbContext` for every entity that implements `ITenantOwned`:
@@ -120,7 +120,7 @@ design follows a real use case.
 
 ## Background processing
 
-`Dekovino.Worker` runs Hangfire (SQL Server storage) as its own ECS service.
+`Dekovino.Worker` runs Hangfire (PostgreSQL storage, its own `Dekovino_Hangfire` database) as its own ECS service.
 Jobs call application/building-block use cases (no duplicated logic), with retries,
 `[DisableConcurrentExecution]` dedup across replicas, idempotency and a failed-job
 monitor. Example jobs: audit retention, temp-file cleanup, notifications, backup

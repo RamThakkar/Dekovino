@@ -16,7 +16,7 @@ values are in. Replace the placeholders (step 6) before anyone uses the site.
 | Network | VPC, 2 AZs, public and private subnets, NAT | databases and tasks have no public IP |
 | API and worker | ECS Fargate behind an ALB (HTTPS), ECR images | API autoscaling on CPU; rolling deploys with automatic rollback |
 | Protection | AWS WAF on the ALB | AWS managed rules, 3,000 requests / 5 min per IP, 100 / 5 min on sign-in and one-time codes |
-| Database | RDS SQL Server (encrypted, backups, multi-AZ in production) | password generated and kept by RDS |
+| Database | RDS PostgreSQL 17 (encrypted, backups, multi-AZ in production; `db.t4g.micro` dev, `db.t4g.small` staging, `db.m7g.large` production) | password generated and kept by RDS |
 | Cache | ElastiCache Valkey/Redis | TLS and an auth token |
 | Files | S3 (private, KMS) + CloudFront for public files | uploads go straight to S3 with signed URLs |
 | Web apps | one S3 bucket + CloudFront per app | Super Admin, Client, Designer, the storefront |
@@ -168,10 +168,11 @@ quick trial.
 
 ## Costs
 
-The biggest items are RDS SQL Server (the licence is included in the hourly price), the
+The biggest items are the
 NAT gateways (one in dev and staging, one per AZ in production), Fargate tasks and
 ElastiCache. Price the sizes in `infra/environments/<env>/main.tf` with the
 [AWS Pricing Calculator](https://calculator.aws/) for `ap-south-1` before the first apply;
+RDS PostgreSQL has no licence cost (a `db.t4g.micro` is about $15-20 a month);
 dev can be destroyed when not in use (`terraform destroy`, it has no deletion protection).
 
 ## Credential checklist

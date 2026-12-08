@@ -4,7 +4,7 @@ Automated acceptance tests for every endpoint of the API, written like a QA test
 each case has an ID, a module, a type, a priority, the requirement it covers, the expected
 result, and the steps it ran. A run produces a test report.
 
-They run against a real API (SQL Server, Redis, local file storage) with the Development
+They run against a real API (PostgreSQL, Redis, local file storage) with the Development
 sample data, so they check the whole stack: routing, authorization, validation, business
 rules, persistence, file uploads, payments and notifications.
 

@@ -9,8 +9,8 @@ Local setup for Dekovino. Plan for about 15 minutes on a clean machine.
 | .NET SDK | **10.0.x** (pinned in `global.json`) | backend |
 | Node.js | **22+** (see `.nvmrc`) | frontend |
 | pnpm | 9 (installed through `corepack enable`) | frontend workspace |
-| SQL Server | 2019 or newer: your own install, **or** Docker | database |
-| Docker | optional | runs SQL Server and Redis for you |
+| PostgreSQL | 16 or newer (17 recommended): your own install, **or** Docker | database |
+| Docker | optional | runs PostgreSQL and Redis for you |
 | git | any | |
 
 Redis and S3 storage are optional locally. Without Redis the API runs without a cache.
@@ -20,7 +20,7 @@ In Development, uploaded files are kept on disk (`Storage:Provider=Disk`).
 
 Pick one of the two setups. Both end with the same API and the same sample data.
 
-### A. With Docker (SQL Server and Redis in containers)
+### A. With Docker (PostgreSQL and Redis in containers)
 
 ```bash
 git clone https://github.com/RamThakkar/Dekovino.git
@@ -37,23 +37,25 @@ cd Dekovino
 Docker Desktop must be running (Linux containers on Windows). The API's default
 connection string already points at the container.
 
-### B. Without Docker (your own SQL Server)
+### B. Without Docker (your own PostgreSQL)
 
 Pass your connection string. The script stores it in .NET user secrets, outside the
 repository, so it is never committed.
 
 ```powershell
-# Windows, signed in with your Windows account
-.\scripts\setup.ps1 -NoData -ConnectionString "Server=localhost;Database=Dekovino;Trusted_Connection=True;TrustServerCertificate=True;"
+# Windows
+.\scripts\setup.ps1 -NoData -ConnectionString "Host=localhost;Port=5432;Database=Dekovino;Username=postgres;Password=<your password>;"
 ```
 
 ```bash
-# macOS / Linux (SQL login; Windows authentication is not available there)
-./scripts/setup.sh --no-data --connection-string "Server=localhost;Database=Dekovino;User Id=sa;Password=<your password>;TrustServerCertificate=True;"
+# macOS / Linux
+./scripts/setup.sh --no-data --connection-string "Host=localhost;Port=5432;Database=Dekovino;Username=postgres;Password=<your password>;"
 ```
 
-- SQL Server Express: use `Server=localhost\SQLEXPRESS`.
-- The login must be allowed to create databases. The API creates `Dekovino` on first start.
+- Windows install: `choco install postgresql17 -y --params "/Password:<your password>"`, or the
+  installer from [postgresql.org](https://www.postgresql.org/download/windows/). macOS: `brew install postgresql@17`.
+- The user must be allowed to create databases (the `postgres` superuser is). The API creates
+  `Dekovino` and the `citext` extension on first start.
 - To change it later: `dotnet user-secrets set "ConnectionStrings:Default" "<value>" --project src/Backend/Hosts/Dekovino.Api`.
 
 ### What the script does
@@ -140,8 +142,8 @@ Stop the API first, then:
 
 | Setup | Reset |
 |---|---|
-| A (Docker) | `docker compose -f deploy/local/docker-compose.yml down -v`, then `up -d --wait sqlserver redis` |
-| B (own SQL Server) | In SSMS: `USE master; ALTER DATABASE Dekovino SET SINGLE_USER WITH ROLLBACK IMMEDIATE; DROP DATABASE Dekovino;` |
+| A (Docker) | `docker compose -f deploy/local/docker-compose.yml down -v`, then `up -d --wait postgres redis` |
+| B (own PostgreSQL) | `dropdb -U postgres --force Dekovino` (or `DROP DATABASE "Dekovino" WITH (FORCE);` in psql or pgAdmin) |
 
 Also delete the uploaded files: `src/Backend/Hosts/Dekovino.Api/.local-storage`.
 
@@ -189,7 +191,7 @@ Never commit real secrets. In AWS they come from Secrets Manager.
 
 | Key | Local default |
 |---|---|
-| `ConnectionStrings:Default` | SQL Server in Docker on `localhost,1433` (setup A), or your user secret (setup B) |
+| `ConnectionStrings:Default` | PostgreSQL in Docker on `localhost:5432` (setup A), or your user secret (setup B) |
 | `Redis:ConnectionString` | `localhost:6379`; optional, the API runs without it |
 | `Storage:Provider` | `Disk`: files under `.local-storage` in the API folder |
 | `Storage:Disk:BaseUrl` | `https://localhost:7443`, the address upload and download links point to |
@@ -244,10 +246,10 @@ CI runs the same checks. See [`CONTRIBUTING.md`](../../CONTRIBUTING.md).
 | Symptom | Fix |
 |---|---|
 | `dotnet` cannot find SDK 10 | Install the .NET 10 SDK. `global.json` pins `10.0.100` and allows newer feature bands. |
-| `Cannot open database "Dekovino"` / login failed | Check the connection string (`dotnet user-secrets list --project src/Backend/Hosts/Dekovino.Api`). The login needs permission to create databases. |
-| `Login failed for user 'sa'` (Docker) | The password must match `MSSQL_SA_PASSWORD` in `deploy/local/docker-compose.yml`. After changing it, run `down -v`. |
-| SQL Server container unhealthy | Give it about 30 seconds on first start. The setup script waits for it. |
-| `Cannot drop database "Dekovino" because it is currently in use` | Stop the API, and run `USE master;` first in SSMS. |
+| `password authentication failed` / `database "Dekovino" does not exist` | Check the connection string (`dotnet user-secrets list --project src/Backend/Hosts/Dekovino.Api`). The user needs permission to create databases. |
+| `password authentication failed for user "postgres"` (Docker) | The password must match `POSTGRES_PASSWORD` in `deploy/local/docker-compose.yml`. After changing it, run `down -v`. |
+| PostgreSQL container unhealthy | Give it a few seconds on first start. The setup script waits for it. |
+| `database "Dekovino" is being accessed by other users` | Stop the API and the worker, or add `--force` to `dropdb`. |
 | Startup stops with "Sample data failed to load" | Send the error after the `crit:` line to the team, then reset the database (above). |
 | Swagger returns 401 for a call | Sign in with `POST /api/auth/login`, click **Authorize**, paste the `accessToken`. Tokens last 15 minutes. |
 | Browser warns about the HTTPS certificate | Run `dotnet dev-certs https --trust` and restart the browser. |
@@ -255,4 +257,4 @@ CI runs the same checks. See [`CONTRIBUTING.md`](../../CONTRIBUTING.md).
 | `pnpm: command not found` | Run `corepack enable`. On Windows this needs an Administrator PowerShell, or run `npm install -g pnpm@9`. |
 | `docker compose` cannot connect | Start Docker Desktop and wait until it reports it is running. |
 | Browser QA: `Executable doesn't exist` | Run `pnpm --filter @dekovino/e2e exec playwright install chromium` in `src/Frontend` (`local-check.ps1` does it). |
-| Port 5173-5177, 6173, 7443 or 1433 already in use | Stop the other process, or change the port in the app's `vite.config.ts` or `launchSettings.json`. |
+| Port 5173-5177, 6173, 7443 or 5432 already in use | Stop the other process, or change the port in the app's `vite.config.ts` or `launchSettings.json`. |
