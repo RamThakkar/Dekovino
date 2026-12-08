@@ -14,6 +14,8 @@ export interface Session {
   userQuery: UseQueryResult<CurrentUser>;
   /** Signs in with an email, or with `{ mobile }`. */
   signIn(identity: string | { mobile: string }, password: string): Promise<void>;
+  /** Starts a session from tokens issued by another sign-in (the customer's mobile code). */
+  signInWithTokens(tokens: { accessToken: string; refreshToken: string }): void;
   changePassword(currentPassword: string, newPassword: string): Promise<void>;
   signOut(): Promise<void>;
 }
@@ -61,6 +63,14 @@ export function SessionProvider({ children }: { children: ReactNode }): ReactNod
     [api, auth, queryClient],
   );
 
+  const signInWithTokens = useCallback(
+    (tokens: { accessToken: string; refreshToken: string }) => {
+      queryClient.removeQueries({ queryKey: authKeys.all });
+      auth.login(tokens.accessToken, tokens.refreshToken);
+    },
+    [auth, queryClient],
+  );
+
   const changePassword = useCallback(
     async (currentPassword: string, newPassword: string) => {
       const tokens = await api.auth.changePassword(currentPassword, newPassword);
@@ -86,10 +96,11 @@ export function SessionProvider({ children }: { children: ReactNode }): ReactNod
       user: userQuery.data,
       userQuery,
       signIn,
+      signInWithTokens,
       changePassword,
       signOut,
     }),
-    [restoring, auth.isAuthenticated, userQuery, signIn, changePassword, signOut],
+    [restoring, auth.isAuthenticated, userQuery, signIn, signInWithTokens, changePassword, signOut],
   );
 
   return <SessionContext value={session}>{children}</SessionContext>;

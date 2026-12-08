@@ -1,6 +1,7 @@
 import { startApp } from "@dekovino/app-shell"
 import App from "./App"
-import "./index.css"
+import "./storefront.css"
 
-// Runs on demo data until its screens are wired to the API (no sign-in yet).
-startApp({ app: "end-user", env: import.meta.env, theme: { storageKey: "theme" } }, <App />)
+// The customer storefront: anyone can browse; signing in (a code sent to the mobile number)
+// is asked for only when the customer saves, orders or asks something.
+startApp({ app: "end-user", env: import.meta.env, theme: { storageKey: "dk2-theme", defaultTheme: "light" } }, <App />)

@@ -1,0 +1,203 @@
+import { afterEach, beforeEach, describe, expect, it, http, HttpResponse, screen, setupMockServer, vi, waitFor, within } from "@dekovino/testing"
+import { fixtures, renderInApp, testApiBaseUrl as api } from "@dekovino/app-shell/testing"
+import { ThemeProvider } from "@dekovino/app-shell"
+import type { Cart, CustomerOrder, CustomerProfile, StoreProduct } from "@dekovino/api-client"
+import App from "./App"
+
+const id = (n: number) => `1a2b3c4d-5e6f-0718-293a-4b5c6d7e8f${String(n).padStart(2, "0")}`
+const paged = <T,>(items: T[]) => ({ items, totalCount: items.length, pageNumber: 1, pageSize: 24, totalPages: 1 })
+const server = setupMockServer()
+
+const category = { id: id(1), slug: "laminates", name: "Laminates", brandCount: 1, productCount: 1 }
+const brand = { id: id(2), name: "Alpha Gloss", categoryIds: [id(1)], thumbnailUrl: null, productCount: 1, catalogueCount: 0 }
+const product: StoreProduct = {
+  id: id(10), name: "Woodgrain Oak", designCode: "ALP-001", group: "Woodgrain", category: { id: id(1), name: "Laminates" }, brand: { id: id(2), name: "Alpha Gloss" },
+  catalogueId: null, dimensions: "8 x 4 ft", finishes: ["Matt", "Gloss"], discountType: null, discountValue: null, inStock: true,
+  imageUrl: `${api}/api/files/public/oak.jpg`, thumbnailUrl: `${api}/api/files/public/oak-thumb.jpg`,
+}
+const address = { id: id(20), label: "Home", recipientName: "Asha Patel", recipientMobile: "9820011001", line: "12 MG Road", city: "Ahmedabad", state: "Gujarat", pincode: "380009", isDefault: true }
+const profile = (overrides: Partial<CustomerProfile> = {}): CustomerProfile => ({
+  userId: id(30), mobile: "+919820011001", name: "Asha Patel", email: null, profileComplete: true, termsVersion: "2026-01", termsAcceptedAtUtc: "2026-01-01T00:00:00Z", addresses: [address], ...overrides,
+})
+const order = (overrides: Partial<CustomerOrder> = {}): CustomerOrder => ({
+  id: id(40), code: "ORD-0042", status: "Placed", awaiting: "Dealer", route: "Dealer", productId: product.id, productName: product.name, designCode: product.designCode, brandName: "Alpha Gloss",
+  finish: "Matt", quantity: 3, confirmedQuantity: null, deliveryDays: null, total: null, promoCode: null, discountAmount: null, amountPaid: null, currency: "INR",
+  recipientName: "Asha Patel", recipientMobile: "9820011001", deliveryAddress: "12 MG Road, Ahmedabad", deliveryPincode: "380009",
+  placedAtUtc: "2026-10-01T09:00:00Z", statusChangedAtUtc: "2026-10-01T09:00:00Z", history: [], challanUrl: null, ...overrides,
+})
+const customerUser = fixtures.user({ email: "", fullName: "Asha Patel", roles: ["EndUser"], permissions: [] })
+
+/** HMAC-SHA256 in hex, as the API's Fake gateway signs a checkout. */
+async function hmac(secret: string, text: string) {
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"])
+  return [...new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(text)))].map(byte => byte.toString(16).padStart(2, "0")).join("")
+}
+
+function stubBrowser() {
+  vi.stubGlobal("matchMedia", (query: string) => ({ matches: false, media: query, addEventListener: () => undefined, removeEventListener: () => undefined, addListener: () => undefined, removeListener: () => undefined, onchange: null, dispatchEvent: () => false }))
+  vi.stubGlobal("scrollTo", () => undefined)
+}
+beforeEach(stubBrowser)
+afterEach(() => { vi.unstubAllGlobals(); history.replaceState(null, "", "/") })
+
+/** The store and customer API, with the calls the storefront makes. */
+function backend({ cart: startCart = [] as Cart["lines"], current = order() } = {}) {
+  const calls: string[] = []
+  let lines = startCart
+  let placed = current
+  const cart = (): Cart => ({ lines, designCount: lines.length, itemCount: lines.reduce((sum, line) => sum + line.quantity, 0) })
+  server.use(
+    http.get(`${api}/api/auth/me`, () => HttpResponse.json(customerUser)),
+    http.get(`${api}/api/store/categories`, () => HttpResponse.json([category])),
+    http.get(`${api}/api/store/brands`, () => HttpResponse.json([brand])),
+    http.get(`${api}/api/store/catalogues`, () => HttpResponse.json([])),
+    http.get(`${api}/api/store/banners`, () => HttpResponse.json([])),
+    http.get(`${api}/api/store/offers`, () => HttpResponse.json([])),
+    http.get(`${api}/api/store/products/filters`, () => HttpResponse.json({ groups: ["Woodgrain"], finishes: ["Matt", "Gloss"] })),
+    http.get(`${api}/api/store/products`, ({ request }) => { calls.push(`products ${new URL(request.url).search}`); return HttpResponse.json(paged([product])) }),
+    http.get(`${api}/api/store/products/:id`, () => HttpResponse.json({ product, description: "A warm oak woodgrain.", catalogue: null, related: [] })),
+    http.post(`${api}/api/customer/auth/code`, async ({ request }) => {
+      const { mobile } = await request.json() as { mobile: string }
+      calls.push(`code ${mobile}`)
+      return HttpResponse.json({ mobile, expiresAtUtc: "2099-01-01T00:00:00Z", resendAfterSeconds: 30 })
+    }),
+    http.post(`${api}/api/customer/auth/verify`, async ({ request }) => {
+      calls.push(`verify ${JSON.stringify(await request.json())}`)
+      return HttpResponse.json({ ...fixtures.tokens(), isNewCustomer: false, profileComplete: true, termsVersion: "2026-01" })
+    }),
+    http.get(`${api}/api/customer/profile`, () => HttpResponse.json(profile())),
+    http.get(`${api}/api/customer/wishlist`, () => HttpResponse.json([])),
+    http.get(`${api}/api/customer/cart`, () => HttpResponse.json(cart())),
+    http.put(`${api}/api/customer/cart/:id`, async ({ request }) => {
+      const body = await request.json() as { quantity: number; finish: string | null }
+      calls.push(`cart ${JSON.stringify(body)}`)
+      lines = [{ productId: product.id, name: product.name, designCode: product.designCode, brandName: "Alpha Gloss", thumbnailUrl: product.thumbnailUrl, finishes: product.finishes, finish: body.finish, quantity: body.quantity, isAvailable: true }]
+      return HttpResponse.json(cart())
+    }),
+    http.post(`${api}/api/customer/checkout`, async ({ request }) => {
+      calls.push(`checkout ${JSON.stringify(await request.json())}`)
+      lines = []
+      return HttpResponse.json([placed])
+    }),
+    http.get(`${api}/api/customer/orders`, () => HttpResponse.json(paged([placed]))),
+    http.get(`${api}/api/customer/orders/:id`, () => HttpResponse.json(placed)),
+    http.get(`${api}/api/customer/orders/:id/payment`, ({ request }) => {
+      const code = new URL(request.url).searchParams.get("promoCode")
+      if (code && code !== "OAK10") return HttpResponse.json({ title: "Invalid", status: 400, errors: { promoCode: ["This code isn't valid for this order."] } }, { status: 400 })
+      return HttpResponse.json({ orderId: placed.id, confirmedQuantity: 3, deliveryDays: 5, total: 9000, promoCode: code, discount: code ? 900 : 0, payable: code ? 8100 : 9000, currency: "INR", offers: [] })
+    }),
+    http.post(`${api}/api/customer/orders/:id/payment`, async ({ request }) => {
+      calls.push(`pay ${JSON.stringify(await request.json())}`)
+      return HttpResponse.json({ paymentId: id(50), code: "PAY-0001", gateway: "Fake", gatewayOrderId: "fake_order_1", amount: 8100, currency: "INR", checkoutData: { orderId: "fake_order_1" }, expiresAtUtc: null })
+    }),
+    http.post(`${api}/api/customer/payments/:id/verify`, async ({ request }) => {
+      const body = await request.json() as { gatewayOrderId: string; gatewayPaymentId: string; signature: string }
+      const expected = await hmac("dev-only-fake-gateway-secret", `${body.gatewayOrderId}|${body.gatewayPaymentId}`)
+      calls.push(`verify-payment ${body.gatewayOrderId} ${body.signature === expected ? "signed" : "bad signature"}`)
+      placed = { ...placed, status: "PaymentDone", awaiting: "None", amountPaid: 8100, promoCode: "OAK10" }
+      return HttpResponse.json({ id: id(50), code: "PAY-0001", purpose: "Order", relatedId: placed.id, reference: placed.code, amount: 8100, currency: "INR", status: "Paid", gateway: "Fake", method: "Upi", failureReason: null, createdAtUtc: "2026-10-02T09:00:00Z", paidAtUtc: "2026-10-02T09:01:00Z" })
+    }),
+    http.post(`${api}/api/customer/enquiries`, async ({ request }) => {
+      calls.push(`enquiry ${JSON.stringify(await request.json())}`)
+      return HttpResponse.json({ id: id(60), code: "ENQ-0007", client: { id: id(70), code: null, name: "Alpha" }, subject: product.name, question: "Is it available in 1 mm?", customerName: "Asha Patel", customerMobile: null, productId: product.id, productName: product.name, status: "AwaitingClient", answer: null, raisedAtUtc: "2026-10-02T09:00:00Z", answeredAtUtc: null })
+    }),
+    http.get(`${api}/api/me/notifications`, () => HttpResponse.json(paged([]))),
+  )
+  return calls
+}
+
+function open(hash: string, signedIn = false) {
+  history.replaceState(null, "", `/${hash}`)
+  return renderInApp(<ThemeProvider storageKey="dk2-theme-test" defaultTheme="light"><App /></ThemeProvider>, signedIn ? { accessToken: fixtures.tokens().accessToken } : {})
+}
+
+describe("Customer storefront", () => {
+  it("lets a guest browse from a category to a design", async () => {
+    const calls = backend()
+    const { user } = open("#categories")
+
+    await user.click(await screen.findByRole("link", { name: /Laminates/ }))
+    await user.click(await screen.findByRole("link", { name: /Alpha Gloss/ }))
+    expect(await screen.findByText("1 product")).toHaveAttribute("role", "status")
+    expect(calls.some(call => call.includes(`brandId=${brand.id}`) && call.includes(`categoryId=${category.id}`))).toBe(true)
+
+    await user.click(screen.getAllByRole("link", { name: "Woodgrain Oak" })[0]!)
+    expect(await screen.findByRole("heading", { level: 1, name: "Woodgrain Oak" })).toBeInTheDocument()
+    expect(screen.getByText("A warm oak woodgrain.")).toBeInTheDocument()
+    expect(screen.getByText("8 x 4 ft")).toBeInTheDocument()
+  })
+
+  it("asks a guest to sign in with a mobile code, then adds the design to the cart", async () => {
+    const calls = backend()
+    const { user } = open(`#product/${product.id}`)
+
+    await user.selectOptions(await screen.findByLabelText("Texture and finish"), "Gloss")
+    await user.click(screen.getByRole("button", { name: "Increase quantity" }))
+    await user.click(screen.getByRole("button", { name: /Add to cart/ }))
+
+    const sheet = await screen.findByRole("dialog", { name: "Sign in or register" })
+    await user.type(within(sheet).getByLabelText("Mobile number"), "98200 11001")
+    await user.click(within(sheet).getByRole("button", { name: /Send code/ }))
+    await user.type(await screen.findByLabelText("Code"), "123456")
+    await user.click(screen.getByRole("checkbox", { name: /terms/ }))
+    await user.click(screen.getByRole("button", { name: /^Sign in/ }))
+
+    await waitFor(() => expect(calls).toContain(`cart ${JSON.stringify({ quantity: 2, finish: "Gloss" })}`))
+    expect(calls).toContain("code +919820011001")
+    expect(calls).toContain(`verify ${JSON.stringify({ mobile: "+919820011001", code: "123456", acceptTerms: true })}`)
+    expect(await screen.findByLabelText("Cart with 2 items")).toBeInTheDocument()
+  })
+
+  it("places the cart as an order to the saved address", async () => {
+    const calls = backend({ cart: [{ productId: product.id, name: product.name, designCode: product.designCode, brandName: "Alpha Gloss", thumbnailUrl: product.thumbnailUrl, finishes: ["Matt"], finish: "Matt", quantity: 3, isAvailable: true }] })
+    const { user } = open("#checkout", true)
+
+    expect(await screen.findByRole("radio", { name: /Home/ })).toBeChecked()
+    await user.click(screen.getByRole("button", { name: /Place order request/ }))
+    expect(await screen.findByRole("alert")).toHaveTextContent("Accept the terms and conditions")
+
+    await user.click(screen.getByRole("checkbox", { name: /terms and conditions/ }))
+    await user.click(screen.getByRole("button", { name: /Place order request/ }))
+    await waitFor(() => expect(calls).toContain(`checkout ${JSON.stringify({ addressId: address.id, address: null, acceptTerms: true })}`))
+    expect(await screen.findByRole("heading", { level: 1, name: "Waiting for dealer confirmation." })).toBeInTheDocument()
+  })
+
+  it("pays a confirmed order with a promo code", async () => {
+    const calls = backend({ current: order({ status: "Confirmed", awaiting: "Customer", confirmedQuantity: 3, deliveryDays: 5, total: 9000 }) })
+    const { user } = open(`#order/${id(40)}`, true)
+
+    expect(await screen.findByRole("button", { name: /Pay ₹9,000 online/ })).toBeInTheDocument()
+    await user.type(screen.getByLabelText("Promo code"), "WRONG")
+    await user.click(screen.getByRole("button", { name: "Apply" }))
+    expect(await screen.findByText("This code isn't valid for this order.")).toBeInTheDocument()
+
+    await user.clear(screen.getByLabelText("Promo code"))
+    await user.type(screen.getByLabelText("Promo code"), "oak10")
+    await user.click(screen.getByRole("button", { name: "Apply" }))
+    await user.click(await screen.findByRole("button", { name: /Pay ₹8,100 online/ }))
+    expect(await screen.findByRole("alert")).toHaveTextContent("Accept the confirmed quantity")
+
+    await user.click(screen.getByRole("checkbox", { name: /confirmed quantity/ }))
+    await user.click(screen.getByRole("button", { name: /Pay ₹8,100 online/ }))
+    await waitFor(() => expect(calls).toContain("verify-payment fake_order_1 signed"))
+    expect(calls).toContain(`pay ${JSON.stringify({ promoCode: "OAK10", acceptTerms: true })}`)
+    expect(await screen.findByRole("heading", { level: 1, name: "Payment done." })).toBeInTheDocument()
+  })
+
+  it("sends a question about a design", async () => {
+    const calls = backend()
+    const { user } = open(`#product/${product.id}`, true)
+
+    await user.click(await screen.findByRole("button", { name: /Ask about this product/ }))
+    const sheet = await screen.findByRole("dialog", { name: "Enquire about Woodgrain Oak" })
+    await user.type(within(sheet).getByLabelText("Your question"), "Short")
+    await user.click(within(sheet).getByRole("button", { name: /Send enquiry/ }))
+    expect(within(sheet).getByRole("alert")).toHaveTextContent("at least 10 characters")
+
+    await user.type(within(sheet).getByLabelText("Your question"), " question: is it available in 1 mm?")
+    await user.click(within(sheet).getByRole("checkbox", { name: /contacted/ }))
+    await user.click(within(sheet).getByRole("button", { name: /Send enquiry/ }))
+    await waitFor(() => expect(calls).toContain(`enquiry ${JSON.stringify({ productId: product.id, question: "Short question: is it available in 1 mm?", contactConsent: true })}`))
+    expect(await screen.findByText(/Enquiry ENQ-0007 sent/)).toBeInTheDocument()
+  })
+})

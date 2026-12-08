@@ -47,7 +47,7 @@ paid. The Super Admin sees every payment under **Payments & subscriptions**.
 its own secret, and replace the three values. Test cards and UPI ids:
 [Razorpay test details](https://razorpay.com/docs/payments/payments/test-card-details/).
 
-The customer checkout screen belongs to the storefront (the end-user app), which comes later.
+Customers pay in the storefront (`end-user-web`): an order once the dealer confirms it, and design packages. With the `Fake` gateway (Development and local staging) the storefront completes a signed test payment straight away.
 
 ## Email through Gmail (SMTP)
 

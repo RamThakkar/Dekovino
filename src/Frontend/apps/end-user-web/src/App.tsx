@@ -1,67 +1,149 @@
-import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react"
-import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
-import { Checkbox } from "@/components/ui/checkbox"
-import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
-import { Field, FieldContent, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field"
-import { Input } from "@/components/ui/input"
-import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
-import { Separator } from "@/components/ui/separator"
-import { Textarea } from "@/components/ui/textarea"
-import { LocalIcon } from "@dekovino/portal-kit/LocalIcon"
-import { useTheme } from "@dekovino/app-shell"
+import { useUnreadNotificationCount } from "@dekovino/api-client"
+import { useApi, useSession, useTheme } from "@dekovino/app-shell"
+import { useEffect, useState, type MouseEvent, type ReactNode } from "react"
+import { Account, AccountDetails, CustomDesigns, Enquiries, Help, Notifications, PinSheet, Saved } from "./account"
+import { CategoryBrandPage, CategoryPage, Catalogues, Categories, Designs, Home, ProductPage } from "./browse"
+import { CustomerProvider, useCustomer } from "./customer"
+import { CartPage, Checkout, OrderPage, Orders } from "./orders"
+import { Icon, Loading, usePlace, type Place } from "./ui"
+import { Visualizer, Visuals } from "./visualizer"
 
-type Product = { id: string; name: string; kind: "range" | "sample"; image: string; group: string; source?: string }
-type CartLine = { id: string; finish: string; quantity: number }
-type Enquiry = { id: string; product: string; name: string; question: string }
-const ranges: Product[] = ["Basalt Gray AFX", "White X AFX", "Eden Grey AFX", "Anthracite AFX", "Black X AFX"].map((name, index) => ({ id: `greenlam-${index}`, name, kind: "range", image: "/assets/verified/greenlam-laminates.jpg", group: "Greenlam AFX", source: "https://www.greenlam.co.in/afx/collection-page/" }))
-const samples: Product[] = [
-  { id: "607", name: "Warm woodgrain", kind: "sample", image: "/assets/materials/607.jpg", group: "Woodgrains" },
-  { id: "216", name: "Woven neutral", kind: "sample", image: "/assets/materials/216.jpg", group: "Abstract & fabric" },
-  { id: "104", name: "Pale neutral", kind: "sample", image: "/assets/materials/104.jpg", group: "Solid colours" },
-  { id: "b-506", name: "Blue mineral", kind: "sample", image: "/assets/materials/b-506.jpg", group: "Stone & marble" },
-]
-const products = [...ranges, ...samples]
-const finishes = ["Gloss (GL)", "Matt (MT)", "Suede (SF)"]
-const route = () => decodeURIComponent(location.hash.slice(1) || "explore")
-const getProduct = (id: string) => products.find((row) => row.id === id)
-function fromStorage<T>(key: string, fallback: T): T { try { return JSON.parse(localStorage.getItem(key) || "null") || fallback } catch { return fallback } }
-function ActionLink({ href, variant = "default", children }: { href: string; variant?: "default" | "outline"; children: ReactNode }) { return <Button asChild variant={variant}><a href={href}>{children}</a></Button> }
-function IconButton({ icon, label, onClick }: { icon: string; label: string; onClick: () => void }) { return <Button type="button" size="icon" variant="outline" aria-label={label} onClick={onClick}><LocalIcon name={icon} /></Button> }
-function Breadcrumbs({ product }: { product?: Product }) { return <nav className="breadcrumbs" aria-label="Breadcrumb"><a href="#explore">Explore products</a><LocalIcon name="ChevronRight" size={16} />{product ? <><a href={product.kind === "range" ? "#ranges" : "#samples"}>{product.kind === "range" ? "Greenlam AFX ranges" : "Supplied samples"}</a><LocalIcon name="ChevronRight" size={16} /><span aria-current="page">{product.name}</span></> : <span aria-current="page">Greenlam AFX ranges</span>}</nav> }
+const nav: [string, string, string][] = [["home", "House", "Home"], ["categories", "LayoutGrid", "Explore Products"], ["catalogues", "BookOpen", "E-Catalogues"], ["visualizer", "ScanEye", "Visualizer"]]
+const browseRoutes = ["categories", "category", "category-brand", "designs", "product"]
+const accountRoutes = ["account", "account-details", "saved", "visuals", "orders", "order", "enquiries", "notifications", "custom"]
+const isCurrent = (target: string, route: string) =>
+  target === route || (target === "categories" && browseRoutes.includes(route)) || (target === "account" && accountRoutes.includes(route))
 
-export function App() {
-  const [path, setPath] = useState(route)
-  const [cart, setCart] = useState<CartLine[]>(() => fromStorage("dk-ui-cart", []))
-  const [enquiries, setEnquiries] = useState<Enquiry[]>(() => fromStorage("dk-ui-enquiries", []))
-  const [search, setSearch] = useState("")
-  const [sort, setSort] = useState("az")
-  const [finish, setFinish] = useState(finishes[0])
-  const [quantity, setQuantity] = useState(1)
-  const [notice, setNotice] = useState("")
-  const { theme, setTheme } = useTheme()
-  useEffect(() => { const update = () => { setPath(route()); setNotice(""); setSearch(""); setSort("az"); setFinish(finishes[0]); setQuantity(1); window.scrollTo(0, 0) }; window.addEventListener("hashchange", update); return () => window.removeEventListener("hashchange", update) }, [])
-  useEffect(() => { localStorage.setItem("dk-ui-cart", JSON.stringify(cart)) }, [cart])
-  useEffect(() => { localStorage.setItem("dk-ui-enquiries", JSON.stringify(enquiries)) }, [enquiries])
-  const match = path.match(/^(product|enquiry)\/(.+)$/)
-  const page = match?.[1]
-  const product = match ? getProduct(match[2]) : undefined
-  const listed = useMemo(() => (path === "samples" ? samples : ranges).filter((row) => `${row.name} ${row.group} ${row.id}`.toLowerCase().includes(search.toLowerCase().trim())).sort((a, b) => (sort === "za" ? -1 : 1) * a.name.localeCompare(b.name)), [path, search, sort])
-  const cartCount = cart.reduce((sum, line) => sum + line.quantity, 0)
-  function addToCart() { if (!product) return; const selectedFinish = product.kind === "range" ? "To be confirmed" : finish; setCart((old) => { const found = old.find((line) => line.id === product.id && line.finish === selectedFinish); return found ? old.map((line) => line === found ? { ...line, quantity: Math.min(999, line.quantity + quantity) } : line) : [...old, { id: product.id, finish: selectedFinish, quantity }] }); setNotice(`${product.name} added to this preview cart.`) }
-  function changeQuantity(line: CartLine, delta: number) { setCart((old) => old.map((row) => row === line ? { ...row, quantity: Math.max(0, Math.min(999, row.quantity + delta)) } : row).filter((row) => row.quantity > 0)) }
-  function submitEnquiry(event: FormEvent<HTMLFormElement>) { event.preventDefault(); if (!product) return; const data = new FormData(event.currentTarget); if (data.get("consent") !== "on") { setNotice("Please consent to contact about this enquiry."); return } setEnquiries((old) => [{ id: `ENQ-${Date.now().toString().slice(-6)}`, product: product.name, name: String(data.get("name") || "").trim(), question: String(data.get("question") || "").trim() }, ...old]); location.hash = "enquiries" }
-
-  return <><a className="skip-link" href="#content">Skip to content</a><header className="site-head"><div className="shell head-inner"><a className="brand" href="#explore" aria-label="DEKOVINO home"><img src="/assets/logo.png" alt="DEKOVINO" /></a><nav className="head-nav" aria-label="Customer navigation"><a href="#explore" aria-current={path === "explore" || path === "ranges" ? "page" : undefined}>Explore products</a><a href="#samples" aria-current={path === "samples" ? "page" : undefined}>Supplied samples</a></nav><div className="head-actions"><IconButton icon={theme === "dark" ? "Sun" : "Moon"} label={`Switch to ${theme === "dark" ? "light" : "dark"} theme`} onClick={() => setTheme(theme === "dark" ? "light" : "dark")} /><Button asChild variant="outline"><a href="#cart"><LocalIcon name="ShoppingBag" data-icon="inline-start" /> Cart <span className="cart-count">{cartCount}</span></a></Button></div></div></header><main id="content" tabIndex={-1}>{notice && <div className="shell"><p className="notice" role="status">{notice}</p></div>}
-    {path === "explore" && <><section className="hero"><div className="shell hero-grid"><div className="hero-copy"><span className="eyebrow">DEKOVINO / MATERIALS</span><h1>Find a surface worth living with.</h1><p>Explore manufacturer ranges and supplied material samples. See what is known, what still needs confirmation, and where to go next.</p><div className="hero-actions"><ActionLink href="#ranges">Explore laminate ranges <LocalIcon name="ArrowRight" data-icon="inline-end" /></ActionLink><ActionLink href="#samples" variant="outline">View supplied samples</ActionLink></div></div><div className="hero-image"><img src="/assets/interior.jpg" alt="Illustrative furnished interior" /><span>Materials in context · Illustrative room</span></div></div></section><section className="shell section"><div className="section-title"><span className="eyebrow">START HERE</span><h2>Two ways to explore.</h2><p>Manufacturer ranges and the supplied sample library are distinct sources.</p></div><div className="entry-grid"><Card><CardHeader><Badge variant="secondary">Manufacturer source</Badge><CardTitle>Greenlam AFX ranges</CardTitle><CardDescription>Five source-linked entries. Exact design, finish, stock and price need confirmation.</CardDescription></CardHeader><CardContent><img className="entry-image" src="/assets/verified/greenlam-laminates.jpg" alt="Greenlam laminate collection preview" /></CardContent><CardFooter><ActionLink href="#ranges">Browse ranges <LocalIcon name="ArrowRight" data-icon="inline-end" /></ActionLink></CardFooter></Card><Card><CardHeader><Badge variant="secondary">Brand unassigned</Badge><CardTitle>Supplied samples</CardTitle><CardDescription>Four photographed laminates for comparison. No manufacturer or catalogue mapping is claimed.</CardDescription></CardHeader><CardContent><img className="entry-image" src="/assets/materials/607.jpg" alt="Warm woodgrain supplied laminate sample" /></CardContent><CardFooter><ActionLink href="#samples" variant="outline">Browse samples <LocalIcon name="ArrowRight" data-icon="inline-end" /></ActionLink></CardFooter></Card></div></section></>}
-    {(path === "ranges" || path === "samples") && <section className="shell section">{path === "ranges" ? <Breadcrumbs /> : <nav className="breadcrumbs" aria-label="Breadcrumb"><a href="#explore">Explore products</a><LocalIcon name="ChevronRight" size={16} /><span aria-current="page">Supplied samples</span></nav>}<div className="section-title"><span className="eyebrow">{path === "ranges" ? "LAMINATES / GREENLAM" : "MATERIAL LIBRARY"}</span><h1>{path === "ranges" ? "Greenlam AFX ranges." : "Supplied samples."}</h1><p>{path === "ranges" ? "Source-linked catalogue ranges. Open an entry to view the source and request current details." : "Four supplied images with no verified brand assignment. Compare the image and enquire about specifications."}</p></div><div className="listing-tools"><FieldGroup><Field><FieldLabel htmlFor="product-search">Search this collection</FieldLabel><Input id="product-search" type="search" placeholder="Search name or ID" value={search} onChange={(event) => setSearch(event.target.value)} /></Field><Field><FieldLabel htmlFor="product-sort">Sort by</FieldLabel><NativeSelect id="product-sort" value={sort} onChange={(event) => setSort(event.target.value)}><NativeSelectOption value="az">Name: A to Z</NativeSelectOption><NativeSelectOption value="za">Name: Z to A</NativeSelectOption></NativeSelect></Field></FieldGroup></div><p className="result-count" role="status">{listed.length} {listed.length === 1 ? "result" : "results"}</p>{listed.length ? <div className="product-grid">{listed.map((row) => <Card key={row.id} className="product-card"><CardContent><a className="product-image" href={`#product/${row.id}`}><img src={row.image} alt={row.kind === "range" ? "Greenlam AFX collection preview; exact product image pending" : `${row.name} supplied laminate sample`} /></a></CardContent><CardHeader><Badge variant="secondary">{row.kind === "range" ? "Catalogue range" : `Sample ${row.id.toUpperCase()}`}</Badge><CardTitle><a href={`#product/${row.id}`}>{row.name}</a></CardTitle><CardDescription>{row.kind === "range" ? "Price, finish and availability to be confirmed" : `${row.group} · Price on request`}</CardDescription></CardHeader><CardFooter><ActionLink href={`#product/${row.id}`} variant="outline">View details <LocalIcon name="ArrowRight" data-icon="inline-end" /></ActionLink></CardFooter></Card>)}</div> : <Empty><EmptyHeader><EmptyMedia variant="icon"><LocalIcon name="SearchX" /></EmptyMedia><EmptyTitle>No matching products</EmptyTitle><EmptyDescription>Try another name or sample ID.</EmptyDescription></EmptyHeader><EmptyContent><Button variant="outline" onClick={() => setSearch("")}>Clear search</Button></EmptyContent></Empty>}</section>}
-    {page === "product" && product && <section className="shell section"><Breadcrumbs product={product} /><div className="detail-grid"><div className="detail-media"><img src={product.image} alt={product.kind === "range" ? "Greenlam AFX collection preview; exact design photograph pending" : `${product.name} supplied sample`} /><p>{product.kind === "range" ? "Collection image only. Ask for the exact range image and a physical sample." : "Supplied sample photo. Check colour, scale and finish with a physical sample."}</p></div><div className="detail-copy"><Badge variant="secondary">{product.kind === "range" ? "Manufacturer range" : "Supplied sample · Brand unassigned"}</Badge><h1>{product.name}</h1><p className="detail-lede">{product.kind === "range" ? "Request the latest specifications, availability and sample options for this range." : "Consider this supplied design and ask for current size, finish and pricing details."}</p><div className="detail-actions"><ActionLink href={`#enquiry/${product.id}`}>Enquire now <LocalIcon name="ArrowRight" data-icon="inline-end" /></ActionLink>{product.source && <ActionLink href={product.source} variant="outline">Original source <LocalIcon name="ExternalLink" data-icon="inline-end" /></ActionLink>}</div><Separator /><dl className="spec-list"><div><dt>Source</dt><dd>{product.kind === "range" ? "Greenlam AFX collection" : `Supplied image ${product.id.toUpperCase()}`}</dd></div><div><dt>Finish</dt><dd>{product.kind === "range" ? "Confirm with manufacturer" : "Gloss, Matt or Suede options; separate photos pending"}</dd></div><div><dt>Price</dt><dd>On request</dd></div><div><dt>Availability</dt><dd>To be confirmed</dd></div></dl><Separator /><div className="purchase"><FieldGroup><Field><FieldLabel htmlFor="finish">{product.kind === "range" ? "Selection" : "Texture and finish"}</FieldLabel><NativeSelect id="finish" value={product.kind === "range" ? "To be confirmed" : finish} disabled={product.kind === "range"} onChange={(event) => setFinish(event.target.value)}>{product.kind === "range" ? <NativeSelectOption>To be confirmed</NativeSelectOption> : finishes.map((option) => <NativeSelectOption key={option}>{option}</NativeSelectOption>)}</NativeSelect></Field><Field><FieldLabel htmlFor="quantity">Quantity in sheets</FieldLabel><Input id="quantity" type="number" min={1} max={999} value={quantity} onChange={(event) => setQuantity(Math.max(1, Math.min(999, Number(event.target.value) || 1)))} /></Field></FieldGroup><Button type="button" variant="outline" onClick={addToCart}><LocalIcon name="ShoppingBag" data-icon="inline-start" /> Add to cart</Button><p className="detail-disclosure">Saved in this browser. Exact design, price and stock must be confirmed before an order.</p></div></div></div></section>}
-    {page === "enquiry" && product && <section className="shell section narrow"><nav className="breadcrumbs"><a href={`#product/${product.id}`}>Back to {product.name}</a></nav><span className="eyebrow">PRODUCT ENQUIRY</span><h1>Ask about {product.name}.</h1><p className="form-intro">This preview saves the enquiry only in this browser. No dealer or manufacturer receives it.</p><Card><CardHeader><CardTitle>What would you like to know?</CardTitle><CardDescription>{product.kind === "range" ? "Greenlam AFX range · Exact design and finish pending" : `Supplied sample ${product.id.toUpperCase()} · Brand unassigned`}</CardDescription></CardHeader><CardContent><form onSubmit={submitEnquiry}><FieldGroup><Field><FieldLabel htmlFor="enquiry-name">Full name</FieldLabel><Input id="enquiry-name" name="name" required autoComplete="name" /></Field><Field><FieldLabel htmlFor="enquiry-mobile">Mobile number</FieldLabel><Input id="enquiry-mobile" name="mobile" type="tel" inputMode="numeric" pattern="[0-9]{10}" required autoComplete="tel-national" /><FieldDescription>Enter a 10-digit mobile number.</FieldDescription></Field><Field><FieldLabel htmlFor="enquiry-question">Your question</FieldLabel><Textarea id="enquiry-question" name="question" required minLength={10} rows={5} placeholder="Ask about price, availability, finish, or a physical sample" /></Field><Field orientation="horizontal"><Checkbox id="enquiry-consent" name="consent" required /><FieldContent><FieldLabel htmlFor="enquiry-consent">I agree to be contacted about this enquiry</FieldLabel><FieldDescription>This local preview does not transmit your contact details.</FieldDescription></FieldContent></Field><Button type="submit">Save enquiry locally <LocalIcon name="ArrowRight" data-icon="inline-end" /></Button></FieldGroup></form></CardContent></Card></section>}
-    {path === "cart" && <section className="shell section"><span className="eyebrow">YOUR SELECTION</span><h1>Cart.</h1><p className="form-intro">Items stay in this browser. Quotes and checkout are not connected in this UI preview.</p>{cart.length ? <div className="cart-grid"><div className="cart-lines">{cart.map((line) => { const row = getProduct(line.id); if (!row) return null; return <Card key={`${line.id}:${line.finish}`}><CardContent className="cart-line"><img src={row.image} alt="" /><div><CardTitle><a href={`#product/${row.id}`}>{row.name}</a></CardTitle><CardDescription>{row.kind === "range" ? "Catalogue range" : `Sample ${row.id.toUpperCase()}`} · {line.finish}<br />Price on request</CardDescription><Button type="button" variant="link" onClick={() => setCart((old) => old.filter((other) => other !== line))}>Remove</Button></div><div className="quantity-controls" role="group" aria-label={`Quantity for ${row.name}`}><IconButton icon="Minus" label={`Decrease ${row.name} quantity`} onClick={() => changeQuantity(line, -1)} /><output aria-label={`Current quantity for ${row.name}`}>{line.quantity}</output><IconButton icon="Plus" label={`Increase ${row.name} quantity`} onClick={() => changeQuantity(line, 1)} /></div></CardContent></Card> })}</div><Card><CardHeader><CardTitle>Selection summary</CardTitle><CardDescription>{cart.length} {cart.length === 1 ? "line" : "lines"} · {cartCount} sheets</CardDescription></CardHeader><CardContent><p>Quote pending · No total yet</p><p className="detail-disclosure">A dealer must confirm the exact design, price, quantity and availability.</p></CardContent><CardFooter><ActionLink href="#ranges" variant="outline">Continue exploring</ActionLink></CardFooter></Card></div> : <Empty><EmptyHeader><EmptyMedia variant="icon"><LocalIcon name="ShoppingBag" /></EmptyMedia><EmptyTitle>Your cart is ready for ideas</EmptyTitle><EmptyDescription>Open a range or sample to add it to your preview selection.</EmptyDescription></EmptyHeader><EmptyContent><ActionLink href="#ranges">Browse ranges</ActionLink></EmptyContent></Empty>}</section>}
-    {path === "enquiries" && <section className="shell section narrow"><span className="eyebrow">SAVED LOCALLY</span><h1>Enquiries.</h1><p className="form-intro">These records stay in this browser and have not been sent to a dealer.</p>{enquiries.length ? <div className="saved-list">{enquiries.map((entry) => <Card key={entry.id}><CardHeader><Badge variant="secondary">{entry.id}</Badge><CardTitle>{entry.product}</CardTitle><CardDescription>Saved locally · {entry.name}</CardDescription></CardHeader><CardContent><p>{entry.question}</p></CardContent></Card>)}</div> : <Empty><EmptyHeader><EmptyTitle>No enquiries saved</EmptyTitle><EmptyDescription>Open a product to ask about it.</EmptyDescription></EmptyHeader></Empty>}</section>}
-    {!(["explore", "ranges", "samples", "cart", "enquiries"].includes(path) || (page && product)) && <section className="shell section"><Empty><EmptyHeader><EmptyTitle>Page not found</EmptyTitle><EmptyDescription>Choose a collection to continue browsing.</EmptyDescription></EmptyHeader><EmptyContent><ActionLink href="#explore">Explore products</ActionLink></EmptyContent></Empty></section>}
-  </main><footer className="site-footer"><div className="shell footer-inner"><img src="/assets/logo.png" alt="DEKOVINO" /><p>Customer journey preview · Supplied samples and source-linked ranges · No live enquiry, order, or payment service.</p></div></footer></>
+const titles: Record<string, string> = {
+  home: "Find your surface", categories: "Explore Products", category: "Brands", "category-brand": "Products", designs: "Designs", product: "Design", catalogues: "E-Catalogues",
+  visualizer: "Room visualizer", visuals: "Saved visualizations", saved: "Wishlist", cart: "Cart", checkout: "Checkout", orders: "Orders", order: "Order", enquiries: "Enquiries",
+  custom: "Custom designs", account: "My space", "account-details": "Account details", notifications: "Notifications", help: "Help",
 }
 
-export default App
+function useResolvedTheme() {
+  const { theme } = useTheme()
+  const [systemDark, setSystemDark] = useState(() => matchMedia("(prefers-color-scheme: dark)").matches)
+  useEffect(() => {
+    const query = matchMedia("(prefers-color-scheme: dark)")
+    const update = () => setSystemDark(query.matches)
+    query.addEventListener("change", update)
+    return () => query.removeEventListener("change", update)
+  }, [])
+  return theme === "system" ? (systemDark ? "dark" : "light") : theme
+}
+
+function UnreadBadge() {
+  const count = useUnreadNotificationCount(useApi().myNotifications)
+  return count ? <span className="badge">{count > 99 ? "99+" : count}</span> : null
+}
+
+function Header({ route, onPin }: { route: string; onPin: () => void }) {
+  const customer = useCustomer()
+  const { setTheme } = useTheme()
+  const theme = useResolvedTheme()
+  const menu = (event: MouseEvent<HTMLElement>) => { if ((event.target as HTMLElement).closest("a,button")) (event.currentTarget.closest("details") as HTMLDetailsElement | null)?.removeAttribute("open") }
+  return <header className="site-header">
+    <div className="wrap header-main">
+      <a className="brand" href="#home" aria-label="DEKOVINO home"><img src="./assets/logo.png" alt="DEKOVINO" /></a>
+      <nav className="main-nav" aria-label="Main navigation">{nav.map(([href, , name]) => <a key={href} href={`#${href}`} aria-current={isCurrent(href, route) ? "page" : undefined}>{name}</a>)}</nav>
+      <div className="header-tools">
+        <button type="button" className="pin-button" aria-label={customer.pin ? `Deliver to ${customer.pin}. Change delivery pincode` : "Set delivery pincode"} onClick={onPin}>
+          <Icon name="MapPin" /><span className="pin-copy">{customer.pin ? <><span className="pin-prefix">Deliver to</span><span className="pin-code">{customer.pin}</span></> : "Set pincode"}</span>
+        </button>
+        <a href="#designs" className="icon-button desktop-only" aria-label="Search" title="Search"><Icon name="Search" /></a>
+        <a href="#notifications" className="icon-button desktop-only" aria-label="Notifications" title="Notifications"><Icon name="Bell" />{customer.signedIn && <UnreadBadge />}</a>
+        <a href="#saved" className="icon-button desktop-only" aria-label="Wishlist" title="Wishlist"><Icon name="Heart" /></a>
+        <a href="#cart" className="icon-button" aria-label={`Cart with ${customer.cartCount} items`}><Icon name="ShoppingBag" />{customer.cartCount > 0 && <span className="badge">{customer.cartCount}</span>}</a>
+        <button type="button" className="icon-button" aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} theme`} onClick={() => setTheme(theme === "dark" ? "light" : "dark")}><Icon name={theme === "dark" ? "Sun" : "Moon"} /></button>
+        <details className="account-menu">
+          <summary aria-label="Account menu" title="Account"><Icon name="UserRound" size={20} /></summary>
+          <div className="account-menu-panel" onClick={menu}>
+            <div className="account-menu-identity"><span><Icon name="UserRound" size={20} /></span><div><strong>{customer.profile?.name ?? (customer.signedIn ? customer.profile?.mobile ?? "Customer" : "Guest")}</strong><small>Customer</small></div></div>
+            {[["Heart", "Wishlist", "#saved"], ["ScanEye", "Saved visualizations", "#visuals"], ["Package", "Orders", "#orders"], ["MessageCircle", "Enquiries", "#enquiries"], ["Palette", "Custom designs", "#custom"], ["UserRound", "Account details", "#account-details"]].map(([icon, name, href]) => <a key={href} href={href}><Icon name={icon!} size={18} /> {name}</a>)}
+            {customer.signedIn
+              ? <button type="button" className="account-signout" onClick={() => void customer.signOut()}><Icon name="LogOut" size={18} /><span>Sign out</span></button>
+              : <button type="button" className="account-signout" onClick={customer.openSignIn}><Icon name="LogIn" size={18} /><span>Register or sign in</span></button>}
+          </div>
+        </details>
+      </div>
+    </div>
+    <nav className="mobile-nav" aria-label="Mobile navigation">{[...nav, ["account", "UserRound", "My space"] as [string, string, string]].map(([href, icon, name]) => <a key={href} href={`#${href}`} aria-current={isCurrent(href, route) ? "page" : undefined}><Icon name={icon} size={19} /><span>{name}</span></a>)}</nav>
+  </header>
+}
+
+function Footer() {
+  return <footer className="footer"><div className="wrap">
+    <div className="footer-grid">
+      <div><img src="./assets/logo.png" alt="DEKOVINO" /><p>Thoughtful surfaces for spaces that feel like home.</p></div>
+      <div><strong>Discover</strong><a href="#categories">Explore Products</a><a href="#category/laminates">Laminates</a><a href="#catalogues">E-Catalogues</a><a href="#visualizer">Room preview</a><a href="#custom">Custom designs</a></div>
+      <div><strong>Your space</strong><a href="#saved">Wishlist</a><a href="#orders">Orders</a><a href="#enquiries">Enquiries</a></div>
+      <div><strong>Help</strong><a href="#help">How it works</a><a href="#help">Data protection</a></div>
+    </div>
+    <div className="footer-bottom"><small>© {new Date().getFullYear()} DEKOVINO · Prices and availability are confirmed by the dealer before payment.</small></div>
+  </div></footer>
+}
+
+function Page({ place }: { place: Place }): ReactNode {
+  const customer = useCustomer()
+  const [first] = place.segments
+  switch (place.route) {
+    case "home": return <Home pin={customer.pin} />
+    case "categories": return <Categories />
+    case "category": return <CategoryPage slug={first} />
+    case "category-brand": return <CategoryBrandPage place={place} />
+    case "designs": return <Designs place={place} />
+    case "product": return <ProductPage key={first} place={place} />
+    case "catalogues": return <Catalogues place={place} />
+    case "visualizer": return <Visualizer key={first ?? "studio"} place={place} />
+    case "visuals": return <Visuals />
+    case "saved": return <Saved />
+    case "cart": return <CartPage />
+    case "checkout": return <Checkout />
+    case "orders": return <Orders />
+    case "order": return <OrderPage place={place} />
+    case "enquiries": return <Enquiries />
+    case "custom": return <CustomDesigns />
+    case "account": return <Account place={place} />
+    case "account-details": return <AccountDetails />
+    case "notifications": return <Notifications />
+    case "help": return <Help />
+    default: return <Home pin={customer.pin} />
+  }
+}
+
+function Storefront() {
+  const place = usePlace()
+  const session = useSession()
+  const customer = useCustomer()
+  const theme = useResolvedTheme()
+  const [pinOpen, setPinOpen] = useState(false)
+  const studio = place.route === "visualizer"
+
+  // The approved CSS themes on body.dark and hides the shop's header in the studio.
+  useEffect(() => {
+    document.body.classList.toggle("dark", theme === "dark")
+    document.querySelector<HTMLMetaElement>("meta[name=theme-color]")?.setAttribute("content", theme === "dark" ? "#151a18" : "#faf9f6")
+  }, [theme])
+  useEffect(() => { document.body.classList.toggle("studio-mode", studio) }, [studio])
+  useEffect(() => { document.title = `${titles[place.route] ?? titles.home} · DEKOVINO` }, [place.route])
+
+  // Links to #auth (and the old "Register or sign in" anchors) open the sign-in sheet.
+  const { openSignIn } = customer
+  useEffect(() => {
+    if (place.route !== "auth") return
+    history.replaceState(null, "", "#home")
+    dispatchEvent(new HashChangeEvent("hashchange"))
+    openSignIn()
+  }, [place.route, openSignIn])
+
+  return <>
+    <Header route={place.route} onPin={() => setPinOpen(true)} />
+    <main id="main" tabIndex={-1}>{session.status === "restoring" ? <section className="wrap section"><Loading label="your account" /></section> : <Page place={place} />}</main>
+    <Footer />
+    {pinOpen && <PinSheet onClose={() => setPinOpen(false)} />}
+  </>
+}
+
+export default function App() {
+  return <CustomerProvider><Storefront /></CustomerProvider>
+}
