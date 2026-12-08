@@ -9,11 +9,16 @@ namespace Dekovino.BuildingBlocks.Api.Paging;
 /// Refuses paging values outside the allowed range with a 400 ValidationProblem, so a caller
 /// asking for 100000 rows learns the limit instead of silently getting 100. Only endpoints
 /// with a <see cref="PageRequest"/> parameter get the filter. <see cref="PageRequest"/> still
-/// clamps, as a safety net for internal callers.
+/// clamps, as a safety net for internal callers. Every endpoint also refuses query values
+/// longer than <see cref="MaxQueryValueLength"/> (search boxes, filters), so nobody can send
+/// a huge search string to the database.
 /// </summary>
 public static class PageRequestValidation
 {
-    /// <summary>Adds the paging check to every list endpoint below <paramref name="builder"/>.</summary>
+    /// <summary>Longest accepted query-string value (search terms, filters, push tokens).</summary>
+    public const int MaxQueryValueLength = 256;
+
+    /// <summary>Adds the paging check (list endpoints) and the query-length check (all endpoints) below <paramref name="builder"/>.</summary>
     public static TBuilder WithPageRequestValidation<TBuilder>(this TBuilder builder)
         where TBuilder : IEndpointConventionBuilder
     {
@@ -21,14 +26,20 @@ public static class PageRequestValidation
 
         return builder.AddEndpointFilterFactory((factoryContext, next) =>
         {
-            if (!factoryContext.MethodInfo.GetParameters().Any(p => p.ParameterType == typeof(PageRequest)))
-            {
-                return next;
-            }
+            var paged = factoryContext.MethodInfo.GetParameters().Any(p => p.ParameterType == typeof(PageRequest));
 
             return invocationContext =>
             {
-                var errors = Errors(invocationContext.HttpContext.Request.Query);
+                var query = invocationContext.HttpContext.Request.Query;
+                var errors = paged ? Errors(query) : new Dictionary<string, string[]>(StringComparer.Ordinal);
+                foreach (var (key, values) in query)
+                {
+                    if (values.Any(v => v?.Length > MaxQueryValueLength))
+                    {
+                        errors[key] = [$"Use at most {MaxQueryValueLength} characters."];
+                    }
+                }
+
                 return errors.Count > 0
                     ? ValueTask.FromResult<object?>(TypedResults.ValidationProblem(errors))
                     : next(invocationContext);

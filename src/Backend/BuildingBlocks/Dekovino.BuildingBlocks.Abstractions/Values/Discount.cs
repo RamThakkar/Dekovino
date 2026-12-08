@@ -44,10 +44,20 @@ public sealed record Discount
             throw new DomainException("A percentage discount cannot exceed 100.", "discount.over_100_percent");
         }
 
+        if (value > Money.MaxAmount)
+        {
+            throw new DomainException("The discount amount is too large.", "discount.too_large");
+        }
+
         return new Discount(type, decimal.Round(value, 2));
     }
 
     /// <summary>True when <paramref name="value"/> is a valid discount of <paramref name="type"/> (for validators).</summary>
     public static bool IsValid(DiscountType type, decimal value) =>
-        Enum.IsDefined(type) && value >= 0 && (type != DiscountType.Percentage || value <= 100);
+        Enum.IsDefined(type) && value >= 0 && Money.HasValidScale(value)
+        && (type != DiscountType.Percentage || value <= 100);
+
+    /// <summary>The validator message that goes with <see cref="IsValid"/>.</summary>
+    public const string InvalidMessage =
+        "A discount is 0 or more with at most 2 decimals; a percentage is at most 100.";
 }

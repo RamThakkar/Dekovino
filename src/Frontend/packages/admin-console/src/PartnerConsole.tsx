@@ -14,7 +14,7 @@ import {
   type PartnerStatus,
 } from "@dekovino/api-client"
 import type { UseQueryResult } from "@tanstack/react-query"
-import { QueryState, useApi, useSession } from "@dekovino/app-shell"
+import { FILE_RULES, QueryState, fileProblem, isEmail, isGstin, isPhone, isPincode, passwordProblem, useApi, useSession } from "@dekovino/app-shell"
 import { downloadCSV, parseCSV } from "@dekovino/portal-kit/csv"
 import { FeedbackTable } from "@dekovino/portal-kit/FeedbackTable"
 import { FileUpload } from "@dekovino/portal-kit/FileUpload"
@@ -191,8 +191,8 @@ export function PartnerConsole({ kind, Icon, area = "Admin", onboard = false }: 
     event.preventDefault()
     const form = new FormData(event.currentTarget)
     const previous = editing && editing !== "new" ? editing : null
-    if (!previous && form.get("password") !== form.get("confirm")) { setError("The passwords do not match."); return }
-    if (kind === "dealers" && !form.getAll("brandIds").length) { setError("Choose at least one brand for the dealer."); return }
+    const problem = partnerProblem(form, kind, !previous)
+    if (problem) { setError(problem); return }
     const saved = await run(() => save.mutateAsync({ form, previous }), result => `${result.name} saved.`)
     if (!saved.ok) return
     setEditing(null)
@@ -262,6 +262,7 @@ export function PartnerConsole({ kind, Icon, area = "Admin", onboard = false }: 
                 event.preventDefault()
                 const date = text(new FormData(event.currentTarget), "date")
                 if (!date) { setError("Choose the new access end date."); return }
+                if (date < today()) { setError("The new access end date cannot be in the past."); return }
                 void run(() => renew.mutateAsync({ id: detail.id, date }), () => `${detail.name}'s access is renewed until ${date}.`).then(result => { if (result.ok) setAction("") })
               }}>
                 <label>New access end date<input name="date" type="date" required min={today()} /></label>
@@ -272,6 +273,8 @@ export function PartnerConsole({ kind, Icon, area = "Admin", onboard = false }: 
                 const form = new FormData(event.currentTarget)
                 const password = String(form.get("password") ?? "")
                 if (!password || password !== form.get("confirm")) { setError("Enter the new password twice, the same both times."); return }
+                const weak = passwordProblem(password)
+                if (weak) { setError(weak); return }
                 void run(() => setPassword.mutateAsync({ id: detail.id, password }), () => `${detail.name}'s password is set. They change it at their next sign-in.`).then(result => { if (result.ok) setAction("") })
               }}>
                 <p className="full">At least 12 characters, with an upper-case and a lower-case letter, a digit and a symbol.</p>
@@ -337,18 +340,18 @@ function PartnerForm({ kind, Icon, editing, clientId, clientName, busy, onSubmit
     <h2 className="full">{current ? "Edit" : "Add"} {kind === "clients" ? "client" : "dealer"}</h2>
     {kind === "dealers" && <label className="full">Client<input value={clientName ?? ""} readOnly /></label>}
     {kind === "clients" ? <>
-      <label>Company name<input name="name" required defaultValue={value(d => d.name)} /></label>
-      <label>Login email<input name="email" type="email" required defaultValue={value(d => d.email)} /></label>
-      <label>GST number<input name="gst" defaultValue={value(d => d.gst)} /></label>
-      <label>Enquiry contact number<input name="enquiryMobile" type="tel" defaultValue={clientDetail?.enquiryMobile ?? ""} /></label>
-      <label>Sales contact number<input name="salesMobile" type="tel" defaultValue={clientDetail?.salesMobile ?? ""} /></label>
+      <label>Company name<input name="name" required maxLength={200} defaultValue={value(d => d.name)} /></label>
+      <label>Login email<input name="email" type="email" required maxLength={256} defaultValue={value(d => d.email)} /></label>
+      <label>GST number<input name="gst" maxLength={15} placeholder="27AAPFU0939F1ZV" defaultValue={value(d => d.gst)} /></label>
+      <label>Enquiry contact number<input name="enquiryMobile" type="tel" maxLength={20} defaultValue={clientDetail?.enquiryMobile ?? ""} /></label>
+      <label>Sales contact number<input name="salesMobile" type="tel" maxLength={20} defaultValue={clientDetail?.salesMobile ?? ""} /></label>
     </> : <>
-      <label>Dealer name<input name="name" required defaultValue={value(d => d.name)} /></label>
-      <label>Login mobile number<input name="mobile" type="tel" required defaultValue={dealerDetail?.mobile ?? ""} /></label>
-      <label>Email<input name="email" type="email" defaultValue={value(d => d.email)} /></label>
-      <label>Dealer code<input name="code" defaultValue={dealerDetail?.referenceCode ?? ""} /></label>
-      <label>Shop address<input name="address" defaultValue={dealerDetail?.address ?? ""} /></label>
-      <label>GST number<input name="gst" defaultValue={value(d => d.gst)} /></label>
+      <label>Dealer name<input name="name" required maxLength={200} defaultValue={value(d => d.name)} /></label>
+      <label>Login mobile number<input name="mobile" type="tel" required maxLength={20} defaultValue={dealerDetail?.mobile ?? ""} /></label>
+      <label>Email<input name="email" type="email" maxLength={256} defaultValue={value(d => d.email)} /></label>
+      <label>Dealer code<input name="code" maxLength={50} defaultValue={dealerDetail?.referenceCode ?? ""} /></label>
+      <label>Shop address<input name="address" maxLength={500} defaultValue={dealerDetail?.address ?? ""} /></label>
+      <label>GST number<input name="gst" maxLength={15} placeholder="27AAPFU0939F1ZV" defaultValue={value(d => d.gst)} /></label>
       <label>Service pincodes<input name="pincodes" required placeholder="380009, 380015" defaultValue={dealerDetail?.servicePincodes.join(", ") ?? ""} /></label>
       <fieldset className="full"><legend>Brand(s)</legend>
         <QueryState query={brands} label="the client's brands">{page => page.items.length
@@ -369,4 +372,39 @@ function PartnerForm({ kind, Icon, editing, clientId, clientName, busy, onSubmit
       <button type="button" onClick={onCancel}>Cancel</button>
     </div>
   </form>
+}
+
+/** The first problem in a client or dealer form, checked as the API checks it; null when it can be saved. */
+function partnerProblem(form: FormData, kind: Kind, isNew: boolean): string | null {
+  const value = (name: string) => text(form, name)
+  if (!value("name")) return `Enter the ${kind === "clients" ? "company" : "dealer"} name.`
+  if (kind === "clients") {
+    if (!isEmail(value("email"))) return "Enter a valid login email."
+    for (const [name, label] of [["enquiryMobile", "enquiry contact"], ["salesMobile", "sales contact"]] as const) {
+      if (value(name) && !isPhone(value(name))) return `Enter the ${label} number with 10 to 15 digits.`
+    }
+  } else {
+    if (!isPhone(value("mobile"))) return "Enter the login mobile number with 10 to 15 digits."
+    if (value("email") && !isEmail(value("email"))) return "Enter a valid email, or leave it empty."
+    if (!form.getAll("brandIds").length) return "Choose at least one brand for the dealer."
+    const pincodes = list(value("pincodes"), /[\s,;]+/)
+    if (!pincodes.length) return "Enter at least one service pincode."
+    const wrong = pincodes.find(code => !isPincode(code))
+    if (wrong) return `${wrong} is not a pincode: use 6 digits, not starting with 0.`
+    if (pincodes.length > 500) return "Enter at most 500 service pincodes."
+  }
+  if (value("gst") && !isGstin(value("gst"))) return "Enter a valid 15-character GSTIN, or leave it empty."
+  if (!value("onboarded")) return "Choose the onboard date."
+  if (value("validTill") && value("validTill") < value("onboarded")) return "The access end date cannot be before the onboarding date."
+  const proof = form.get("idProof")
+  if (proof instanceof File && proof.size > 0) {
+    const problem = fileProblem(proof, FILE_RULES.idProof)
+    if (problem) return problem
+  }
+  if (isNew) {
+    const password = String(form.get("password") ?? "")
+    if (password !== form.get("confirm")) return "The passwords do not match."
+    if (password) return passwordProblem(password)
+  }
+  return null
 }

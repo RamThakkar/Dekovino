@@ -1,3 +1,4 @@
+using System.Data.Common;
 using Dekovino.BuildingBlocks.Abstractions.Errors;
 using Dekovino.BuildingBlocks.Api.Validation;
 using Microsoft.AspNetCore.Diagnostics;
@@ -94,11 +95,48 @@ public sealed class GlobalExceptionHandler : IExceptionHandler
             "forbidden",
             "You do not have access to this resource."),
 
+        // Last line of defence when a rule was missed in a validator: the database refused the
+        // row. A duplicate is a conflict; a value too long or out of range is the caller's error.
+        _ when DatabaseError(exception) is { } sqlState && sqlState == UniqueViolation => Problem(
+            StatusCodes.Status409Conflict,
+            "conflict",
+            "A record with the same value already exists."),
+        _ when DatabaseError(exception) is { } sqlState && InvalidValueStates.Contains(sqlState) => Problem(
+            StatusCodes.Status400BadRequest,
+            "invalid_value",
+            "A value is too long or out of range."),
+
         _ => Problem(
             StatusCodes.Status500InternalServerError,
             "internal_error",
             _environment.IsDevelopment() ? exception.ToString() : "An unexpected error occurred."),
     };
+
+    // PostgreSQL error codes (https://www.postgresql.org/docs/current/errcodes-appendix.html).
+    private const string UniqueViolation = "23505";
+
+    private static readonly HashSet<string> InvalidValueStates =
+    [
+        "22001", // string_data_right_truncation
+        "22003", // numeric_value_out_of_range
+        "22007", // invalid_datetime_format
+        "22008", // datetime_field_overflow
+        "22P02", // invalid_text_representation
+    ];
+
+    /// <summary>The SQLSTATE of the database error behind <paramref name="exception"/>, if any.</summary>
+    private static string? DatabaseError(Exception exception)
+    {
+        for (var current = exception; current is not null; current = current.InnerException)
+        {
+            if (current is DbException { SqlState: { } sqlState })
+            {
+                return sqlState;
+            }
+        }
+
+        return null;
+    }
 
     private static int StatusFor(ErrorKind kind) => kind switch
     {

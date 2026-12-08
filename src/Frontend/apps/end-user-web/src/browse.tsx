@@ -311,7 +311,7 @@ export function EnquirySheet({ product, onClose }: { product: StoreProduct; onCl
   return <Sheet title={`Enquire about ${product.name}`} onClose={onClose}>
     <div className="pdp-enquiry-product"><img src={product.thumbnailUrl} alt="" /><span><strong>{product.name}</strong><small>{product.brand.name} · {product.designCode}</small></span></div>
     <form className="form pdp-enquiry-form" noValidate onSubmit={event => void submit(event)}>
-      <div className="form-field"><label htmlFor="enquiry-question">Your question</label><textarea id="enquiry-question" name="question" placeholder="Ask about sizes, finishes, stock or anything else." /></div>
+      <div className="form-field"><label htmlFor="enquiry-question">Your question</label><textarea id="enquiry-question" name="question" maxLength={4000} placeholder="Ask about sizes, finishes, stock or anything else." /></div>
       <label className="choice-row"><input type="checkbox" name="consent" /><span>I agree to be contacted about this enquiry.</span></label>
       <FormError message={error} />
       <button className="btn" type="submit" disabled={busy}>{busy ? "Sending…" : "Send enquiry"} <Icon name="ArrowRight" /></button>

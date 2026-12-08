@@ -13,7 +13,7 @@ import {
   type PromotionKind,
   type PromotionState,
 } from "@dekovino/api-client"
-import { QueryState, useApi, useSession } from "@dekovino/app-shell"
+import { QueryState, isMoney, useApi, useSession } from "@dekovino/app-shell"
 import { FeedbackTable } from "@dekovino/portal-kit/FeedbackTable"
 import { ModuleTitle } from "@dekovino/portal-kit/ModuleTitle"
 import { SelectControl } from "@dekovino/portal-kit/SelectControl"
@@ -167,7 +167,7 @@ function PromotionForm({ kind, Icon, editing, busy, onSubmit, onError, onCancel 
       if (!text(form, "name")) throw new InputError("Enter the offer name.")
       if (!scope.clientId || !scope.categoryId || !scope.brandId || !scope.productId) throw new InputError("Choose the client, product category, brand and product.")
       if (range && !scope.catalogueId) throw new InputError("Choose the e-catalogue of the range.")
-      if (!text(form, "discountValue") || !Number.isFinite(value) || value < 0 || (discountType === "Percentage" && value > 100)) throw new InputError("A discount is 0 or more, and a percentage is at most 100.")
+      if (!isMoney(text(form, "discountValue")) || (discountType === "Percentage" && value > 100)) throw new InputError("A discount is 0 or more with at most 2 decimals; a percentage is at most 100.")
       if (!validTill) throw new InputError("Choose the expiry date.")
       onError("")
       onSubmit({

@@ -1,5 +1,5 @@
 import { useManagedUsers, usePeopleMutation, useUserOptions, type ManagedUser, type ModuleAccessInput } from "@dekovino/api-client"
-import { QueryState, useApi, useSession } from "@dekovino/app-shell"
+import { QueryState, isEmail, isPhone, passwordProblem, useApi, useSession } from "@dekovino/app-shell"
 import { FeedbackTable } from "@dekovino/portal-kit/FeedbackTable"
 import { PasswordInput } from "@dekovino/portal-kit/PasswordInput"
 import { SelectControl } from "@dekovino/portal-kit/SelectControl"
@@ -43,9 +43,14 @@ export function UserConsole({ Icon }: { Icon: IconType }) {
     const modules = Object.entries(matrix).filter(([, flags]) => flags.view || flags.add || flags.edit).map(([key, flags]) => ({ key, ...flags }))
     const saved = await run(async () => {
       if (!text(form, "name") || !text(form, "role") || !text(form, "referenceId") || !text(form, "email")) throw new InputError("Enter the name, role, Role ID and email.")
+      if (text(form, "name").length < 2) throw new InputError("The name needs at least 2 characters.")
+      if (!isEmail(text(form, "email"))) throw new InputError("Enter a valid email.")
+      if (!isPhone(text(form, "whatsApp"))) throw new InputError("Enter the WhatsApp number with 10 to 15 digits.")
       if (!modules.length) throw new InputError("Select at least one module.")
       if (modules.some(item => (item.add || item.edit) && !item.view)) throw new InputError("Add and Edit need View.")
       if (!previous && form.get("password") !== form.get("confirm")) throw new InputError("The passwords do not match.")
+      const weak = !previous && form.get("password") ? passwordProblem(String(form.get("password"))) : null
+      if (weak) throw new InputError(weak)
       return save.mutateAsync({ form, modules, previous })
     }, result => `${result.name} saved.`)
     if (saved.ok) { setEditing(null); place.go("", saved.value.id) }
@@ -102,7 +107,7 @@ function UserForm({ Icon, editing, choices, busy, onSubmit, onCancel }: {
     <label>Role<SelectControl Icon={Icon} name="role" defaultValue={current?.role ?? ""}><option value="">Choose a role</option>{choices.roles.map(item => <option key={item.name}>{item.name}</option>)}</SelectControl></label>
     <label>Role ID<input name="referenceId" required maxLength={64} placeholder="Employee ID, client or dealer code" defaultValue={current?.referenceId ?? ""} /></label>
     <label>Email<input name="email" type="email" required maxLength={256} defaultValue={current?.email ?? ""} /></label>
-    <label>WhatsApp number<input name="whatsApp" type="tel" required defaultValue={current?.whatsApp ?? ""} /></label>
+    <label>WhatsApp number<input name="whatsApp" type="tel" required maxLength={20} defaultValue={current?.whatsApp ?? ""} /></label>
     {!current && <>
       <label>Password<PasswordInput Icon={Icon} name="password" required autoComplete="new-password" /></label>
       <label>Confirm password<PasswordInput Icon={Icon} name="confirm" required autoComplete="new-password" /></label>

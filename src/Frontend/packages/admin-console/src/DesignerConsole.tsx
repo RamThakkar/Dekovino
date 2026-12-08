@@ -1,5 +1,5 @@
 import { useDesigners, usePeopleMutation, useWorkAreas, type Designer, type DesignerInput } from "@dekovino/api-client"
-import { QueryState, useApi, useSession } from "@dekovino/app-shell"
+import { QueryState, isEmail, isPhone, passwordProblem, useApi, useSession } from "@dekovino/app-shell"
 import { FeedbackTable } from "@dekovino/portal-kit/FeedbackTable"
 import { PasswordInput } from "@dekovino/portal-kit/PasswordInput"
 import { useState, type FormEvent } from "react"
@@ -41,6 +41,10 @@ export function DesignerConsole({ Icon }: { Icon: IconType }) {
       if (!form.getAll("workAreas").length) throw new InputError("Select at least one work area.")
       if (password && password !== form.get("confirm")) throw new InputError("The passwords do not match.")
       if (password && !text(form, "email")) throw new InputError("A password needs an email to sign in with.")
+      if (text(form, "email") && !isEmail(text(form, "email"))) throw new InputError("Enter a valid email, or leave it empty.")
+      if (text(form, "whatsApp") && !isPhone(text(form, "whatsApp"))) throw new InputError("Enter the WhatsApp number with 10 to 15 digits.")
+      const weak = password && !current ? passwordProblem(password) : null
+      if (weak) throw new InputError(weak)
       return save.mutateAsync({ previous: current, input: {
         name: text(form, "name"), employeeId: text(form, "employeeId"), whatsApp: optional(text(form, "whatsApp")), email: optional(text(form, "email")),
         workAreas: form.getAll("workAreas").map(String), password: current ? null : optional(password),
@@ -59,7 +63,7 @@ export function DesignerConsole({ Icon }: { Icon: IconType }) {
         <label>Name<input name="name" required maxLength={200} defaultValue={current?.name ?? ""} /></label>
         <label>Employee ID<input name="employeeId" required maxLength={64} defaultValue={current?.employeeId ?? ""} /></label>
         <label>Email<input name="email" type="email" maxLength={256} defaultValue={current?.email ?? ""} /></label>
-        <label>WhatsApp number<input name="whatsApp" type="tel" defaultValue={current?.whatsApp ?? ""} /></label>
+        <label>WhatsApp number<input name="whatsApp" type="tel" maxLength={20} defaultValue={current?.whatsApp ?? ""} /></label>
         {!current && <>
           <label>Password (optional)<PasswordInput Icon={Icon} name="password" autoComplete="new-password" /></label>
           <label>Confirm password<PasswordInput Icon={Icon} name="confirm" autoComplete="new-password" /></label>

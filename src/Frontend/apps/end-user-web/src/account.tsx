@@ -2,7 +2,7 @@ import {
   useAcknowledgeNotification, useCustomerDesignRequests, useCustomerEnquiries, useCustomerMutation, useCustomerOrders, useMyNotifications, usePackagePurchases, useStorePackages, useWishlist,
   type CustomerAddress, type DesignRequest, type Enquiry, type WishlistItem,
 } from "@dekovino/api-client"
-import { fieldError, formError, useApi, useNotify } from "@dekovino/app-shell"
+import { FILE_RULES, fieldError, fileProblem, formError, isEmail, isPincode, useApi, useNotify } from "@dekovino/app-shell"
 import { useState, type FormEvent } from "react"
 import { useCustomer } from "./customer"
 import { AddressFields, orderStatusLabel, readAddress, SignInFirst } from "./orders"
@@ -80,7 +80,7 @@ export function FeedbackSheet({ onClose }: { onClose: () => void }) {
   return <Sheet title="Share feedback" onClose={onClose}>
     <form className="form" noValidate onSubmit={event => void submit(event)}>
       <div className="form-field"><label htmlFor="feedback-topic">About</label><select id="feedback-topic" name="topic">{["Website", "Order", "Delivery", "Product", "Other"].map(item => <option key={item}>{item}</option>)}</select></div>
-      <div className="form-field"><label htmlFor="feedback-note">Your feedback</label><textarea id="feedback-note" name="note" /></div>
+      <div className="form-field"><label htmlFor="feedback-note">Your feedback</label><textarea id="feedback-note" name="note" maxLength={1000} /></div>
       <FormError message={error} />
       <button type="submit" className="btn" disabled={send.isPending}>{send.isPending ? "Sending…" : "Send feedback"}</button>
     </form>
@@ -132,6 +132,7 @@ export function AccountDetails() {
     const name = String(form.get("name") ?? "").trim()
     const email = String(form.get("email") ?? "").trim()
     if (!name) { setError("Enter your name."); return }
+    if (email && !isEmail(email)) { setError("Enter a valid email, or leave it empty."); return }
     setError("")
     try { await update.mutateAsync({ name, email: email || null }); notify.success("Your details are saved.") } catch (caught) { setError(fieldError(caught, "email") ?? fieldError(caught, "name") ?? formError(caught)) }
   }
@@ -153,8 +154,8 @@ export function AccountDetails() {
       <h2>Your details</h2>
       <p>Mobile {profile.mobile} · Terms accepted {day(profile.termsAcceptedAtUtc)}</p>
       <div className="form-grid">
-        <div className="form-field"><label htmlFor="profile-name">Name</label><input id="profile-name" name="name" autoComplete="name" defaultValue={profile.name ?? ""} /></div>
-        <div className="form-field"><label htmlFor="profile-email">Email</label><input id="profile-email" name="email" type="email" autoComplete="email" defaultValue={profile.email ?? ""} /></div>
+        <div className="form-field"><label htmlFor="profile-name">Name</label><input id="profile-name" name="name" autoComplete="name" maxLength={200} defaultValue={profile.name ?? ""} /></div>
+        <div className="form-field"><label htmlFor="profile-email">Email</label><input id="profile-email" name="email" type="email" autoComplete="email" maxLength={256} defaultValue={profile.email ?? ""} /></div>
       </div>
       <FormError message={error} />
       <button type="submit" className="btn" disabled={update.isPending}>{update.isPending ? "Saving…" : "Save details"}</button>
@@ -174,7 +175,7 @@ export function AccountDetails() {
     {editing && <AddressSheet address={editing === "new" ? undefined : editing} onClose={() => setEditing(null)} />}
     {dataRequest && <Sheet title={dataRequest === "Copy" ? "Request a copy of your data" : "Request account deletion"} onClose={() => setDataRequest(null)}>
       <form className="form" onSubmit={event => void sendDataRequest(event)}>
-        <div className="form-field"><label htmlFor="data-note">Note (optional)</label><textarea id="data-note" name="note" /></div>
+        <div className="form-field"><label htmlFor="data-note">Note (optional)</label><textarea id="data-note" name="note" maxLength={1000} /></div>
         <button type="submit" className="btn" disabled={request.isPending}>{request.isPending ? "Sending…" : "Send request"}</button>
       </form>
     </Sheet>}
@@ -257,7 +258,7 @@ export function CustomDesigns() {
     const file = form.get("reference")
     const image = file instanceof File && file.size ? file : null
     if (!title) { setError("Give your room a short title, like \"Master bedroom wardrobe\"."); return }
-    if (image && !/^image\/(jpeg|png|webp)$/.test(image.type)) { setError("Choose a JPEG, PNG or WebP photo."); return }
+    if (image && fileProblem(image, FILE_RULES.image)) { setError("Choose a JPEG, PNG or WebP photo up to 12 MB."); return }
     setError("")
     try {
       const created = await raise.mutateAsync({ packageId: String(form.get("packageId")), title, brief: String(form.get("brief") ?? "").trim() || null, file: image })
@@ -302,7 +303,7 @@ export function CustomDesigns() {
       <form className="form" noValidate onSubmit={event => void submit(event)}>
         <div className="form-field"><label htmlFor="design-package">Package</label><select id="design-package" name="packageId">{usable.map(item => <option key={item.id} value={item.packageId}>{item.packageName} · valid until {day(item.validUntil)}</option>)}</select></div>
         <div className="form-field"><label htmlFor="design-title">Room or project</label><input id="design-title" name="title" maxLength={200} placeholder="Master bedroom wardrobe" /></div>
-        <div className="form-field"><label htmlFor="design-brief">Brief (optional)</label><textarea id="design-brief" name="brief" placeholder="Colours you like, designs you saved, budget, timeline" /></div>
+        <div className="form-field"><label htmlFor="design-brief">Brief (optional)</label><textarea id="design-brief" name="brief" maxLength={2000} placeholder="Colours you like, designs you saved, budget, timeline" /></div>
         <div className="form-field"><label htmlFor="design-reference">Room photo (optional)</label><input id="design-reference" name="reference" type="file" accept="image/jpeg,image/png,image/webp" /></div>
         <FormError message={error} />
         <button type="submit" className="btn" disabled={raise.isPending}>{raise.isPending ? "Sending…" : "Send request"}</button>
@@ -372,7 +373,7 @@ export function PinSheet({ onClose }: { onClose: () => void }) {
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const pin = String(new FormData(event.currentTarget).get("pin") ?? "").trim()
-    if (!/^\d{6}$/.test(pin)) { setError("Enter a 6-digit pincode."); return }
+    if (!isPincode(pin)) { setError("Enter a 6-digit pincode (it doesn't start with 0)."); return }
     setBusy(true); setError("")
     try {
       const result = await api.store.pincode(pin)

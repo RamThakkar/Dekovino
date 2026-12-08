@@ -39,6 +39,7 @@ export function CategoryConsole({ Icon }: { Icon: IconType }) {
     const result = await run(async () => {
       if (!text(form, "name")) throw new InputError("Enter the category name.")
       if (!/^\d*$/.test(text(form, "sortOrder"))) throw new InputError("The display order is a whole number, 0 or more.")
+      if (text(form, "slug") && !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(text(form, "slug"))) throw new InputError("Use lower-case letters, digits and single dashes in the slug, e.g. high-gloss.")
       return save.mutateAsync({ form, previous })
     }, category => `${category.name} saved.`)
     if (result.ok) setEditing(null)

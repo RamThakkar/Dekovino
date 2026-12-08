@@ -709,10 +709,12 @@ def _(t):
 
 
 @S.case("Package validity and price are checked", kind=VALIDATION, priority=P2, needs=("package_body",),
-        expected="400 for 400 days (max 365) and for a negative price")
+        expected="400 for 400 days (max 365), a negative price, 3 decimals and more than ₹10 crore")
 def _(t):
     t.status(t.post("/api/billing/packages", "admin", dict(t.ctx.package_body, validityDays=400)), 400)
     t.status(t.post("/api/billing/packages", "admin", dict(t.ctx.package_body, price=-1)), 400)
+    t.status(t.post("/api/billing/packages", "admin", dict(t.ctx.package_body, price=999.999)), 400)
+    t.status(t.post("/api/billing/packages", "admin", dict(t.ctx.package_body, price=100_000_000.01)), 400)
 
 
 @S.case("Payments filter by status and purpose", priority=P2, needs=("order_paid",), expected="Paid payments only; Order and Package purposes")

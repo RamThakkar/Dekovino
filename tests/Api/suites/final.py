@@ -46,6 +46,15 @@ def _(t):
             t.check(r.field("totalCount") == 0, f"{path}: no rows for {probe!r}", r.json)
 
 
+@S.case("Over-long search text is refused", kind=NEGATIVE, priority=P2, needs=("tokens",),
+        expected="400 with an error on the search parameter for 257 characters; 200 for 256")
+def _(t):
+    for path, who in (("/api/partners/clients", "admin"), ("/api/store/products", None)):
+        r = t.status(t.get(f"{path}?search={'a' * 257}", who), 400)
+        t.check("search" in (r.json or {}).get("errors", {}), f"{path}: the error names the search parameter", r.json)
+        t.status(t.get(f"{path}?search={'a' * 256}", who), 200)
+
+
 @S.case("A token signed with 'none' is refused", kind=SECURITY, priority=P1, expected="401")
 def _(t):
     def b64(obj):
