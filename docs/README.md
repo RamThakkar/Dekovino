@@ -18,7 +18,8 @@
 | | [`design/DESIGN_SYSTEM.md`](design/DESIGN_SYSTEM.md) | the client's design rules |
 | | [`design/ASSET_SOURCES.md`](design/ASSET_SOURCES.md), [`design/VERIFIED_CATALOGUE_SOURCES.md`](design/VERIFIED_CATALOGUE_SOURCES.md) | where images and catalogue content came from |
 | | [`design/delivery-notes/`](design/delivery-notes) | the client's original change notes and per-app READMEs (history, kept verbatim) |
-| **Reports** | [`reports/verification.md`](reports/verification.md) | see what was checked and what still has to be run |
+| **Reports** | [`reports/test-report.md`](reports/test-report.md) | the latest full test run: API, unit, browser, load and infrastructure checks |
+| | [`reports/verification.md`](reports/verification.md) | the backend lock (v0.2.0): what was built and checked then |
 | | [`reports/backend-audit.md`](reports/backend-audit.md) | backend findings and fix order for separate web apps and mobile |
 
 Other READMEs: [`../README.md`](../README.md) (project overview), [`../infra/README.md`](../infra/README.md)

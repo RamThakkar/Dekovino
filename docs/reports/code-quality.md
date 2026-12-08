@@ -36,7 +36,7 @@ vulnerabilities, duplication at most 3%, and no high-complexity hot spots.
 | Average cyclomatic complexity | 2.3 over 1,445 functions | 2.3 over 1,459 functions |
 | Highest C# complexity | 49 (`SearchOrdersSpec`) | 19 (`AccountRules.ProfileAsync`) |
 | Architecture rule violations | not checked | **0** (checked on every PR) |
-| End-to-end checks | 273 smoke checks | 992 API test cases, 194 of 194 endpoints ([report](api-test-report.md)) |
+| End-to-end checks | 273 smoke checks | 992 API test cases, 194 of 194 endpoints ([latest report](test-report.md)) |
 
 ## Findings and fixes
 
