@@ -103,7 +103,7 @@ Run the apps with `cd src/Frontend && pnpm dev`.
 
 - Setup, reset and troubleshooting: [`docs/guides/getting-started.md`](docs/guides/getting-started.md)
 - Testing the API: [`docs/guides/testing-with-swagger.md`](docs/guides/testing-with-swagger.md)
-- Deploying to AWS (Terraform, the deploy workflow, real credentials, go-live checks): [`docs/guides/aws-deployment.md`](docs/guides/aws-deployment.md)
+- Deploying to AWS (the low-cost starter or ECS; Terraform, the deploy workflows, real credentials, go-live checks): [`docs/guides/aws-deployment.md`](docs/guides/aws-deployment.md)
 - A staging server on one Windows machine (one deploy script, load tests): [`docs/guides/windows-staging.md`](docs/guides/windows-staging.md)
 - Contributing: [`CONTRIBUTING.md`](CONTRIBUTING.md). Security: [`SECURITY.md`](SECURITY.md).
 

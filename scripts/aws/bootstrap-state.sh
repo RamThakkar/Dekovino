@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Creates the Terraform state bucket for one environment (once per AWS account and environment):
 # versioned, encrypted, private. Terraform's S3 native locking (use_lockfile) needs nothing else.
-#   ./scripts/aws/bootstrap-state.sh <dev|staging|production> [region]
+#   ./scripts/aws/bootstrap-state.sh <dev|staging|production|starter> [region]
 set -euo pipefail
-env="${1:?Usage: $0 <dev|staging|production> [region]}"
+env="${1:?Usage: $0 <dev|staging|production|starter> [region]}"
 region="${2:-ap-south-1}"
 bucket="dekovino-tfstate-${env}"
 

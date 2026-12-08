@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # Puts the real provider credentials in the environment's "<prefix>/providers" secret.
 # Keys missing from the file keep their current value, so a partial file updates only those.
-#   ./scripts/aws/set-provider-secrets.sh <dev|staging|production> <secrets.json> [region]
+#   ./scripts/aws/set-provider-secrets.sh <dev|staging|production|starter> <secrets.json> [region]
 # Template: scripts/aws/provider-secrets.example.json; save yours as provider-secrets.json (gitignored).
 # The running tasks read secrets at start: run ./scripts/aws/restart-services.sh afterwards.
 set -euo pipefail
-env="${1:?Usage: $0 <dev|staging|production> <secrets.json> [region]}"
-file="${2:?Usage: $0 <dev|staging|production> <secrets.json> [region]}"
+env="${1:?Usage: $0 <dev|staging|production|starter> <secrets.json> [region]}"
+file="${2:?Usage: $0 <dev|staging|production|starter> <secrets.json> [region]}"
 region="${3:-ap-south-1}"
 secret="dekovino-${env}/providers"
 

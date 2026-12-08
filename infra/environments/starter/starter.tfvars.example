@@ -1,0 +1,43 @@
+# Copy to starter.tfvars and fill in (starter.tfvars is gitignored). Secrets are NOT set here:
+# after the first deploy put them in the "<prefix>/providers" secret
+# (scripts/aws/set-provider-secrets.sh starter). See docs/guides/aws-deployment.md.
+product         = "dekovino"
+environment     = "starter"
+region          = "ap-south-1"
+app_environment = "Production"
+
+# With a domain in Route 53, the domain and www. point at the server automatically:
+domain_name    = "dekovino.example"
+hosted_zone_id = "Z0000000000000000000"
+# With the domain at another DNS provider: set domain_name only, then add A records for
+# the domain and www. pointing at the "server_ip" output.
+# Without any domain: leave both empty; the site is https://<server-ip>.sslip.io.
+
+acme_email   = "ops@dekovino.example"
+alert_emails = ["ops@dekovino.example"]
+
+# Sizes (the defaults): about $50-60 a month in total; see the cost table in the guide.
+server_instance_type = "t3a.medium"
+db_instance_class    = "db.t4g.micro"
+
+# Non-secret provider settings (dummy values; replace with the real ones).
+app_settings = {
+  payments_provider          = "Razorpay"
+  merchant_name              = "Dekovino"
+  email_provider             = "Smtp"
+  email_from_address         = "no-reply@dekovino.example"
+  email_from_name            = "Dekovino"
+  smtp_host                  = "smtp.gmail.com"
+  smtp_port                  = 587
+  sms_provider               = "Msg91"
+  sms_sender_id              = "DKVINO"
+  sms_dlt_entity_id          = "1000000000000000000"
+  sms_dlt_template_id        = "1000000000000000001"
+  msg91_flow_id              = "dummy-flow-id"
+  whatsapp_provider          = "Msg91"
+  whatsapp_integrated_number = "919000000000"
+  whatsapp_namespace         = "dummy_namespace"
+  admin_contact_email        = "admin@dekovino.example"
+  admin_contact_mobile       = "+919000000000"
+  seed_admin_email           = "admin@dekovino.example"
+}
