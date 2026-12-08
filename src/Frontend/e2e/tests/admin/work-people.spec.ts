@@ -187,7 +187,7 @@ test("ADM-PPL-003 Dashboard access: grant the sample company a dashboard until n
 test("ADM-PPL-004 Pincodes: register one, then switch delivery off", async () => {
   await open("pincodes")
   await page.getByRole("button", { name: "Add pincode" }).click()
-  await page.getByLabel("Pincode").fill(pincode)
+  await page.getByRole("textbox", { name: "Pincode", exact: true }).fill(pincode)
   await page.getByLabel("Region").fill(`QA region ${run}`)
   await page.getByRole("button", { name: "Save pincode" }).click()
   await expect(page.getByText(`Pincode ${pincode} is registered.`)).toBeVisible()
