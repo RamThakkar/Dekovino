@@ -63,6 +63,7 @@ public static class DevelopmentDatabaseInitializer
 
         if (db.Database.GetMigrations().Any())
         {
+            await DatabaseMigrator.EnsureHistoryTableAsync(db).ConfigureAwait(false);
             // Tables created from the model before migrations existed have no history,
             // so applying migrations would fail with "relation ... already exists".
             if (tables > 0 && !(await db.Database.GetAppliedMigrationsAsync().ConfigureAwait(false)).Any())

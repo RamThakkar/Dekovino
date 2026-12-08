@@ -1,6 +1,8 @@
 using Dekovino.BuildingBlocks.Identity.Persistence;
 using Dekovino.BuildingBlocks.Persistence.EFCore.Modules;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
 using Npgsql;
 
 namespace Dekovino.Api.Database;
@@ -24,6 +26,7 @@ public static class DatabaseMigrator
         ArgumentNullException.ThrowIfNull(app);
         var logger = app.Services.GetRequiredService<ILoggerFactory>().CreateLogger("Dekovino.DatabaseMigrator");
 
+        await EnsureDatabaseAsync(app.Configuration.GetConnectionString("Default"), logger, cancellationToken).ConfigureAwait(false);
         await EnsureDatabaseAsync(app.Configuration.GetConnectionString("HangfireDb"), logger, cancellationToken).ConfigureAwait(false);
 
         using var scope = app.Services.CreateScope();
@@ -32,6 +35,7 @@ public static class DatabaseMigrator
             .Append(scope.ServiceProvider.GetRequiredService<PlatformIdentityDbContext>());
         foreach (var db in contexts)
         {
+            await EnsureHistoryTableAsync(db, cancellationToken).ConfigureAwait(false);
             var pending = (await db.Database.GetPendingMigrationsAsync(cancellationToken).ConfigureAwait(false)).ToList();
             await db.Database.MigrateAsync(cancellationToken).ConfigureAwait(false);
             logger.LogInformation("{Context}: {Count} migration(s) applied.", db.GetType().Name, pending.Count);
@@ -39,6 +43,14 @@ public static class DatabaseMigrator
 
         logger.LogInformation("The database is up to date.");
     }
+
+    /// <summary>
+    /// Creates the context's schema and migrations history table first. Npgsql reads the history
+    /// table without checking that it exists and swallows the "does not exist" error, but EF has
+    /// already logged that error as a failure; creating the table up front keeps the log clean.
+    /// </summary>
+    internal static Task<bool> EnsureHistoryTableAsync(DbContext db, CancellationToken cancellationToken = default) =>
+        db.GetService<IHistoryRepository>().CreateIfNotExistsAsync(cancellationToken);
 
     /// <summary>Creates the database a connection string names, when it doesn't exist yet.</summary>
     private static async Task EnsureDatabaseAsync(string? connectionString, ILogger logger, CancellationToken cancellationToken)
