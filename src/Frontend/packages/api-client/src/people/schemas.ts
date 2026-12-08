@@ -27,7 +27,7 @@ export type ManagedUser = z.infer<typeof managedUserSchema>;
 export const pagedManagedUsersSchema = pagedSchema(managedUserSchema);
 export const userFormOptionsSchema = z.object({
   roles: z.array(z.object({ name: z.string(), kind: userKindSchema })),
-  modules: z.array(choiceSchema),
+  modules: z.array(choiceSchema.extend({ canAdd: z.boolean(), canEdit: z.boolean() })),
 });
 export type UserFormOptions = z.infer<typeof userFormOptionsSchema>;
 export type ModuleAccessInput = Omit<ModuleAccess, 'label'>;

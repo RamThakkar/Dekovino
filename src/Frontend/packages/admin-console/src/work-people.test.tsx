@@ -66,7 +66,7 @@ function backend() {
     http.get(`${api}/api/access/designers/work-areas`, () => HttpResponse.json([{ key: "designs", label: "Custom designs" }, { key: "products", label: "Products" }])),
     http.post(`${api}/api/access/designers`, async ({ request }) => { await log(request); return HttpResponse.json({ ...meera, id: id(41), name: "Ravi Shah" }, { status: 201 }) }),
     http.post(`${api}/api/access/designers/:id/revoke`, async ({ request }) => { await log(request); return new HttpResponse(null, { status: 204 }) }),
-    http.get(`${api}/api/access/user-management/options`, () => HttpResponse.json({ roles: [{ name: "Operations", kind: "Employee" }], modules: [{ key: "orders", label: "Orders" }, { key: "products", label: "Products" }] })),
+    http.get(`${api}/api/access/user-management/options`, () => HttpResponse.json({ roles: [{ name: "Operations", kind: "Employee" }], modules: [{ key: "overview", label: "Overview", canAdd: false, canEdit: false }, { key: "orders", label: "Orders", canAdd: true, canEdit: true }] })),
     http.get(`${api}/api/access/user-management`, () => HttpResponse.json(paged([alphaUser]))),
     http.post(`${api}/api/access/user-management`, async ({ request }) => { await log(request); return HttpResponse.json({ ...alphaUser, id: id(51), name: "Asha Rao" }, { status: 201 }) }),
     http.get(`${api}/api/access/dashboard-access/dashboards`, () => HttpResponse.json([{ key: "sales", label: "Sales overview" }])),
@@ -160,6 +160,7 @@ describe("People", () => {
     await user.click(screen.getByRole("button", { name: "Create user" }))
     expect(await screen.findByRole("alert")).toHaveTextContent("Select at least one module.")
 
+    expect(screen.queryByLabelText("Overview: add")).not.toBeInTheDocument()
     await user.click(screen.getByLabelText("Orders: add"))
     expect(screen.getByLabelText("Orders: view")).toBeChecked()
     await user.click(screen.getByRole("button", { name: "Create user" }))

@@ -149,7 +149,10 @@ test("ADM-PPL-002 User Management: create a user with module access", async () =
   await page.getByLabel("WhatsApp number").fill(`+9196${run}`)
   await page.getByLabel("Password", { exact: true }).fill(`Qa-User-${run}!`)
   await page.getByLabel("Confirm password").fill(`Qa-User-${run}!`)
-  await page.locator(".user-matrix tbody tr").first().locator("input").nth(1).check()
+  // The first module that has an Add right; ticking Add also ticks View.
+  const options = await json<{ modules: { key: string; label: string; canAdd: boolean }[] }>("/api/access/user-management/options")
+  const module = options.modules.find(item => item.canAdd)!
+  await page.getByLabel(`${module.label}: add`).check()
   await page.getByRole("button", { name: "Create user" }).click()
 
   await expect(page.getByText(`QA User ${run} saved.`)).toBeVisible()
@@ -157,9 +160,7 @@ test("ADM-PPL-002 User Management: create a user with module access", async () =
   // The search also finds this run's designer (designers are users too), so pick by email.
   const created = found.items.find(item => item.email === `qa.user.${run}@sample.dekovino.local`)
   expect(created, "the new user").toBeDefined()
-  // The matrix lists the modules in the options' order; the first row is the one ticked.
-  const options = await json<{ modules: { key: string }[] }>("/api/access/user-management/options")
-  expect(created!.modules.find(item => item.key === options.modules[0]!.key)).toMatchObject({ view: true, add: true })
+  expect(created!.modules.find(item => item.key === module.key)).toMatchObject({ view: true, add: true })
 })
 
 test("ADM-PPL-003 Dashboard access: grant the sample company a dashboard until next year", async () => {

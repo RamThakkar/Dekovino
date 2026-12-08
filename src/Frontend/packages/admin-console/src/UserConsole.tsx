@@ -85,7 +85,7 @@ export function UserConsole({ Icon }: { Icon: IconType }) {
 }
 
 function UserForm({ Icon, editing, choices, busy, onSubmit, onCancel }: {
-  Icon: IconType; editing: ManagedUser | "new"; choices: { roles: { name: string }[]; modules: { key: string; label: string }[] }; busy: boolean
+  Icon: IconType; editing: ManagedUser | "new"; choices: { roles: { name: string }[]; modules: { key: string; label: string; canAdd: boolean; canEdit: boolean }[] }; busy: boolean
   onSubmit: (event: FormEvent<HTMLFormElement>, matrix: Matrix) => void; onCancel: () => void
 }) {
   const current = editing === "new" ? null : editing
@@ -111,7 +111,10 @@ function UserForm({ Icon, editing, choices, busy, onSubmit, onCancel }: {
     <fieldset className="full"><legend>Module access</legend>
       <table className="feedback-table user-matrix"><thead><tr><th scope="col">Module</th>{actions.map(action => <th key={action} scope="col">{action[0]!.toUpperCase() + action.slice(1)}</th>)}</tr></thead>
         <tbody>{choices.modules.map(item => <tr key={item.key}><th scope="row">{item.label}</th>{actions.map(action => <td key={action}>
-          <input type="checkbox" aria-label={`${item.label}: ${action}`} checked={!!matrix[item.key]?.[action]} onChange={event => toggle(item.key, action, event.target.checked)} />
+          {/* Some modules are view only: no Add or Edit right to grant. */}
+          {(action === "view" || (action === "add" ? item.canAdd : item.canEdit))
+            ? <input type="checkbox" aria-label={`${item.label}: ${action}`} checked={!!matrix[item.key]?.[action]} onChange={event => toggle(item.key, action, event.target.checked)} />
+            : <span aria-hidden="true">–</span>}
         </td>)}</tr>)}</tbody></table>
     </fieldset>
     <div className="full feedback-actions">
