@@ -126,7 +126,7 @@ module "certificates" {
   count  = local.custom_domain ? 1 : 0
   source = "../../modules/domain-certificates"
   providers = {
-    aws = aws
+    aws           = aws
     aws.us_east_1 = aws.us_east_1
   }
   hosted_zone_id = var.hosted_zone_id
