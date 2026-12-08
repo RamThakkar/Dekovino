@@ -141,7 +141,7 @@ it has activated.
 ## Customer web and app
 
 Guests can browse the storefront without signing in. Saving, enquiring and ordering need a
-customer account. The design reference is `customer-web`.
+customer account. The web storefront is `end-user-web`.
 
 **Storefront** (open to guests, read only). Visible means a published product, of a brand that
 is active and within its access period, of an active client, in an active category.

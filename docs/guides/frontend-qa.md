@@ -294,6 +294,35 @@ limit, fulfilment with the challan upload, brand activation).
 fulfilment, completed orders (with the challan), notifications, access and brands. A dealer
 with no active brand sees the brand activation page first.
 
+### Browser QA cases (customer storefront)
+
+`src/Frontend/e2e/tests/customer/storefront.spec.ts`. A guest browses, then signs in with a
+new mobile number and Development's fixed code `123456`, and orders a published Alpha design
+to a pincode the admin registers for the run (no dealer serves it), so the order goes to the company. The company
+confirms it through the API and the customer pays on the test (`Fake`) gateway.
+
+| Case | Checks |
+|---|---|
+| CUS-UI-001 | A guest sees the storefront and every category from `GET /api/store/categories` |
+| CUS-UI-002 | Add to cart asks a guest to sign in by mobile code (terms, then name); the design is then in the cart |
+| CUS-UI-003 | Checkout to a new address places a `Direct` order (the API confirms) |
+| CUS-UI-004 | After the company confirms, the customer pays online; the order is `PaymentDone` |
+| CUS-UI-005 | A question about the design shows in My enquiries |
+| CUS-UI-006 | A saved design shows in the wishlist |
+| CUS-UI-007 | Sign out returns to guest browsing |
+| CUS-UI-008 | The API logged no unexpected errors |
+
+Unit tests: `apps/end-user-web/src/storefront.test.tsx` (browsing, mobile-code sign-in before
+adding to the cart, checkout to a saved address, a promo code and the signed test payment,
+an enquiry).
+
+**Storefront status:** every screen uses the API: home (banners, offers, catalogues),
+categories, brands, product listings and search, product detail, e-catalogues, wishlist,
+cart, checkout, orders and payment, enquiries, custom designs (packages and requests with a
+room photo), account details and addresses, data requests, feedback, notifications and the
+delivery pincode. The room visualizer paints any published design on the sample room photos
+in the browser; saved room designs stay in the browser.
+
 ## Wiring the next screen (the checklist for steps 2 to 6)
 
 1. **API client.** Add `packages/api-client/src/<area>/` with `schemas.ts` (Zod; use

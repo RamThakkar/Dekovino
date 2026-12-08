@@ -1,0 +1,142 @@
+import { expect, test, type APIRequestContext, type Page } from "@playwright/test"
+import { accounts, apiAs, unexpectedServerErrors, waitForAuthWindow } from "../../support/qa"
+
+// One QA session through the customer storefront on the real API. A guest browses, signs in
+// with a mobile code (Development's fixed code 123456) as a new customer, orders a design of
+// the sample company (Alpha) to a pincode no dealer serves, so the order goes to the company.
+// The company confirms it through the API, and the customer pays it on the test gateway.
+test.describe.configure({ mode: "serial" })
+
+const run = Date.now().toString().slice(-6)
+const mobile = `98${run}11`.slice(0, 10)
+const name = `QA Customer ${run}`
+// A pincode the platform delivers to but no dealer serves (registered in beforeAll).
+const pincode = `9${run.slice(-5)}`
+
+let page: Page
+let admin: APIRequestContext
+let client: APIRequestContext
+let product: { id: string; name: string }
+let orderId = ""
+
+const order = async () => ((await (await client.get(`/api/client/orders/${orderId}`)).json()) as { summary: { status: string; route: string; total: number | null } }).summary
+
+test.beforeAll(async ({ browser }) => {
+  page = await browser.newPage()
+  admin = await apiAs(accounts.admin)
+  client = await apiAs(accounts.client)
+  const registered = await admin.post("/api/serviceability/pincodes", { data: { code: pincode, region: "QA region", isServiceable: true } })
+  expect([201, 409], await registered.text()).toContain(registered.status())
+  const company = (await (await client.get("/api/client/profile")).json()) as { id: string }
+  // A published Alpha design the store shows as in stock.
+  const products = (await (await admin.get(`/api/catalogue/clients/${company.id}/products?status=Published&pageSize=20`)).json()) as { items: { id: string }[] }
+  for (const item of products.items) {
+    const shown = await admin.get(`/api/store/products/${item.id}`)
+    if (!shown.ok()) continue
+    const detail = (await shown.json()) as { product: { id: string; name: string; inStock: boolean } }
+    if (detail.product.inStock) { product = detail.product; break }
+  }
+  expect(product, "a published, in-stock Alpha product").toBeDefined()
+})
+
+test.afterAll(async () => {
+  test.setTimeout(180_000)
+  await admin.dispose()
+  await client.dispose()
+  await page.close()
+  await waitForAuthWindow()
+})
+
+test.afterEach(async ({}, testInfo) => {
+  await testInfo.attach("screen", { body: await page.screenshot({ fullPage: true }), contentType: "image/png" })
+})
+
+test("CUS-UI-001 A guest sees the storefront and every product category", async () => {
+  const categories = (await (await admin.get("/api/store/categories")).json()) as { name: string }[]
+  await page.goto("./")
+  await expect(page.getByRole("heading", { name: "Explore Products" })).toBeVisible()
+  await page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: "Explore Products" }).click()
+  const directory = page.locator(".category-directory")
+  for (const category of categories) await expect(directory.getByRole("link", { name: new RegExp(`^${category.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`) })).toBeVisible()
+})
+
+test("CUS-UI-002 A guest opens a design and signs in with a mobile code to add it to the cart", async () => {
+  await page.evaluate(id => { location.hash = `product/${id}` }, product.id)
+  await expect(page.getByRole("heading", { level: 1, name: product.name })).toBeVisible()
+  // The design's own button (related designs below have their own).
+  await page.locator(".pdp-purchase").getByRole("button", { name: "Add to cart" }).click()
+
+  const sheet = page.getByRole("dialog", { name: "Sign in or register" })
+  await sheet.getByLabel("Mobile number").fill(mobile)
+  await sheet.getByRole("button", { name: /Send code/ }).click()
+  await sheet.getByLabel("Code").fill("123456")
+  await sheet.getByRole("checkbox", { name: /terms/ }).check()
+  await sheet.getByRole("button", { name: /^Sign in/ }).click()
+
+  const profile = page.getByRole("dialog", { name: "Tell us your name" })
+  await profile.getByLabel("Name", { exact: true }).fill(name)
+  await profile.getByRole("button", { name: /Continue/ }).click()
+  await expect(page.getByLabel("Cart with 1 items")).toBeVisible()
+})
+
+test("CUS-UI-003 Checkout places the order, which goes to the company for an unserved pincode", async () => {
+  await page.getByLabel("Cart with 1 items").click()
+  await expect(page.getByRole("heading", { name: "Cart." })).toBeVisible()
+  await page.getByRole("link", { name: /Continue to delivery details/ }).click()
+
+  await expect(page.getByLabel("Name", { exact: true })).toHaveValue(name)
+  await page.getByLabel("Pincode", { exact: true }).fill(pincode)
+  await page.getByLabel("City", { exact: true }).fill("Testville")
+  await page.getByLabel("Full address").fill(`QA lane ${run}`)
+  await page.getByRole("checkbox", { name: /terms and conditions/ }).check()
+  await page.getByRole("button", { name: /Place order request/ }).click()
+
+  await expect(page.getByRole("heading", { level: 1, name: "Waiting for dealer confirmation." })).toBeVisible()
+  orderId = new URL(page.url()).hash.replace("#order/", "")
+  expect((await order())).toMatchObject({ status: "Placed", route: "Direct" })
+})
+
+test("CUS-UI-004 Once the company confirms, the customer pays online", async () => {
+  const confirmed = await client.post(`/api/client/orders/${orderId}/confirm`, { data: { quantity: 1, deliveryDays: 4, total: 5000 } })
+  expect(confirmed.status(), await confirmed.text()).toBe(200)
+
+  await page.reload()
+  await expect(page.getByRole("heading", { level: 1, name: "Confirmed · ready to pay." })).toBeVisible()
+  await page.getByRole("checkbox", { name: /confirmed quantity/ }).check()
+  await page.getByRole("button", { name: "Pay ₹5,000 online" }).click()
+
+  await expect(page.getByRole("heading", { level: 1, name: "Payment done." })).toBeVisible()
+  expect((await order()).status).toBe("PaymentDone")
+})
+
+test("CUS-UI-005 A question about the design reaches My enquiries", async () => {
+  await page.evaluate(id => { location.hash = `product/${id}` }, product.id)
+  await page.getByRole("button", { name: /Ask about this product/ }).click()
+  const sheet = page.getByRole("dialog", { name: `Enquire about ${product.name}` })
+  await sheet.getByLabel("Your question").fill(`Is this available in 1 mm? (${run})`)
+  await sheet.getByRole("checkbox", { name: /contacted/ }).check()
+  await sheet.getByRole("button", { name: /Send enquiry/ }).click()
+  await expect(page.getByText(/Enquiry .* sent/)).toBeVisible()
+
+  await page.evaluate(() => { location.hash = "enquiries" })
+  await expect(page.getByText(`Is this available in 1 mm? (${run})`)).toBeVisible()
+})
+
+test("CUS-UI-006 A saved design shows in the wishlist", async () => {
+  await page.evaluate(id => { location.hash = `product/${id}` }, product.id)
+  await page.getByRole("button", { name: "Save to wishlist" }).click()
+  await expect(page.getByRole("button", { name: "Remove from wishlist" })).toBeVisible()
+  await page.evaluate(() => { location.hash = "saved" })
+  await expect(page.getByRole("heading", { name: product.name })).toBeVisible()
+})
+
+test("CUS-UI-007 Sign out returns to guest browsing", async () => {
+  await page.getByLabel("Account menu").click()
+  await page.getByRole("button", { name: "Sign out" }).click()
+  await page.evaluate(() => { location.hash = "orders" })
+  await expect(page.getByRole("button", { name: "Register or sign in" }).first()).toBeVisible()
+})
+
+test("CUS-UI-008 The API logged no unexpected errors", async () => {
+  expect(unexpectedServerErrors()).toEqual([])
+})

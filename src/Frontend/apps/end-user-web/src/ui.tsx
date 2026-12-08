@@ -1,0 +1,136 @@
+import { describeError } from "@dekovino/app-shell"
+import { LocalIcon } from "@dekovino/portal-kit/LocalIcon"
+import { useEffect, useRef, useState, type ReactNode } from "react"
+
+export const Icon = LocalIcon
+
+/** The hash route: `#route/segment/segment?query`, like the approved storefront. */
+export interface Place {
+  route: string
+  segments: string[]
+  query: URLSearchParams
+}
+
+export function readPlace(): Place {
+  const [path = "", search = ""] = location.hash.replace(/^#\/?/, "").split("?")
+  const [route = "home", ...segments] = path.split("/").filter(Boolean)
+  return { route: route || "home", segments, query: new URLSearchParams(search) }
+}
+
+/** The current place, following hash changes (links, back and forward). */
+export function usePlace(): Place {
+  const [place, setPlace] = useState(readPlace)
+  useEffect(() => {
+    const update = () => { setPlace(readPlace()); scrollTo({ top: 0 }) }
+    addEventListener("hashchange", update)
+    return () => removeEventListener("hashchange", update)
+  }, [])
+  return place
+}
+
+export const go = (hash: string) => { location.hash = hash.replace(/^#/, "") }
+
+/** Sets query values on the current route (empty values are removed). */
+export function withQuery(place: Place, changes: Record<string, string | null>) {
+  const query = new URLSearchParams(place.query)
+  for (const [key, value] of Object.entries(changes)) {
+    if (value) query.set(key, value)
+    else query.delete(key)
+  }
+  const path = [place.route, ...place.segments].join("/")
+  return `#${path}${query.size ? `?${query}` : ""}`
+}
+
+export const money = (value: number | null | undefined, currency = "INR") =>
+  value === null || value === undefined ? "Price on request" : value.toLocaleString("en-IN", { style: "currency", currency, minimumFractionDigits: 0, maximumFractionDigits: 2 })
+export const day = (value: string) => new Date(value.length === 10 ? `${value}T00:00:00` : value).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })
+export const discountLabel = (type: "Percentage" | "Amount" | null, value: number | null) =>
+  type && value !== null ? (type === "Percentage" ? `${value}% off` : `${money(value)} off`) : null
+
+export function FlowPath({ steps }: { steps: { label: string; href?: string }[] }) {
+  const all = steps[0]?.label === "Home" ? steps : [{ label: "Home", href: "#home" }, ...steps]
+  return <nav className="flow-path" aria-label="Discovery path">{all.map((step, index) => <span key={`${step.label}-${index}`} style={{ display: "contents" }}>
+    {index > 0 && <Icon name="ChevronRight" size={14} />}
+    {step.href ? <a href={step.href}>{step.label}</a> : <span aria-current={index === all.length - 1 ? "page" : undefined}>{step.label}</span>}
+  </span>)}</nav>
+}
+
+export function PageBack({ href }: { href: string }) {
+  return <nav className="wrap page-back" aria-label="Return navigation"><a className="text-link" href={href}><Icon name="ArrowLeft" size={18} /> Back</a></nav>
+}
+
+/** A page heading with the approved back arrow beside it. */
+export function Title({ back, children }: { back?: string; children: ReactNode }) {
+  return back
+    ? <div className="customer-title-row"><a className="customer-title-back" href={back} aria-label="Back"><Icon name="ArrowLeft" size={22} /></a><h1>{children}</h1></div>
+    : <h1>{children}</h1>
+}
+
+/** Waits for a list or record, with the storefront's loading shimmer. */
+export function Loading({ label }: { label: string }) {
+  return <div className="loading" role="status" aria-label={`Loading ${label}`} />
+}
+
+export function SectionTitle({ kicker, title, body, action }: { kicker: string; title: string; body?: string; action?: ReactNode }) {
+  return <div className="section-head"><div><div className="eyebrow">{kicker}</div><h2>{title}</h2>{body && <p>{body}</p>}</div>{action}</div>
+}
+
+export function EmptyPage({ title, body, href, action = "Continue" }: { title: string; body: string; href: string; action?: string }) {
+  return <section className="wrap section"><div className="empty"><h1>{title}</h1><p>{body}</p><a className="btn" href={href}>{action}</a></div></section>
+}
+
+/** A page whose data failed to load: the reason and a way to try again. */
+export function LoadError({ error, retry }: { error: unknown; retry: () => void }) {
+  const { message, reference } = describeError(error)
+  return <div className="empty" role="alert"><Icon name="CircleAlert" size={30} /><h2>Something went wrong.</h2><p>{message}{reference ? ` Reference: ${reference}` : ""}</p><button type="button" className="btn-outline" onClick={retry}>Try again</button></div>
+}
+
+export function Empty({ icon, title, body, children }: { icon: string; title: string; body: string; children?: ReactNode }) {
+  return <div className="empty"><Icon name={icon} size={30} /><h2>{title}</h2><p>{body}</p>{children}</div>
+}
+
+export function Stepper({ label, value, min = 1, max = 999, onChange, busy }: { label: string; value: number; min?: number; max?: number; onChange: (value: number) => void; busy?: boolean }) {
+  return <div className="quantity" aria-label={`Quantity for ${label}`}>
+    <button type="button" aria-label="Decrease quantity" disabled={busy || value <= min} onClick={() => onChange(value - 1)}><Icon name="Minus" size={17} /></button>
+    <span>{value}</span>
+    <button type="button" aria-label="Increase quantity" disabled={busy || value >= max} onClick={() => onChange(value + 1)}><Icon name="Plus" size={17} /></button>
+  </div>
+}
+
+/** A labelled select in the storefront's chevron wrapper. */
+export function Select({ id, label, hidden, value, onChange, children }: { id: string; label: string; hidden?: boolean; value: string; onChange: (value: string) => void; children: ReactNode }) {
+  return <>
+    <label className={hidden ? "sr-only" : undefined} htmlFor={id}>{label}</label>
+    <span className="select-control"><select id={id} value={value} onChange={event => onChange(event.target.value)}>{children}</select><Icon name="ChevronDown" size={18} /></span>
+  </>
+}
+
+/** The storefront's dialog sheet: modal, closes on Escape, keeps focus inside. */
+export function Sheet({ title, className, onClose, children }: { title: string; className?: string; onClose: () => void; children: ReactNode }) {
+  const sheet = useRef<HTMLElement>(null)
+  useEffect(() => {
+    const trigger = document.activeElement as HTMLElement | null
+    document.body.classList.add("has-sheet")
+    sheet.current?.querySelector<HTMLElement>("input,select,textarea,button")?.focus({ preventScroll: true })
+    const keys = (event: KeyboardEvent) => {
+      if (event.key === "Escape") { event.preventDefault(); onClose(); return }
+      if (event.key !== "Tab" || !sheet.current) return
+      const items = [...sheet.current.querySelectorAll<HTMLElement>("button,input,select,textarea,a[href]")].filter(item => !item.hasAttribute("disabled") && item.getClientRects().length)
+      const first = items[0], last = items.at(-1)
+      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus() }
+      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus() }
+    }
+    document.addEventListener("keydown", keys)
+    return () => { document.removeEventListener("keydown", keys); document.body.classList.remove("has-sheet"); trigger?.focus?.({ preventScroll: true }) }
+  }, [onClose])
+  return <div className="sheet-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) onClose() }}>
+    <section ref={sheet} className={`sheet ${className ?? ""}`} role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+      <div className="sheet-head"><h2 id="sheet-title">{title}</h2><button type="button" className="icon-button" aria-label="Close" onClick={onClose}><Icon name="X" /></button></div>
+      {children}
+    </section>
+  </div>
+}
+
+export function FormError({ message }: { message: string }) {
+  return message ? <p className="form-error" role="alert">{message}</p> : null
+}

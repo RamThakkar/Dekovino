@@ -21,7 +21,7 @@ the client must make before development starts.
 | In-house designer | Web, plus notifications by email/WhatsApp | yes | `designer-web` (demo) |
 | Client (company) | Web | yes | `client-web` (demo) |
 | Client dealer | **App only** | — | `dealer-web` (a web demo, see Q1) |
-| Customer / end user | **Web and app, "no mobile web"** | — | `customer-web` (static demo), `end-user-web` (preview) |
+| Customer / end user | **Web and app, "no mobile web"** | — | `end-user-web` (storefront on the API) |
 | Delivery partner | **Phase 4** | — | none |
 
 The two mobile apps are therefore the **Dealer app** and the **Customer app**. The four web frontends

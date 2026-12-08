@@ -4,6 +4,7 @@ import {
   createBillingApi,
   createCatalogueApi,
   createClientPortalApi,
+  createCustomerApi,
   createDealerPortalApi,
   createDesignerRequestsApi,
   createFilesApi,
@@ -15,6 +16,7 @@ import {
   createPeopleApi,
   createPartnersApi,
   createPincodesApi,
+  createStoreApi,
   type HttpClient,
 } from '@dekovino/api-client';
 
@@ -27,6 +29,7 @@ export function createApis(http: HttpClient) {
     access: createAccessApi(http),
     catalogue: createCatalogueApi(http),
     client: createClientPortalApi(http),
+    customer: createCustomerApi(http),
     dealer: createDealerPortalApi(http),
     designerRequests: createDesignerRequestsApi(http),
     files: createFilesApi(http),
@@ -38,6 +41,7 @@ export function createApis(http: HttpClient) {
     people: createPeopleApi(http),
     partners: createPartnersApi(http),
     pincodes: createPincodesApi(http),
+    store: createStoreApi(http),
   };
 }
 

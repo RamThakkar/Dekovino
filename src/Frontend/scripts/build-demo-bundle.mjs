@@ -1,12 +1,8 @@
 // Assembles the five built apps into ONE same-origin layout, matching the client's
-// original static hosting:  /  (customer site)  /admin  /client  /dealer  /designer
-// plus the React customer journey preview at /customer-preview/.
+// original static hosting:  /  (customer storefront)  /admin  /client  /dealer  /designer
 //
-// Why: the approved design shares records between personas through browser
-// localStorage/IndexedDB, which only works when every app is served from the same
-// origin. Independent per-app deployments (separate CloudFront domains) do not share
-// that storage. Use this bundle for client demos/reviews; use per-app deploys for
-// real environments once the apps talk to the API.
+// Why: one address for demos and local staging, with /api served next to it, so every
+// app reaches the API without CORS. Real environments can deploy each app on its own.
 //
 // Run after `turbo run build` (see the `build:demo` script). Output: ./dist-demo
 // Serve it with `node scripts/serve-demo.mjs` (or `pnpm demo`, which builds and serves).
@@ -18,7 +14,7 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), "..")
 const out = join(root, "dist-demo")
 
 const layout = [
-  { app: "end-user-web", mount: "customer-preview" },
+  { app: "end-user-web", mount: "" },
   { app: "super-admin-web", mount: "admin" },
   { app: "client-web", mount: "client" },
   { app: "dealer-web", mount: "dealer" },
@@ -36,7 +32,7 @@ for (const { app } of layout) {
 rmSync(out, { recursive: true, force: true })
 mkdirSync(out, { recursive: true })
 
-// 1) each app's build -> its mount point
+// 1) each app's build -> its mount point (the storefront at the root)
 for (const { app, mount } of layout) {
   cpSync(join(root, "apps", app, "dist"), join(out, mount), { recursive: true })
 }
@@ -57,16 +53,6 @@ for (const { app } of layout) {
     }
   }
   walk(pub)
-}
-
-// 3) the client's static customer site (no build step) -> the site root. It is copied
-//    last, so its assets (supplied samples, PDFs, fonts, logo) and its
-//    catalogue-seed.json win over the per-app copies.
-const customerSite = join(root, "apps", "customer-web")
-if (!existsSync(join(customerSite, "index.html"))) fail("apps/customer-web/index.html is missing.")
-for (const name of readdirSync(customerSite)) {
-  if (name === "README.md") continue
-  cpSync(join(customerSite, name), join(out, name), { recursive: true })
 }
 
 if (conflicts.length) console.warn("build-demo-bundle: differing files with the same path (last app wins):\n  " + conflicts.join("\n  "))

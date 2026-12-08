@@ -12,8 +12,7 @@ apps/                 one app per persona, deployed independently
   client-web/         Client        (port 5174)
   dealer-web/         Dealer        (port 5175)
   designer-web/       Designer      (port 5176)
-  end-user-web/       End-user React preview (port 5177; /customer-preview/ in the demo)
-  customer-web/       Customer site, the client's static HTML/JS (no build; / in the demo)
+  end-user-web/       Customer storefront (port 5177; / in the demo)
 packages/             shared code (an app imports packages, never another app)
   app-shell/          start-up, settings, logging to the server, errors, notices, session, sign-in
   portal-kit/         shared portal components and demo state (@dekovino/portal-kit)

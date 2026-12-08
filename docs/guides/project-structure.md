@@ -83,8 +83,7 @@ scripts/    workspace scripts (build-demo-bundle.mjs, serve-demo.mjs)
 | `client-web` | Client |
 | `dealer-web` | Dealer |
 | `designer-web` | Designer & Visualizer |
-| `end-user-web` | End-user (React journey preview) |
-| `customer-web` | Customer site: the client's static HTML/JS, no build step, not a pnpm package |
+| `end-user-web` | Customer storefront (guests and customers) |
 
 | Package (`@dekovino/<name>`) | Purpose |
 |---|---|

@@ -17,7 +17,7 @@ The client's design notes are in [`DESIGN_SYSTEM.md`](DESIGN_SYSTEM.md) and
 | `client-ui` | `src/Frontend/apps/client-web` | 5174 | hand-written CSS |
 | `dealer-ui` | `src/Frontend/apps/dealer-web` | 5175 | hand-written CSS |
 | `designer-ui` | `src/Frontend/apps/designer-web` | 5176 | hand-written CSS |
-| `customer-ui` | `src/Frontend/apps/end-user-web` | 5177 | shadcn/Radix + Tailwind v4; browse, product, enquiry, cart only |
+| `customer-ui` | `src/Frontend/apps/end-user-web` | 5177 | the client's storefront CSS (`public/*.css`); the full storefront on the API |
 | `shared/` | `src/Frontend/packages/portal-kit` | n/a | `@dekovino/portal-kit` |
 
 Each app's own README describes its scripts and environment variables.
@@ -56,7 +56,7 @@ or five separate CloudFront domains, each app sees its own empty storage.
 cd src/Frontend
 pnpm install
 pnpm demo                  # builds all apps, assembles dist-demo/, serves :8765
-# /  customer site   /admin  /client  /dealer  /designer   /customer-preview
+# /  customer storefront   /admin  /client  /dealer  /designer
 ```
 
 Use that bundle for client reviews. Once the apps use the API, shared state comes from
@@ -67,17 +67,14 @@ the backend and separate deployments work.
 - **The first zip uploaded to the repo lacked the client's `dist/` folder.** It was
   added later from the original delivery (December 2026):
   - the static customer site (`dist/index.html`, `customer.js`, room visualizer, My Space,
-    brand discovery, register / continue as guest) is now
-    [`apps/customer-web`](../../src/Frontend/apps/customer-web), kept verbatim and served at `/`;
+    brand discovery, register / continue as guest) was the design reference for the React
+    storefront `apps/end-user-web`, which keeps its CSS and markup on the API. The static
+    copy (`apps/customer-web`) was then removed;
   - the real `catalogue-seed.json` replaced the placeholder seed in every portal;
-  - the 68 supplied samples and the catalogue PDFs are in `apps/customer-web/assets/`.
+  - the supplied samples and catalogue PDFs are loaded through the admin catalogue screens.
   - The client's prebuilt portals in that `dist/` were not kept: their text matches our
     source builds, so they are rebuilt from source.
-- **Catalogue images need the combined demo.** Seed image paths point at
-  `/assets/supplied/...`, which only `customer-web` provides. With a single portal's dev
-  server the catalogue loads but its images do not; use `pnpm demo`.
-- **`end-user-web`** is the client's separate React preview of the browse, product and
-  enquiry journey. It is served at `/customer-preview/` in the demo.
+- **`end-user-web`** is the customer storefront, served at `/` in the demo.
 - **Everything is demo behaviour:** fictional records, dummy OTP `123456`, simulated
   payment, no authentication or authorization (the client's README states this).
 

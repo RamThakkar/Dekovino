@@ -1,0 +1,34 @@
+/* Small additions to the client-approved storefront CSS (public/*.css) for screens that now
+   use live data: paging, quotes, addresses, catalogue covers and design requests. */
+.local-icon { display: inline-flex; line-height: 0; flex: none; }
+.offer-tag { background: var(--gold); color: #14251d; }
+
+.pager { align-items: center; justify-content: center; margin-top: 28px; }
+.pager [aria-disabled="true"] { opacity: .45; pointer-events: none; }
+.pager-count { font-weight: 600; margin-inline: 8px; }
+
+.catalogue-cover-placeholder { display: grid; place-items: center; gap: 8px; align-content: center; min-height: 240px; background: var(--sand); color: var(--green); font-weight: 600; text-align: center; }
+
+.cart-finish select { min-height: 40px; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); color: var(--ink); padding: 6px 10px; margin-bottom: 6px; }
+
+.address-choices { border: 0; padding: 0; margin: 0 0 18px; display: grid; gap: 10px; }
+.address-choice { align-items: flex-start; border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; }
+.address-row { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; padding: 14px 0; border-top: 1px solid var(--line); }
+.address-row p { margin: 0; color: var(--ink); }
+
+.pay-summary { margin: 18px 0; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+.pay-summary div { display: flex; justify-content: space-between; gap: 12px; padding: 10px 14px; background: var(--paper); }
+.pay-summary div + div { border-top: 1px solid var(--line); }
+.pay-summary dt { color: var(--muted); }
+.pay-summary dd { margin: 0; font-weight: 600; }
+.pay-total dd { font-size: 1.2rem; color: var(--green); }
+
+.request-figure { margin: 0; }
+.request-figure .request-image { max-width: 280px; border-radius: 8px; display: block; }
+
+.order-card.is-unread { border-left: 4px solid var(--green); }
+
+.pdp-zoom.sheet { width: min(1100px, 100%); }
+.pdp-zoom-image { width: 100%; border-radius: 8px; display: block; }
+
+.account-menu-panel .account-signout { display: flex; align-items: center; gap: 8px; width: 100%; border: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; }
