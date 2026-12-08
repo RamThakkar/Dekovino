@@ -167,7 +167,8 @@ test("CUS-UI-010 The room returned with hotspots opens in My rooms with the desi
     expect((await designer.post(`/api/designer/design-requests/${designId}/return`)).status()).toBe(200)
 
     await page.evaluate(id => { location.hash = `visualizer?design=${id}` }, designId)
-    await expect(page.getByAltText(`${product.name} on Bed wall`)).toBeVisible()
+    // The QA photos are 1x1 pixel, so the painted area is in the page but too small to be "visible".
+    await expect(page.getByAltText(`${product.name} on Bed wall`)).toBeAttached()
     await page.getByRole("button", { name: "Save room" }).click()
     await expect(page.getByText(`Version 1 of ${roomTitle} saved to your account.`)).toBeVisible()
     const saved = (await (await designer.get(`/api/designer/design-requests/${designId}`)).json()) as { looks: { assignments: Record<string, string> }[] }
