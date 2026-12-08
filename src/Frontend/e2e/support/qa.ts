@@ -6,7 +6,7 @@ import { expect, request, type APIRequestContext, type Page } from "@playwright/
 // so both suites use the same Development sample data and nothing is written twice.
 const repo = resolve(import.meta.dirname, "../../../..")
 const qa = JSON.parse(readFileSync(resolve(repo, "tests/Api/config.json"), "utf8")) as {
-  accounts: Record<string, { email?: string }>
+  accounts: Record<string, { email?: string; mobile?: string }>
   samplePassword: string
 }
 
@@ -14,6 +14,8 @@ export const accounts = {
   admin: qa.accounts.admin?.email ?? "",
   client: qa.accounts.alpha?.email ?? "",
   designer: qa.accounts.meera?.email ?? "",
+  /** The sample dealer signs in with its mobile number. */
+  dealerMobile: qa.accounts.dealer?.mobile ?? "",
 }
 
 /** The API itself (not through the app), for setting up records and checking what a screen saved. */
@@ -50,9 +52,9 @@ export function serverLogErrors(): string[] {
  * Fills in and sends the sign-in form. The API allows a few sign-ins per minute per address;
  * when a run comes straight after the API tests it may be told to wait, so it waits once.
  */
-export async function signIn(page: Page, email: string, password: string): Promise<void> {
+export async function signIn(page: Page, email: string, password: string, identifierLabel = "Email"): Promise<void> {
   for (let attempt = 0; attempt < 2; attempt++) {
-    await page.getByLabel("Email").fill(email)
+    await page.getByLabel(identifierLabel).fill(email)
     await page.getByLabel("Password").fill(password)
     const answer = page.waitForResponse(r => r.url().endsWith("/api/auth/login"))
     await page.getByRole("button", { name: "Sign in" }).click()
@@ -73,11 +75,11 @@ export function unexpectedServerErrors(): string[] {
  * Signs in to the API directly and returns a request context that sends the token. Waits
  * out the sign-in rate limit (10 a minute per address) when an earlier suite used it up.
  */
-export async function apiAs(email: string, password: string = samplePassword): Promise<APIRequestContext> {
+export async function apiAs(email: string, password: string = samplePassword, by: "email" | "mobile" = "email"): Promise<APIRequestContext> {
   const anonymous = await request.newContext({ baseURL: apiUrl })
   try {
     for (let attempt = 0; attempt < 3; attempt++) {
-      const response = await anonymous.post("/api/auth/login", { data: { email, password } })
+      const response = await anonymous.post("/api/auth/login", { data: by === "mobile" ? { mobile: email, password } : { email, password } })
       if (response.status() === 429) {
         await new Promise(done => setTimeout(done, (Number(response.headers()["retry-after"]) || 60) * 1000 + 1000))
         continue

@@ -1,7 +1,7 @@
 import { useMyDesignRequests, useMyNotifications, useOverview, type AttentionItem, type OverviewMetric } from "@dekovino/api-client"
 import { QueryState, useApi, useSession } from "@dekovino/app-shell"
 import { LocalIcon } from "@dekovino/portal-kit/LocalIcon"
-import type { ModuleId } from "./data"
+import type { ModuleId } from "./navigation"
 import { can } from "./access"
 import { designStage, isOpen } from "./design-status"
 import { Button, EmptyState, PageHeading, formatDate, openRequest, statusClass } from "./ui"

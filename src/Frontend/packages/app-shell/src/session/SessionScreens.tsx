@@ -8,6 +8,8 @@ export interface SessionScreenOptions {
   title: string;
   /** Logo shown above the title. */
   logoSrc?: string;
+  /** What the user signs in with: an email (default) or a mobile number (dealers). */
+  identifier?: 'email' | 'mobile';
 }
 
 function Card({ options, heading, children }: { options: SessionScreenOptions; heading: string; children: ReactNode }): ReactNode {
@@ -35,17 +37,18 @@ function ErrorText({ error }: { error: ErrorDescription | undefined }): ReactNod
   );
 }
 
-function signInError(error: unknown): ErrorDescription {
+function signInError(error: unknown, identifier: 'email' | 'mobile' = 'email'): ErrorDescription {
   // The API answers 401 for every failed sign-in, so nobody can probe which accounts exist.
   if (error instanceof ApiError && error.status === 401) {
-    return { message: 'The email or password is incorrect.' };
+    return { message: `The ${identifier === 'mobile' ? 'mobile number' : 'email'} or password is incorrect.` };
   }
-  const field = fieldError(error, 'email') ?? fieldError(error, 'password');
+  const field = fieldError(error, identifier) ?? fieldError(error, 'password');
   return field ? { message: field } : describeError(error);
 }
 
 export function SignInPage({ options }: { options: SessionScreenOptions }): ReactNode {
   const { signIn } = useSession();
+  const byMobile = options.identifier === 'mobile';
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
@@ -56,9 +59,9 @@ export function SignInPage({ options }: { options: SessionScreenOptions }): Reac
     setBusy(true);
     setError(undefined);
     try {
-      await signIn(email, password);
+      await signIn(byMobile ? { mobile: email } : email, password);
     } catch (caught) {
-      setError(signInError(caught));
+      setError(signInError(caught, byMobile ? 'mobile' : 'email'));
       setBusy(false);
     }
   }
@@ -67,8 +70,8 @@ export function SignInPage({ options }: { options: SessionScreenOptions }): Reac
     <Card options={options} heading="Sign in">
       <form className="dk-session-form" onSubmit={(event) => void submit(event)} noValidate>
         <label>
-          Email
-          <input type="email" name="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} />
+          {byMobile ? 'Mobile number' : 'Email'}
+          <input type={byMobile ? 'tel' : 'email'} name={byMobile ? 'mobile' : 'email'} autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} />
         </label>
         <label>
           Password

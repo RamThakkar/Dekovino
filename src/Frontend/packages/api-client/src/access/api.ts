@@ -16,8 +16,9 @@ import {
 /** Authentication API (sign-in, refresh, sign-out, current user, password change). */
 export function createAuthApi(http: HttpClient) {
   return {
-    async login(email: string, password: string): Promise<AuthResponse> {
-      const data = await http.post<unknown>('/api/auth/login', { email, password });
+    /** Signs in with an email, or with `{ mobile }` (dealers sign in with their mobile number). */
+    async login(identity: string | { mobile: string }, password: string): Promise<AuthResponse> {
+      const data = await http.post<unknown>('/api/auth/login', typeof identity === 'string' ? { email: identity, password } : { mobile: identity.mobile, password });
       return authResponseSchema.parse(data);
     },
     async refresh(refreshToken: string): Promise<AuthResponse> {
