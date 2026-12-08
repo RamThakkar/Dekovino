@@ -23,6 +23,20 @@ room. The customer then tries any design from the portal on each hotspot in the 
    (`PUT /api/customer/design-requests/{id}/looks`); Saved visualizations lists the picks
    and every version. *Download* saves a picture of the room.
 
+## What it looks like
+
+The designer's editor (request board → Room hotspots): the numbered areas on the customer's
+photo, the selected area's suggestions and the designer's pick.
+
+![Designer hotspot editor](images/hotspots-designer-editor.png)
+
+The customer's visualizer (My rooms): the designer's suggestions for the selected area, and
+the designs painted on the photo.
+
+![Customer visualizer, My rooms](images/hotspots-customer-visualizer.png)
+
+(Sample data: a stock kitchen photo and demo swatches.)
+
 ## What is stored
 
 On the design request (Engagement, `engagement.DesignRequests`), as JSON:

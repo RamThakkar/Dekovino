@@ -115,7 +115,7 @@ export function HotspotEditor({ request, canEdit }: { request: DesignRequest; ca
       </div>
     </header>
     <div className="hotspot-workspace">
-      <div ref={stage} className={`hotspot-stage ${drawing ? "is-drawing" : ""}`} onPointerUp={stageClick}>
+      <div ref={stage} className={`hotspot-stage ${drawing ? "is-drawing" : ""} ${preview ? "shows-picks" : ""}`} onPointerUp={stageClick}>
         <img src={request.referenceImageUrl} alt={`The customer's room photo for ${request.code}`} draggable={false} />
         {preview && hotspots.map(item => {
           const pick = item.pickProductId ? picks[item.pickProductId] : undefined
