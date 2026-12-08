@@ -101,6 +101,82 @@ internal sealed class MetaWhatsAppSender(HttpClient http, IOptions<MessagingOpti
 }
 
 /// <summary>
+/// WhatsApp through MSG91's WhatsApp API (<c>Messaging:WhatsApp:Msg91</c>), from the business
+/// number connected in MSG91. Business-initiated WhatsApp needs a template approved by Meta:
+/// <see cref="OutgoingMessage.TemplateName"/> with positional body parameters
+/// (<c>body_1</c>, <c>body_2</c>, ...).
+/// </summary>
+internal sealed class Msg91WhatsAppSender(HttpClient http, IOptions<MessagingOptions> options) : IMessageSender
+{
+    public const string HttpClientName = "messaging-whatsapp-msg91";
+
+    private readonly WhatsAppOptions _options = options.Value.WhatsApp;
+
+    public MessageChannel Channel => MessageChannel.WhatsApp;
+
+    public string Provider => MessagingProviders.Msg91;
+
+    public async Task<SendResult> SendAsync(OutgoingMessage message, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(message);
+        if (string.IsNullOrWhiteSpace(message.TemplateName))
+        {
+            return SendResult.Permanent("MSG91 WhatsApp sends approved templates only: the message has no template.");
+        }
+
+        var settings = _options.Msg91;
+        var components = new Dictionary<string, object>();
+        var parameters = message.TemplateParameters ?? [];
+        for (var i = 0; i < parameters.Count; i++)
+        {
+            components[$"body_{i + 1}"] = new { type = "text", value = parameters[i] };
+        }
+
+        var payload = new
+        {
+            integrated_number = settings.IntegratedNumber,
+            content_type = "template",
+            payload = new
+            {
+                messaging_product = "whatsapp",
+                type = "template",
+                template = new
+                {
+                    name = message.TemplateName,
+                    language = new { code = message.TemplateLanguage ?? _options.DefaultLanguage, policy = "deterministic" },
+                    @namespace = string.IsNullOrWhiteSpace(settings.Namespace) ? null : settings.Namespace,
+                    to_and_components = new[] { new { to = new[] { IndianNumbers.Digits(message.To) }, components } },
+                },
+            },
+        };
+
+        using var request = new HttpRequestMessage(HttpMethod.Post, settings.BaseUrl)
+        {
+            Content = JsonContent.Create(payload, options: HttpErrors.Json),
+        };
+        request.Headers.Add("authkey", settings.AuthKey);
+        using var response = await http.SendAsync(request, cancellationToken).ConfigureAwait(false);
+        if (!response.IsSuccessStatusCode)
+        {
+            return await HttpErrors.ToResultAsync(response, cancellationToken).ConfigureAwait(false);
+        }
+
+        // MSG91 can answer 200 with {"hasError": true, ...} for a rejected request.
+        var answer = await response.Content.ReadFromJsonAsync<Msg91WhatsAppResponse>(HttpErrors.Json, cancellationToken).ConfigureAwait(false);
+        return answer?.HasError == true || string.Equals(answer?.Status, "fail", StringComparison.OrdinalIgnoreCase)
+            ? SendResult.Permanent($"MSG91 WhatsApp: {HttpErrors.Truncate(answer?.Errors?.ToString() ?? answer?.Message?.ToString() ?? "rejected", 500)}")
+            : SendResult.Sent(answer?.RequestId);
+    }
+
+    private sealed record Msg91WhatsAppResponse(
+        [property: JsonPropertyName("hasError")] bool? HasError,
+        [property: JsonPropertyName("status")] string? Status,
+        [property: JsonPropertyName("request_id")] string? RequestId,
+        [property: JsonPropertyName("errors")] JsonElement? Errors,
+        [property: JsonPropertyName("message")] JsonElement? Message);
+}
+
+/// <summary>
 /// Push notifications through the Expo push service (<c>Messaging:Push</c>), for the
 /// React Native/Expo apps. <see cref="OutgoingMessage.To"/> is the device's Expo push
 /// token; <c>DeviceNotRegistered</c> is reported as an invalid recipient so the token is dropped.

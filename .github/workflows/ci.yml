@@ -70,6 +70,17 @@ jobs:
           name: api-test-report
           path: artifacts/api-tests
           if-no-files-found: ignore
+      - name: Migration step on an empty database (as the AWS deploy runs it)
+        env:
+          ConnectionStrings__Default: Server=127.0.0.1,1433;Database=Dekovino_MigrateCheck;User Id=sa;Password=Smoke_Test_Pa55word;TrustServerCertificate=True;
+          ConnectionStrings__HangfireDb: Server=127.0.0.1,1433;Database=Dekovino_MigrateCheck_Hangfire;User Id=sa;Password=Smoke_Test_Pa55word;TrustServerCertificate=True;
+        run: |
+          for run in first again; do
+            dotnet run --no-build -c Release --no-launch-profile --project src/Backend/Hosts/Dekovino.Api -- migrate 2>&1 | tee "migrate-$run.log"
+            grep -q "The database is up to date." "migrate-$run.log"
+          done
+          docker exec ${{ job.services.mssql.id }} /opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P Smoke_Test_Pa55word -b \
+            -Q "IF DB_ID('Dekovino_MigrateCheck_Hangfire') IS NULL THROW 50000, 'The Hangfire database was not created.', 1; SELECT COUNT(*) AS tables FROM Dekovino_MigrateCheck.sys.tables"
       - name: Start the Worker
         env:
           ASPNETCORE_URLS: http://127.0.0.1:5081

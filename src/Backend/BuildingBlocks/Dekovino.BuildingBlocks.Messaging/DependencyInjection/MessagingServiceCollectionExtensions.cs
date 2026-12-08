@@ -58,6 +58,10 @@ public static class MessagingServiceCollectionExtensions
         {
             services.AddHttpClient<MetaWhatsAppSender>(MetaWhatsAppSender.HttpClientName, c => c.Timeout = timeout);
             return sp => sp.GetRequiredService<MetaWhatsAppSender>();
+        }), (MessagingProviders.Msg91, () =>
+        {
+            services.AddHttpClient<Msg91WhatsAppSender>(Msg91WhatsAppSender.HttpClientName, c => c.Timeout = timeout);
+            return sp => sp.GetRequiredService<Msg91WhatsAppSender>();
         }));
         Register(services, MessageChannel.Push, options.Push.Provider, (MessagingProviders.Expo, () =>
         {
@@ -156,6 +160,13 @@ internal sealed class MessagingOptionsValidator : IValidateOptions<MessagingOpti
         if (Is(options.WhatsApp.Provider, MessagingProviders.Meta) && !Uri.TryCreate(options.WhatsApp.BaseUrl, UriKind.Absolute, out _))
         {
             failures.Add("Messaging:WhatsApp:BaseUrl must be an absolute URL.");
+        }
+
+        if (Is(options.WhatsApp.Provider, MessagingProviders.Msg91)
+            && (string.IsNullOrWhiteSpace(options.WhatsApp.Msg91.AuthKey) || string.IsNullOrWhiteSpace(options.WhatsApp.Msg91.IntegratedNumber)
+                || !Uri.TryCreate(options.WhatsApp.Msg91.BaseUrl, UriKind.Absolute, out _)))
+        {
+            failures.Add("Messaging:WhatsApp:Msg91:AuthKey, IntegratedNumber and an absolute BaseUrl are required for the Msg91 provider.");
         }
 
         if (Is(options.Push.Provider, MessagingProviders.Expo) && !Uri.TryCreate(options.Push.BaseUrl, UriKind.Absolute, out _))

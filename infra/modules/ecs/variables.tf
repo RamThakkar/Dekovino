@@ -85,3 +85,33 @@ variable "tags" {
   type    = map(string)
   default = {}
 }
+
+variable "api_max_count" {
+  description = "Most API tasks autoscaling may run (at least api_desired_count)."
+  type        = number
+  default     = 6
+}
+
+variable "api_cpu_target" {
+  description = "Average API CPU (%) autoscaling keeps the service at."
+  type        = number
+  default     = 60
+}
+
+variable "enable_waf" {
+  description = "Put an AWS WAF web ACL (managed rules + rate limits) in front of the ALB."
+  type        = bool
+  default     = true
+}
+
+variable "waf_rate_limit" {
+  description = "Requests per 5 minutes one IP may send to the API before it is blocked."
+  type        = number
+  default     = 3000
+}
+
+variable "waf_sign_in_rate_limit" {
+  description = "Requests per 5 minutes one IP may send to the sign-in and one-time-code endpoints."
+  type        = number
+  default     = 100
+}

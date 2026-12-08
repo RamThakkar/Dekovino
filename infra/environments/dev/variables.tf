@@ -25,14 +25,32 @@ variable "availability_zones" {
 }
 
 variable "certificate_arn" {
-  description = "ACM certificate ARN for the ALB HTTPS listener."
+  description = "ACM certificate (this region) for the API's HTTPS listener. Needed only without domain_name; with a domain the certificate is created."
   type        = string
+  default     = ""
+}
+
+variable "domain_name" {
+  description = "Custom domain in Route 53 (e.g. dekovino.com): api., admin., client., designer., media. and the storefront at the apex. Empty = AWS hostnames."
+  type        = string
+  default     = ""
+}
+
+variable "hosted_zone_id" {
+  description = "Route 53 hosted zone of domain_name."
+  type        = string
+  default     = ""
+}
+
+variable "app_settings" {
+  description = "Non-secret provider settings (payments, email, SMS, WhatsApp, admin contact); see modules/app-config/variables.tf."
+  type        = any
+  default     = {}
 }
 
 variable "image_tag" {
-  description = "Container image tag to deploy (git SHA)."
+  description = "Container image tag to deploy: the git commit SHA pushed by the deploy workflow (ECR tags are immutable)."
   type        = string
-  default     = "latest"
 }
 
 variable "alert_emails" {

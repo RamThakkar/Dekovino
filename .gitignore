@@ -31,6 +31,7 @@ appsettings.*.local.json
 *.pfx
 *.pem
 secrets.json
+provider-secrets.json
 
 # ---- Terraform ----
 .terraform/

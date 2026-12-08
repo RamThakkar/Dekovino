@@ -4,7 +4,7 @@ variable "kms_key_arn" { type = string }
 variable "frontend_app_names" {
   description = "Short names of the frontend apps that get a hosting bucket."
   type        = list(string)
-  default     = ["super-admin", "client", "dealer", "designer", "end-user"]
+  default     = ["super-admin", "client", "designer", "end-user"]
 }
 
 variable "temp_prefix" {

@@ -63,6 +63,13 @@ public sealed class OtpOptions
     public string? WhatsAppTemplate { get; set; }
 
     /// <summary>
+    /// SMS: the DLT template of the code message. MSG91: its flow id (variables <c>var1</c> = the
+    /// code, <c>var2</c> = the minutes); Gupshup: its DLT template id. Empty = the SMS
+    /// provider's default (<c>Messaging:Sms:Msg91:FlowId</c> or <c>Messaging:Sms:DltTemplateId</c>).
+    /// </summary>
+    public string? SmsTemplate { get; set; }
+
+    /// <summary>
     /// Development and automated tests only: every code is this value. Startup fails if it is set
     /// in any other environment.
     /// </summary>

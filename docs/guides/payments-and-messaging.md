@@ -1,9 +1,12 @@
-# Payments (Razorpay) and messages (Gmail, MSG91, Gupshup)
+# Payments (Razorpay) and messages (Gmail, MSG91, Gupshup, WhatsApp)
 
-How to switch on the client's Razorpay account, Gmail for email, and MSG91 or Gupshup for
-SMS. Each is a setting; nothing in the code changes. **Keys and passwords never go into
-`appsettings*.json` or Git**: put them in environment variables on the server, or in AWS
-Secrets Manager on AWS (the ECS task reads them as environment variables).
+How to switch on the client's Razorpay account, Gmail for email, MSG91 or Gupshup for SMS,
+and WhatsApp through MSG91 (or Meta). Each is a setting; nothing in the code changes. **Keys
+and passwords never go into `appsettings*.json` or Git**: put them in environment variables
+on a server, or on AWS in the Secrets Manager secret `dekovino-<env>/providers`, which the
+ECS tasks read as environment variables. On AWS, Terraform sets the non-secret settings from
+`app_settings` in the tfvars; [aws-deployment.md](aws-deployment.md) step 6 maps each
+secret key to the settings below.
 
 A setting `Payments:Razorpay:KeyId` is the environment variable `Payments__Razorpay__KeyId`
 (two underscores for each `:`).
@@ -100,14 +103,42 @@ variables `var1`, `var2`, ... (a message without variables fills `var1` with its
 
 Numbers are sent with the country code (`91...`); a 10-digit number gets `91` added.
 
-**Note for testing:** the customer sign-in code (OTP) goes by SMS. With a real SMS provider,
-the fixed development code no longer works; keep test environments on `Log`.
+**The sign-in code (OTP) template.** The customer's code goes by SMS with the code as the
+first variable and the minutes as the second. Register this DLT template (the text of
+`Customers:Otp:Message`) and use it as the MSG91 flow:
 
-## WhatsApp, and app notifications later
+> `##var1## is your Dekovino verification code. It expires in ##var2## minutes. Do not share it.`
 
-WhatsApp already uses the Meta Cloud API (`Messaging__WhatsApp__Provider` = `Meta`, with
-`PhoneNumberId` and `AccessToken`). If the client's WhatsApp account is on Gupshup instead,
-that is a new sender (ask before setting it up).
+The flow id is `Messaging__Sms__Msg91__FlowId` (or `Customers__Otp__SmsTemplate` when the
+default flow is a different template). With Gupshup, `Customers__Otp__SmsTemplate` is the
+DLT template id. With a real SMS provider the fixed development code (`123456`) no longer
+works; keep test environments on `Log`. Production refuses to start with a fixed code.
+
+## WhatsApp
+
+**MSG91** (recommended when SMS is on MSG91: one account, one key). Connect the WhatsApp
+business number in MSG91, get the templates approved by Meta there, then set:
+
+| Setting | Value |
+|---|---|
+| `Messaging__WhatsApp__Provider` | `Msg91` |
+| `Messaging__WhatsApp__Msg91__AuthKey` | the MSG91 auth key (secret; on AWS the same `Msg91AuthKey`) |
+| `Messaging__WhatsApp__Msg91__IntegratedNumber` | the business number, digits with `91` |
+| `Messaging__WhatsApp__Msg91__Namespace` | the template namespace shown in MSG91 |
+
+Business-initiated WhatsApp messages must use an approved template. The notice kinds name
+their template and parameters in `Notifications:RequestKinds` (`appsettings.json`, for
+example `client_escalation` with the recipient and subject); create templates with the same
+names and the same number of `{{1}}`, `{{2}}` body variables. For sign-in codes by WhatsApp,
+set `Customers__Otp__Channel` = `WhatsApp` and `Customers__Otp__WhatsAppTemplate` to an
+approved authentication template whose one variable is the code.
+
+**Meta Cloud API** (when the number is directly on the client's Meta Business account):
+`Messaging__WhatsApp__Provider` = `Meta`, with `PhoneNumberId` and `AccessToken` (secret).
+
+Gupshup's WhatsApp API isn't supported; with Gupshup for SMS, use MSG91 or Meta for WhatsApp.
+
+## App notifications later
 
 App (push) notifications will move to **Firebase Cloud Messaging** when the mobile apps
 start; today the push channel has the Expo sender.
@@ -122,5 +153,7 @@ doesn't match DLT). **Log a request** sends a test notice to a client, dealer or
 
 - Razorpay: `src/Backend/BuildingBlocks/Dekovino.BuildingBlocks.Payments/Providers/RazorpayGateway.cs`
 - Gmail: `src/Backend/BuildingBlocks/Dekovino.BuildingBlocks.Messaging/Providers/SmtpEmailSender.cs`
-- MSG91 and Gupshup: `src/Backend/BuildingBlocks/Dekovino.BuildingBlocks.Messaging/Providers/IndiaSmsSenders.cs`
+- MSG91 and Gupshup SMS: `src/Backend/BuildingBlocks/Dekovino.BuildingBlocks.Messaging/Providers/IndiaSmsSenders.cs`
+- WhatsApp (MSG91, Meta): `src/Backend/BuildingBlocks/Dekovino.BuildingBlocks.Messaging/Providers/HttpSenders.cs`
+- AWS secrets and settings: `infra/modules/app-config/`
 - Settings: `src/Backend/Hosts/Dekovino.Api/appsettings.json` (`Payments`, `Messaging`)

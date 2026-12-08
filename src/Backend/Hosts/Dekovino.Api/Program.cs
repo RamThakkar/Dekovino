@@ -78,6 +78,14 @@ builder.Services.AddCustomersModule(builder.Configuration); // customer sign-in,
 
 var app = builder.Build();
 
+// ---- Deployment migration step: `dotnet Dekovino.Api.dll migrate` applies migrations and exits ----
+if (DatabaseMigrator.IsMigrateCommand(args))
+{
+    await app.MigrateDatabaseAsync();
+    await app.SyncIdentityAsync();
+    return;
+}
+
 // ---- Database bootstrap (no-op unless Database:AutoInitialize; never in Production) ----
 await app.InitializeDevelopmentDatabaseAsync();
 

@@ -175,4 +175,11 @@ Details for #8:
    idempotency and the outbox. Build these before the catalogue, orders and payments modules.
 4. **Deployment (items 21–26):** domains, WAF, autoscaling, `customer-web` hosting, the media CDN
    and real health checks.
+
+   **Status (December 2026):** 21 is done (WAF, Route 53 and ACM for `api.` and the web apps,
+   API autoscaling; the storefront is `end-user-web` on CloudFront). 22 is done (the deploy
+   workflow builds each app with `VITE_API_BASE_URL`). 23 is done (media CloudFront and CORS).
+   25 is half done: Redis now needs TLS and an auth token; SQL Server still uses
+   `TrustServerCertificate=True` until the RDS CA bundle is added to the images. See
+   [`docs/guides/aws-deployment.md`](../guides/aws-deployment.md).
 5. **P2 hardening**, in parallel with feature work.

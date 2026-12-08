@@ -12,6 +12,10 @@ terraform {
       source  = "hashicorp/aws"
       version = "~> 5.70"
     }
+    random = {
+      source  = "hashicorp/random"
+      version = "~> 3.6"
+    }
   }
 }
 
@@ -70,6 +74,12 @@ resource "aws_elasticache_subnet_group" "this" {
   tags       = var.tags
 }
 
+# Redis AUTH: clients must present this token (over TLS) as well as being in the VPC.
+resource "random_password" "redis_auth" {
+  length  = 40
+  special = false
+}
+
 resource "aws_elasticache_replication_group" "this" {
   replication_group_id = "${var.name_prefix}-cache"
   description          = "${var.name_prefix} distributed cache"
@@ -84,6 +94,7 @@ resource "aws_elasticache_replication_group" "this" {
 
   at_rest_encryption_enabled = true
   transit_encryption_enabled = true
+  auth_token                 = random_password.redis_auth.result
   automatic_failover_enabled = var.cache_num_nodes > 1
   multi_az_enabled           = var.cache_num_nodes > 1
 
