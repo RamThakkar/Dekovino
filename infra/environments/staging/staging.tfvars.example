@@ -1,6 +1,39 @@
-# Copy to dev.tfvars and fill in. dev.tfvars is gitignored.
-product            = "dekovino"
-environment        = "dev"
-region             = "ap-south-1"
-certificate_arn    = "arn:aws:acm:ap-south-1:000000000000:certificate/REPLACE-ME"
-image_tag          = "latest"
+# Copy to staging.tfvars and fill in (staging.tfvars is gitignored). Secrets are NOT set here:
+# after the first apply put them in the "<prefix>/providers" secret
+# (scripts/aws/set-provider-secrets.sh). See docs/guides/aws-deployment.md.
+product     = "dekovino"
+environment = "staging"
+region      = "ap-south-1"
+
+# Set by the deploy workflow to the pushed image's git SHA.
+image_tag = "0000000000000000000000000000000000000000"
+
+# With a Route 53 domain the certificates and DNS records are created:
+domain_name    = "staging.dekovino.example"
+hosted_zone_id = "Z0000000000000000000"
+# Without a domain, leave both empty and give an ACM certificate for the API instead:
+# certificate_arn = "arn:aws:acm:ap-south-1:000000000000:certificate/REPLACE-ME"
+
+alert_emails = ["ops@dekovino.example"]
+
+# Non-secret provider settings (dummy values; replace with the real ones).
+app_settings = {
+  payments_provider          = "Razorpay"
+  merchant_name              = "Dekovino"
+  email_provider             = "Smtp"
+  email_from_address         = "no-reply@dekovino.example"
+  email_from_name            = "Dekovino"
+  smtp_host                  = "smtp.gmail.com"
+  smtp_port                  = 587
+  sms_provider               = "Msg91"
+  sms_sender_id              = "DKVINO"
+  sms_dlt_entity_id          = "1000000000000000000"
+  sms_dlt_template_id        = "1000000000000000001"
+  msg91_flow_id              = "dummy-flow-id"
+  whatsapp_provider          = "Msg91"
+  whatsapp_integrated_number = "919000000000"
+  whatsapp_namespace         = "dummy_namespace"
+  admin_contact_email        = "admin@dekovino.example"
+  admin_contact_mobile       = "+919000000000"
+  seed_admin_email           = "admin@dekovino.example"
+}

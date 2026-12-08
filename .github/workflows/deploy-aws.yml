@@ -1,0 +1,154 @@
+name: Deploy to AWS
+
+# Deploys the commit it runs on to one environment (docs/guides/aws-deployment.md):
+#   1. builds the API and worker images and pushes them to ECR (tag = commit SHA);
+#   2. runs the database migration step with the new API image;
+#   3. terraform apply with the new image tag (rolling ECS deployment, rollback on failure);
+#   4. builds the four web apps against the API URL, uploads them to S3, invalidates CloudFront;
+#   5. checks the API is up.
+# Needs the GitHub environment (dev, staging, production) to have:
+#   variables: AWS_DEPLOY_ROLE_ARN (OIDC role), AWS_REGION (default ap-south-1)
+#   secrets:   TFVARS (the contents of <env>.tfvars)
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Environment to deploy
+        type: choice
+        options: [dev, staging, production]
+        required: true
+
+permissions:
+  id-token: write # OIDC: assume the AWS deploy role without stored keys
+  contents: read
+
+concurrency:
+  group: deploy-${{ inputs.environment }}
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy ${{ inputs.environment }}
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+    timeout-minutes: 90
+    env:
+      ENV_NAME: ${{ inputs.environment }}
+      AWS_REGION: ${{ vars.AWS_REGION || 'ap-south-1' }}
+      IMAGE_TAG: ${{ github.sha }}
+      TF_DIR: infra/environments/${{ inputs.environment }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: AWS credentials (OIDC)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION || 'ap-south-1' }}
+
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_wrapper: false
+
+      - name: Terraform init
+        env:
+          TFVARS: ${{ secrets.TFVARS }}
+        run: |
+          if [ -z "$TFVARS" ]; then echo "::error::Set the TFVARS secret of the $ENV_NAME environment."; exit 1; fi
+          printf '%s\n' "$TFVARS" > "$TF_DIR/$ENV_NAME.tfvars"
+          terraform -chdir="$TF_DIR" init -input=false \
+            -backend-config="bucket=dekovino-tfstate-$ENV_NAME" -backend-config="region=$AWS_REGION"
+
+      - name: Container registries (created on the first deploy)
+        run: |
+          terraform -chdir="$TF_DIR" apply -input=false -auto-approve -var-file="$ENV_NAME.tfvars" -var "image_tag=$IMAGE_TAG" \
+            -target=module.ecs.aws_ecr_repository.api -target=module.ecs.aws_ecr_repository.worker
+
+      - name: ECR sign-in
+        id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Build and push the API and worker images
+        env:
+          REGISTRY: ${{ steps.ecr.outputs.registry }}
+        run: |
+          for image in api worker; do
+            repository="$REGISTRY/dekovino-$ENV_NAME-$image"
+            if aws ecr describe-images --repository-name "dekovino-$ENV_NAME-$image" --image-ids imageTag="$IMAGE_TAG" >/dev/null 2>&1; then
+              echo "$repository:$IMAGE_TAG already pushed."
+              continue
+            fi
+            docker build -f "deploy/docker/$image.Dockerfile" -t "$repository:$IMAGE_TAG" .
+            docker push "$repository:$IMAGE_TAG"
+          done
+
+      - name: Migrate the database (new image, before the services roll)
+        id: migrate
+        env:
+          REGISTRY: ${{ steps.ecr.outputs.registry }}
+        run: |
+          family="dekovino-$ENV_NAME-api"
+          if ! aws ecs describe-task-definition --task-definition "$family" >/dev/null 2>&1; then
+            echo "First deploy: the migration runs after terraform apply."
+            echo "deferred=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          ./scripts/aws/run-migration.sh "$ENV_NAME" "$REGISTRY/dekovino-$ENV_NAME-api:$IMAGE_TAG" "$AWS_REGION"
+
+      - name: Terraform apply
+        run: |
+          terraform -chdir="$TF_DIR" apply -input=false -auto-approve -var-file="$ENV_NAME.tfvars" -var "image_tag=$IMAGE_TAG"
+          terraform -chdir="$TF_DIR" output -json > "$RUNNER_TEMP/outputs.json"
+
+      - name: Migrate the database (first deploy)
+        if: steps.migrate.outputs.deferred == 'true'
+        env:
+          REGISTRY: ${{ steps.ecr.outputs.registry }}
+        run: |
+          ./scripts/aws/run-migration.sh "$ENV_NAME" "$REGISTRY/dekovino-$ENV_NAME-api:$IMAGE_TAG" "$AWS_REGION"
+          ./scripts/aws/restart-services.sh "$ENV_NAME" "$AWS_REGION"
+
+      - name: Wait for the services
+        run: |
+          aws ecs wait services-stable --cluster "dekovino-$ENV_NAME-cluster" \
+            --services "dekovino-$ENV_NAME-api" "dekovino-$ENV_NAME-worker"
+
+      - uses: pnpm/action-setup@v6
+        with:
+          package_json_file: src/Frontend/package.json
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+          cache-dependency-path: src/Frontend/pnpm-lock.yaml
+
+      - name: Build and upload the web apps
+        working-directory: src/Frontend
+        run: |
+          pnpm install --frozen-lockfile
+          outputs="$RUNNER_TEMP/outputs.json"
+          api_url=$(jq -r '.api_url.value' "$outputs")
+          url() { jq -r --arg app "$1" '.app_urls.value[$app]' "$outputs"; }
+          # The "View as" links between the apps (each app has its own address on AWS).
+          export VITE_APP_URL_SUPER_ADMIN="$(url super-admin)/" VITE_APP_URL_CLIENT="$(url client)/" \
+            VITE_APP_URL_DESIGNER="$(url designer)/" VITE_APP_URL_END_USER="$(url end-user)/"
+          for app in super-admin client designer end-user; do
+            VITE_API_BASE_URL="$api_url" VITE_RELEASE="$IMAGE_TAG" pnpm --filter "dekovino-$app-web" build
+            bucket=$(jq -r --arg app "$app" '.frontend_bucket_names.value[$app]' "$outputs")
+            dist="apps/$app-web/dist"
+            # Everything may be cached a few minutes; index.html is always checked again.
+            aws s3 sync "$dist" "s3://$bucket" --delete --exclude index.html --cache-control "public,max-age=300"
+            aws s3 cp "$dist/index.html" "s3://$bucket/index.html" --cache-control "no-cache" --content-type "text/html"
+            distribution=$(jq -r --arg app "$app" '.cloudfront_distribution_ids.value[$app]' "$outputs")
+            aws cloudfront create-invalidation --distribution-id "$distribution" --paths "/*" >/dev/null
+            echo "$app: $(jq -r --arg app "$app" '.app_urls.value[$app]' "$outputs")"
+          done
+
+      - name: Check the API
+        run: |
+          api_url=$(jq -r '.api_url.value' "$RUNNER_TEMP/outputs.json")
+          # Without a custom domain the ALB's own hostname doesn't match its certificate.
+          insecure=""; case "$api_url" in *.elb.amazonaws.com) insecure="--insecure" ;; esac
+          curl -fsS $insecure --retry 10 --retry-delay 10 --retry-all-errors "$api_url/health/ready"
+          echo
+          echo "Deployed $IMAGE_TAG to $ENV_NAME: $api_url" >> "$GITHUB_STEP_SUMMARY"

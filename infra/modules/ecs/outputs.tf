@@ -37,3 +37,24 @@ output "api_log_group_name" {
 output "worker_log_group_name" {
   value = aws_cloudwatch_log_group.worker.name
 }
+
+output "cluster_arn" {
+  value = aws_ecs_cluster.this.arn
+}
+
+output "api_task_definition_family" {
+  description = "The API task definition family; the deploy's migration task runs it with the command \"migrate\"."
+  value       = aws_ecs_task_definition.api.family
+}
+
+output "api_security_group_id" {
+  value = var.ecs_security_group_id
+}
+
+output "private_subnet_ids" {
+  value = var.private_subnet_ids
+}
+
+output "web_acl_arn" {
+  value = var.enable_waf ? aws_wafv2_web_acl.api[0].arn : null
+}

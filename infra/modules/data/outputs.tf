@@ -30,3 +30,14 @@ output "db_master_secret_arn" {
   description = "RDS-managed Secrets Manager secret (JSON with username and password)."
   value       = aws_db_instance.sqlserver.master_user_secret[0].secret_arn
 }
+
+output "redis_auth_token" {
+  value     = random_password.redis_auth.result
+  sensitive = true
+}
+
+output "redis_connection_string" {
+  description = "StackExchange.Redis connection string (TLS + AUTH)."
+  value       = "${aws_elasticache_replication_group.this.primary_endpoint_address}:6379,ssl=true,password=${random_password.redis_auth.result},abortConnect=false"
+  sensitive   = true
+}

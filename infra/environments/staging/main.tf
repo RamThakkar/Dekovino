@@ -1,12 +1,12 @@
 #
-# Dev environment composition. Wires the modules together. Staging/production use
-# the same modules with different variable values (sizes, HA, retention).
+# Staging environment: wires the modules together. dev, staging and production use the same
+# modules with different sizes; docs/guides/aws-deployment.md is the step-by-step runbook.
 #
 # Usage:
-#   cd infra/environments/dev
-#   terraform init
-#   terraform plan  -var-file=dev.tfvars
-#   terraform apply -var-file=dev.tfvars
+#   cd infra/environments/staging
+#   terraform init -backend-config=backend.hcl
+#   terraform plan  -var-file=staging.tfvars
+#   terraform apply -var-file=staging.tfvars
 #
 
 terraform {
@@ -16,9 +16,13 @@ terraform {
       source  = "hashicorp/aws"
       version = "~> 5.70"
     }
+    random = {
+      source  = "hashicorp/random"
+      version = "~> 3.6"
+    }
   }
 
-  # Remote state (bucket/table created out-of-band or in a bootstrap stack).
+  # Remote state (bucket created by scripts/aws/bootstrap-state.sh).
   backend "s3" {
     key          = "staging/terraform.tfstate"
     encrypt      = true
@@ -33,6 +37,15 @@ provider "aws" {
   }
 }
 
+# CloudFront only accepts certificates from us-east-1.
+provider "aws" {
+  alias  = "us_east_1"
+  region = "us-east-1"
+  default_tags {
+    tags = local.tags
+  }
+}
+
 locals {
   name_prefix = "${var.product}-${var.environment}"
   tags = {
@@ -40,6 +53,22 @@ locals {
     Environment = var.environment
     ManagedBy   = "terraform"
   }
+
+  # Custom domain (optional): api.<domain>, admin., client., designer., the storefront at
+  # <domain> and www., and media. for public files. Without one, the AWS hostnames are used.
+  custom_domain  = var.domain_name != ""
+  api_hostname   = local.custom_domain ? "api.${var.domain_name}" : ""
+  media_hostname = local.custom_domain ? "media.${var.domain_name}" : ""
+  app_hostnames = local.custom_domain ? {
+    "super-admin" = ["admin.${var.domain_name}"]
+    "client"      = ["client.${var.domain_name}"]
+    "designer"    = ["designer.${var.domain_name}"]
+    "end-user"    = [var.domain_name, "www.${var.domain_name}"]
+  } : {}
+  api_url = local.custom_domain ? "https://${local.api_hostname}" : "https://${module.ecs.alb_dns_name}"
+
+  connection_string = "Server=${module.data.rds_address},1433;Database=Dekovino;User Id=${module.data.db_master_username};TrustServerCertificate=True;"
+  hangfire_string   = "Server=${module.data.rds_address},1433;Database=Dekovino_Hangfire;User Id=${module.data.db_master_username};TrustServerCertificate=True;"
 }
 
 # ---- KMS key for encryption at rest (RDS, S3, ECR, secrets) ----
@@ -55,19 +84,12 @@ resource "aws_kms_alias" "main" {
   target_key_id = aws_kms_key.main.key_id
 }
 
-# ---- Secrets (values set out-of-band; Terraform manages the containers) ----
-resource "aws_secretsmanager_secret" "jwt_signing_key" {
-  name       = "${local.name_prefix}/jwt-signing-key"
-  kms_key_id = aws_kms_key.main.arn
-  tags       = local.tags
-}
-
 module "network" {
   source             = "../../modules/network"
   name_prefix        = local.name_prefix
   vpc_cidr           = var.vpc_cidr
   availability_zones = var.availability_zones
-  single_nat_gateway = true # dev: single NAT to save cost
+  single_nat_gateway = true # staging: single NAT to save cost
   tags               = local.tags
 }
 
@@ -98,6 +120,32 @@ module "data" {
   tags                  = local.tags
 }
 
+module "certificates" {
+  count  = local.custom_domain ? 1 : 0
+  source = "../../modules/domain-certificates"
+  providers = {
+    aws           = aws
+    aws.us_east_1 = aws.us_east_1
+  }
+  hosted_zone_id = var.hosted_zone_id
+  api_hostname   = local.api_hostname
+  cdn_hostnames  = concat(flatten(values(local.app_hostnames)), [local.media_hostname])
+  tags           = local.tags
+}
+
+# ---- Provider secrets (dummy until set), the JWT key and the shared app settings ----
+module "app_config" {
+  source                  = "../../modules/app-config"
+  name_prefix             = local.name_prefix
+  kms_key_arn             = aws_kms_key.main.arn
+  region                  = var.region
+  redis_connection_string = module.data.redis_connection_string
+  assets_kms_key_arn      = aws_kms_key.main.arn
+  jwt_issuer              = local.api_url
+  settings                = var.app_settings
+  tags                    = local.tags
+}
+
 module "ecs" {
   source                   = "../../modules/ecs"
   name_prefix              = local.name_prefix
@@ -107,51 +155,64 @@ module "ecs" {
   alb_security_group_id    = module.network.alb_security_group_id
   ecs_security_group_id    = module.network.ecs_security_group_id
   worker_security_group_id = module.network.worker_security_group_id
-  certificate_arn          = var.certificate_arn
+  certificate_arn          = local.custom_domain ? module.certificates[0].api_certificate_arn : var.certificate_arn
   kms_key_arn              = aws_kms_key.main.arn
   assets_bucket_arn        = module.storage.assets_bucket_arn
   image_tag                = var.image_tag
 
-  secret_arns = [
-    module.data.db_master_secret_arn,
-    aws_secretsmanager_secret.jwt_signing_key.arn,
-  ]
-  container_secrets = [
-    { name = "Jwt__SigningKey", value_from = aws_secretsmanager_secret.jwt_signing_key.arn },
-    # The app adds Database__Password to every connection string at startup.
-    { name = "Database__Password", value_from = "${module.data.db_master_secret_arn}:password::" },
-  ]
+  secret_arns = concat([module.data.db_master_secret_arn], module.app_config.secret_arns)
 
-  api_environment = merge(local.cors_environment, {
+  container_secrets = concat(
+    # The app adds Database__Password to every connection string at startup.
+    [{ name = "Database__Password", value_from = "${module.data.db_master_secret_arn}:password::" }],
+    module.app_config.container_secrets,
+  )
+
+  api_environment = merge(local.cors_environment, module.app_config.environment, {
     ASPNETCORE_ENVIRONMENT                  = "Staging"
-    ConnectionStrings__Default              = "Server=${module.data.rds_address},1433;Database=Dekovino;User Id=${module.data.db_master_username};TrustServerCertificate=True;"
-    Redis__ConnectionString                 = "${module.data.redis_primary_endpoint}:6379,ssl=true"
+    ConnectionStrings__Default              = local.connection_string
+    ConnectionStrings__HangfireDb           = local.hangfire_string
     Storage__S3__BucketName                 = module.storage.assets_bucket_name
-    Storage__S3__PublicBaseUrl              = "https://${module.cdn.assets_domain_name}"
+    Storage__S3__PublicBaseUrl              = local.custom_domain ? "https://${local.media_hostname}" : "https://${module.cdn.assets_domain_name}"
     OpenApi__Enabled                        = "true"
     Api__ForwardedHeaders__KnownNetworks__0 = var.vpc_cidr
   })
-  worker_environment = {
+
+  worker_environment = merge(module.app_config.environment, {
     ASPNETCORE_ENVIRONMENT        = "Staging"
-    ConnectionStrings__HangfireDb = "Server=${module.data.rds_address},1433;Database=Dekovino_Hangfire;User Id=${module.data.db_master_username};TrustServerCertificate=True;"
-    ConnectionStrings__Default    = "Server=${module.data.rds_address},1433;Database=Dekovino;User Id=${module.data.db_master_username};TrustServerCertificate=True;"
+    ConnectionStrings__HangfireDb = local.hangfire_string
+    ConnectionStrings__Default    = local.connection_string
     Storage__S3__BucketName       = module.storage.assets_bucket_name
     Backup__Enabled               = "true"
     Backup__DbInstanceIdentifier  = module.data.rds_instance_id
-  }
+  })
 
   api_desired_count    = 1
+  api_max_count        = 3
   worker_desired_count = 1
   tags                 = local.tags
 }
 
 module "cdn" {
-  source           = "../../modules/cdn"
-  name_prefix      = local.name_prefix
-  frontend_buckets = module.storage.frontend_buckets
-  assets_bucket    = module.storage.assets_bucket
-  price_class      = "PriceClass_100"
-  tags             = local.tags
+  source              = "../../modules/cdn"
+  name_prefix         = local.name_prefix
+  frontend_buckets    = module.storage.frontend_buckets
+  assets_bucket       = module.storage.assets_bucket
+  price_class         = "PriceClass_100"
+  acm_certificate_arn = local.custom_domain ? module.certificates[0].cdn_certificate_arn : null
+  app_aliases         = local.app_hostnames
+  assets_aliases      = local.custom_domain ? [local.media_hostname] : []
+  tags                = local.tags
+}
+
+module "dns" {
+  count          = local.custom_domain ? 1 : 0
+  source         = "../../modules/domain-records"
+  hosted_zone_id = var.hosted_zone_id
+  api_hostname   = local.api_hostname
+  alb_dns_name   = module.ecs.alb_dns_name
+  alb_zone_id    = module.ecs.alb_zone_id
+  cdn_records    = merge(local.app_records, { (local.media_hostname) = module.cdn.assets_domain_name })
 }
 
 module "observability" {
@@ -172,8 +233,13 @@ module "observability" {
 
 # ---- CORS: the API accepts browser calls only from the deployed frontends ----
 locals {
+  app_records = {
+    for pair in flatten([for app, hosts in local.app_hostnames : [for host in hosts : { host = host, app = app }]]) :
+    pair.host => module.cdn.distribution_domain_names[pair.app]
+  }
   allowed_origins = concat(
     [for domain in values(module.cdn.distribution_domain_names) : "https://${domain}"],
+    [for host in flatten(values(local.app_hostnames)) : "https://${host}"],
     var.extra_allowed_origins,
   )
   cors_environment = { for i, origin in local.allowed_origins : "Api__AllowedOrigins__${i}" => origin }

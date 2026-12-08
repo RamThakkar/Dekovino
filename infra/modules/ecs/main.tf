@@ -384,6 +384,11 @@ resource "aws_ecs_service" "api" {
     rollback = true
   }
 
+  # Autoscaling (scaling.tf) changes the task count; a re-apply must not reset it.
+  lifecycle {
+    ignore_changes = [desired_count]
+  }
+
   depends_on = [aws_lb_listener.https]
   tags       = var.tags
 }

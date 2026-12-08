@@ -26,7 +26,7 @@ public static class MessagingProviders
     /// <summary>Email over SMTP (for example Gmail or Google Workspace).</summary>
     public const string Smtp = "Smtp";
 
-    /// <summary>SMS through MSG91 (India, DLT flow templates).</summary>
+    /// <summary>SMS through MSG91 (India, DLT flow templates); also WhatsApp through MSG91's WhatsApp API.</summary>
     public const string Msg91 = "Msg91";
 
     /// <summary>SMS through Gupshup Enterprise (India, DLT templates).</summary>
@@ -150,8 +150,11 @@ public sealed class GupshupOptions
 
 public sealed class WhatsAppOptions
 {
-    /// <summary><c>None</c>, <c>Log</c> or <c>Meta</c>.</summary>
+    /// <summary><c>None</c>, <c>Log</c>, <c>Meta</c> (WhatsApp Cloud API) or <c>Msg91</c>.</summary>
     public string Provider { get; set; } = MessagingProviders.Log;
+
+    /// <summary>MSG91's WhatsApp API, when <see cref="Provider"/> is <c>Msg91</c>.</summary>
+    public Msg91WhatsAppOptions Msg91 { get; set; } = new();
 
     /// <summary>Meta Graph API base, including the version, e.g. <c>https://graph.facebook.com/v21.0</c>.</summary>
     public string BaseUrl { get; set; } = "https://graph.facebook.com/v21.0";
@@ -164,6 +167,21 @@ public sealed class WhatsAppOptions
 
     /// <summary>Template language when a message doesn't name one, e.g. <c>en</c>.</summary>
     public string DefaultLanguage { get; set; } = "en";
+}
+
+/// <summary>MSG91 WhatsApp (template messages from the integrated business number).</summary>
+public sealed class Msg91WhatsAppOptions
+{
+    public string BaseUrl { get; set; } = "https://control.msg91.com/api/v5/whatsapp/whatsapp-outbound-message/bulk/";
+
+    /// <summary>The MSG91 auth key (secret store). Usually the same key as SMS.</summary>
+    public string AuthKey { get; set; } = string.Empty;
+
+    /// <summary>The WhatsApp business number connected in MSG91, digits with the country code (91...).</summary>
+    public string IntegratedNumber { get; set; } = string.Empty;
+
+    /// <summary>The template namespace shown in MSG91 for the approved templates.</summary>
+    public string Namespace { get; set; } = string.Empty;
 }
 
 public sealed class PushOptions
