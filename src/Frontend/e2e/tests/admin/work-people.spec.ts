@@ -153,11 +153,13 @@ test("ADM-PPL-002 User Management: create a user with module access", async () =
   await page.getByRole("button", { name: "Create user" }).click()
 
   await expect(page.getByText(`QA User ${run} saved.`)).toBeVisible()
-  const found = await json<Paged<{ email: string; modules: { view: boolean; add: boolean }[] }>>(`/api/access/user-management?search=${run}`)
+  const found = await json<Paged<{ email: string; modules: { key: string; view: boolean; add: boolean }[] }>>(`/api/access/user-management?search=${run}`)
   // The search also finds this run's designer (designers are users too), so pick by email.
   const created = found.items.find(item => item.email === `qa.user.${run}@sample.dekovino.local`)
   expect(created, "the new user").toBeDefined()
-  expect(created!.modules[0]).toMatchObject({ view: true, add: true })
+  // The matrix lists the modules in the options' order; the first row is the one ticked.
+  const options = await json<{ modules: { key: string }[] }>("/api/access/user-management/options")
+  expect(created!.modules.find(item => item.key === options.modules[0]!.key)).toMatchObject({ view: true, add: true })
 })
 
 test("ADM-PPL-003 Dashboard access: grant the sample company a dashboard until next year", async () => {
