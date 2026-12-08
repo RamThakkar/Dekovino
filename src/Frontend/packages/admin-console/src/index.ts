@@ -13,3 +13,5 @@ export { UserConsole } from './UserConsole';
 export { DesignerConsole } from './DesignerConsole';
 export { DashboardAccessConsole } from './DashboardAccessConsole';
 export { PincodeConsole } from './PincodeConsole';
+export { PaymentConsole } from './PaymentConsole';
+export { NotificationConsole } from './NotificationConsole';

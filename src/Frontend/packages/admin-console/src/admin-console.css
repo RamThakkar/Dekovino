@@ -16,3 +16,11 @@
 .order-actions { margin-top:16px; }
 .user-matrix th, .user-matrix td { padding:8px 12px; text-align:left; }
 .user-matrix td { text-align:center; }
+.payment-summary { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px; margin-bottom:16px; }
+.payment-summary article { display:grid; gap:4px; padding:16px; border:1px solid var(--ds-color-border,var(--border)); border-radius:12px; background:var(--ds-color-surface,var(--card)); }
+.payment-summary small, .payment-summary span, .table-sub { color:var(--muted,var(--muted-foreground)); }
+.payment-summary strong { font-size:22px; }
+.feedback-tabs { display:flex; gap:8px; margin-bottom:16px; }
+.feedback-tabs [aria-selected="true"] { border-color:var(--green,var(--primary)); background:var(--green-soft,var(--accent)); font-weight:600; }
+.delivery-table th, .delivery-table td { padding:8px 12px; text-align:left; }
+@media(max-width:900px) { .payment-summary { grid-template-columns:1fr; } }

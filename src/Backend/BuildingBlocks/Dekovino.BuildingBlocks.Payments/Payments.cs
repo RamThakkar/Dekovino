@@ -20,6 +20,9 @@ public enum PaymentEventType
 
     /// <summary>A refund completed.</summary>
     Refunded = 2,
+
+    /// <summary>A genuine gateway event the platform doesn't act on (acknowledged, only logged).</summary>
+    Other = 9,
 }
 
 public enum RefundState

@@ -198,13 +198,38 @@ test("ADM-PPL-004 Pincodes: register one, then switch delivery off", async () =>
   expect(await json<{ isServiceable: boolean }>(`/api/serviceability/pincodes/${pincode}`)).toMatchObject({ isServiceable: false })
 })
 
-test("ADM-PPL-005 Only notifications and payments still say sample data", async () => {
-  for (const section of ["orders", "enquiries", "designs", "users", "designers", "access", "pincodes"]) {
+test("ADM-PAY-001 Payments lists the online payments the API returns, and the order billing queue", async () => {
+  await open("payments")
+  const payments = await json<Paged<{ code: string }>>("/api/billing/payments?pageSize=100")
+  const table = page.getByRole("region", { name: "Payments", exact: true })
+  await expect(table).toContainText(`${payments.items.length} ${payments.items.length === 1 ? "record" : "records"}`)
+  for (const item of payments.items.slice(0, 5)) await expect(table).toContainText(item.code)
+
+  await page.getByRole("tab", { name: "Order billing queue" }).click()
+  await page.getByLabel("Search orders").fill(made.orderCode)
+  await expect(page.getByRole("region", { name: "Order billing queue", exact: true })).toContainText(made.orderCode)
+})
+
+test("ADM-NTF-001 Notifications: log a request; the notice and its deliveries show", async () => {
+  const kinds = await json<{ key: string; label: string; recipient: string }[]>("/api/notifications/kinds")
+  await open("notifications")
+  await page.getByRole("button", { name: "Log a request" }).click()
+  await dropdown(/^Kind of request/).selectOption({ value: kinds[0]!.key })
+  await page.getByLabel("About").fill(`QA notice ${run}`)
+  await page.getByLabel("Note (optional)").fill("Logged by the browser QA.")
+  await page.getByRole("button", { name: "Log and notify" }).click()
+
+  await expect(page.getByText(new RegExp(`${kinds[0]!.label} logged for`))).toBeVisible()
+  await expect(page.getByRole("heading", { name: "Deliveries" })).toBeVisible()
+  const found = await json<Paged<{ kind: string; subject: string }>>(`/api/notifications?kind=${kinds[0]!.key}&pageSize=100`)
+  expect(found.items.find(item => item.subject === `QA notice ${run}`), "the logged notice").toBeDefined()
+})
+
+test("ADM-PPL-005 No screen says sample data any more", async () => {
+  for (const section of ["orders", "enquiries", "designs", "users", "designers", "access", "pincodes", "payments", "notifications"]) {
     await open(section)
     await expect(page.getByRole("note")).toHaveCount(0)
   }
-  await open("payments")
-  await expect(page.getByRole("note")).toContainText("Sample data.")
 })
 
 test("ADM-PPL-006 The session left no unexpected errors in the API log", async () => {

@@ -190,13 +190,11 @@ test("ADM-CAT-008 Upload e-catalogue saves the PDF for the client's brand", asyn
   await expect(page.getByRole("region", { name: "E-catalogues", exact: true })).toContainText(catalogueName)
 })
 
-test("ADM-CAT-009 The catalogue screens no longer say sample data; payments still does", async () => {
+test("ADM-CAT-009 The catalogue screens no longer say sample data", async () => {
   for (const section of ["products", "categories", "banners", "catalogues"]) {
     await open(section)
     await expect(page.getByRole("note")).toHaveCount(0)
   }
-  await open("payments")
-  await expect(page.getByRole("note")).toContainText("Sample data.")
 })
 
 test("ADM-CAT-010 The session left no unexpected errors in the API log", async () => {
