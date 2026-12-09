@@ -351,11 +351,14 @@ def _(t):
 
 
 @S.case("Open the online payment for the discounted amount", priority=P1, needs=("dealer_order_confirmed",),
-        expected="A Fake gateway session for 5400")
+        expected="A Fake gateway session for 5400; a second tap opens a second session (kept for the double-payment case)")
 def _(t):
     r = t.status(t.post(f"/api/customer/orders/{t.ctx.dealer_order['id']}/payment", "customer", {"promoCode": "IVORY10", "acceptTerms": True}), 200)
     t.check(r.field("amount") == 5400 and r.field("gateway") == "Fake", "the session", r.json)
     t.ctx.order_session = r.json
+    again = t.status(t.post(f"/api/customer/orders/{t.ctx.dealer_order['id']}/payment", "customer", {"promoCode": "IVORY10", "acceptTerms": True}), 200)
+    t.check(again.field("paymentId") != r.field("paymentId"), "a second session", again.json)
+    t.ctx.second_session = again.json
 
 
 @S.case("A forged gateway signature is refused", kind=SECURITY, priority=P1, needs=("order_session",), expected="400; the payment stays unpaid")
@@ -497,6 +500,23 @@ def _(t):
     t.check(p.field("gstin") == "27AAPFU0939F1ZV" and p.field("companyName") == "QA Interiors LLP" and p.field("stateCode") == "27",
             "the business is remembered", p.json)
     t.ctx.business_invoice = i
+
+
+@S.case("Paying the same order twice refunds the second payment", priority=P1, needs=("order_paid", "second_session"),
+        expected="The second checkout is verified as Refunded (given back automatically); the order keeps one payment and one invoice")
+def _(t):
+    oid = t.ctx.dealer_order["id"]
+    r = t.status(pay(t, "customer", t.ctx.second_session), 200)
+    t.check(r.field("status") == "Refunded" and "refunded automatically" in (r.field("failureReason") or ""), "refunded", r.json)
+    o = t.status(t.get(f"/api/customer/orders/{oid}", "customer"), 200)
+    t.check(o.field("amountPaid") == 5400 and o.field("status") == "PaymentDone", "the order is paid once", o.json)
+    i = t.status(t.get(f"/api/customer/invoices?relatedId={oid}", "customer"), 200)
+    t.check(len(i.items) == 1, "one invoice", i.json)
+    p = t.status(t.get("/api/billing/payments?search=" + t.ctx.second_session["code"], "admin"), 200)
+    t.check([x["status"] for x in p.items] == ["Refunded"], "the admin sees it refunded", p.json)
+    t.status(pay(t, "customer", t.ctx.second_session), 200)
+    again = t.status(t.get(f"/api/customer/payments/{t.ctx.second_session['paymentId']}", "customer"), 200)
+    t.check(again.field("status") == "Refunded", "verifying again keeps it refunded", again.json)
 
 
 # ====================================================================== Enquiries, packages, custom designs, requests

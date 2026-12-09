@@ -8,7 +8,7 @@ import { useState, type FormEvent } from "react"
 import { useCustomer } from "./customer"
 import { AddressFields, orderStatusLabel, readAddress, SignInFirst } from "./orders"
 import { InvoiceLink, readInvoiceChoice, TaxInvoiceFields, useInvoiceChoice } from "./invoices"
-import { completePayment, PaymentCancelled } from "./payments"
+import { completePayment, PaymentCancelled, payOnce } from "./payments"
 import { useRoomLookup } from "./my-rooms"
 import { readVisuals } from "./rooms"
 import { day, Empty, FormError, go, Icon, LoadError, Loading, money, Sheet, Title, type Place } from "./ui"
@@ -327,7 +327,8 @@ function BuyPackageSheet({ item, onClose }: { item: Package; onClose: () => void
     if (typeof invoice === "string") { setError(invoice); return }
     setError("")
     try {
-      const payment = await buy.mutateAsync(invoice)
+      const payment = await payOnce(() => buy.mutateAsync(invoice))
+      if (!payment) return // a second tap while the first payment is open
       if (payment.status === "Paid") { notify.success(`${item.name} is ready to use. Send your room details below.`); onClose() }
       else setError(payment.failureReason ?? "The payment did not go through. Try again.")
     } catch (caught) {
