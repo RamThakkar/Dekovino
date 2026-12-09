@@ -41,6 +41,17 @@ variable "hosted_zone_id" {
   default     = ""
 }
 
+variable "customer_test_otp" {
+  description = "Staging only: a fixed 6-digit sign-in code for every customer mobile, to test before SMS (MSG91 with DLT) is set up. Ignored unless app_environment is Staging; leave empty on the live site."
+  type        = string
+  default     = ""
+
+  validation {
+    condition     = can(regex("^([0-9]{6})?$", var.customer_test_otp))
+    error_message = "Use 6 digits, or leave it empty."
+  }
+}
+
 variable "acme_email" {
   description = "Email Let's Encrypt writes to about the site's certificate (expiry problems)."
   type        = string

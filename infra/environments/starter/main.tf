@@ -459,7 +459,13 @@ locals {
     Database__AutoInitialize                = "false"
     Backup__Enabled                         = "true"
     Backup__DbInstanceIdentifier            = aws_db_instance.postgres.identifier
-  })
+  }, local.test_otp_setting)
+
+  # Staging only: one fixed customer sign-in code, for testing before SMS is set up.
+  test_otp_setting = {
+    for name, value in { Customers__Otp__FixedCode = var.customer_test_otp } : name => value
+    if var.app_environment == "Staging" && value != ""
+  }
 
   # Each secret setting: where the server reads it (secret ARN and JSON key).
   secret_settings = concat(
