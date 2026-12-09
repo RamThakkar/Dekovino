@@ -12,6 +12,9 @@ public enum PaymentStatus
     Paid = 1,
 
     Failed = 2,
+
+    /// <summary>Captured, but what it paid for was already paid (e.g. a double tap): given back automatically.</summary>
+    Refunded = 3,
 }
 
 /// <summary>
@@ -121,7 +124,7 @@ public sealed class Payment : AuditableAggregate
     /// <summary>Records the capture; false when it was already recorded.</summary>
     public bool MarkPaid(string gatewayPaymentId, string? method, DateTimeOffset now)
     {
-        if (Status == PaymentStatus.Paid)
+        if (Status is PaymentStatus.Paid or PaymentStatus.Refunded)
         {
             return false;
         }
@@ -137,7 +140,7 @@ public sealed class Payment : AuditableAggregate
     /// <summary>A failed attempt; the customer can try again in the same session.</summary>
     public void MarkFailed(string? reason)
     {
-        if (Status == PaymentStatus.Paid)
+        if (Status is PaymentStatus.Paid or PaymentStatus.Refunded)
         {
             return;
         }
@@ -147,6 +150,22 @@ public sealed class Payment : AuditableAggregate
     }
 
     public void MarkFulfilled(DateTimeOffset now) => FulfilledAtUtc ??= now;
+
+    /// <summary>
+    /// A captured payment for something already paid, given back to the customer. It is never
+    /// handed to the seller (<see cref="FulfilledAtUtc"/> is set) and gets no invoice.
+    /// </summary>
+    public void MarkRefunded(string reason, DateTimeOffset now)
+    {
+        if (Status != PaymentStatus.Paid)
+        {
+            throw new DomainException("Only a captured payment can be refunded.", BillingErrors.Required);
+        }
+
+        Status = PaymentStatus.Refunded;
+        FailureReason = reason.Trim()[..Math.Min(reason.Trim().Length, ReasonMaxLength)];
+        FulfilledAtUtc ??= now;
+    }
 
     private static string Text(string? value, int maxLength) =>
         !string.IsNullOrWhiteSpace(value) && value.Trim().Length <= maxLength
