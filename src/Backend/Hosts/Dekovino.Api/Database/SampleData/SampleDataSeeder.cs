@@ -36,14 +36,15 @@ using Microsoft.Extensions.Options;
 namespace Dekovino.Api.Database.SampleData;
 
 /// <summary>
-/// Loads <c>Database/SampleData/sample-data.json</c> into an empty development
-/// database so every Super Admin endpoint has data to try in Swagger. It calls the
-/// same use-case services (and validators) the API uses, signed in as the seed
-/// Super Administrator, so sample data obeys every business rule and is audited.
+/// Loads <c>Database/SampleData/sample-data.json</c> into an empty database (development,
+/// CI and the staging server) so every screen has data to try. It calls the same use-case
+/// services (and validators) the API uses, signed in as the seed Super Administrator, so
+/// sample data obeys every business rule and is audited.
 /// <para>
-/// Runs only in Development with <c>Database:SeedSampleData=true</c>, and only when
-/// no client exists yet. Sample accounts use <c>SampleData:Password</c>.
-/// Files (thumbnails, product images, PDFs) are generated and uploaded to local storage.
+/// Runs with <c>Database:SeedSampleData=true</c>, never in Production, and only when no
+/// client exists yet. Sample accounts use <c>SampleData:Password</c>. Files (thumbnails,
+/// product images, PDFs) are generated and uploaded to the configured storage (S3 on AWS).
+/// The staging logins are listed in docs/guides/staging-logins.md.
 /// </para>
 /// </summary>
 public static partial class SampleDataSeeder

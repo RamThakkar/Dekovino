@@ -459,7 +459,12 @@ locals {
     Database__AutoInitialize                = "false"
     Backup__Enabled                         = "true"
     Backup__DbInstanceIdentifier            = aws_db_instance.postgres.identifier
-  }, local.test_otp_setting)
+  }, local.test_otp_setting, local.sample_data_setting)
+
+  # Staging only: the sample clients, brands, products, banners, catalogues, orders and accounts,
+  # loaded once into an empty database when the API starts (Database/SampleData in the API).
+  load_sample_data    = var.app_environment == "Staging" && var.sample_data_password != ""
+  sample_data_setting = local.load_sample_data ? { Database__SeedSampleData = "true" } : {}
 
   # Staging only: one fixed customer sign-in code, for testing before SMS is set up.
   test_otp_setting = {
@@ -475,6 +480,7 @@ locals {
       secret = regex("^(.*):([^:]+)::$", s.value_from)[0]
       key    = regex("^(.*):([^:]+)::$", s.value_from)[1]
     }],
+    [for s in aws_secretsmanager_secret.sample_data : { name = "SampleData__Password", secret = s.arn, key = "Password" }],
   )
 
   # What the server needs to know about itself (deploy.sh and the Compose file read it).
@@ -733,4 +739,20 @@ resource "aws_cloudwatch_metric_alarm" "db_storage" {
   threshold           = 2147483648
   comparison_operator = "LessThanThreshold"
   alarm_actions       = [aws_sns_topic.alerts.arn]
+}
+
+# ---- Staging sample data: the password of every sample account ----
+resource "aws_secretsmanager_secret" "sample_data" {
+  count       = local.load_sample_data ? 1 : 0
+  name        = "${local.name_prefix}/sample-data"
+  description = "Password of the staging sample accounts (clients, dealers, staff, designer)."
+  # Staging only: gone at once when removed, so the name can be used again.
+  recovery_window_in_days = 0
+  tags                    = local.tags
+}
+
+resource "aws_secretsmanager_secret_version" "sample_data" {
+  count         = local.load_sample_data ? 1 : 0
+  secret_id     = aws_secretsmanager_secret.sample_data[0].id
+  secret_string = jsonencode({ Password = var.sample_data_password })
 }
