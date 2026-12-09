@@ -1,0 +1,25 @@
+name: Temporary - add pdfjs-dist
+on:
+  push:
+    branches: [feat/pdf-viewer]
+    paths: [.github/workflows/gen-lockfile.yml]
+jobs:
+  lock:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: src/Frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - run: corepack enable
+      - run: pnpm install --no-frozen-lockfile --ignore-scripts
+      - run: tar -czf pdfjs-dist.tgz -C "$(readlink -f packages/portal-kit/node_modules/pdfjs-dist)/.." pdfjs-dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pdfjs
+          path: |
+            src/Frontend/pnpm-lock.yaml
+            src/Frontend/pdfjs-dist.tgz
