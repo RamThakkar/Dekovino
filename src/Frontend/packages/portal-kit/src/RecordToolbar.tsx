@@ -14,6 +14,7 @@ export function RecordToolbar({
   onImport,
   onExport,
   help,
+  onSearchNow,
 }: {
   label: string;
   query: string;
@@ -25,6 +26,8 @@ export function RecordToolbar({
   onImport?: (file: File) => void;
   onExport: () => void;
   help: string;
+  /** Enter in the search box: search now instead of waiting for typing to pause. */
+  onSearchNow?: () => void;
 }) {
   function upload(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
@@ -41,7 +44,15 @@ export function RecordToolbar({
             <input
               type="search"
               value={query}
+              maxLength={256}
+              autoComplete="off"
               onChange={(e) => onQuery(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && onSearchNow) {
+                  e.preventDefault();
+                  onSearchNow();
+                }
+              }}
               placeholder="Name, ID or brand"
             />
           </span>

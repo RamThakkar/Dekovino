@@ -63,8 +63,11 @@ public static class PaymentEndpoints
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .WithName("PaymentWebhook").WithSummary("Gateway events (signed by the gateway; anything else gets 401).");
 
-        app.MapApiGroup("billing/payments", "Payments").RequireAuthorization(Permissions.SuperAdmin.PaymentsView)
-            .MapGet("/", async Task<Ok<PagedResponse<PaymentDto>>> (
+        var billing = app.MapApiGroup("billing/payments", "Payments").RequireAuthorization(Permissions.SuperAdmin.PaymentsView);
+        billing.MapGet("/summary", async Task<Ok<PaymentSummaryDto>> (PaymentService service, CancellationToken cancellationToken) =>
+                TypedResults.Ok(await service.SummaryAsync(cancellationToken)))
+            .WithName("PaymentSummary").WithSummary("Paid payments: how many, and the amount collected.");
+        billing.MapGet("/", async Task<Ok<PagedResponse<PaymentDto>>> (
                     PaymentService service, [AsParameters] PageRequest page, PaymentStatus? status, string? purpose, string? search,
                     CancellationToken cancellationToken) =>
                     TypedResults.Ok((await service.SearchAsync(new SearchPaymentsQuery(status, purpose, search, page.PageNumber, page.PageSize), cancellationToken))

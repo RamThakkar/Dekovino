@@ -1,10 +1,10 @@
-import { useBillingQueue, usePackages, usePayments, type BillingQueueFilter, type OrderSummary, type Payment, type PaymentStatus } from "@dekovino/api-client"
-import { QueryState, useApi, useSession } from "@dekovino/app-shell"
+import { useBillingQueue, usePackages, usePaymentSummary, usePayments, type BillingQueueFilter, type OrderSummary, type Payment, type PaymentStatus } from "@dekovino/api-client"
+import { QueryState, useApi, useListPage, useSession } from "@dekovino/app-shell"
 import { FeedbackTable } from "@dekovino/portal-kit/FeedbackTable"
 import { SelectControl } from "@dekovino/portal-kit/SelectControl"
 import { useState } from "react"
 import { can } from "./permissions"
-import { AccessRestricted, Filters, Heading, Status, formatDate, money, words, type IconType } from "./shared"
+import { AccessRestricted, Filters, Heading, ListPager, Status, formatDate, money, words, type IconType } from "./shared"
 
 const tabs = [{ key: "payments", label: "Online payments" }, { key: "queue", label: "Order billing queue" }] as const
 const purposes: Record<string, string> = { order: "Customer order", package: "Design package" }
@@ -22,23 +22,23 @@ export function PaymentConsole({ Icon }: { Icon: IconType }) {
   const [status, setStatus] = useState("")
   const [purpose, setPurpose] = useState("")
   const [filter, setFilter] = useState<BillingQueueFilter>("All")
-  const [query, setQuery] = useState("")
-  const search = query.trim() ? { search: query.trim() } : {}
-  const payments = usePayments(api.billing, { ...search, ...(status ? { status: status as PaymentStatus } : {}), ...(purpose ? { purpose } : {}) })
-  const paid = usePayments(api.billing, { status: "Paid" })
-  const queue = useBillingQueue(api.billing, { ...search, filter })
+  // Each tab keeps its own search and page.
+  const paymentList = useListPage({ resetOn: [status, purpose] })
+  const queueList = useListPage({ resetOn: [filter] })
+  const payments = usePayments(api.billing, { search: paymentList.search, ...paymentList.page, ...(status ? { status: status as PaymentStatus } : {}), ...(purpose ? { purpose } : {}) })
+  const summary = usePaymentSummary(api.billing)
+  const queue = useBillingQueue(api.billing, { search: queueList.search, ...queueList.page, filter })
   const quotes = useBillingQueue(api.billing, { filter: "QuotesPending" })
   const packages = usePackages(api.billing, { isActive: true })
 
   if (!can(user, "Payments")) return <AccessRestricted />
-  const collected = (paid.data?.items ?? []).reduce((sum, item) => sum + item.amount, 0)
 
   return <section className="shared-catalogue feedback-console">
     <Heading Icon={Icon} eyebrow="Admin / Payments & subscriptions" title="Payments & subscriptions"
       description="Online payments through the gateway, orders waiting for a quote or payment, and package prices."
       back={() => { location.hash = "overview" }} backLabel="Back to dashboard" />
     <div className="payment-summary" aria-label="Payment summary">
-      <article><small>Collected online</small><strong>{money(collected)}</strong><span>{paid.data?.totalCount ?? 0} paid payments</span></article>
+      <article><small>Collected online</small><strong>{money(summary.data?.collected ?? 0, summary.data?.currency)}</strong><span>{summary.data?.paidCount ?? 0} paid payments</span></article>
       <article><small>Quotes pending</small><strong>{quotes.data?.totalCount ?? 0}</strong><span>orders waiting for a price</span></article>
       <article><small>Active packages</small><strong>{packages.data?.totalCount ?? 0}</strong><a href="#packages">Manage prices</a></article>
     </div>
@@ -46,11 +46,11 @@ export function PaymentConsole({ Icon }: { Icon: IconType }) {
       <button key={item.key} type="button" role="tab" aria-selected={tab === item.key} onClick={() => setTab(item.key)}>{item.label}</button>)}</div>
     {tab === "payments" ? <>
         <Filters label="Payment filters">
-          <label>Search payments<input type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Payment code or reference" /></label>
+          <label>Search payments<input {...paymentList.searchProps} placeholder="Payment code or reference" /></label>
           <label>Status<SelectControl Icon={Icon} value={status} onChange={event => setStatus(event.target.value)}><option value="">All statuses</option><option>Paid</option><option>Pending</option><option>Failed</option></SelectControl></label>
           <label>For<SelectControl Icon={Icon} value={purpose} onChange={event => setPurpose(event.target.value)}><option value="">Orders and packages</option>{Object.entries(purposes).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</SelectControl></label>
         </Filters>
-        <QueryState query={payments} label="the payments">{page => <FeedbackTable<Payment> rows={page.items} Icon={Icon} label="Payments" initialSort="created" initialDirection="desc"
+        <QueryState query={payments} label="the payments">{page => <><FeedbackTable<Payment> totalCount={page.totalCount} rows={page.items} Icon={Icon} label="Payments" initialSort="created" initialDirection="desc"
           onOpen={row => { if (row.purpose === "order") location.hash = `orders?record=${row.relatedId}` }} columns={[
             { key: "code", label: "Payment", value: row => row.code, render: row => <strong className="table-record-name">{row.code}</strong> },
             { key: "for", label: "For", value: row => `${purposes[row.purpose] ?? words(row.purpose)} ${row.reference}`, render: row => <span>{purposes[row.purpose] ?? words(row.purpose)}<small className="table-sub"> {row.reference}</small></span> },
@@ -59,16 +59,17 @@ export function PaymentConsole({ Icon }: { Icon: IconType }) {
             { key: "method", label: "Method", value: row => row.method ?? "", render: row => row.method ? `${row.method} · ${row.gateway}` : row.gateway },
             { key: "created", label: "Started", value: row => row.createdAtUtc, render: row => formatDate(row.createdAtUtc) },
             { key: "paid", label: "Paid", value: row => row.paidAtUtc ?? "", render: row => (row.paidAtUtc ? formatDate(row.paidAtUtc) : "Not paid") },
-          ]} />}</QueryState>
+          ]} />
+          <ListPager list={paymentList} total={page.totalCount} label="payments" busy={payments.isPlaceholderData} /></>}</QueryState>
       </>
       : <>
           <Filters label="Billing queue filters">
-            <label>Search orders<input type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Order, customer, product or design code" /></label>
+            <label>Search orders<input {...queueList.searchProps} placeholder="Order, customer, product or design code" /></label>
             <label>Show<SelectControl Icon={Icon} value={filter} onChange={event => setFilter(event.target.value as BillingQueueFilter)}>
               <option value="All">All orders</option><option value="QuotesPending">Quotes pending</option><option value="PaymentActivity">Payment activity</option>
             </SelectControl></label>
           </Filters>
-          <QueryState query={queue} label="the billing queue">{page => <FeedbackTable<OrderSummary> rows={page.items} Icon={Icon} label="Order billing queue" initialSort="placed" initialDirection="desc"
+          <QueryState query={queue} label="the billing queue">{page => <><FeedbackTable<OrderSummary> totalCount={page.totalCount} rows={page.items} Icon={Icon} label="Order billing queue" initialSort="placed" initialDirection="desc"
             onOpen={row => { location.hash = `orders?record=${row.id}` }} columns={[
               { key: "code", label: "Order", value: row => row.code, render: row => <strong className="table-record-name">{row.code}</strong> },
               { key: "customer", label: "Customer", value: row => row.customerName ?? "" },
@@ -76,7 +77,8 @@ export function PaymentConsole({ Icon }: { Icon: IconType }) {
               { key: "total", label: "Amount", value: row => String(row.total ?? 0).padStart(12, "0"), render: row => money(row.total, row.currency) },
               { key: "paid", label: "Payment", value: row => (row.isPaid ? "Paid" : row.isQuotePending ? "Quote pending" : "Not paid"), render: row => <Status value={row.isPaid ? "Paid" : row.isQuotePending ? "Quote pending" : "Not paid"} /> },
               { key: "placed", label: "Placed", value: row => row.placedAtUtc, render: row => formatDate(row.placedAtUtc) },
-            ]} />}</QueryState>
+            ]} />
+            <ListPager list={queueList} total={page.totalCount} label="orders" busy={queue.isPlaceholderData} /></>}</QueryState>
         </>}
   </section>
 }

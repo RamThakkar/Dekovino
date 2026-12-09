@@ -1,5 +1,5 @@
 import { overviewKeys, useDesignRequestActions, useStoreProduct, useStoreProducts, useStoreProductsById, type DesignRequest, type Hotspot } from "@dekovino/api-client"
-import { fieldError, formError, useApi, useNotify } from "@dekovino/app-shell"
+import { fieldError, formError, useApi, useNotify, useDebouncedValue } from "@dekovino/app-shell"
 import { LocalIcon } from "@dekovino/portal-kit/LocalIcon"
 import { surfaceCentre, surfaceFromPoints, surfaceStyle, type ScenePoint } from "@dekovino/portal-kit/room-scene"
 import { useRef, useState, type PointerEvent as ReactPointerEvent } from "react"
@@ -26,10 +26,12 @@ function ProductChip({ id, pick, onPick, onRemove, disabled }: { id: string; pic
 function ProductSearch({ onAdd, exclude }: { onAdd: (id: string) => void; exclude: string[] }) {
   const api = useApi()
   const [term, setTerm] = useState("")
-  const results = useStoreProducts(api.store, { search: term.trim() || undefined, pageSize: 8 }, term.trim().length >= 2)
+  // Search as you type, once typing pauses, from 2 characters.
+  const search = useDebouncedValue(term.trim())
+  const results = useStoreProducts(api.store, { search: search || undefined, pageSize: 8 }, search.length >= 2)
   return <div className="hotspot-search">
-    <label>Suggest a design<input type="search" value={term} onChange={event => setTerm(event.target.value)} placeholder="Search name or design code" /></label>
-    {term.trim().length >= 2 && <ul aria-label="Designs found">{(results.data?.items ?? []).filter(item => !exclude.includes(item.id)).map(item => <li key={item.id}>
+    <label>Suggest a design<input type="search" value={term} maxLength={256} autoComplete="off" onChange={event => setTerm(event.target.value)} placeholder="Search name or design code" /></label>
+    {search.length >= 2 && term.trim().length >= 2 && <ul aria-label="Designs found" aria-busy={results.isFetching || undefined}>{(results.data?.items ?? []).filter(item => !exclude.includes(item.id)).map(item => <li key={item.id}>
       <button type="button" onClick={() => { onAdd(item.id); setTerm("") }}><img src={item.thumbnailUrl} alt="" /><span><strong>{item.name}</strong><small>{item.brand.name} · {item.designCode}</small></span><LocalIcon name="Plus" size={16} /></button>
     </li>)}{results.data?.items.length === 0 && <li className="hotspot-search-empty">No designs found.</li>}</ul>}
   </div>

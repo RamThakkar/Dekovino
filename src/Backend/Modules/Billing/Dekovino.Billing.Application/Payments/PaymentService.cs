@@ -31,6 +31,9 @@ public sealed record PaymentDto(
 /// <summary>What the gateway's checkout returned to the app (order, payment and signature).</summary>
 public sealed record VerifyPaymentRequest(string GatewayOrderId, string GatewayPaymentId, string Signature);
 
+/// <summary>All paid online payments: how many, and the amount collected (Super Admin's summary).</summary>
+public sealed record PaymentSummaryDto(int PaidCount, decimal Collected, string Currency);
+
 public sealed record SearchPaymentsQuery(PaymentStatus? Status, string? Purpose, string? Search, int PageNumber, int PageSize);
 
 public sealed class VerifyPaymentRequestValidator : AbstractValidator<VerifyPaymentRequest>
@@ -47,6 +50,15 @@ internal sealed class PaidPaymentSpec : Specification<Payment>
 {
     public PaidPaymentSpec(string purpose, Guid relatedId) =>
         AddCriteria(p => p.Purpose == purpose && p.RelatedId == relatedId && p.Status == PaymentStatus.Paid);
+}
+
+internal sealed class AllPaidPaymentsSpec : Specification<Payment>
+{
+    public AllPaidPaymentsSpec()
+    {
+        AddCriteria(p => p.Status == PaymentStatus.Paid);
+        ApplyNoTracking();
+    }
 }
 
 internal sealed class PaymentByGatewayOrderSpec : Specification<Payment>
@@ -248,6 +260,15 @@ public sealed partial class PaymentService : IPayments
         ArgumentNullException.ThrowIfNull(query);
         var page = await _payments.PageAsync(new SearchPaymentsSpec(query), query.PageNumber, query.PageSize, cancellationToken).ConfigureAwait(false);
         return new PagedResult<PaymentDto>(page.Items.Select(ToDto).ToList(), page.TotalCount, page.PageNumber, page.PageSize);
+    }
+
+    /// <summary>Paid payments counted and summed by the database, however many there are.</summary>
+    public async Task<PaymentSummaryDto> SummaryAsync(CancellationToken cancellationToken = default)
+    {
+        var paid = new AllPaidPaymentsSpec();
+        var count = await _payments.CountAsync(paid, cancellationToken).ConfigureAwait(false);
+        var collected = await _payments.SumAsync(paid, p => p.Amount, cancellationToken).ConfigureAwait(false);
+        return new PaymentSummaryDto(count, collected, _options.Currency);
     }
 
     private async Task FulfilAsync(Payment payment, CancellationToken cancellationToken)

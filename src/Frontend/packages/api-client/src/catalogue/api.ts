@@ -1,6 +1,6 @@
 import type { HttpClient } from '../http';
 import { brandSchema, type Brand } from '../partners/schemas';
-import { pagedSchema } from '../paging';
+import { pagedSchema, type PageParams } from '../paging';
 import {
   bannerSchema,
   categorySchema,
@@ -37,7 +37,7 @@ export function createCatalogueApi(http: HttpClient) {
     updateCategory: async (id: string, input: UpdateCategoryInput): Promise<Category> =>
       categorySchema.parse(await http.put<unknown>(`/api/catalogue/categories/${enc(id)}`, input)),
 
-    brands: async (clientId: string, params: { search?: string; pageSize?: number } = {}) =>
+    brands: async (clientId: string, params: { search?: string } & PageParams = {}) =>
       pagedBrands.parse(await http.get<unknown>(client(clientId, 'brands'), { query: { ...params } })),
     registerBrand: async (clientId: string, input: RegisterBrandInput): Promise<Brand> =>
       brandSchema.parse(await http.post<unknown>(client(clientId, 'brands'), input)),
@@ -58,14 +58,14 @@ export function createCatalogueApi(http: HttpClient) {
       productSchema.parse(await http.put<unknown>(`/api/catalogue/products/${enc(id)}`, input)),
     removeProduct: (id: string) => http.delete<void>(`/api/catalogue/products/${enc(id)}`),
 
-    banners: async (params: { search?: string; status?: BannerState; pageSize?: number } = {}) =>
+    banners: async (params: { search?: string; status?: BannerState } & PageParams = {}) =>
       pagedBanners.parse(await http.get<unknown>('/api/catalogue/banners', { query: { ...params } })),
     createBanner: async (input: BannerInput): Promise<Banner> => bannerSchema.parse(await http.post<unknown>('/api/catalogue/banners', input)),
     updateBanner: async (id: string, input: BannerInput): Promise<Banner> =>
       bannerSchema.parse(await http.put<unknown>(`/api/catalogue/banners/${enc(id)}`, input)),
     removeBanner: (id: string) => http.delete<void>(`/api/catalogue/banners/${enc(id)}`),
 
-    eCatalogues: async (clientId: string, params: { search?: string; categoryId?: string; brandId?: string; pageSize?: number } = {}) =>
+    eCatalogues: async (clientId: string, params: { search?: string; categoryId?: string; brandId?: string } & PageParams = {}) =>
       pagedCatalogues.parse(await http.get<unknown>(client(clientId, 'e-catalogues'), { query: { ...params } })),
     uploadECatalogue: async (clientId: string, input: ECatalogueInput): Promise<ECatalogue> =>
       eCatalogueSchema.parse(await http.post<unknown>(client(clientId, 'e-catalogues'), input)),

@@ -1,4 +1,5 @@
 import type { HttpClient } from '../http';
+import type { PageParams } from '../paging';
 import { enquirySchema, type Enquiry } from '../client/schemas';
 import { designRequestSchema, type DesignLook, type DesignRequest } from '../designs/schemas';
 import {
@@ -36,7 +37,7 @@ export function createCustomerApi(http: HttpClient) {
     /** Places one order per design in the cart (each goes to the dealer serving the pincode, or the company). */
     checkout: async (input: CheckoutInput): Promise<CustomerOrder[]> => customerOrderSchema.array().parse(await http.post<unknown>('/api/customer/checkout', input)),
 
-    orders: async () => pagedCustomerOrdersSchema.parse(await http.get<unknown>('/api/customer/orders', { query: { pageSize: 100 } })),
+    orders: async (page: PageParams = {}) => pagedCustomerOrdersSchema.parse(await http.get<unknown>('/api/customer/orders', { query: { pageSize: 100, ...page } })),
     order: async (id: string): Promise<CustomerOrder> => customerOrderSchema.parse(await http.get<unknown>(`/api/customer/orders/${enc(id)}`)),
     paymentQuote: async (id: string, promoCode?: string): Promise<PaymentQuote> =>
       paymentQuoteSchema.parse(await http.get<unknown>(`/api/customer/orders/${enc(id)}/payment`, { query: promoCode ? { promoCode } : {} })),

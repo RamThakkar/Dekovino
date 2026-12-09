@@ -1,0 +1,57 @@
+/* Paging controls under every list (Pagination.tsx). Uses each app's theme variables. */
+.list-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  padding: 16px 0 4px;
+  color: var(--muted, var(--muted-foreground, #5f6b66));
+  font-size: 13px;
+}
+.list-pagination[aria-busy="true"] { opacity: 0.7; }
+.list-pagination-summary { margin: 0; }
+.list-pagination-summary strong { color: var(--ink, var(--foreground, inherit)); font-weight: 700; }
+.list-pagination-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.list-pagination-size { display: inline-flex; align-items: center; gap: 8px; margin-right: 8px; white-space: nowrap; }
+.list-pagination-size select {
+  height: 36px;
+  padding: 0 8px;
+  border: 1px solid var(--line, var(--border, #d9dfdc));
+  border-radius: 8px;
+  background: var(--surface, var(--card, #fff));
+  color: inherit;
+  font: inherit;
+}
+.list-pagination-pages { display: flex; align-items: center; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.list-pagination button {
+  display: inline-grid;
+  place-items: center;
+  min-width: 36px;
+  height: 36px;
+  padding: 0 8px;
+  border: 1px solid var(--line, var(--border, #d9dfdc));
+  border-radius: 8px;
+  background: var(--surface, var(--card, #fff));
+  color: var(--ink, var(--foreground, inherit));
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.list-pagination button:hover:not(:disabled) { border-color: var(--green, var(--primary, #1f6b4f)); }
+.list-pagination button:focus-visible { outline: 2px solid var(--green, var(--primary, #1f6b4f)); outline-offset: 2px; }
+.list-pagination button[aria-current="page"] {
+  border-color: var(--green, var(--primary, #1f6b4f));
+  background: var(--green, var(--primary, #1f6b4f));
+  color: var(--on-green, var(--primary-foreground, #fff));
+}
+.list-pagination button:disabled { opacity: 0.4; cursor: default; }
+.list-pagination-step span { font-size: 18px; line-height: 1; }
+.list-pagination-gap { min-width: 20px; text-align: center; }
+
+@media (max-width: 640px) {
+  .list-pagination { justify-content: center; text-align: center; }
+  /* Small screens: previous, the current page and next only. */
+  .list-pagination-pages li:not(:has([aria-current="page"])) { display: none; }
+  .list-pagination-size { width: 100%; justify-content: center; margin: 0; }
+}

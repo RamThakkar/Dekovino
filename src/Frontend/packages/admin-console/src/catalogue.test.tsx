@@ -94,7 +94,7 @@ describe("Products", () => {
 
     await user.selectOptions(screen.getByLabelText("Status"), "Draft")
     await user.selectOptions(screen.getByLabelText("Category"), "Decorative Laminates")
-    await waitFor(() => expect(calls.at(-1)).toBe(`GET products ?status=Draft&categoryId=${decorative.id}&pageSize=100`))
+    await waitFor(() => expect(calls.at(-1)).toBe(`GET products ?pageNumber=1&pageSize=20&status=Draft&categoryId=${decorative.id}`))
   })
 
   it("adds a product: the image is uploaded first, then the product is saved with its key", async () => {

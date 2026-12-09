@@ -1,10 +1,10 @@
 import { useAdminNotices, useLogRequest, useNoticeDeliveries, useRequestKinds, type Delivery, type Notice, type RecipientKind } from "@dekovino/api-client"
-import { QueryState, useApi, useSession } from "@dekovino/app-shell"
+import { QueryState, useApi, useListPage, useSession } from "@dekovino/app-shell"
 import { FeedbackTable } from "@dekovino/portal-kit/FeedbackTable"
 import { SelectControl } from "@dekovino/portal-kit/SelectControl"
 import { useState, type FormEvent } from "react"
 import { can } from "./permissions"
-import { AccessRestricted, Facts, Filters, Heading, InputError, Status, formatDate, optional, text, useHashPlace, useRun, type IconType } from "./shared"
+import { AccessRestricted, Facts, Filters, formatDate, Heading, InputError, ListPager, optional, Status, text, useHashPlace, useRun, type IconType } from "./shared"
 
 const recipients: RecipientKind[] = ["Admin", "Client", "Dealer", "Designer", "Customer"]
 const channelLabels: Record<Delivery["channel"], string> = { Email: "Email", Sms: "SMS", WhatsApp: "WhatsApp", Push: "App notification" }
@@ -24,16 +24,16 @@ export function NotificationConsole({ Icon }: { Icon: IconType }) {
   const [adding, setAdding] = useState(false)
   const [recipient, setRecipient] = useState("")
   const [kind, setKind] = useState("")
-  const [query, setQuery] = useState("")
   const place = useHashPlace("notifications", () => { setAdding(false); setError("") })
   const kinds = useRequestKinds(api.notifications)
-  const notices = useAdminNotices(api.notifications, { ...(recipient ? { recipient: recipient as RecipientKind } : {}), ...(kind ? { kind } : {}), ...(query.trim() ? { search: query.trim() } : {}) })
+  const listPage = useListPage({ resetOn: [recipient, kind] })
+  const notices = useAdminNotices(api.notifications, { ...(recipient ? { recipient: recipient as RecipientKind } : {}), ...(kind ? { kind } : {}), search: listPage.search, ...listPage.page })
   const all = useAdminNotices(api.notifications)
   const deliveries = useNoticeDeliveries(api.notifications, place.record || undefined)
   const log = useLogRequest(api.notifications)
 
   if (!can(user, "Notifications")) return <AccessRestricted />
-  const detail = place.record ? all.data?.items.find(item => item.id === place.record) : undefined
+  const detail = place.record ? (all.data?.items.find(item => item.id === place.record) ?? notices.data?.items.find(item => item.id === place.record)) : undefined
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -84,17 +84,18 @@ export function NotificationConsole({ Icon }: { Icon: IconType }) {
         </article> : <p>This notification no longer exists.</p>}</QueryState>
       : <>
           <Filters label="Notification filters">
-            <label>Search notifications<input type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Text or subject" /></label>
+            <label>Search notifications<input {...listPage.searchProps} placeholder="Text or subject" /></label>
             <label>Recipient<SelectControl Icon={Icon} value={recipient} onChange={event => setRecipient(event.target.value)}><option value="">Everyone</option>{recipients.map(item => <option key={item}>{item}</option>)}</SelectControl></label>
             <label>Kind<SelectControl Icon={Icon} value={kind} onChange={event => setKind(event.target.value)}><option value="">All kinds</option>{kinds.data?.map(item => <option key={item.key} value={item.key}>{item.label}</option>)}</SelectControl></label>
           </Filters>
-          <QueryState query={notices} label="the notifications">{page => <FeedbackTable<Notice> rows={page.items} Icon={Icon} label="Notifications" initialSort="sent" initialDirection="desc" onOpen={row => place.go("", row.id)} columns={[
+          <QueryState query={notices} label="the notifications">{page => <><FeedbackTable<Notice> totalCount={page.totalCount} rows={page.items} Icon={Icon} label="Notifications" initialSort="sent" initialDirection="desc" onOpen={row => place.go("", row.id)} columns={[
             { key: "kind", label: "Kind", value: row => row.kindLabel, render: row => <strong className="table-record-name">{row.kindLabel}</strong> },
             { key: "text", label: "Message", value: row => row.text },
             { key: "to", label: "To", value: row => `${row.recipient} ${row.recipientName ?? ""}`, render: row => `${row.recipientName ?? "—"} (${row.recipient})` },
             { key: "sent", label: "Sent", value: row => row.createdAtUtc, render: row => formatDate(row.createdAtUtc) },
             { key: "read", label: "Read", value: row => row.acknowledgedAtUtc ?? "", render: row => <Status value={row.acknowledgedAtUtc ? "Read" : "Unread"} /> },
-          ]} />}</QueryState>
+          ]} />
+            <ListPager list={listPage} total={page.totalCount} label="notifications" busy={notices.isPlaceholderData} /></>}</QueryState>
         </>}
   </section>
 }

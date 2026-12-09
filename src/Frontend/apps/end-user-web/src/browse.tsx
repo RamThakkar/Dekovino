@@ -3,10 +3,11 @@ import {
   type StoreCategory, type StoreOffer, type StoreProduct, type StoreProductParams,
 } from "@dekovino/api-client"
 import { fieldError, formError, useApi, useNotify } from "@dekovino/app-shell"
+import { pageItems } from "@dekovino/portal-kit/Pagination"
 import { useEffect, useState, type FormEvent } from "react"
 import { useCustomer } from "./customer"
 import {
-  discountLabel, Empty, EmptyPage, FlowPath, FormError, go, Icon, LoadError, Loading, SectionTitle, Select, Sheet, Stepper, Title, withQuery, day, type Place,
+  discountLabel, Empty, EmptyPage, FlowPath, FormError, go, Icon, LoadError, Loading, SectionTitle, Select, Sheet, Stepper, Title, withQuery, day, useLiveSearch, type Place,
 } from "./ui"
 
 const categoryImage = (slug: string) => `./assets/categories/${slug}.jpg`
@@ -18,6 +19,16 @@ function useCategory(key: string | undefined) {
   return { categories, category: categories.data?.find(item => item.slug === key || item.id === key) }
 }
 
+/** The search on the designs page: results follow the text as it is typed. */
+export function LiveSearchBox({ place }: { place: Place }) {
+  const live = useLiveSearch(place)
+  return <form className="search-wrap" role="search" onSubmit={live.submit}>
+    <label className="sr-only" htmlFor="global-search">Search designs, IDs, groups and finish</label>
+    <div className="search-field"><Icon name="Search" /><input id="global-search" name="q" {...live.inputProps} placeholder="Search design name, ID or finish" /></div>
+  </form>
+}
+
+/** The home page search: Enter opens the designs page with the results. */
 export function SearchBox({ value = "", hint }: { value?: string; hint?: string }) {
   return <form className="search-wrap" role="search" onSubmit={event => {
     event.preventDefault()
@@ -65,12 +76,20 @@ export function ProductGrid({ products, back, list }: { products: StoreProduct[]
   return <div className="grid" style={list ? { gridTemplateColumns: "1fr" } : undefined}>{products.map(product => <ProductCard key={product.id} product={product} back={back} />)}</div>
 }
 
-function Pager({ place, page, pages }: { place: Place; page: number; pages: number }) {
+/** Numbered page links under a product grid (the page lives in the address, so links can be shared). */
+function Pager({ place, page, pages, total, pageSize, label }: { place: Place; page: number; pages: number; total: number; pageSize: number; label: string }) {
   if (pages <= 1) return null
-  return <nav className="pager stack" aria-label="Pages">
-    <a className="btn-outline" aria-disabled={page <= 1} href={page > 1 ? withQuery(place, { page: page > 2 ? String(page - 1) : null }) : undefined}><Icon name="ArrowLeft" size={16} /> Previous</a>
-    <span className="pager-count">Page {page} of {pages}</span>
-    <a className="btn-outline" aria-disabled={page >= pages} href={page < pages ? withQuery(place, { page: String(page + 1) }) : undefined}>Next <Icon name="ArrowRight" size={16} /></a>
+  const href = (n: number) => withQuery(place, { page: n > 1 ? String(n) : null })
+  const from = (page - 1) * pageSize + 1
+  return <nav className="pager" aria-label="Pages">
+    <p className="pager-count">Showing {from.toLocaleString("en-IN")}–{Math.min(page * pageSize, total).toLocaleString("en-IN")} of {total.toLocaleString("en-IN")} {label}</p>
+    <div className="pager-links stack">
+      <a className="btn-outline" aria-disabled={page <= 1} href={page > 1 ? href(page - 1) : undefined}><Icon name="ArrowLeft" size={16} /> Previous</a>
+      <ol className="pager-pages">{pageItems(page, pages).map((item, i) => item === "gap"
+        ? <li key={`gap-${i}`} aria-hidden="true">…</li>
+        : <li key={item}><a href={href(item)} aria-current={item === page ? "page" : undefined} aria-label={`Page ${item}`}>{item}</a></li>)}</ol>
+      <a className="btn-outline" aria-disabled={page >= pages} href={page < pages ? href(page + 1) : undefined}>Next <Icon name="ArrowRight" size={16} /></a>
+    </div>
   </nav>
 }
 
@@ -202,6 +221,7 @@ export function CategoryBrandPage({ place }: { place: Place }) {
   const page = Number(place.query.get("page") ?? 1) || 1
   const params: StoreProductParams = { categoryId: category?.id, brandId, search: term || undefined, finish: finish || undefined, group: group || undefined, sort: readSort(place.query.get("sort")) ?? "Name", pageNumber: page }
   const products = useStoreProducts(api.store, params, !!category && !!brand)
+  const listingSearch = useLiveSearch(place)
   const filters = useStoreFilters(api.store, { categoryId: category?.id, brandId })
   const catalogues = useStoreCatalogues(api.store, { categoryId: category?.id, brandId })
 
@@ -210,13 +230,12 @@ export function CategoryBrandPage({ place }: { place: Place }) {
   const reset = `#category-brand/${category.slug}/${brand.id}`
   const back = `${reset}${place.query.size ? `?${place.query}` : ""}`
   const active = [group, finish].filter(Boolean)
-  const submit = (event: FormEvent<HTMLFormElement>) => { event.preventDefault(); go(withQuery(place, { q: String(new FormData(event.currentTarget).get("q") ?? "").trim() || null, page: null })) }
 
   return <section className="wrap section directory-page">
     <FlowPath steps={[{ label: "Explore Products", href: "#categories" }, { label: category.name, href: `#category/${category.slug}` }, { label: brand.name }]} />
     <div className="directory-heading"><div><div className="eyebrow">{category.name} · {brand.name}</div><Title back={`#category/${category.slug}`}>{brand.name} {category.name}</Title><p>Explore the brand's products. Open a design for its specifications and availability.</p></div></div>
-    <form className="listing-toolbar" onSubmit={submit}>
-      <div><label htmlFor="listing-search">Search products</label><input key={term} type="search" id="listing-search" name="q" defaultValue={term} placeholder={`Search within ${brand.name} ${category.name}`} /></div>
+    <form className="listing-toolbar" onSubmit={listingSearch.submit}>
+      <div><label htmlFor="listing-search">Search products</label><input id="listing-search" name="q" {...listingSearch.inputProps} placeholder={`Search within ${brand.name} ${category.name}`} /></div>
       <button type="submit" className="btn-outline"><Icon name="Search" /> Search</button>
       <div><Select id="listing-sort" label="Sort" value={params.sort ?? "Name"} onChange={value => go(withQuery(place, { sort: value, page: null }))}>{sorts.map(item => <option key={item.value} value={item.value}>{item.label}</option>)}</Select></div>
       <details className="listing-filters"><summary><Icon name="SlidersHorizontal" /> Filter{active.length ? ` (${active.length})` : ""}</summary><div className="filter-options">
@@ -230,7 +249,7 @@ export function CategoryBrandPage({ place }: { place: Place }) {
       <p role="status">{plural(products.data.totalCount, "product")}</p>
       {products.data.items.length ? <ProductGrid products={products.data.items} back={back} />
         : <div className="empty"><h2>{term || active.length ? "No matching products." : "No products yet."}</h2><p>{term || active.length ? "Try another search or clear the filters." : "Products for this brand will appear here soon."}</p>{term || active.length ? <a className="btn-outline" href={reset}>Clear all</a> : <a className="btn-outline" href={`#category/${category.slug}`}>Change brand</a>}</div>}
-      <Pager place={place} page={page} pages={products.data.totalPages} />
+      <Pager place={place} page={page} pages={products.data.totalPages} total={products.data.totalCount} pageSize={products.data.pageSize} label="products" />
     </>}
     {!!catalogues.data?.length && <div className="directory-section-head"><h2>Available e-catalogues</h2><a className="text-link" href={`#catalogues?brand=${brand.id}&category=${category.id}`}>Open catalogue library</a></div>}
     <p className="category-back"><a className="text-link" href={`#category/${category.slug}`}>Change brand</a></p>
@@ -261,7 +280,7 @@ export function Designs({ place }: { place: Place }) {
       <FlowPath steps={[{ label: "Explore Products", href: "#categories" }, { label: "Designs" }]} />
       <div className="page-title"><div className="eyebrow">Design library</div><Title back="#categories">Choose a design</Title>
         <p>{catalogue ? `Designs in the ${catalogue.brand.name} ${catalogue.name} catalogue. ` : "Browse every design across brands. "}Select a design to choose its texture and finish.</p>
-        <SearchBox value={term} />
+        <LiveSearchBox place={place} />
       </div>
     </div>
     <div className="filters"><div className="wrap filters-inner">
@@ -280,7 +299,7 @@ export function Designs({ place }: { place: Place }) {
         <p role="status">{plural(products.data.totalCount, "design")} found{params.finish ? ` · ${params.finish}` : ""}</p>
         {products.data.items.length ? <ProductGrid products={products.data.items} back={back} list={list} />
           : <Empty icon="SearchX" title="No matching designs." body="Try a different name or clear the filters."><div className="stack empty-actions"><a className="btn" href="#designs">Clear filters</a><a className="btn-outline" href="#catalogues">Browse catalogues</a></div></Empty>}
-        <Pager place={place} page={page} pages={products.data.totalPages} />
+        <Pager place={place} page={page} pages={products.data.totalPages} total={products.data.totalCount} pageSize={products.data.pageSize} label="designs" />
       </>}
     </section>
   </>
@@ -423,6 +442,7 @@ export function Catalogues({ place }: { place: Place }) {
   const category = place.query.get("category") ?? ""
   const term = place.query.get("q") ?? ""
   const catalogues = useStoreCatalogues(api.store, { brandId: brand || undefined, categoryId: category || undefined, search: term || undefined })
+  const catalogueSearch = useLiveSearch(place)
   const all = useStoreCatalogues(api.store)
   const categories = useStoreCategories(api.store)
   const brands = [...new Map((all.data ?? []).map(item => [item.brand.id, item.brand])).values()].sort((a, b) => a.name.localeCompare(b.name))
@@ -431,8 +451,8 @@ export function Catalogues({ place }: { place: Place }) {
   return <section className="wrap section directory-page catalogue-library">
     <FlowPath steps={[{ label: "E-Catalogues" }]} />
     <div className="directory-heading"><div><div className="eyebrow">Material library</div><Title back="#home">E-Catalogues.</Title><p>Browse full collections from each brand as PDF catalogues.</p></div></div>
-    <form className="directory-toolbar catalogue-toolbar" role="search" onSubmit={event => { event.preventDefault(); go(withQuery(place, { q: String(new FormData(event.currentTarget).get("q") ?? "").trim() || null })) }}>
-      <div className="form-field"><label htmlFor="catalogue-search">Search catalogues</label><input key={term} id="catalogue-search" name="q" type="search" defaultValue={term} placeholder="Search catalogue or brand" /></div>
+    <form className="directory-toolbar catalogue-toolbar" role="search" onSubmit={catalogueSearch.submit}>
+      <div className="form-field"><label htmlFor="catalogue-search">Search catalogues</label><input id="catalogue-search" name="q" {...catalogueSearch.inputProps} placeholder="Search catalogue or brand" /></div>
       <div className="form-field"><Select id="catalogue-brand" label="Brand" value={brand} onChange={value => go(withQuery(place, { brand: value || null }))}><option value="">All available brands</option>{brands.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</Select></div>
       <div className="form-field catalogue-category"><Select id="catalogue-category" label="Product category" value={category} onChange={value => go(withQuery(place, { category: value || null }))}><option value="">All available categories</option>{categories.data?.filter(item => all.data?.some(c => c.categoryId === item.id)).map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</Select></div>
     </form>

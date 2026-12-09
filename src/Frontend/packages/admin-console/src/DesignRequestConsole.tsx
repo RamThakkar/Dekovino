@@ -1,10 +1,10 @@
 import { useAdminDesign, useAdminDesigns, useDesigners, useOperationsMutation, type DesignRequest, type DesignRequestStatus } from "@dekovino/api-client"
-import { QueryState, useApi, useSession } from "@dekovino/app-shell"
+import { QueryState, useApi, useListPage, useSession } from "@dekovino/app-shell"
 import { FeedbackTable } from "@dekovino/portal-kit/FeedbackTable"
 import { SelectControl } from "@dekovino/portal-kit/SelectControl"
 import { useState } from "react"
 import { can } from "./permissions"
-import { AccessRestricted, Facts, Filters, Heading, InputError, Status, formatDate, useHashPlace, useRun, words, type IconType } from "./shared"
+import { AccessRestricted, Facts, Filters, formatDate, Heading, InputError, ListPager, Status, useHashPlace, useRun, words, type IconType } from "./shared"
 
 const statuses: DesignRequestStatus[] = ["New", "Assigned", "InProgress", "Delivered", "Cancelled"]
 
@@ -20,12 +20,12 @@ export function DesignRequestConsole({ Icon }: { Icon: IconType }) {
   const { run, error, setError } = useRun()
   const [status, setStatus] = useState("")
   const [designerId, setDesignerId] = useState("")
-  const [query, setQuery] = useState("")
   const place = useHashPlace("designs", () => setError(""))
   const designers = useDesigners(api.people)
+  const listPage = useListPage({ resetOn: [status, designerId] })
   const requests = useAdminDesigns(api.operations, {
     ...(status ? { status: status as DesignRequestStatus } : {}), ...(designerId === "none" ? { unassigned: true } : designerId ? { designerId } : {}),
-    ...(query.trim() ? { search: query.trim() } : {}),
+    search: listPage.search, ...listPage.page,
   })
   const request = useAdminDesign(api.operations, place.record || undefined)
   const assign = useOperationsMutation(({ id, designer }: { id: string; designer: string }) => api.operations.assignDesigner(id, designer))
@@ -71,18 +71,19 @@ export function DesignRequestConsole({ Icon }: { Icon: IconType }) {
       </article>}</QueryState>
       : <>
           <Filters label="Design request filters">
-            <label>Search requests<input type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Request, title or customer" /></label>
+            <label>Search requests<input {...listPage.searchProps} placeholder="Request, title or customer" /></label>
             <label>Status<SelectControl Icon={Icon} value={status} onChange={event => setStatus(event.target.value)}><option value="">All statuses</option>{statuses.map(value => <option key={value} value={value}>{words(value)}</option>)}</SelectControl></label>
             <label>Designer<SelectControl Icon={Icon} value={designerId} onChange={event => setDesignerId(event.target.value)}><option value="">All designers</option><option value="none">Not assigned</option>{designers.data?.items.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</SelectControl></label>
           </Filters>
-          <QueryState query={requests} label="the design requests">{page => <FeedbackTable<DesignRequest> rows={page.items} Icon={Icon} label="Design requests" initialSort="raised" initialDirection="desc" onOpen={row => place.go("", row.id)} columns={[
+          <QueryState query={requests} label="the design requests">{page => <><FeedbackTable<DesignRequest> totalCount={page.totalCount} rows={page.items} Icon={Icon} label="Design requests" initialSort="raised" initialDirection="desc" onOpen={row => place.go("", row.id)} columns={[
             { key: "title", label: "Request", value: row => row.title, render: row => <strong className="table-record-name">{row.title}</strong> },
             { key: "code", label: "Request ID", value: row => row.code },
             { key: "customer", label: "Customer", value: row => row.customerName },
             { key: "designer", label: "Designer", value: row => row.designer?.name ?? "", render: row => row.designer?.name || "Not assigned" },
             { key: "status", label: "Status", value: row => row.status, render: row => <Status value={words(row.status)} /> },
             { key: "raised", label: "Raised on", value: row => row.raisedAtUtc, render: row => formatDate(row.raisedAtUtc) },
-          ]} />}</QueryState>
+          ]} />
+            <ListPager list={listPage} total={page.totalCount} label="design requests" busy={requests.isPlaceholderData} /></>}</QueryState>
         </>}
   </section>
 }

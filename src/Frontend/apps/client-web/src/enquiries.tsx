@@ -1,6 +1,7 @@
 import { useClientActions, useClientEnquiries, useClientEnquiry, type EnquiryStatus } from "@dekovino/api-client"
-import { QueryState, fieldError, useApi, useNotify, useSession } from "@dekovino/app-shell"
+import { QueryState, fieldError, useApi, useListPage, useNotify, useSession } from "@dekovino/app-shell"
 import { LocalIcon } from "@dekovino/portal-kit/LocalIcon"
+import { Pagination } from "@dekovino/portal-kit/Pagination"
 import { SelectControl } from "@dekovino/portal-kit/SelectControl"
 import { useState, type FormEvent } from "react"
 import { Boundary, DetailShell, Empty, Facts, PageHead, RecordList, Status, go, when } from "./ui"
@@ -50,12 +51,14 @@ function EnquiryDetail({ id }: { id: string }) {
 export function Enquiries({ selected }: { selected: string | null }) {
   const api = useApi()
   const [status, setStatus] = useState<EnquiryStatus | "all">("all")
-  const query = useClientEnquiries(api.client, { ...(status === "all" ? {} : { status }), pageSize: 100 })
+  const list = useListPage({ resetOn: [status] })
+  const query = useClientEnquiries(api.client, { ...(status === "all" ? {} : { status }), ...list.page })
   if (selected) return <EnquiryDetail id={selected} />
 
   return <><PageHead eyebrow="Assigned conversations" title="Customer enquiries" body="Answer product questions routed to your company." />
     <div className="enquiry-filters"><label>Filter by Status<SelectControl Icon={LocalIcon} aria-label="Filter by Status" value={status} onChange={event => setStatus(event.target.value as EnquiryStatus | "all")}><option value="all">All statuses</option>{(Object.keys(statusLabels) as EnquiryStatus[]).map(key => <option key={key} value={key}>{statusLabels[key]}</option>)}</SelectControl></label></div>
     <section className="panel list-panel"><QueryState query={query} label="your enquiries">{page => page.items.length
-      ? <RecordList>{page.items.map(enquiry => <button className="record-row" key={enquiry.id} onClick={() => go("enquiries", enquiry.id)}><span className="record-icon"><LocalIcon name="MessageSquareText" size={20} /></span><span className="record-copy"><strong>{enquiry.code} · {enquiry.productName ?? enquiry.subject}</strong><small>{enquiry.customerName} · {when(enquiry.raisedAtUtc)}</small><em>{enquiry.question}</em></span><span className="record-meta"><Status warning={enquiry.status === "AwaitingClient"}>{statusLabels[enquiry.status]}</Status><LocalIcon name="ChevronRight" size={18} /></span></button>)}</RecordList>
+      ? <><RecordList>{page.items.map(enquiry => <button className="record-row" key={enquiry.id} onClick={() => go("enquiries", enquiry.id)}><span className="record-icon"><LocalIcon name="MessageSquareText" size={20} /></span><span className="record-copy"><strong>{enquiry.code} · {enquiry.productName ?? enquiry.subject}</strong><small>{enquiry.customerName} · {when(enquiry.raisedAtUtc)}</small><em>{enquiry.question}</em></span><span className="record-meta"><Status warning={enquiry.status === "AwaitingClient"}>{statusLabels[enquiry.status]}</Status><LocalIcon name="ChevronRight" size={18} /></span></button>)}</RecordList>
+        <Pagination label="enquiries" pageNumber={list.pageNumber} pageSize={list.pageSize} totalCount={page.totalCount} onPage={list.setPage} onPageSize={list.setPageSize} busy={query.isPlaceholderData} /></>
       : <Empty icon="MessageSquareOff" title="No enquiries" body="Questions about your brands will appear here." />}</QueryState></section></>
 }

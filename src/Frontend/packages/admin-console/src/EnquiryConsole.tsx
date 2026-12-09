@@ -1,10 +1,10 @@
 import { useAdminEnquiries, useAdminEnquiry, useClients, useOperationsMutation, type Enquiry, type EnquiryStatus } from "@dekovino/api-client"
-import { QueryState, useApi, useSession } from "@dekovino/app-shell"
+import { QueryState, useApi, useListPage, useSession } from "@dekovino/app-shell"
 import { FeedbackTable } from "@dekovino/portal-kit/FeedbackTable"
 import { SelectControl } from "@dekovino/portal-kit/SelectControl"
 import { useState } from "react"
 import { can } from "./permissions"
-import { AccessRestricted, Facts, Filters, Heading, InputError, Status, formatDate, useHashPlace, useRun, words, type IconType } from "./shared"
+import { AccessRestricted, Facts, Filters, formatDate, Heading, InputError, ListPager, Status, useHashPlace, useRun, words, type IconType } from "./shared"
 
 const statuses: EnquiryStatus[] = ["AwaitingClient", "Answered", "Closed"]
 
@@ -20,10 +20,10 @@ export function EnquiryConsole({ Icon, area = "Admin" }: { Icon: IconType; area?
   const { run, error, setError } = useRun()
   const [status, setStatus] = useState("")
   const [clientId, setClientId] = useState("")
-  const [query, setQuery] = useState("")
   const place = useHashPlace("enquiries", () => setError(""))
   const clients = useClients(api.partners, { pageSize: 100 })
-  const enquiries = useAdminEnquiries(api.operations, { ...(status ? { status: status as EnquiryStatus } : {}), ...(clientId ? { clientId } : {}), ...(query.trim() ? { search: query.trim() } : {}) })
+  const listPage = useListPage({ resetOn: [status, clientId] })
+  const enquiries = useAdminEnquiries(api.operations, { ...(status ? { status: status as EnquiryStatus } : {}), ...(clientId ? { clientId } : {}), search: listPage.search, ...listPage.page })
   const enquiry = useAdminEnquiry(api.operations, place.record || undefined)
   const reply = useOperationsMutation(({ id, answer }: { id: string; answer: string }) => api.operations.replyEnquiry(id, answer))
   const close = useOperationsMutation((id: string) => api.operations.closeEnquiry(id))
@@ -57,18 +57,19 @@ export function EnquiryConsole({ Icon, area = "Admin" }: { Icon: IconType; area?
       </article>}</QueryState>
       : <>
           <Filters label="Enquiry filters">
-            <label>Search enquiries<input type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Enquiry, subject or customer" /></label>
+            <label>Search enquiries<input {...listPage.searchProps} placeholder="Enquiry, subject or customer" /></label>
             <label>Status<SelectControl Icon={Icon} value={status} onChange={event => setStatus(event.target.value)}><option value="">All statuses</option>{statuses.map(value => <option key={value} value={value}>{words(value)}</option>)}</SelectControl></label>
             <label>Client<SelectControl Icon={Icon} value={clientId} onChange={event => setClientId(event.target.value)}><option value="">All clients</option>{clients.data?.items.map(client => <option key={client.id} value={client.id}>{client.name}</option>)}</SelectControl></label>
           </Filters>
-          <QueryState query={enquiries} label="the enquiries">{page => <FeedbackTable<Enquiry> rows={page.items} Icon={Icon} label="Enquiries" initialSort="raised" initialDirection="desc" onOpen={row => place.go("", row.id)} columns={[
+          <QueryState query={enquiries} label="the enquiries">{page => <><FeedbackTable<Enquiry> totalCount={page.totalCount} rows={page.items} Icon={Icon} label="Enquiries" initialSort="raised" initialDirection="desc" onOpen={row => place.go("", row.id)} columns={[
             { key: "subject", label: "Subject", value: row => row.subject, render: row => <strong className="table-record-name">{row.subject}</strong> },
             { key: "code", label: "Enquiry ID", value: row => row.code },
             { key: "client", label: "Client", value: row => row.client.name ?? "" },
             { key: "customer", label: "Customer", value: row => row.customerName },
             { key: "status", label: "Status", value: row => row.status, render: row => <Status value={words(row.status)} /> },
             { key: "raised", label: "Raised", value: row => row.raisedAtUtc, render: row => formatDate(row.raisedAtUtc) },
-          ]} />}</QueryState>
+          ]} />
+            <ListPager list={listPage} total={page.totalCount} label="enquiries" busy={enquiries.isPlaceholderData} /></>}</QueryState>
         </>}
   </section>
 }

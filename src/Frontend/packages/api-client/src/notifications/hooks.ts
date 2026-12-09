@@ -8,7 +8,7 @@ export const myNotificationKeys = {
 };
 
 export function useMyNotifications(api: MyNotificationsApi, params: SearchMyNotificationsParams): UseQueryResult<PagedNotices> {
-  return useQuery({ queryKey: myNotificationKeys.list(params), queryFn: () => api.search(params) });
+  return useQuery({ queryKey: myNotificationKeys.list(params), queryFn: () => api.search(params), placeholderData: (prev) => prev });
 }
 
 /** How many notifications are unread (for the bell). */

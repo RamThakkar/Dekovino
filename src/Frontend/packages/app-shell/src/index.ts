@@ -18,6 +18,12 @@ export { useNotify, type Notify } from './notifications/Notifications';
 export { logger, type Logger, type LogLevel, type LogEntry, type LogSink } from './observability/logger';
 export { ErrorBoundary } from './observability/ErrorBoundary';
 
+// Lists: search as you type and paging
+export {
+  DEFAULT_PAGE_SIZE, SEARCH_DELAY_MS, SEARCH_MAX_LENGTH, useDebouncedValue, useListPage,
+  type ListPage, type ListPageOptions,
+} from './lists/useListPage';
+
 // Input rules (mirror the API's validators)
 export {
   FILE_RULES, MAX_AMOUNT, PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH, PASSWORD_RULE,

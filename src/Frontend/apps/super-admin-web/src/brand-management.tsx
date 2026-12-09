@@ -8,7 +8,8 @@ import {
   type Brand,
 } from "@dekovino/api-client"
 import { can } from "@dekovino/admin-console"
-import { FILE_RULES, QueryState, fileProblem, formError, useApi, useNotify, useSession } from "@dekovino/app-shell"
+import { FILE_RULES, QueryState, fileProblem, formError, useApi, useListPage, useNotify, useSession } from "@dekovino/app-shell"
+import { Pagination } from "@dekovino/portal-kit/Pagination"
 import { LocalIcon } from "@dekovino/portal-kit/LocalIcon"
 import { ModuleTitle } from "@dekovino/portal-kit/ModuleTitle"
 import { Fragment, useEffect, useState, type FormEvent } from "react"
@@ -42,18 +43,21 @@ export function BrandManagement() {
   const canAdd = can(user, "Brands", "Add")
   const canEdit = can(user, "Brands", "Edit")
   const [path, setPath] = useState(brandPath)
-  const [query, setQuery] = useState("")
   const [adding, setAdding] = useState(false)
   const [error, setError] = useState("")
   const [renewId, setRenewId] = useState("")
   const [renewDate, setRenewDate] = useState("")
   const [thumbnail, setThumbnail] = useState<File | null>(null)
 
-  const search = query.trim()
-  const clients = useClients(api.partners, { ...(search && !path.clientId ? { search } : {}), pageSize: 100 })
+  // One search box and pager: the clients, or the chosen client's brands.
+  const listPage = useListPage({ resetOn: [path.clientId] })
+  const search = listPage.search ?? ""
+  const clients = useClients(api.partners, { ...(!path.clientId ? { search: listPage.search, ...listPage.page } : { pageSize: 1 }) })
   const client = useClient(api.partners, path.clientId || undefined)
-  const brands = useBrands(api.catalogue, path.clientId || undefined, path.brandId ? "" : search)
-  const brand = brands.data?.items.find(item => item.id === path.brandId)
+  const brands = useBrands(api.catalogue, path.clientId || undefined, search, listPage.page)
+  // A brand opened from the list is on its page; a link straight to a brand looks in the first 100.
+  const brandLookup = useBrands(api.catalogue, path.brandId ? path.clientId : undefined, "", { pageSize: 100 })
+  const brand = brands.data?.items.find(item => item.id === path.brandId) ?? brandLookup.data?.items.find(item => item.id === path.brandId)
   const catalogues = useBrandCatalogues(api.catalogue, path.brandId || undefined)
   const categories = useCategories(api.catalogue)
 
@@ -69,19 +73,20 @@ export function BrandManagement() {
   })
   const activate = useCatalogueMutation(({ id, date }: { id: string; date: string }) => api.catalogue.activateBrand(id, date))
 
+  const setSearchText = listPage.setQuery
   useEffect(() => {
-    const update = () => { setPath(brandPath()); setAdding(false); setRenewId(""); setQuery(""); setError("") }
+    const update = () => { setPath(brandPath()); setAdding(false); setRenewId(""); setSearchText(""); setError("") }
     window.addEventListener("hashchange", update)
     window.addEventListener("popstate", update)
     return () => { window.removeEventListener("hashchange", update); window.removeEventListener("popstate", update) }
-  }, [])
+  }, [setSearchText])
 
   function navigate(clientId = "", brandId = "") {
     const params = new URLSearchParams()
     if (clientId) params.set("client", clientId)
     if (brandId) params.set("brand", brandId)
     window.history.pushState(null, "", `#brand-management${params.size ? `?${params}` : ""}`)
-    setPath({ clientId, brandId }); setAdding(false); setThumbnail(null); setRenewId(""); setQuery(""); setError("")
+    setPath({ clientId, brandId }); setAdding(false); setThumbnail(null); setRenewId(""); if (!brandId) listPage.setQuery(""); setError("")
   }
 
   function closeAdd() { setAdding(false); setThumbnail(null); setError("") }
@@ -122,7 +127,7 @@ export function BrandManagement() {
 
   const empty = (title: string, description: string) => <div className="product-empty"><LocalIcon name="PackageOpen" size={25} /><h2>{title}</h2><p>{description}</p></div>
   const back = (label: string, onClick: () => void) => <Button variant="outline" className="product-back" onClick={onClick}><LocalIcon name="ArrowLeft" size={18} data-icon="inline-start" />{label}</Button>
-  const searchBox = (label: string) => <div className="product-toolbar"><label htmlFor="brand-search">{label}</label><div className="product-search-field"><LocalIcon name="Search" size={18} /><Input id="brand-search" type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder={label} /></div></div>
+  const searchBox = (label: string) => <div className="product-toolbar"><label htmlFor="brand-search">{label}</label><div className="product-search-field"><LocalIcon name="Search" size={18} /><Input id="brand-search" {...listPage.searchProps} placeholder={label} /></div></div>
   const owner = client.data
 
   return <section className="product-workspace brand-workspace">
@@ -148,7 +153,7 @@ export function BrandManagement() {
     </CardContent></Card></div>
 
     : path.brandId && path.clientId ? <div className="product-detail-page">{back(`Back to ${owner?.name ?? "client"} brands`, () => navigate(path.clientId))}
-      <QueryState query={brands} label="the brand">{() => brand ? <>
+      <QueryState query={brandLookup} label="the brand">{() => brand ? <>
         <div className="product-list-head"><div className="brand-catalog-heading"><Thumbnail brand={brand} /><div><h2>{brand.name} · Catalogs</h2><p>{brand.code} · {catalogues.data?.length ?? 0} {catalogues.data?.length === 1 ? "catalog" : "catalogs"} assigned</p></div></div><Badge variant="outline">{statusLabels[brand.status]}</Badge></div>
         <QueryState query={catalogues} label="the catalogs">{items => <div className="product-table-wrap"><table className="product-table"><thead><tr><th>Catalog ID</th><th>Catalog Name</th><th>Product Category</th><th>Designs</th><th>File</th></tr></thead><tbody>{items.map(item => <tr key={item.id}><td>{item.code}</td><td>{item.name}</td><td>{item.category?.name ?? "Not set"}</td><td>{item.productCount}</td><td><a href={item.downloadUrl} target="_blank" rel="noreferrer">PDF · {formatSize(item.sizeBytes)}</a></td></tr>)}</tbody></table>{!items.length && empty("No catalogs assigned", "Catalogs appear here when an e-catalogue is uploaded for this brand.")}</div>}</QueryState>
       </> : empty("Brand not found", "This brand does not belong to the chosen client.")}</QueryState>
@@ -163,12 +168,14 @@ export function BrandManagement() {
         <td><div className="brand-identity"><Thumbnail brand={item} /><span><button type="button" className="product-table-link" onClick={() => navigate(path.clientId, item.id)}>{item.name}</button><small>{item.code} · {item.productCount} {item.productCount === 1 ? "product" : "products"}</small></span></div></td>
         <td>{item.categories.map(category => category.name).join(", ") || "None"}</td><td>{formatDate(item.onboardedOn)}</td><td><div className="brand-access"><strong>{formatDate(item.accessValidTill)}</strong><Badge variant={item.status === "Active" ? "secondary" : "outline"}>{statusLabels[item.status]}</Badge></div></td>
         <td>{canEdit && <Button variant="outline" size="sm" onClick={() => { setRenewId(renewId === item.id ? "" : item.id); setRenewDate(item.accessValidTill >= today() ? item.accessValidTill : ""); setError("") }}>{item.status === "PendingActivation" ? "Activate" : "Renew"}</Button>}</td>
-      </tr>{renewId === item.id && <tr><td colSpan={5}><div className="brand-renew"><label htmlFor={`renew-${item.id}`}>{item.status === "PendingActivation" ? "Activate access until" : "Renew access until"}</label><Input id={`renew-${item.id}`} type="date" min={today()} value={renewDate} onChange={event => setRenewDate(event.target.value)} /><Button size="sm" disabled={activate.isPending} onClick={() => void activateBrand(item)}>Save access</Button><Button size="sm" variant="ghost" onClick={() => { setRenewId(""); setError("") }}>Cancel</Button>{error && <span role="alert">{error}</span>}</div></td></tr>}</Fragment>)}</tbody></table>{!page.items.length && empty(search ? "No matching brands" : "No brands yet", search ? "Try another brand name or ID." : "Add the first brand for this client.")}</div>}</QueryState>
+      </tr>{renewId === item.id && <tr><td colSpan={5}><div className="brand-renew"><label htmlFor={`renew-${item.id}`}>{item.status === "PendingActivation" ? "Activate access until" : "Renew access until"}</label><Input id={`renew-${item.id}`} type="date" min={today()} value={renewDate} onChange={event => setRenewDate(event.target.value)} /><Button size="sm" disabled={activate.isPending} onClick={() => void activateBrand(item)}>Save access</Button><Button size="sm" variant="ghost" onClick={() => { setRenewId(""); setError("") }}>Cancel</Button>{error && <span role="alert">{error}</span>}</div></td></tr>}</Fragment>)}</tbody></table>{!page.items.length && empty(search ? "No matching brands" : "No brands yet", search ? "Try another brand name or ID." : "Add the first brand for this client.")}
+        <Pagination label="brands" pageNumber={listPage.pageNumber} pageSize={listPage.pageSize} totalCount={page.totalCount} onPage={listPage.setPage} onPageSize={listPage.setPageSize} busy={brands.isPlaceholderData} /></div>}</QueryState>
     </div>
 
     : <><div className="product-list-head"><div><h2>Clients</h2><p>{clients.data?.totalCount ?? 0} {clients.data?.totalCount === 1 ? "client" : "clients"} in this directory</p></div></div>
       {searchBox("Search clients")}
-      <QueryState query={clients} label="the clients">{page => <div className="product-table-wrap"><table className="product-table"><thead><tr><th>Client ID</th><th>Client Name</th><th>Dealers</th><th><span className="sr-only">Open client</span></th></tr></thead><tbody>{page.items.map(item => <tr key={item.id}><td>{item.code}</td><td><button type="button" className="product-table-link" onClick={() => navigate(item.id)}>{item.name}</button></td><td>{item.dealerCount}</td><td><button type="button" className="product-open" aria-label={`Open ${item.name} brands`} onClick={() => navigate(item.id)}><LocalIcon name="ArrowRight" size={17} /></button></td></tr>)}</tbody></table>{!page.items.length && empty(search ? "No matching clients" : "No clients yet", search ? "Try another client name or ID." : "Onboard a client to manage its brands.")}</div>}</QueryState>
+      <QueryState query={clients} label="the clients">{page => <div className="product-table-wrap"><table className="product-table"><thead><tr><th>Client ID</th><th>Client Name</th><th>Dealers</th><th><span className="sr-only">Open client</span></th></tr></thead><tbody>{page.items.map(item => <tr key={item.id}><td>{item.code}</td><td><button type="button" className="product-table-link" onClick={() => navigate(item.id)}>{item.name}</button></td><td>{item.dealerCount}</td><td><button type="button" className="product-open" aria-label={`Open ${item.name} brands`} onClick={() => navigate(item.id)}><LocalIcon name="ArrowRight" size={17} /></button></td></tr>)}</tbody></table>{!page.items.length && empty(search ? "No matching clients" : "No clients yet", search ? "Try another client name or ID." : "Onboard a client to manage its brands.")}
+        <Pagination label="clients" pageNumber={listPage.pageNumber} pageSize={listPage.pageSize} totalCount={page.totalCount} onPage={listPage.setPage} onPageSize={listPage.setPageSize} busy={clients.isPlaceholderData} /></div>}</QueryState>
     </>}
   </section>
 }

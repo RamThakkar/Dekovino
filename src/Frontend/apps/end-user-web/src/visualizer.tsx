@@ -1,5 +1,6 @@
 import { useCustomerMutation, useStoreBrands, useStoreCategories, useStoreFilters, useStoreProduct, useStoreProducts, useWishlist, type DesignLook } from "@dekovino/api-client"
-import { formError, useApi, useNotify, useSession, useTheme } from "@dekovino/app-shell"
+import { formError, useApi, useNotify, useSession, useTheme, useDebouncedValue, useListPage } from "@dekovino/app-shell"
+import { Pagination } from "@dekovino/portal-kit/Pagination"
 import { downloadBlob } from "@dekovino/portal-kit/room-scene"
 import { useEffect, useRef, useState } from "react"
 import { useCustomer } from "./customer"
@@ -67,7 +68,10 @@ export function Visualizer({ place }: { place: Place }) {
   const brands = useStoreBrands(api.store, { categoryId: category }, !!category)
   const brand = brandId || (start.data?.product.category.id === category ? start.data.product.brand.id : "")
   const filters = useStoreFilters(api.store, { categoryId: category || undefined, brandId: brand || undefined })
-  const products = useStoreProducts(api.store, { categoryId: category || undefined, brandId: brand || undefined, group: group || undefined, finish: finish || undefined, search: search.trim() || undefined, pageSize: 48 }, !!category && !shortlist)
+  // Search as you type, once typing pauses.
+  const searchTerm = useDebouncedValue(search.trim())
+  const pages = useListPage({ pageSize: 48, resetOn: [category, brand, group, finish, searchTerm] })
+  const products = useStoreProducts(api.store, { categoryId: category || undefined, brandId: brand || undefined, group: group || undefined, finish: finish || undefined, search: searchTerm || undefined, ...pages.page }, !!category && !shortlist)
 
   // A returned room starts with the saved version asked for, or the designer's picks.
   const look = mine?.request.looks.find(item => item.id === lookId)
@@ -122,6 +126,8 @@ export function Visualizer({ place }: { place: Place }) {
     ? (wishlist.data ?? []).filter(item => item.isAvailable).map(item => ({ productId: item.productId, name: item.name, code: item.designCode, imageUrl: item.thumbnailUrl }))
     : (products.data?.items ?? []).map(item => ({ productId: item.id, name: item.name, code: item.designCode, imageUrl: item.imageUrl }))
   const filtered = !!(search || group || finish || shortlist)
+  const fromCatalogue = !showSuggested && !shortlist
+  const designCount = fromCatalogue ? products.data?.totalCount ?? 0 : swatches.length
 
   function saveRoom() {
     if (mine) {
@@ -215,16 +221,18 @@ export function Visualizer({ place }: { place: Place }) {
         {filters.data?.groups.map(item => <button key={item} type="button" aria-pressed={group === item && !shortlist && !showSuggested} onClick={() => { setGroup(item); setShortlist(false); setSuggestedOnly(false) }}><span className="studio-style-orb"><Icon name="Layers3" size={20} /></span><span>{item}</span></button>)}
       </div>
       <div className="studio-search-tools">
-        <label className="studio-search-field" htmlFor="studio-search"><Icon name="Search" size={17} /><input type="search" id="studio-search" value={search} onChange={event => { setSearch(event.target.value); setSuggestedOnly(false) }} placeholder="Search name or design ID" autoComplete="off" /></label>
+        <label className="studio-search-field" htmlFor="studio-search"><Icon name="Search" size={17} /><input type="search" id="studio-search" maxLength={256} value={search} onChange={event => { setSearch(event.target.value); setSuggestedOnly(false) }} placeholder="Search name or design ID" autoComplete="off" /></label>
         <div className="studio-finish-filter"><label className="sr-only" htmlFor="studio-finish">Filter by finish</label><select id="studio-finish" value={finish} onChange={event => setFinish(event.target.value)}><option value="">All finishes</option>{filters.data?.finishes.map(item => <option key={item}>{item}</option>)}</select></div>
       </div>
       <div className="studio-material-results">
-        <div className="studio-results-summary"><span role="status">{swatches.length} {swatches.length === 1 ? "design" : "designs"}{showSuggested ? " suggested by your designer" : ""}</span>{filtered ? <button type="button" onClick={() => { setSearch(""); setGroup(""); setFinish(""); setShortlist(false) }}>Clear filters</button> : <span>Choose a swatch to apply</span>}</div>
+        <div className="studio-results-summary"><span role="status">{designCount} {designCount === 1 ? "design" : "designs"}{showSuggested ? " suggested by your designer" : ""}</span>{filtered ? <button type="button" onClick={() => { setSearch(""); setGroup(""); setFinish(""); setShortlist(false) }}>Clear filters</button> : <span>Choose a swatch to apply</span>}</div>
         {swatches.length ? <div className="studio-swatch-grid">{swatches.map(item => <article key={item.productId} className="studio-swatch">
           <button type="button" className="studio-paint" aria-label={`Apply ${item.name} to ${surface.name}`} aria-pressed={active?.productId === item.productId} onClick={() => paint(item)}><img src={item.imageUrl} alt={item.name} loading="lazy" /><strong>{item.code}</strong><span>{item.name}</span>{active?.productId === item.productId && <span className="swatch-selected"><Icon name="Check" size={14} /></span>}</button>
           <button type="button" className="studio-favourite" aria-label={`${customer.isSaved(item.productId) ? "Unshortlist" : "Shortlist"} ${item.name}`} aria-pressed={customer.isSaved(item.productId)} onClick={() => customer.toggleSaved(item.productId, item.name)}><Icon name="Heart" size={16} /></button>
         </article>)}</div>
-          : <div className="studio-empty"><Icon name="SearchX" size={24} /><h3>{products.isPending && !shortlist ? "Loading designs…" : "No matching designs"}</h3><p>{shortlist ? "Shortlist designs with the heart to see them here." : "Try a different search or clear your filters."}</p></div>}
+          : null}
+        {swatches.length > 0 && fromCatalogue && products.data && <Pagination label="designs" pageNumber={pages.pageNumber} pageSize={pages.pageSize} totalCount={products.data.totalCount} onPage={pages.setPage} pageSizes={[48]} busy={products.isPlaceholderData} />}
+        {!swatches.length && <div className="studio-empty"><Icon name="SearchX" size={24} /><h3>{products.isPending && !shortlist ? "Loading designs…" : "No matching designs"}</h3><p>{shortlist ? "Shortlist designs with the heart to see them here." : "Try a different search or clear your filters."}</p></div>}
       </div>
       <p className="studio-library-note">Design photographs from each brand. Finish variations are not photographed separately.</p>
     </aside>

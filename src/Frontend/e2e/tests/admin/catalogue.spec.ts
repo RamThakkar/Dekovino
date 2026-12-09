@@ -70,7 +70,7 @@ test("ADM-CAT-001 Products lists the client's products from the API, with their 
   await page.getByLabel("Choose client").getByRole("button", { name: new RegExp(client.name) }).click()
   const listed = await json<Paged<{ designCode: string }>>(`/api/catalogue/clients/${client.id}/products?pageSize=100`)
   const table = page.getByRole("region", { name: "Products", exact: true })
-  await expect(table).toContainText(`${listed.items.length} ${listed.items.length === 1 ? "record" : "records"}`)
+  await expect(table).toContainText(`${listed.totalCount} ${listed.totalCount === 1 ? "record" : "records"}`)
   for (const item of listed.items.slice(0, 5)) await expect(table).toContainText(item.designCode)
   if (listed.items.length) await loaded(table.locator("img").first())
   await expect(page.getByRole("note")).toHaveCount(0)

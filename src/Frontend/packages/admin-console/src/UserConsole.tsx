@@ -1,11 +1,11 @@
 import { useManagedUsers, usePeopleMutation, useUserOptions, type ManagedUser, type ModuleAccessInput } from "@dekovino/api-client"
-import { QueryState, isEmail, isPhone, passwordProblem, useApi, useSession } from "@dekovino/app-shell"
+import { QueryState, isEmail, isPhone, passwordProblem, useApi, useListPage, useSession } from "@dekovino/app-shell"
 import { FeedbackTable } from "@dekovino/portal-kit/FeedbackTable"
 import { PasswordInput } from "@dekovino/portal-kit/PasswordInput"
 import { SelectControl } from "@dekovino/portal-kit/SelectControl"
 import { useState, type FormEvent } from "react"
 import { can } from "./permissions"
-import { AccessRestricted, Facts, Filters, Heading, InputError, Status, text, useHashPlace, useRun, type IconType } from "./shared"
+import { AccessRestricted, Facts, Filters, Heading, InputError, ListPager, Status, text, useHashPlace, useRun, type IconType } from "./shared"
 
 type Matrix = Record<string, { view: boolean; add: boolean; edit: boolean }>
 const actions = ["view", "add", "edit"] as const
@@ -22,11 +22,11 @@ export function UserConsole({ Icon }: { Icon: IconType }) {
   const canEdit = can(user, "Users", "Edit")
   const { run, error, setError } = useRun()
   const [editing, setEditing] = useState<ManagedUser | "new" | null>(null)
-  const [query, setQuery] = useState("")
   const [role, setRole] = useState("")
   const place = useHashPlace("users", () => { setEditing(null); setError("") })
   const options = useUserOptions(api.people)
-  const users = useManagedUsers(api.people, { ...(query.trim() ? { search: query.trim() } : {}), ...(role ? { role } : {}) })
+  const listPage = useListPage({ resetOn: [role] })
+  const users = useManagedUsers(api.people, { search: listPage.search, ...listPage.page, ...(role ? { role } : {}) })
   const all = useManagedUsers(api.people)
   const save = usePeopleMutation(({ form, modules, previous }: { form: FormData; modules: ModuleAccessInput[]; previous: ManagedUser | null }) => {
     const input = { name: text(form, "name"), role: text(form, "role"), referenceId: text(form, "referenceId"), email: text(form, "email"), whatsApp: text(form, "whatsApp"), modules }
@@ -34,7 +34,7 @@ export function UserConsole({ Icon }: { Icon: IconType }) {
   })
 
   if (!can(user, "Users")) return <AccessRestricted />
-  const detail = place.record ? all.data?.items.find(item => item.id === place.record) : undefined
+  const detail = place.record ? (all.data?.items.find(item => item.id === place.record) ?? users.data?.items.find(item => item.id === place.record)) : undefined
 
   async function submit(event: FormEvent<HTMLFormElement>, matrix: Matrix) {
     event.preventDefault()
@@ -74,17 +74,18 @@ export function UserConsole({ Icon }: { Icon: IconType }) {
         </article> : <p>This user no longer exists.</p>}</QueryState>
       : <>
           <Filters label="User filters">
-            <label>Search users<input type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Name, email, Role ID or WhatsApp" /></label>
+            <label>Search users<input {...listPage.searchProps} placeholder="Name, email, Role ID or WhatsApp" /></label>
             <label>Role<SelectControl Icon={Icon} value={role} onChange={event => setRole(event.target.value)}><option value="">All roles</option>{options.data?.roles.map(item => <option key={item.name}>{item.name}</option>)}</SelectControl></label>
           </Filters>
-          <QueryState query={users} label="the users">{page => <FeedbackTable<ManagedUser> rows={page.items} Icon={Icon} label="Users" onOpen={row => place.go("", row.id)} columns={[
+          <QueryState query={users} label="the users">{page => <><FeedbackTable<ManagedUser> totalCount={page.totalCount} rows={page.items} Icon={Icon} label="Users" onOpen={row => place.go("", row.id)} columns={[
             { key: "name", label: "Name", value: row => row.name, render: row => <strong className="table-record-name">{row.name}</strong> },
             { key: "role", label: "Role", value: row => row.role ?? "" },
             { key: "ref", label: "Role ID", value: row => row.referenceId ?? "" },
             { key: "email", label: "Email", value: row => row.email ?? "" },
             { key: "modules", label: "Modules", value: row => String(row.modules.length).padStart(3, "0"), render: row => String(row.modules.length) },
             { key: "status", label: "Status", value: row => (row.isActive ? "Active" : "Inactive"), render: row => <Status value={row.isActive ? "Active" : "Inactive"} /> },
-          ]} />}</QueryState>
+          ]} />
+            <ListPager list={listPage} total={page.totalCount} label="users" busy={users.isPlaceholderData} /></>}</QueryState>
         </>}
   </section>
 }

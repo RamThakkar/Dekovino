@@ -1,4 +1,5 @@
 import type { HttpClient } from '../http';
+import type { PageParams } from '../paging';
 import {
   dashboardChoicesSchema, dashboardGrantSchema, designerSchema, managedUserSchema, pagedDashboardGrantsSchema, pagedDesignersSchema,
   pagedManagedUsersSchema, userFormOptionsSchema, workAreasSchema,
@@ -14,12 +15,12 @@ const grants = '/api/access/dashboard-access';
 export function createPeopleApi(http: HttpClient) {
   return {
     userOptions: async () => userFormOptionsSchema.parse(await http.get<unknown>(`${users}/options`)),
-    users: async (params: { search?: string; role?: string } = {}) => pagedManagedUsersSchema.parse(await http.get<unknown>(users, { query: { ...params, pageSize: 100 } })),
+    users: async (params: { search?: string; role?: string } & PageParams = {}) => pagedManagedUsersSchema.parse(await http.get<unknown>(users, { query: { pageSize: 100, ...params } })),
     createUser: async (input: CreateUserInput): Promise<ManagedUser> => managedUserSchema.parse(await http.post<unknown>(users, input)),
     updateUser: async (id: string, input: UpdateUserInput): Promise<ManagedUser> => managedUserSchema.parse(await http.put<unknown>(`${users}/${enc(id)}`, input)),
 
     workAreas: async () => workAreasSchema.parse(await http.get<unknown>(`${designers}/work-areas`)),
-    designers: async (params: { search?: string } = {}) => pagedDesignersSchema.parse(await http.get<unknown>(designers, { query: { ...params, pageSize: 100 } })),
+    designers: async (params: { search?: string } & PageParams = {}) => pagedDesignersSchema.parse(await http.get<unknown>(designers, { query: { pageSize: 100, ...params } })),
     createDesigner: async (input: DesignerInput): Promise<Designer> => designerSchema.parse(await http.post<unknown>(designers, input)),
     updateDesigner: async (id: string, input: DesignerInput): Promise<Designer> => designerSchema.parse(await http.put<unknown>(`${designers}/${enc(id)}`, input)),
     revokeDesigner: (id: string) => http.post<void>(`${designers}/${enc(id)}/revoke`),
@@ -27,8 +28,8 @@ export function createPeopleApi(http: HttpClient) {
     removeDesigner: (id: string) => http.delete<void>(`${designers}/${enc(id)}`),
 
     dashboards: async () => dashboardChoicesSchema.parse(await http.get<unknown>(`${grants}/dashboards`)),
-    dashboardGrants: async (params: { search?: string; clientId?: string; status?: 'Active' | 'Expired' } = {}) =>
-      pagedDashboardGrantsSchema.parse(await http.get<unknown>(grants, { query: { ...params, pageSize: 100 } })),
+    dashboardGrants: async (params: { search?: string; clientId?: string; status?: 'Active' | 'Expired' } & PageParams = {}) =>
+      pagedDashboardGrantsSchema.parse(await http.get<unknown>(grants, { query: { pageSize: 100, ...params } })),
     createDashboardGrant: async (input: { userId: string; dashboard: string; validTill: string }): Promise<DashboardGrant> =>
       dashboardGrantSchema.parse(await http.post<unknown>(grants, input)),
     updateDashboardGrant: async (id: string, input: { dashboard: string; validTill: string }): Promise<DashboardGrant> =>

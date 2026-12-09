@@ -1,5 +1,6 @@
 import { useClients } from "@dekovino/api-client"
-import { QueryState, formError, useApi, useNotify } from "@dekovino/app-shell"
+import { QueryState, formError, useApi, useListPage, useNotify, type ListPage } from "@dekovino/app-shell"
+import { Pagination } from "@dekovino/portal-kit/Pagination"
 import { ModuleTitle } from "@dekovino/portal-kit/ModuleTitle"
 import "@dekovino/portal-kit/catalogue-console.css"
 import "@dekovino/portal-kit/feedback.css"
@@ -76,16 +77,25 @@ export function AccessRestricted() {
 /** Pick a client first (products, dealers and e-catalogues belong to one client). */
 export function ClientDirectory({ Icon, onOpen, detail }: { Icon: IconType; onOpen: (id: string) => void; detail?: (client: { dealerCount: number }) => string }) {
   const api = useApi()
-  const [query, setQuery] = useState("")
-  const clients = useClients(api.partners, { ...(query.trim() ? { search: query.trim() } : {}), pageSize: 100 })
+  const listPage = useListPage()
+  const clients = useClients(api.partners, { search: listPage.search, ...listPage.page })
   return <>
-    <label className="partner-directory-search">Search clients<input type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Client name, Client ID or email" /></label>
+    <label className="partner-directory-search">Search clients<input {...listPage.searchProps} placeholder="Client name, Client ID or email" /></label>
     <QueryState query={clients} label="the clients">{page => page.items.length
-      ? <div className="catalogue-directory" aria-label="Choose client">{page.items.map(client => <button type="button" key={client.id} onClick={() => onOpen(client.id)}>
-          <Icon name="Building2" size={24} /><span><strong>{client.name}</strong><small>{client.code}{detail ? ` · ${detail(client)}` : ""}</small></span><Icon name="ChevronRight" size={18} />
-        </button>)}</div>
+      ? <>
+          <div className="catalogue-directory" aria-label="Choose client">{page.items.map(client => <button type="button" key={client.id} onClick={() => onOpen(client.id)}>
+            <Icon name="Building2" size={24} /><span><strong>{client.name}</strong><small>{client.code}{detail ? ` · ${detail(client)}` : ""}</small></span><Icon name="ChevronRight" size={18} />
+          </button>)}</div>
+          <ListPager list={listPage} total={page.totalCount} label="clients" busy={clients.isPlaceholderData} />
+        </>
       : <p>No matching clients.</p>}</QueryState>
   </>
+}
+
+/** The paging controls under a console's list, wired to its `useListPage` state. */
+export function ListPager({ list, total, label, busy }: { list: ListPage; total: number; label: string; busy?: boolean }) {
+  return <Pagination label={label} pageNumber={list.pageNumber} pageSize={list.pageSize} totalCount={total}
+    onPage={list.setPage} onPageSize={list.setPageSize} busy={busy} />
 }
 
 /** "Remove X?" with Confirm and Cancel. */

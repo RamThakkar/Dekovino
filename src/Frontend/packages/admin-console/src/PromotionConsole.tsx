@@ -13,7 +13,7 @@ import {
   type PromotionKind,
   type PromotionState,
 } from "@dekovino/api-client"
-import { QueryState, isMoney, useApi, useSession } from "@dekovino/app-shell"
+import { QueryState, isMoney, useApi, useListPage, useSession } from "@dekovino/app-shell"
 import { FeedbackTable } from "@dekovino/portal-kit/FeedbackTable"
 import { ModuleTitle } from "@dekovino/portal-kit/ModuleTitle"
 import { SelectControl } from "@dekovino/portal-kit/SelectControl"
@@ -23,7 +23,7 @@ import "@dekovino/portal-kit/record-toolbar.css"
 import { useState, type FormEvent } from "react"
 import "./admin-console.css"
 import { can } from "./permissions"
-import { AccessRestricted, ConfirmRemove, Facts, InputError, formatDate, optional, text, today, useHashPlace, useRun, type IconType } from "./shared"
+import { AccessRestricted, ConfirmRemove, Facts, formatDate, InputError, ListPager, optional, text, today, useHashPlace, useRun, type IconType } from "./shared"
 
 export interface PromotionConsoleProps {
   kind: PromotionKind
@@ -56,12 +56,12 @@ export function PromotionConsole({ kind, Icon, area = "Admin", section }: Promot
   const { run, error, setError } = useRun()
   const [editing, setEditing] = useState<Promotion | "new" | null>(null)
   const [removing, setRemoving] = useState(false)
-  const [query, setQuery] = useState("")
   const [status, setStatus] = useState("")
   const [clientId, setClientId] = useState("")
   const place = useHashPlace(section ?? labels.section, () => { setEditing(null); setRemoving(false); setError("") })
   const clients = useClients(api.partners, { pageSize: 100 })
-  const promotions = usePromotions(api.marketing, kind, { ...(query.trim() ? { search: query.trim() } : {}), ...(status ? { status: status as PromotionState } : {}), ...(clientId ? { clientId } : {}) })
+  const listPage = useListPage({ resetOn: [status, clientId] })
+  const promotions = usePromotions(api.marketing, kind, { search: listPage.search, ...listPage.page, ...(status ? { status: status as PromotionState } : {}), ...(clientId ? { clientId } : {}) })
   const promotion = usePromotion(api.marketing, kind, place.record || undefined)
   const save = useMarketingMutation(({ input, previous }: { input: PromotionInput; previous: Promotion | null }) =>
     previous ? api.marketing.updatePromotion(kind, previous.id, input) : api.marketing.createPromotion(kind, input))
@@ -112,12 +112,12 @@ export function PromotionConsole({ kind, Icon, area = "Admin", section }: Promot
       : <>
           <section className="record-toolbar" aria-label={`${labels.title} filters`}>
             <div className="record-toolbar-main catalogue-filters">
-              <label>Search {labels.title.toLowerCase()}<input type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Name or code" /></label>
+              <label>Search {labels.title.toLowerCase()}<input {...listPage.searchProps} placeholder="Name or code" /></label>
               <label>Status<SelectControl Icon={Icon} value={status} onChange={event => setStatus(event.target.value)}><option value="">All statuses</option>{states.map(value => <option key={value}>{value}</option>)}</SelectControl></label>
               <label>Client<SelectControl Icon={Icon} value={clientId} onChange={event => setClientId(event.target.value)}><option value="">All clients</option>{clients.data?.items.map(client => <option key={client.id} value={client.id}>{client.name}</option>)}</SelectControl></label>
             </div>
           </section>
-          <QueryState query={promotions} label={labels.title.toLowerCase()}>{page => <FeedbackTable<Promotion> rows={page.items} Icon={Icon} label={labels.title} initialSort="expires" onOpen={row => place.go("", row.id)} columns={[
+          <QueryState query={promotions} label={labels.title.toLowerCase()}>{page => <><FeedbackTable<Promotion> totalCount={page.totalCount} rows={page.items} Icon={Icon} label={labels.title} initialSort="expires" onOpen={row => place.go("", row.id)} columns={[
             { key: "name", label: "Name", value: row => row.name, render: row => <strong className="table-record-name">{row.name}</strong> },
             { key: "code", label: "Code", value: row => row.code },
             { key: "client", label: "Client", value: row => row.client.name ?? "" },
@@ -125,7 +125,8 @@ export function PromotionConsole({ kind, Icon, area = "Admin", section }: Promot
             { key: "discount", label: "Discount", value: row => `${row.discountType}${String(row.discountValue).padStart(10, "0")}`, render: row => discountText(row.discountType, row.discountValue) },
             { key: "expires", label: "Expiry date", value: row => row.validTill, render: row => formatDate(row.validTill) },
             { key: "status", label: "Status", value: row => row.status, render: row => <span className="table-status" data-status={row.status}>{row.status}</span> },
-          ]} />}</QueryState>
+          ]} />
+            <ListPager list={listPage} total={page.totalCount} label={labels.title.toLowerCase()} busy={promotions.isPlaceholderData} /></>}</QueryState>
         </>}
   </section>
 }

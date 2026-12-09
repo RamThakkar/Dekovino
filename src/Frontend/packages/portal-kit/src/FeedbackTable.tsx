@@ -14,6 +14,7 @@ export function FeedbackTable<T extends { id: string }>({
   label,
   initialSort,
   initialDirection = "asc",
+  totalCount,
 }: {
   rows: T[];
   columns: FeedbackColumn<T>[];
@@ -22,7 +23,10 @@ export function FeedbackTable<T extends { id: string }>({
   label: string;
   initialSort?: string;
   initialDirection?: "asc" | "desc";
+  /** All matching rows on the server, when `rows` is one page of them. */
+  totalCount?: number;
 }) {
+  const count = totalCount ?? rows.length;
   const [sort, setSort] = useState(initialSort || columns[0].key);
   const [direction, setDirection] = useState(initialDirection);
   const column = columns.find((x) => x.key === sort) || columns[0];
@@ -49,7 +53,7 @@ export function FeedbackTable<T extends { id: string }>({
       <div className="feedback-table-heading">
         <h2>{label}</h2>
         <span>
-          {rows.length} {rows.length === 1 ? "record" : "records"}
+          {count.toLocaleString("en-IN")} {count === 1 ? "record" : "records"}
         </span>
       </div>
       <table className="feedback-table">

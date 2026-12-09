@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { PageParams } from '../paging';
 import { discountTypeSchema, type DiscountType } from '../catalogue/schemas';
 
 /** The two kinds share one API shape; the route decides the kind. */
@@ -42,7 +43,7 @@ export interface PromotionInput {
   catalogueId: string | null;
 }
 
-export interface PromotionSearchParams {
+export interface PromotionSearchParams extends PageParams {
   search?: string;
   status?: PromotionState;
   clientId?: string;

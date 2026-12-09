@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { myNotificationKeys } from '../notifications/hooks';
 import type { CustomerApi } from './api';
+import type { PageParams } from '../paging';
 
 export const customerKeys = {
   all: ['customer'] as const,
@@ -19,7 +20,8 @@ export const customerKeys = {
 export const useCustomerProfile = (api: CustomerApi, enabled: boolean) => useQuery({ queryKey: customerKeys.profile, queryFn: api.profile, enabled });
 export const useWishlist = (api: CustomerApi, enabled: boolean) => useQuery({ queryKey: customerKeys.wishlist, queryFn: api.wishlist, enabled });
 export const useCart = (api: CustomerApi, enabled: boolean) => useQuery({ queryKey: customerKeys.cart, queryFn: api.cart, enabled });
-export const useCustomerOrders = (api: CustomerApi, enabled: boolean) => useQuery({ queryKey: customerKeys.orders, queryFn: api.orders, enabled });
+export const useCustomerOrders = (api: CustomerApi, enabled: boolean, page: PageParams = {}) =>
+  useQuery({ queryKey: [...customerKeys.orders, 'list', page], queryFn: () => api.orders(page), enabled, placeholderData: (prev) => prev });
 export const useCustomerOrder = (api: CustomerApi, id: string | undefined) =>
   useQuery({ queryKey: customerKeys.order(id ?? ''), queryFn: () => api.order(id ?? ''), enabled: !!id });
 export const usePaymentQuote = (api: CustomerApi, id: string | undefined, promoCode = '') =>

@@ -2,7 +2,8 @@ import {
   useAcknowledgeNotification, useCustomerDesignRequests, useCustomerEnquiries, useCustomerMutation, useCustomerOrders, useMyNotifications, usePackagePurchases, useStorePackages, useWishlist,
   type CustomerAddress, type DesignRequest, type Enquiry, type WishlistItem,
 } from "@dekovino/api-client"
-import { FILE_RULES, fieldError, fileProblem, formError, isEmail, isPincode, useApi, useNotify } from "@dekovino/app-shell"
+import { FILE_RULES, fieldError, fileProblem, formError, isEmail, isPincode, useApi, useNotify, useListPage } from "@dekovino/app-shell"
+import { Pagination } from "@dekovino/portal-kit/Pagination"
 import { useState, type FormEvent } from "react"
 import { useCustomer } from "./customer"
 import { AddressFields, orderStatusLabel, readAddress, SignInFirst } from "./orders"
@@ -315,7 +316,8 @@ export function CustomDesigns() {
 export function Notifications() {
   const api = useApi()
   const customer = useCustomer()
-  const notices = useMyNotifications(api.myNotifications, { pageSize: 50 })
+  const list = useListPage()
+  const notices = useMyNotifications(api.myNotifications, list.page)
   const acknowledge = useAcknowledgeNotification(api.myNotifications)
   if (!customer.signedIn) return <SignInFirst title="Notifications" body="Sign in to see updates about your orders, enquiries and designs." />
   const link = (type: string | null, id: string | null) => {
@@ -328,7 +330,7 @@ export function Notifications() {
   return <section className="wrap section">
     <div className="eyebrow">Updates</div><Title back="#account">Notifications.</Title>
     {notices.isPending ? <Loading label="notifications" /> : notices.isError ? <LoadError error={notices.error} retry={() => void notices.refetch()} />
-      : notices.data.items.length ? notices.data.items.map(notice => {
+      : notices.data.items.length ? <>{notices.data.items.map(notice => {
         const href = link(notice.relatedType, notice.relatedId)
         return <div key={notice.id} className={`panel order-card ${notice.acknowledgedAtUtc ? "" : "is-unread"}`}>
           <strong><Icon name="Bell" size={18} /> {notice.subject}</strong>
@@ -339,7 +341,9 @@ export function Notifications() {
             {!notice.acknowledgedAtUtc && <button type="button" className="text-link" disabled={acknowledge.isPending} onClick={() => acknowledge.mutate(notice.id)}>Mark as read</button>}
           </div>
         </div>
-      }) : <Empty icon="Bell" title="All quiet for now." body="Order, enquiry and design updates will appear here." />}
+      })}
+        <Pagination label="notifications" pageNumber={list.pageNumber} pageSize={list.pageSize} totalCount={notices.data.totalCount} onPage={page => { list.setPage(page); scrollTo({ top: 0 }) }} onPageSize={list.setPageSize} busy={notices.isPlaceholderData} /></>
+      : <Empty icon="Bell" title="All quiet for now." body="Order, enquiry and design updates will appear here." />}
   </section>
 }
 

@@ -20,7 +20,7 @@ export type MyNotificationsApi = ReturnType<typeof createMyNotificationsApi>;
 /** Super Admin notifications: every notice sent, its deliveries, and logging a request. */
 export function createNotificationsAdminApi(http: HttpClient) {
   return {
-    notices: async (params: AdminNoticeParams = {}) => pagedNoticesSchema.parse(await http.get<unknown>('/api/notifications', { query: { ...params, pageSize: 100 } })),
+    notices: async (params: AdminNoticeParams = {}) => pagedNoticesSchema.parse(await http.get<unknown>('/api/notifications', { query: { pageSize: 100, ...params } })),
     kinds: async () => requestKindOptionSchema.array().parse(await http.get<unknown>('/api/notifications/kinds')),
     logRequest: async (input: LogRequestInput): Promise<Notice> => noticeSchema.parse(await http.post<unknown>('/api/notifications/requests', input)),
     deliveries: async (id: string): Promise<Delivery[]> => deliverySchema.array().parse(await http.get<unknown>(`/api/notifications/${encodeURIComponent(id)}/deliveries`)),

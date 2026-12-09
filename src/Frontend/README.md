@@ -40,12 +40,40 @@ scripts/              workspace scripts (build-demo-bundle.mjs, serve-demo.mjs)
 
 ## Notes
 
-- **Wired to the API so far:** the admin app's sign-in and Overview; the designer app's
-  sign-in, work desk, request board and notifications; the whole client app. Everything else runs on
-  browser-local demo records, shared only when served from one origin (`pnpm demo`).
+- **Every app runs on the API** (sign-in, every list and form). `pnpm demo` serves the four
+  builds from one origin for reviews.
 - **No copies between apps.** Each app's `src/main.tsx` is one `startApp(...)` call from
   `@dekovino/app-shell`; screens use `useApi()`. How errors reach the server log, and how
   each screen is tested: [`docs/guides/frontend-qa.md`](../../docs/guides/frontend-qa.md).
 - **Authorization is enforced by the backend.** Sign-in gating and permission checks in the
   frontend only shape the UI.
 - **Environment variables** are listed in each app's `.env.example`.
+
+## Lists: paging and search
+
+Every list the API pages is paged on the server, and every search box searches as you type.
+New screens follow the same pattern:
+
+- **State:** `useListPage({ resetOn: [filters...] })` from `@dekovino/app-shell`. It holds
+  the search text and the page, and gives `page` (`{ pageNumber, pageSize }`) and `search`
+  to pass to the API hook.
+  - The search goes out 300 ms after typing pauses (`SEARCH_DELAY_MS`). It goes at once on
+    Enter or when the box is cleared, and is capped at 256 characters (the API's limit).
+  - A new search, a filter in `resetOn` or a new page size goes back to page 1.
+- **Search box:** `<input {...listPage.searchProps} />`.
+- **Controls:** `<Pagination>` from `@dekovino/portal-kit/Pagination` (in the admin console,
+  `<ListPager>` from `shared.tsx`) shows "Showing 21–40 of 134", previous and next, page
+  numbers and rows per page. It is hidden when everything fits on one page, and moves to the
+  last page if rows are removed.
+- **Loading:** list hooks keep the previous page on screen while the next one loads
+  (`placeholderData`). Pass `query.isPlaceholderData` as `busy`.
+- **Totals:** show the API's `totalCount`, not `items.length` (`FeedbackTable` takes
+  `totalCount`). Never add up `items` for a figure: ask the API (for example
+  `usePaymentSummary`).
+- **Storefront:** search, filters and page live in the address (`#designs?q=oak&page=2`), so
+  results can be shared. `useLiveSearch(place)` (`apps/end-user-web/src/ui.tsx`) updates
+  `?q=` with `history.replaceState`, so there is no history entry per keystroke. Page links
+  are real links.
+- **Sorting:** table column sorting orders the rows on the current page. The API's own order
+  (usually newest first) decides what is on each page.
+

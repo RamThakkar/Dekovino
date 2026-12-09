@@ -2,7 +2,8 @@ import {
   useCart, useCustomerMutation, useCustomerOrder, useCustomerOrders, usePaymentQuote,
   type AddressInput, type CartLine, type CustomerAddress, type CustomerOrder, type OrderStatus,
 } from "@dekovino/api-client"
-import { fieldError, formError, useApi, useNotify } from "@dekovino/app-shell"
+import { fieldError, formError, useApi, useNotify, useListPage } from "@dekovino/app-shell"
+import { Pagination } from "@dekovino/portal-kit/Pagination"
 import { useState, type FormEvent } from "react"
 import { useCustomer } from "./customer"
 import { completePayment, PaymentCancelled } from "./payments"
@@ -183,7 +184,8 @@ export function Checkout() {
 export function Orders() {
   const api = useApi()
   const customer = useCustomer()
-  const orders = useCustomerOrders(api.customer, customer.signedIn)
+  const list = useListPage({ pageSize: 10 })
+  const orders = useCustomerOrders(api.customer, customer.signedIn, list.page)
   if (!customer.signedIn) return <SignInFirst title="Your orders" body="Sign in to see your orders and their status." />
   return <section className="wrap section">
     <div className="eyebrow">Your orders</div><Title back="#account">Order history.</Title>
@@ -193,7 +195,8 @@ export function Orders() {
         <h2 style={{ fontSize: "1.5rem", margin: "12px 0" }}>Order {order.code}</h2>
         <p>{order.productName} · {order.designCode}{order.finish ? ` · ${order.finish}` : ""}<br />{order.quantity} sheets · Placed {day(order.placedAtUtc)}{order.total !== null ? ` · ${money(order.total, order.currency)}` : ""}</p>
         <div className="stack"><a className="btn-outline" href={`#order/${order.id}`}>{order.awaiting === "Customer" ? "Review and pay" : "Track order"}</a><a className="btn-outline" href={`#product/${order.productId}`}>Order again</a></div>
-      </article>)}</div>
+      </article>)}
+        <Pagination label="orders" pageNumber={list.pageNumber} pageSize={list.pageSize} totalCount={orders.data.totalCount} onPage={page => { list.setPage(page); scrollTo({ top: 0 }) }} pageSizes={[10, 20, 50]} onPageSize={list.setPageSize} busy={orders.isPlaceholderData} /></div>
         : <div style={{ marginTop: 24 }}><Empty icon="Package" title="No orders yet." body="Your orders will appear here after checkout."><a className="btn" href="#categories">Product categories</a></Empty></div>}
   </section>
 }

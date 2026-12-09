@@ -100,6 +100,12 @@ public class Repository<T, TId> : IRepository<T, TId>
         CancellationToken cancellationToken = default) =>
         SpecificationEvaluator.GetQuery(Set.AsQueryable(), specification).CountAsync(cancellationToken);
 
+    public virtual Task<decimal> SumAsync(
+        ISpecification<T> specification,
+        Expression<Func<T, decimal>> selector,
+        CancellationToken cancellationToken = default) =>
+        SpecificationEvaluator.GetQuery(Set.AsQueryable(), specification).SumAsync(selector, cancellationToken);
+
     public virtual Task<bool> AnyAsync(
         ISpecification<T> specification,
         CancellationToken cancellationToken = default) =>

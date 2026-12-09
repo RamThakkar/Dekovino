@@ -37,6 +37,7 @@ function backend() {
       calls.push(`payments ${new URL(request.url).search}`)
       return HttpResponse.json(paged(status === "Paid" ? [paid] : [paid, failed]))
     }),
+    http.get(`${api}/api/billing/payments/summary`, () => HttpResponse.json({ paidCount: 1, collected: 5400, currency: "INR" })),
     http.get(`${api}/api/billing/queue`, ({ request }) => { calls.push(`queue ${new URL(request.url).search}`); return HttpResponse.json(paged([order])) }),
     http.get(`${api}/api/billing/packages`, () => HttpResponse.json(paged([]))),
     http.get(`${api}/api/notifications/kinds`, () => HttpResponse.json([{ key: "dealer-follow-up", label: "Dealer follow-up", recipient: "Dealer" }])),
@@ -61,12 +62,12 @@ describe("Payments & subscriptions", () => {
     expect(within(table).getByText("PAY-0002")).toBeInTheDocument()
     expect(within(table).getByText(/The gateway reported a failed payment/)).toBeInTheDocument()
     await user.selectOptions(screen.getByLabelText("Status"), "Failed")
-    await waitFor(() => expect(calls).toContain("payments ?status=Failed&pageSize=100"))
+    await waitFor(() => expect(calls).toContain("payments ?pageSize=20&pageNumber=1&status=Failed"))
 
     await user.click(screen.getByRole("tab", { name: "Order billing queue" }))
     await user.selectOptions(await screen.findByLabelText("Show"), "Quotes pending")
     expect(within(await screen.findByRole("region", { name: "Order billing queue" })).getByText("ORD-0007")).toBeInTheDocument()
-    await waitFor(() => expect(calls).toContain("queue ?filter=QuotesPending&pageSize=100"))
+    await waitFor(() => expect(calls).toContain("queue ?pageSize=20&pageNumber=1&filter=QuotesPending"))
   })
 })
 
