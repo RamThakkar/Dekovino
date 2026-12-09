@@ -3,6 +3,7 @@ import { ApiError } from '@dekovino/api-client';
 import { AuthProvider, type TokenStorage } from '@dekovino/auth';
 import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ApiProvider } from './api/ApiProvider';
+import { ActivityOverlay } from './components/ActivityOverlay';
 import { NotificationsProvider, useNotify, type Notify } from './notifications/Notifications';
 import { ErrorBoundary } from './observability/ErrorBoundary';
 import { logger } from './observability/logger';
@@ -84,6 +85,7 @@ export function AppProviders({ apiBaseUrl, tokens, theme, queryClient, children 
           </ApiProvider>
         </QueryProvider>
       </AuthProvider>
+      <ActivityOverlay />
     </NotificationsProvider>
   );
 

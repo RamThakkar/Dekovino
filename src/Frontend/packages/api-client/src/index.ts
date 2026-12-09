@@ -22,6 +22,7 @@ export * from './designs/schemas';
 export * from './designs/api';
 export * from './designs/hooks';
 export * from './files/api';
+export * from './files/activity';
 export * from './marketing/schemas';
 export * from './marketing/api';
 export * from './marketing/hooks';
