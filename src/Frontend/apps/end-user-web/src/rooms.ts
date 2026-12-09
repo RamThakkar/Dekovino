@@ -64,8 +64,6 @@ export const roomTypes: RoomType[] = [
 ]
 
 export const allRooms = roomTypes.flatMap(type => type.images)
-export const roomById = (id: string | null | undefined) => allRooms.find(room => room.id === id) ?? allRooms[0]!
-export const roomTypeOf = (room: RoomImage) => roomTypes.find(type => type.images.includes(room)) ?? roomTypes[0]!
 
 /** A room design the customer saved (kept in this browser). */
 export interface SavedVisual {

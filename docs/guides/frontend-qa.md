@@ -116,9 +116,10 @@ depends on what other tests did to the sample data.
 | DSG-UI-004 | Start design moves it to In progress (the API confirms) |
 | DSG-UI-005 | Nudge end user records a reminder |
 | DSG-UI-006 | Return stays disabled until the final image is uploaded; the upload attaches it (the API confirms) |
-| DSG-UI-012 | The designer outlines a hotspot on the room photo (4 clicks), names it, suggests a design (the pick) and saves it (the API confirms) |
-| DSG-UI-007 | Return to customer completes it (the API says Delivered) |
+| DSG-UI-012 | The designer outlines an area on the room photo (4 clicks), names it, gives it a surface type, suggests a design (the pick) and saves a draft (the API confirms) |
+| DSG-UI-007 | Publish to customer completes it in one step (the API says Delivered) |
 | DSG-UI-008 | The assignment is in the designer's notifications and opens the request |
+| DSG-UI-013 | Scene library: a new room (photo, name, type) gets an area and is published; a guest sees it in `/api/store/scenes`; unpublish takes it off |
 | DSG-UI-009 | A reload keeps the designer signed in |
 | DSG-UI-010 | Sign out works; an admin account is turned away from the designer app |
 | DSG-UI-011 | The API logged no unexpected errors |

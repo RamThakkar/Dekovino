@@ -539,6 +539,7 @@ def _(t):
     t.check(after.field("status") == "Delivered" and after.field("resultImageUrl"), "visible after return", after.json)
     t.status(t.get(None, url=after.field("resultImageUrl")), 200)
     t.check("design-ready" in notice_kinds(t, "customer", rid), "the customer is told")
+    t.check(delivery_channels(t, after.field("code")) >= {"Email", "WhatsApp"}, "by email and WhatsApp")
     t.ctx.design_returned = True
 
 
@@ -569,6 +570,14 @@ def _(t):
     t.status(t.get(f"/api/customer/design-requests/{t.ctx.design_id}", "customer2"), 404)
     r = t.status(t.get("/api/customer/design-requests", "customer2"), 200)
     t.check(r.json == [], "nothing listed", r.json)
+
+
+def delivery_channels(t, code):
+    """The channels the design-ready notice about request `code` was queued on (admin view)."""
+    r = t.status(t.get(f"/api/notifications?kind=design-ready&search={code}&pageSize=10", "admin"), 200)
+    t.check(r.items, f"a design-ready notice for {code}", r.json)
+    d = t.status(t.get(f"/api/notifications/{r.items[0]['id']}/deliveries", "admin"), 200)
+    return {x["channel"] for x in d.json}
 
 
 def captured(session, event_id):
@@ -625,3 +634,114 @@ def _(t):
 @S.case("An unknown data request kind is refused", kind=VALIDATION, priority=P3, needs=("customer_user_id",), expected="400")
 def _(t):
     t.status(t.post("/api/customer/requests/data", "customer", {"kind": "Sell", "note": None}), 400)
+
+
+@S.case("Publish to customer saves the areas and returns the room in one step", priority=P1, needs=("design_returned", "store_products"),
+        expected="A second paid request: an empty publish is refused (422); publishing makes it Delivered with the areas and "
+                 "their surface type; the customer is told by email and WhatsApp")
+def _(t):
+    pro = t.ctx.pro_package
+    t.status(pay(t, "customer", t.status(t.post(f"/api/customer/packages/{pro['id']}/purchase", "customer"), 200).json), 200)
+    key = upload_png(t, "customer", "design-reference", "my-bedroom.png")
+    r = t.status(t.post("/api/customer/design-requests", "customer",
+                        {"packageId": pro["id"], "title": "Bedroom wardrobe", "brief": None, "referenceImageUploadKey": key}), 200)
+    rid, code = r.field("id"), r.field("code")
+    t.status(t.put(f"/api/engagement/design-requests/{rid}/designer", "admin", {"designerId": t.ctx.meera_id}), 200)
+    t.status(t.post(f"/api/designer/design-requests/{rid}/start", "meera"), 200)
+    t.status(t.post(f"/api/designer/design-requests/{rid}/publish", "meera", {"hotspots": []}), 422)
+    walnut = t.ctx.store_products["BRV-1001"]["id"]
+    area = {"id": "door", "name": "Wardrobe door", "surfaceType": "Wardrobe", "pickProductId": walnut, "suggestedProductIds": [walnut],
+            "points": [{"x": 0.1, "y": 0.1}, {"x": 0.4, "y": 0.1}, {"x": 0.4, "y": 0.9}, {"x": 0.1, "y": 0.9}]}
+    p = t.status(t.post(f"/api/designer/design-requests/{rid}/publish", "meera", {"hotspots": [area]}), 200)
+    t.check(p.field("status") == "Delivered" and p.field("deliveredAtUtc"), "delivered", p.json)
+    mine = t.status(t.get(f"/api/customer/design-requests/{rid}", "customer"), 200)
+    t.check([(h["id"], h["surfaceType"]) for h in mine.field("hotspots")] == [("door", "Wardrobe")], "the customer sees the area", mine.json)
+    t.check(delivery_channels(t, code) >= {"Email", "WhatsApp"}, "told by email and WhatsApp")
+    t.status(t.post(f"/api/designer/design-requests/{rid}/publish", "meera", {"hotspots": [area]}), 409, 422)
+
+
+# ====================================================================== Scene library
+SCN = Suite("SCN", "Scene library", "Designer", "Designer: sample rooms for the storefront visualizer; published ones for every visitor")
+S = SCN
+
+SQUARE = [{"x": 0.2, "y": 0.1}, {"x": 0.8, "y": 0.1}, {"x": 0.8, "y": 0.3}, {"x": 0.2, "y": 0.3}]
+
+
+def store_scene(t, sid):
+    r = t.status(t.get("/api/store/scenes"), 200)
+    return next((x for x in r.json if x["id"] == sid), None)
+
+
+@S.case("A designer adds a room; a draft stays off the storefront", priority=P1, needs=("tokens", "meera_id"),
+        expected="201 with a SCN code and the photo; not in /api/store/scenes")
+def _(t):
+    key = upload_png(t, "meera", "scene-image", "kitchen-01.png")
+    r = t.status(t.post("/api/designer/scenes", "meera", {"name": f"Kitchen {data.RUN}", "roomType": "Kitchen", "imageUploadKey": key}), 201)
+    t.check(r.field("code", default="").startswith("SCN-") and r.field("isPublished") is False and r.field("hotspots") == [], "a draft", r.json)
+    t.status(t.get(None, url=r.field("imageUrl")), 200)
+    t.check(store_scene(t, r.field("id")) is None, "not on the storefront")
+    t.ctx.scene = r.json
+
+
+@S.case("A room needs a name, a type and a photo", kind=VALIDATION, priority=P2, needs=("scene",), expected="400 for each")
+def _(t):
+    t.status(t.post("/api/designer/scenes", "meera", {"name": "", "roomType": "Kitchen", "imageUploadKey": "tmp/x"}), 400)
+    t.status(t.post("/api/designer/scenes", "meera", {"name": "Kitchen", "roomType": "", "imageUploadKey": "tmp/x"}), 400)
+    t.status(t.post("/api/designer/scenes", "meera", {"name": "Kitchen", "roomType": "Kitchen", "imageUploadKey": ""}), 400)
+    t.status(t.post("/api/designer/scenes", "meera", {"name": "x" * 101, "roomType": "Kitchen", "imageUploadKey": "tmp/x"}), 400)
+
+
+@S.case("Publishing needs areas, each a closed outline inside the photo", kind=NEGATIVE, priority=P1, needs=("scene",),
+        expected="422 with no areas, 2 corners, a corner outside the photo, or a 51-character surface type")
+def _(t):
+    sid = t.ctx.scene["id"]
+    area = {"id": "a1", "name": "Upper cabinet 1", "points": SQUARE, "suggestedProductIds": [], "pickProductId": None}
+    t.status(t.post(f"/api/designer/scenes/{sid}/publish", "meera", {"hotspots": []}), 422)
+    t.status(t.post(f"/api/designer/scenes/{sid}/publish", "meera", {"hotspots": [dict(area, points=SQUARE[:2])]}), 422)
+    t.status(t.post(f"/api/designer/scenes/{sid}/publish", "meera", {"hotspots": [dict(area, points=SQUARE[:3] + [{"x": 1.2, "y": 0.3}])]}), 422)
+    t.status(t.post(f"/api/designer/scenes/{sid}/publish", "meera", {"hotspots": [dict(area, surfaceType="x" * 51)]}), 422)
+    t.check(store_scene(t, sid) is None, "still not on the storefront")
+
+
+@S.case("Publish shows the room to every visitor, guests included", priority=P1, needs=("scene", "store_products"),
+        expected="Published; /api/store/scenes (no sign-in) has it with its areas, surface type, pick and a photo that downloads")
+def _(t):
+    sid, walnut = t.ctx.scene["id"], t.ctx.store_products["BRV-1001"]["id"]
+    area = {"id": "upper", "name": "Upper cabinet 1", "surfaceType": "Upper cabinet", "points": SQUARE, "suggestedProductIds": [walnut], "pickProductId": walnut}
+    r = t.status(t.post(f"/api/designer/scenes/{sid}/publish", "meera", {"hotspots": [area]}), 200)
+    t.check(r.field("isPublished") and r.field("publishedAtUtc"), "published", r.json)
+    shown = store_scene(t, sid)
+    t.check(shown and shown["roomType"] == "Kitchen" and shown["hotspots"][0]["surfaceType"] == "Upper cabinet"
+            and shown["hotspots"][0]["pickProductId"] == walnut, "on the storefront", shown)
+    t.status(t.get(None, url=shown["imageUrl"]), 200)
+    v = t.status(t.get("/api/designer/scenes/vocabulary", "meera"), 200)
+    t.check("Kitchen" in v.field("roomTypes") and "Upper cabinet" in v.field("surfaceTypes"), "types suggested next time", v.json)
+    listed = t.status(t.get("/api/designer/scenes?published=true&search=Kitchen", "meera"), 200)
+    t.check(sid in [x["id"] for x in listed.items], "listed as published", listed.json)
+    t.ctx.scene_published = True
+
+
+@S.case("A published room keeps at least one area", kind=NEGATIVE, priority=P2, needs=("scene_published",), expected="422 for removing every area")
+def _(t):
+    t.status(t.put(f"/api/designer/scenes/{t.ctx.scene['id']}/hotspots", "meera", {"hotspots": []}), 422)
+
+
+@S.case("Only designers with the scene library manage rooms", kind=SECURITY, priority=P1, needs=("scene",),
+        expected="403 for a customer and a client user; 401 for a guest")
+def _(t):
+    for who in ("customer", "alpha"):
+        t.status(t.get("/api/designer/scenes", who), 403)
+        t.status(t.post(f"/api/designer/scenes/{t.ctx.scene['id']}/unpublish", who), 403)
+    t.status(t.get("/api/designer/scenes"), 401)
+
+
+@S.case("Unpublish takes the room off the storefront; delete removes it", priority=P1, needs=("scene_published",),
+        expected="Unpublished: gone from /api/store/scenes, still a draft; deleted: 204, then 404")
+def _(t):
+    sid = t.ctx.scene["id"]
+    r = t.status(t.post(f"/api/designer/scenes/{sid}/unpublish", "meera"), 200)
+    t.check(r.field("isPublished") is False and len(r.field("hotspots")) == 1, "a draft again", r.json)
+    t.check(store_scene(t, sid) is None, "off the storefront")
+    t.status(t.delete(f"/api/designer/scenes/{sid}", "meera"), 204)
+    t.status(t.get(f"/api/designer/scenes/{sid}", "meera"), 404)
+

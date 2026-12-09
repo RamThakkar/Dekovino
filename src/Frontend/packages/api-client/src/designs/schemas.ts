@@ -13,6 +13,8 @@ export const hotspotSchema = z.object({
   points: z.array(z.object({ x: z.number(), y: z.number() })),
   suggestedProductIds: z.array(z.guid()),
   pickProductId: z.guid().nullable(),
+  /** What kind of surface it is ("Upper cabinet"), any text the designer types; optional. */
+  surfaceType: z.string().nullish(),
 });
 export type Hotspot = z.infer<typeof hotspotSchema>;
 

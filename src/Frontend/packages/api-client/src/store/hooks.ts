@@ -13,6 +13,7 @@ export const storeKeys = {
   banners: ['store', 'banners'] as const,
   offers: (p: object) => ['store', 'offers', p] as const,
   packages: ['store', 'packages'] as const,
+  scenes: ['store', 'scenes'] as const,
 };
 
 // The catalogue changes slowly: keep it for a few minutes between pages.
@@ -37,4 +38,6 @@ export function useStoreProductsById(api: StoreApi, ids: readonly string[]): Rec
 export const useStoreBanners = (api: StoreApi) => useQuery({ queryKey: storeKeys.banners, queryFn: api.banners, ...fresh });
 export const useStoreOffers = (api: StoreApi, params: { kind?: 'PromoCode' | 'DiscountedRange'; brandId?: string } = {}) =>
   useQuery({ queryKey: storeKeys.offers(params), queryFn: () => api.offers(params), ...fresh });
+/** The visualizer's sample rooms: every published scene (refreshed often, so a newly published room shows soon). */
+export const useStoreScenes = (api: StoreApi) => useQuery({ queryKey: storeKeys.scenes, queryFn: api.scenes, staleTime: 60_000 });
 export const useStorePackages = (api: StoreApi) => useQuery({ queryKey: storeKeys.packages, queryFn: api.packages, ...fresh });

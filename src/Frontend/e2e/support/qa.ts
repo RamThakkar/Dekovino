@@ -75,6 +75,9 @@ export function unexpectedServerErrors(): string[] {
  * Signs in to the API directly and returns a request context that sends the token. Waits
  * out the sign-in rate limit (10 a minute per address) when an earlier suite used it up.
  */
+/** The API as a guest (no sign-in), like a storefront visitor. */
+export const guestApi = (): Promise<APIRequestContext> => request.newContext({ baseURL: apiUrl })
+
 export async function apiAs(email: string, password: string = samplePassword, by: "email" | "mobile" = "email"): Promise<APIRequestContext> {
   const anonymous = await request.newContext({ baseURL: apiUrl })
   try {
