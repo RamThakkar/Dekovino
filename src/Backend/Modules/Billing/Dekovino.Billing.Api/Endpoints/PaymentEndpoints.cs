@@ -32,9 +32,9 @@ public static class PaymentEndpoints
                 TypedResults.Ok(await service.MineAsync(user.RequireUserId(), cancellationToken)))
             .WithName("GetCustomerPackages").WithSummary("Packages I bought, and whether each can still be used.");
         packages.MapPost("/{id:guid}/purchase", async Task<Ok<PaymentSessionDto>> (
-                PackagePurchaseService service, ICurrentUser user, Guid id, CancellationToken cancellationToken) =>
-                TypedResults.Ok(await service.PurchaseAsync(user.RequireUserId(), id, cancellationToken)))
-            .WithName("PurchasePackage").WithSummary("Pay for a package: opens the gateway checkout; verify it with POST /api/customer/payments/{id}/verify.");
+                PackagePurchaseService service, ICurrentUser user, Guid id, PurchasePackageRequest? request, CancellationToken cancellationToken) =>
+                TypedResults.Ok(await service.PurchaseAsync(user.RequireUserId(), id, request?.Invoice, cancellationToken)))
+            .WithValidation<PurchasePackageRequest>().WithName("PurchasePackage").WithSummary("Pay for a package: opens the gateway checkout; verify it with POST /api/customer/payments/{id}/verify.");
 
         var payments = app.MapApiGroup("customer/payments", CustomerTag).RequireAuthorization(Permissions.EndUser.OrdersPay);
         payments.MapGet("/{id:guid}", async Task<Ok<PaymentDto>> (PaymentService service, ICurrentUser user, Guid id, CancellationToken cancellationToken) =>

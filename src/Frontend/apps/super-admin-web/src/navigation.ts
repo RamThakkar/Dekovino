@@ -21,7 +21,7 @@ export const modules: { id: ModuleId; label: string; icon: string; group: string
   { id: "access", label: "Dashboard access", icon: "ShieldCheck", group: "Clients", description: "Choose the dashboards a client can view and when access expires." },
   { id: "dealers", label: "Dealer management", icon: "Store", group: "Dealers", description: "Update dealer details, assigned brands, service areas and access." },
   { id: "orders", label: "Order console", icon: "ShoppingBag", group: "Buy orders", description: "Track dealer and direct orders, overdue confirmations and follow-ups." },
-  { id: "payments", label: "Payments & subscriptions", icon: "WalletCards", group: "Payments & subscriptions", description: "View the planned payment, purchase order and invoice services." },
+  { id: "payments", label: "Payments & subscriptions", icon: "WalletCards", group: "Payments & subscriptions", description: "Online payments, tax invoices (PDF and monthly CSV) and the order billing queue." },
   { id: "notifications", label: "Notifications", icon: "Bell", group: "Notifications", description: "See order alerts and follow-up requests recorded in this workspace." },
 ]
 

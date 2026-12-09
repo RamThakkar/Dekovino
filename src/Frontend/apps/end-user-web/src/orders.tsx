@@ -1,11 +1,12 @@
 import {
   useCart, useCustomerMutation, useCustomerOrder, useCustomerOrders, usePaymentQuote,
-  type AddressInput, type CartLine, type CustomerAddress, type CustomerOrder, type OrderStatus,
+  type AddressInput, type CartLine, type CustomerAddress, type CustomerOrder, type OrderStatus, type TaxInvoiceInput,
 } from "@dekovino/api-client"
-import { fieldError, formError, useApi, useNotify, useListPage } from "@dekovino/app-shell"
+import { fieldError, formError, guessGstState, useApi, useNotify, useListPage } from "@dekovino/app-shell"
 import { Pagination } from "@dekovino/portal-kit/Pagination"
 import { useState, type FormEvent } from "react"
 import { useCustomer } from "./customer"
+import { InvoiceLink, readInvoiceChoice, TaxInvoiceFields, useInvoiceChoice } from "./invoices"
 import { completePayment, PaymentCancelled } from "./payments"
 import { day, Empty, EmptyPage, FormError, go, Icon, LoadError, Loading, Stepper, Title, money, type Place } from "./ui"
 
@@ -211,18 +212,22 @@ function PayPanel({ order }: { order: CustomerOrder }) {
   const quote = usePaymentQuote(api.customer, order.id, applied)
   const base = usePaymentQuote(api.customer, order.id)
   const shown = quote.data ?? base.data
-  const pay = useCustomerMutation(async () => completePayment(api.customer, await api.customer.payOrder(order.id, applied || null, true)))
+  const [invoiceChoice, setInvoiceChoice] = useInvoiceChoice(guessGstState(order.deliveryPincode))
+  const pay = useCustomerMutation(async (invoice: TaxInvoiceInput) =>
+    completePayment(api.customer, await api.customer.payOrder(order.id, applied || null, true, invoice)))
 
   async function submit() {
+    const invoice = readInvoiceChoice(invoiceChoice)
+    if (typeof invoice === "string") { setError(invoice); return }
     if (!accepted) { setError("Accept the confirmed quantity and the terms to pay."); return }
     setError("")
     try {
-      const payment = await pay.mutateAsync(undefined)
+      const payment = await pay.mutateAsync(invoice)
       if (payment.status === "Paid") notify.success(`Payment ${payment.code} received. Thank you.`)
       else setError(payment.failureReason ?? "The payment did not go through. Try again.")
     } catch (caught) {
       if (caught instanceof PaymentCancelled) notify.info(caught.message)
-      else setError(fieldError(caught, "promoCode") ?? formError(caught))
+      else setError(fieldError(caught, "promoCode") ?? fieldError(caught, "invoice.gstin") ?? formError(caught))
     }
   }
 
@@ -241,10 +246,11 @@ function PayPanel({ order }: { order: CustomerOrder }) {
         {!!base.data?.offers.length && <p className="tiny muted">Offers for this design: {base.data.offers.map(offer => <button key={offer.code} type="button" className="text-link" onClick={() => { setCode(offer.code); setApplied(offer.code) }}>{offer.code}</button>)}</p>}
       </div>
     </form>
+    <TaxInvoiceFields id="pay-invoice" choice={invoiceChoice} onChange={setInvoiceChoice} />
     <label className="choice-row"><input type="checkbox" checked={accepted} onChange={event => setAccepted(event.target.checked)} /><span>I accept the confirmed quantity, price and the <a className="text-link" href="#help">terms</a></span></label>
     <FormError message={error} />
     <div className="stack" style={{ marginTop: 20 }}><button type="button" className="btn" disabled={pay.isPending || (!!applied && quote.isError)} onClick={() => void submit()}>{pay.isPending ? "Opening payment…" : `Pay ${money(shown.payable, shown.currency)} online`}</button></div>
-    <p className="tiny muted">Secure payment by card or UPI.</p>
+    <p className="tiny muted">Secure payment by card or UPI. Prices include GST; your tax invoice is ready right after you pay.</p>
   </>
 }
 
@@ -285,6 +291,7 @@ export function OrderPage({ place }: { place: Place }) {
         {o.status === "Confirmed" && o.awaiting !== "Customer" && <p>Your order is confirmed and being prepared.</p>}
         {(o.status === "PaymentDone" || o.status === "OutForDelivery") && <p>Paid {money(o.amountPaid ?? o.total, o.currency)}{o.promoCode ? ` with code ${o.promoCode}` : ""}. {o.status === "PaymentDone" ? "The dealer will dispatch it soon." : "It's on the way."}</p>}
         {o.status === "Delivered" && <><p>Delivered. We hope you love your new surfaces.</p><a className="btn-outline" href="#account?feedback=1">Share feedback</a></>}
+        {o.amountPaid !== null && <InvoiceLink relatedId={o.id} />}
       </aside>
     </div>
   </section>

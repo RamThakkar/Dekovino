@@ -96,17 +96,29 @@ test("CUS-UI-003 Checkout places the order, which goes to the company for an uns
   expect((await order())).toMatchObject({ status: "Placed", route: "Direct" })
 })
 
-test("CUS-UI-004 Once the company confirms, the customer pays online", async () => {
+test("CUS-UI-004 Once the company confirms, the customer pays online and opens the tax invoice", async () => {
   const confirmed = await client.post(`/api/client/orders/${orderId}/confirm`, { data: { quantity: 1, deliveryDays: 4, total: 5000 } })
   expect(confirmed.status(), await confirmed.text()).toBe(200)
 
   await page.reload()
   await expect(page.getByRole("heading", { level: 1, name: "Confirmed · ready to pay." })).toBeVisible()
   await page.getByRole("checkbox", { name: /confirmed quantity/ }).check()
+  // The QA pincode belongs to no state, so the customer picks the place of supply.
+  await page.getByRole("button", { name: "Pay ₹5,000 online" }).click()
+  await expect(page.getByRole("alert")).toContainText("Choose your state")
+  await page.getByLabel("Your state (place of supply)").selectOption({ label: "Gujarat" })
   await page.getByRole("button", { name: "Pay ₹5,000 online" }).click()
 
   await expect(page.getByRole("heading", { level: 1, name: "Payment done." })).toBeVisible()
   expect((await order()).status).toBe("PaymentDone")
+
+  // The invoice opens in the app's PDF viewer (drawn by PDF.js in the browser).
+  await page.getByRole("button", { name: /^Tax invoice DKV\/\d\d-\d\d\/\d{6}$/ }).click()
+  const viewer = page.getByRole("dialog", { name: /^Tax invoice DKV\// })
+  await expect(viewer.getByText("Page 1 of 1")).toBeVisible()
+  await expect(viewer.getByRole("link", { name: "Download PDF" })).toHaveAttribute("download", /^DKV-\d\d-\d\d-\d{6}\.pdf$/)
+  await viewer.getByRole("button", { name: "Close" }).click()
+  await expect(viewer).toBeHidden()
 })
 
 test("CUS-UI-005 A question about the design reaches My enquiries", async () => {
@@ -136,7 +148,11 @@ let designId = ""
 test("CUS-UI-009 The customer buys a design package and sends a room photo", async () => {
   await page.evaluate(() => { location.hash = "custom" })
   await page.getByRole("button", { name: "Buy package" }).first().click()
+  const buying = page.getByRole("dialog", { name: /^Buy / })
+  await buying.getByLabel("Your state (place of supply)").selectOption({ label: "Gujarat" })
+  await buying.getByRole("button", { name: /^Pay .* online$/ }).click()
   await expect(page.getByText(/is ready to use/)).toBeVisible()
+  await expect(page.getByRole("button", { name: /^Tax invoice DKV\// }).first()).toBeVisible()
 
   await page.getByRole("button", { name: "Request a design" }).click()
   const sheet = page.getByRole("dialog", { name: "Request a custom design" })

@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { PageParams } from '../paging';
 import type { BillingApi } from './api';
-import type { BillingQueueFilter, PaymentStatus } from './schemas';
+import type { BillingQueueFilter, InvoiceKind, PaymentStatus } from './schemas';
 
 export const billingKeys = {
   all: ['billing'] as const,
@@ -9,6 +9,7 @@ export const billingKeys = {
   payments: (params: object) => [...billingKeys.all, 'payments', params] as const,
   queue: (params: object) => [...billingKeys.all, 'queue', params] as const,
   paymentSummary: ['billing', 'payment-summary'] as const,
+  invoices: (params: object) => [...billingKeys.all, 'invoices', params] as const,
 };
 
 export const usePackages = (api: BillingApi, params: { search?: string; isActive?: boolean } & PageParams = {}) =>
@@ -30,3 +31,5 @@ export const usePayments = (api: BillingApi, params: { status?: PaymentStatus; p
 export const usePaymentSummary = (api: BillingApi) => useQuery({ queryKey: billingKeys.paymentSummary, queryFn: api.paymentSummary });
 export const useBillingQueue = (api: BillingApi, params: { filter?: BillingQueueFilter; search?: string } & PageParams = {}) =>
   useQuery({ queryKey: billingKeys.queue(params), queryFn: () => api.queue(params), placeholderData: (prev) => prev });
+export const useInvoices = (api: BillingApi, params: { search?: string; kind?: InvoiceKind; month?: string } & PageParams = {}) =>
+  useQuery({ queryKey: billingKeys.invoices(params), queryFn: () => api.invoices(params), placeholderData: (prev) => prev });

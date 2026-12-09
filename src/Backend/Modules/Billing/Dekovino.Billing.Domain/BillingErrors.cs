@@ -16,4 +16,6 @@ public static class BillingErrors
     public const string PaymentNotVerified = "billing.payment_not_verified";
     public const string GatewayError = "billing.gateway_error";
     public const string UnknownPurpose = "billing.unknown_purpose";
+    public const string InvoiceNotFound = "billing.invoice_not_found";
+    public const string InvalidMonth = "billing.invalid_month";
 }

@@ -30,6 +30,7 @@ export {
   fileProblem, isEmail, isGstin, isIndianMobile, isMoney, isPhone, isPincode, isTodayOrLater, passwordProblem,
   type FileRule,
 } from './validation/rules';
+export { GST_STATES, guessGstState, gstStateCode, gstStateName } from './validation/gst-states';
 
 // Theme
 export { ThemeProvider, useTheme, type Theme } from './theme/ThemeProvider';

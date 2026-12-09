@@ -1,3 +1,4 @@
+using Dekovino.Billing.Contracts;
 using Dekovino.BuildingBlocks.Abstractions.Values;
 using Dekovino.Marketing.Contracts;
 using Dekovino.Ordering.Application.Orders;
@@ -61,8 +62,11 @@ public sealed record PaymentQuoteDto(
     Guid OrderId, int ConfirmedQuantity, int DeliveryDays, decimal Total, string? PromoCode, decimal Discount, decimal Payable, string Currency,
     IReadOnlyList<PromoOffer> Offers);
 
-/// <summary>Pay a confirmed order: accept the confirmed quantity and the terms, optionally with a promo code.</summary>
-public sealed record PayOrderRequest(string? PromoCode, bool AcceptTerms);
+/// <summary>
+/// Pay a confirmed order: accept the confirmed quantity and the terms, optionally with a promo
+/// code; <see cref="Invoice"/>: the customer's choices for the tax invoice (state, and a business with its GSTIN).
+/// </summary>
+public sealed record PayOrderRequest(string? PromoCode, bool AcceptTerms, TaxInvoiceDetails? Invoice = null);
 
 public sealed class SetCartLineRequestValidator : AbstractValidator<SetCartLineRequest>
 {
@@ -99,5 +103,19 @@ public sealed class PayOrderRequestValidator : AbstractValidator<PayOrderRequest
     {
         RuleFor(x => x.AcceptTerms).Equal(true).WithMessage("Accept the confirmed quantity and the terms to pay.");
         RuleFor(x => x.PromoCode).MaximumLength(150);
+        When(x => x.Invoice is not null, () =>
+        {
+            RuleFor(x => x.Invoice!.StateCode).Must(c => string.IsNullOrWhiteSpace(c) || GstStates.IsValidCode(c))
+                .WithMessage("Choose the state from the list.");
+            When(x => !string.IsNullOrWhiteSpace(x.Invoice!.Gstin) || !string.IsNullOrWhiteSpace(x.Invoice!.CompanyName)
+                || !string.IsNullOrWhiteSpace(x.Invoice!.BillingAddress), () =>
+            {
+                RuleFor(x => x.Invoice!.Gstin).Must(Gstin.IsValid).WithMessage("Enter a valid 15-character GSTIN.");
+                RuleFor(x => x.Invoice!.CompanyName).NotEmpty().WithMessage("Enter the registered business name.")
+                    .MaximumLength(TaxInvoiceLimits.CompanyNameMaxLength);
+                RuleFor(x => x.Invoice!.BillingAddress).NotEmpty().WithMessage("Enter the billing address.")
+                    .MaximumLength(TaxInvoiceLimits.BillingAddressMaxLength);
+            });
+        });
     }
 }

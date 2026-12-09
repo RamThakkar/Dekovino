@@ -3,15 +3,17 @@ import { QueryState, useApi, useListPage, useSession } from "@dekovino/app-shell
 import { FeedbackTable } from "@dekovino/portal-kit/FeedbackTable"
 import { SelectControl } from "@dekovino/portal-kit/SelectControl"
 import { useState } from "react"
+import { InvoiceList } from "./InvoiceList"
 import { can } from "./permissions"
 import { AccessRestricted, Filters, Heading, ListPager, Status, formatDate, money, words, type IconType } from "./shared"
 
-const tabs = [{ key: "payments", label: "Online payments" }, { key: "queue", label: "Order billing queue" }] as const
+const tabs = [{ key: "payments", label: "Online payments" }, { key: "invoices", label: "Tax invoices" }, { key: "queue", label: "Order billing queue" }] as const
 const purposes: Record<string, string> = { order: "Customer order", package: "Design package" }
 
 /**
  * Payments & subscriptions on the API: every online payment through the gateway (Razorpay),
- * the order billing queue (quotes pending, payment activity) and the package prices.
+ * the tax invoices issued for them, the order billing queue (quotes pending, payment activity)
+ * and the package prices.
  * Read-only: payments are recorded by the gateway; an order's payment is moved in the order
  * console. Follows SuperAdmin.Payments.View.
  */
@@ -35,7 +37,7 @@ export function PaymentConsole({ Icon }: { Icon: IconType }) {
 
   return <section className="shared-catalogue feedback-console">
     <Heading Icon={Icon} eyebrow="Admin / Payments & subscriptions" title="Payments & subscriptions"
-      description="Online payments through the gateway, orders waiting for a quote or payment, and package prices."
+      description="Online payments through the gateway, their tax invoices, orders waiting for a quote or payment, and package prices."
       back={() => { location.hash = "overview" }} backLabel="Back to dashboard" />
     <div className="payment-summary" aria-label="Payment summary">
       <article><small>Collected online</small><strong>{money(summary.data?.collected ?? 0, summary.data?.currency)}</strong><span>{summary.data?.paidCount ?? 0} paid payments</span></article>
@@ -62,6 +64,7 @@ export function PaymentConsole({ Icon }: { Icon: IconType }) {
           ]} />
           <ListPager list={paymentList} total={page.totalCount} label="payments" busy={payments.isPlaceholderData} /></>}</QueryState>
       </>
+      : tab === "invoices" ? <InvoiceList Icon={Icon} />
       : <>
           <Filters label="Billing queue filters">
             <label>Search orders<input {...queueList.searchProps} placeholder="Order, customer, product or design code" /></label>

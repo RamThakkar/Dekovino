@@ -1,12 +1,13 @@
 import {
   useAcknowledgeNotification, useCustomerDesignRequests, useCustomerEnquiries, useCustomerMutation, useCustomerOrders, useMyNotifications, usePackagePurchases, useStorePackages, useWishlist,
-  type CustomerAddress, type DesignRequest, type Enquiry, type WishlistItem,
+  type CustomerAddress, type DesignRequest, type Enquiry, type Package, type TaxInvoiceInput, type WishlistItem,
 } from "@dekovino/api-client"
 import { FILE_RULES, fieldError, fileProblem, formError, isEmail, isPincode, useApi, useNotify, useListPage } from "@dekovino/app-shell"
 import { Pagination } from "@dekovino/portal-kit/Pagination"
 import { useState, type FormEvent } from "react"
 import { useCustomer } from "./customer"
 import { AddressFields, orderStatusLabel, readAddress, SignInFirst } from "./orders"
+import { InvoiceLink, readInvoiceChoice, TaxInvoiceFields, useInvoiceChoice } from "./invoices"
 import { completePayment, PaymentCancelled } from "./payments"
 import { useRoomLookup } from "./my-rooms"
 import { readVisuals } from "./rooms"
@@ -242,17 +243,12 @@ export function CustomDesigns() {
   const requests = useCustomerDesignRequests(api.customer, customer.signedIn)
   const [error, setError] = useState("")
   const [requesting, setRequesting] = useState(false)
-  const buy = useCustomerMutation(async (id: string) => completePayment(api.customer, await api.customer.buyPackage(id)))
+  const [buying, setBuying] = useState<Package | null>(null)
   const raise = useCustomerMutation(async ({ packageId, title, brief, file }: { packageId: string; title: string; brief: string | null; file: File | null }) =>
     api.customer.requestDesign({ packageId, title, brief, referenceImageUploadKey: file ? await api.files.upload("design-reference", file) : null }))
   const usable = (purchases.data ?? []).filter(item => item.isUsable)
 
-  const purchase = (id: string, name: string) => customer.whenSignedIn(() => {
-    void buy.mutateAsync(id).then(
-      payment => (payment.status === "Paid" ? notify.success(`${name} is ready to use. Send your room details below.`) : notify.error(payment.failureReason ?? "The payment did not go through.")),
-      caught => (caught instanceof PaymentCancelled ? notify.info(caught.message) : notify.error(caught)),
-    )
-  })
+  const purchase = (item: Package) => customer.whenSignedIn(() => setBuying(item))
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -277,7 +273,7 @@ export function CustomDesigns() {
     {packages.isPending ? <Loading label="packages" /> : packages.isError ? <LoadError error={packages.error} retry={() => void packages.refetch()} />
       : packages.data.length ? <div className="source-product-grid">{packages.data.map(item => <article key={item.id} className="panel promotion-card">
         <span className="tag">Valid {item.validityDays} days</span><h3>{item.name}</h3>{item.description && <p>{item.description}</p>}<p><strong>{money(item.price, item.currency)}</strong></p>
-        <button type="button" className="btn" disabled={buy.isPending} onClick={() => purchase(item.id, item.name)}>{buy.isPending && buy.variables === item.id ? "Opening payment…" : "Buy package"}</button>
+        <button type="button" className="btn" onClick={() => purchase(item)}>Buy package</button>
       </article>)}</div> : <p>No design packages are on offer right now.</p>}
 
     {customer.signedIn && <>
@@ -285,6 +281,7 @@ export function CustomDesigns() {
       {purchases.data?.length ? purchases.data.map(item => <article key={item.id} className="panel order-card">
         <span className="tag">{item.isUsable ? "Ready to use" : item.usedAtUtc ? `Used ${day(item.usedAtUtc)}` : "Expired"}</span>
         <h3 style={{ margin: "10px 0" }}>{item.packageName}</h3><p>Bought {day(item.purchasedAtUtc)} for {money(item.price, item.currency)} · Valid until {day(item.validUntil)}</p>
+        <InvoiceLink relatedId={item.id} />
       </article>) : <p>Buy a package to request a custom design.</p>}
 
       <h2 style={{ marginTop: 40 }}>Your design requests</h2>
@@ -302,6 +299,8 @@ export function CustomDesigns() {
     </>}
     {!customer.signedIn && <p style={{ marginTop: 24 }}><button type="button" className="text-link" onClick={customer.openSignIn}>Sign in</button> to see your packages and requests.</p>}
 
+    {buying && <BuyPackageSheet item={buying} onClose={() => setBuying(null)} />}
+
     {requesting && <Sheet title="Request a custom design" onClose={() => setRequesting(false)}>
       <form className="form" noValidate onSubmit={event => void submit(event)}>
         <div className="form-field"><label htmlFor="design-package">Package</label><select id="design-package" name="packageId">{usable.map(item => <option key={item.id} value={item.packageId}>{item.packageName} · valid until {day(item.validUntil)}</option>)}</select></div>
@@ -313,6 +312,39 @@ export function CustomDesigns() {
       </form>
     </Sheet>}
   </section>
+}
+
+/** "Buy package": the price, the tax invoice choices, then the online payment. */
+function BuyPackageSheet({ item, onClose }: { item: Package; onClose: () => void }) {
+  const api = useApi()
+  const notify = useNotify()
+  const [choice, setChoice] = useInvoiceChoice()
+  const [error, setError] = useState("")
+  const buy = useCustomerMutation(async (invoice: TaxInvoiceInput) => completePayment(api.customer, await api.customer.buyPackage(item.id, invoice)))
+
+  async function pay() {
+    const invoice = readInvoiceChoice(choice)
+    if (typeof invoice === "string") { setError(invoice); return }
+    setError("")
+    try {
+      const payment = await buy.mutateAsync(invoice)
+      if (payment.status === "Paid") { notify.success(`${item.name} is ready to use. Send your room details below.`); onClose() }
+      else setError(payment.failureReason ?? "The payment did not go through. Try again.")
+    } catch (caught) {
+      if (caught instanceof PaymentCancelled) notify.info(caught.message)
+      else setError(fieldError(caught, "invoice.gstin") ?? formError(caught))
+    }
+  }
+
+  return <Sheet title={`Buy ${item.name}`} onClose={onClose}>
+    <p>{item.description ?? "A custom design by a DEKOVINO designer."} Valid {item.validityDays} days.</p>
+    <dl className="pay-summary"><div className="pay-total"><dt>To pay (GST included)</dt><dd>{money(item.price, item.currency)}</dd></div></dl>
+    <form className="form" noValidate onSubmit={event => { event.preventDefault(); void pay() }}>
+      <TaxInvoiceFields id="package-invoice" choice={choice} onChange={setChoice} />
+      <FormError message={error} />
+      <button type="submit" className="btn" disabled={buy.isPending}>{buy.isPending ? "Opening payment…" : `Pay ${money(item.price, item.currency)} online`}</button>
+    </form>
+  </Sheet>
 }
 
 export function Notifications() {

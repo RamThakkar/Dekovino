@@ -1,4 +1,5 @@
-import { afterEach, beforeEach, describe, expect, it, http, HttpResponse, screen, setupMockServer, vi, waitFor, within } from "@dekovino/testing"
+import { vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, http, HttpResponse, screen, setupMockServer, waitFor, within } from "@dekovino/testing"
 import { fixtures, renderInApp, testApiBaseUrl as api } from "@dekovino/app-shell/testing"
 import { ThemeProvider } from "@dekovino/app-shell"
 import type { Cart, CustomerOrder, CustomerProfile, DesignLook, DesignRequest, StoreProduct } from "@dekovino/api-client"
@@ -7,6 +8,12 @@ import App from "./App"
 const id = (n: number) => `1a2b3c4d-5e6f-0718-293a-4b5c6d7e8f${String(n).padStart(2, "0")}`
 const paged = <T,>(items: T[]) => ({ items, totalCount: items.length, pageNumber: 1, pageSize: 24, totalPages: 1 })
 const server = setupMockServer()
+
+// jsdom can't draw PDFs: the PDF.js part of the invoice viewer is replaced; the popup itself is real.
+vi.mock("../../../packages/portal-kit/src/pdf-document", async () => {
+  const { PdfShell } = await import("../../../packages/portal-kit/src/pdf-shell")
+  return { default: (props: Omit<Parameters<typeof PdfShell>[0], "children">) => <PdfShell {...props}><p>Pages of {props.file.title}</p></PdfShell> }
+})
 
 const category = { id: id(1), slug: "laminates", name: "Laminates", brandCount: 1, productCount: 1 }
 const brand = { id: id(2), name: "Alpha Gloss", categoryIds: [id(1)], thumbnailUrl: null, productCount: 1, catalogueCount: 0 }
@@ -44,6 +51,8 @@ async function hmac(secret: string, text: string) {
 function stubBrowser() {
   vi.stubGlobal("matchMedia", (query: string) => ({ matches: false, media: query, addEventListener: () => undefined, removeEventListener: () => undefined, addListener: () => undefined, removeListener: () => undefined, onchange: null, dispatchEvent: () => false }))
   vi.stubGlobal("scrollTo", () => undefined)
+  // jsdom has no object URLs (the invoice PDF opens from one).
+  Object.assign(URL, { createObjectURL: () => "blob:invoice", revokeObjectURL: () => undefined })
 }
 beforeEach(stubBrowser)
 afterEach(() => { vi.unstubAllGlobals(); history.replaceState(null, "", "/") })
@@ -112,6 +121,16 @@ function backend({ cart: startCart = [] as Cart["lines"], current = order(), sce
     http.post(`${api}/api/customer/orders/:id/payment`, async ({ request }) => {
       calls.push(`pay ${JSON.stringify(await request.json())}`)
       return HttpResponse.json({ paymentId: id(50), code: "PAY-0001", gateway: "Fake", gatewayOrderId: "fake_order_1", amount: 8100, currency: "INR", checkoutData: { orderId: "fake_order_1" }, expiresAtUtc: null })
+    }),
+    http.get(`${api}/api/customer/invoices/preferences`, () => HttpResponse.json({ stateCode: null, companyName: null, gstin: null, billingAddress: null })),
+    http.get(`${api}/api/customer/invoices`, () => HttpResponse.json(paged(placed.amountPaid === null ? [] : [{
+      id: id(80), number: "DKV/26-27/000001", invoiceDate: "2026-10-02", kind: "Business", purpose: "order", relatedId: placed.id, reference: placed.code,
+      paymentCode: "PAY-0001", buyerName: "Asha Patel", buyerCompany: "Patel Interiors LLP", buyerGstin: "24AAMFI3667H1Z5", placeOfSupply: "24",
+      placeOfSupplyName: "Gujarat", taxableValue: 6864.41, cgst: 617.8, sgst: 617.79, igst: 0, total: 8100, currency: "INR", issuedAtUtc: "2026-10-02T09:01:00Z",
+    }]))),
+    http.get(`${api}/api/customer/invoices/:id/pdf`, ({ params }) => {
+      calls.push(`invoice-pdf ${String(params.id)}`)
+      return new HttpResponse("%PDF-1.4", { headers: { "Content-Type": "application/pdf" } })
     }),
     http.post(`${api}/api/customer/payments/:id/verify`, async ({ request }) => {
       const body = await request.json() as { gatewayOrderId: string; gatewayPaymentId: string; signature: string }
@@ -232,10 +251,30 @@ describe("Customer storefront", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("Accept the confirmed quantity")
 
     await user.click(screen.getByRole("checkbox", { name: /confirmed quantity/ }))
+
+    // The state comes from the delivery pincode (380009, Gujarat); a GST invoice needs a valid GSTIN.
+    expect(screen.getByLabelText("Your state (place of supply)")).toHaveValue("24")
+    await user.click(screen.getByRole("checkbox", { name: "I need a GST invoice for my business" }))
+    await user.type(screen.getByLabelText("Registered business name"), "Patel Interiors LLP")
+    await user.type(screen.getByLabelText("GSTIN"), "24aamfi3667h1z4")
+    await user.type(screen.getByLabelText("Billing address"), "4 CG Road, Ahmedabad 380009")
+    await user.click(screen.getByRole("button", { name: /Pay ₹8,100 online/ }))
+    expect(await screen.findByRole("alert")).toHaveTextContent("Enter a valid 15-character GSTIN")
+    await user.clear(screen.getByLabelText("GSTIN"))
+    await user.type(screen.getByLabelText("GSTIN"), "24AAMFI3667H1Z5")
+
     await user.click(screen.getByRole("button", { name: /Pay ₹8,100 online/ }))
     await waitFor(() => expect(calls).toContain("verify-payment fake_order_1 signed"))
-    expect(calls).toContain(`pay ${JSON.stringify({ promoCode: "OAK10", acceptTerms: true })}`)
+    expect(calls).toContain(`pay ${JSON.stringify({ promoCode: "OAK10", acceptTerms: true, invoice: {
+      stateCode: "24", companyName: "Patel Interiors LLP", gstin: "24AAMFI3667H1Z5", billingAddress: "4 CG Road, Ahmedabad 380009" } })}`)
     expect(await screen.findByRole("heading", { level: 1, name: "Payment done." })).toBeInTheDocument()
+
+    // The tax invoice opens in the app's PDF viewer.
+    await user.click(await screen.findByRole("button", { name: "Tax invoice DKV/26-27/000001" }))
+    const viewer = await screen.findByRole("dialog", { name: "Tax invoice DKV/26-27/000001" })
+    expect(calls).toContain(`invoice-pdf ${id(80)}`)
+    expect(await within(viewer).findByText("Pages of Tax invoice DKV/26-27/000001")).toBeInTheDocument()
+    expect(within(viewer).getByRole("link", { name: "Download PDF" })).toHaveAttribute("download", "DKV-26-27-000001.pdf")
   })
 
   it("sends a question about a design", async () => {

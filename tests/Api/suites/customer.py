@@ -1,4 +1,6 @@
 """The storefront (guests) and the end-user journey: account, cart, checkout, payment, enquiries, custom designs."""
+import re
+
 from qa import data
 from qa.framework import FUNCTIONAL, NEGATIVE, P1, P2, P3, SECURITY, VALIDATION, Suite
 from qa.steps import notice_kinds, pay, upload_png, webhook
@@ -425,6 +427,76 @@ def _(t):
     t.check(other, "another order exists")
     t.status(t.get(f"/api/customer/orders/{other['id']}", "customer"), 404)
     t.status(t.get(f"/api/customer/orders/{t.ctx.dealer_order['id']}", "customer2"), 404)
+
+
+def invoice_of(t, as_, related_id):
+    r = t.status(t.get(f"/api/customer/invoices?relatedId={related_id}", as_), 200)
+    return r.items[0] if r.items else None
+
+
+def tax_adds_up(invoice):
+    """Taxable + GST = total; CGST and SGST within the seller's state (24), IGST otherwise."""
+    gst = invoice["cgst"] + invoice["sgst"] + invoice["igst"]
+    if round(invoice["taxableValue"] + gst, 2) != round(invoice["total"], 2):
+        return False
+    if abs(invoice["taxableValue"] * 0.18 - gst) > 0.02:
+        return False
+    return (invoice["igst"] == 0 and invoice["cgst"] > 0) if invoice["placeOfSupply"] == "24" else (invoice["cgst"] == 0 and invoice["igst"] > 0)
+
+
+@S.case("The paid order has a tax invoice", priority=P1, needs=("order_paid",),
+        expected="One invoice DKV/yy-yy/nnnnnn for 5400 (GST included) from IONS Technograph LLP; the tax split adds up; the customer is told")
+def _(t):
+    oid = t.ctx.dealer_order["id"]
+    i = invoice_of(t, "customer", oid)
+    t.check(i, "an invoice for the order")
+    t.check(re.fullmatch(r"DKV/\d\d-\d\d/\d{6}", i["number"]), "the GST number format (16 characters)", i["number"])
+    t.check(i["total"] == 5400 and i["kind"] == "Consumer" and i["purpose"] == "order" and i["reference"] == t.ctx.dealer_order["code"],
+            "the amount paid, to the customer", i)
+    t.check(tax_adds_up(i), "taxable value + GST = total, split by the place of supply", i)
+    t.check("invoice-issued" in notice_kinds(t, "customer", oid), "the customer is told the invoice is ready")
+    t.ctx.order_invoice = i
+
+
+@S.case("Download the invoice as a PDF", priority=P1, needs=("order_invoice",), expected="200 application/pdf, a PDF file named after the number")
+def _(t):
+    i = t.ctx.order_invoice
+    r = t.status(t.get(f"/api/customer/invoices/{i['id']}/pdf", "customer"), 200)
+    t.check(r.headers.get("content-type", "").startswith("application/pdf"), "a PDF", r.headers)
+    t.check("%PDF" in str(r.json), "PDF content", r.json)
+    t.check(i["number"].replace("/", "-") in r.headers.get("content-disposition", ""), "named after the invoice", r.headers)
+
+
+@S.case("Another customer can't see or download my invoice", kind=SECURITY, priority=P1, needs=("order_invoice",), expected="Not listed; 404")
+def _(t):
+    t.check(invoice_of(t, "customer2", t.ctx.dealer_order["id"]) is None, "not listed for another customer")
+    t.status(t.get(f"/api/customer/invoices/{t.ctx.order_invoice['id']}/pdf", "customer2"), 404)
+
+
+@S.case("A GST invoice for a business needs a valid GSTIN, name and address", kind=VALIDATION, priority=P1, needs=("direct_order",),
+        expected="400 with field errors for a bad GSTIN, a missing business name, and a state that isn't listed")
+def _(t):
+    did = t.ctx.direct_order["id"]
+    bad = {"stateCode": "99", "companyName": "", "gstin": "27AAPFU0939F1ZX", "billingAddress": "4 Link Road, Mumbai 400053"}
+    r = t.status(t.post(f"/api/customer/orders/{did}/payment", "customer", {"promoCode": None, "acceptTerms": True, "invoice": bad}), 400)
+    errors = {k.lower() for k in (r.field("errors") or {})}
+    t.check({"invoice.gstin", "invoice.companyname", "invoice.statecode"} <= errors, "field errors for each", r.json)
+
+
+@S.case("Pay with a GST invoice for a business in another state", priority=P1, needs=("direct_order",),
+        expected="Paid; a Business invoice to the company with its GSTIN, place of supply Maharashtra (27), IGST only; remembered for next time")
+def _(t):
+    did = t.ctx.direct_order["id"]
+    business = {"stateCode": "27", "companyName": "QA Interiors LLP", "gstin": "27aapfu0939f1zv", "billingAddress": "4 Link Road, Andheri West, Mumbai 400053"}
+    s = t.status(t.post(f"/api/customer/orders/{did}/payment", "customer", {"promoCode": None, "acceptTerms": True, "invoice": business}), 200)
+    t.check(t.status(pay(t, "customer", s.json), 200).field("status") == "Paid", "paid")
+    i = invoice_of(t, "customer", did)
+    t.check(i and i["kind"] == "Business" and i["buyerGstin"] == "27AAPFU0939F1ZV" and i["buyerCompany"] == "QA Interiors LLP", "made out to the business", i)
+    t.check(i["placeOfSupply"] == "27" and i["igst"] > 0 and i["cgst"] == 0 and tax_adds_up(i), "IGST for another state", i)
+    p = t.status(t.get("/api/customer/invoices/preferences", "customer"), 200)
+    t.check(p.field("gstin") == "27AAPFU0939F1ZV" and p.field("companyName") == "QA Interiors LLP" and p.field("stateCode") == "27",
+            "the business is remembered", p.json)
+    t.ctx.business_invoice = i
 
 
 # ====================================================================== Enquiries, packages, custom designs, requests

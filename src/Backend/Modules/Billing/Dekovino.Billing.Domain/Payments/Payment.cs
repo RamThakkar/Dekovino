@@ -74,6 +74,9 @@ public sealed class Payment : AuditableAggregate
 
     public DateTimeOffset? FulfilledAtUtc { get; private set; }
 
+    /// <summary>What the tax invoice needs once this is paid (buyer, line, the customer's GST choices).</summary>
+    public PaymentInvoiceInput? Invoice { get; private set; }
+
     public static Payment Start(
         string code,
         string purpose,
@@ -84,7 +87,8 @@ public sealed class Payment : AuditableAggregate
         string currency,
         string gateway,
         string gatewayOrderId,
-        IReadOnlyDictionary<string, string>? details)
+        IReadOnlyDictionary<string, string>? details,
+        PaymentInvoiceInput? invoice = null)
     {
         if (amount <= 0)
         {
@@ -110,6 +114,7 @@ public sealed class Payment : AuditableAggregate
             GatewayOrderId = Text(gatewayOrderId, GatewayIdMaxLength),
             Status = PaymentStatus.Pending,
             Details = details is null ? new Dictionary<string, string>() : new Dictionary<string, string>(details),
+            Invoice = invoice,
         };
     }
 
@@ -148,3 +153,22 @@ public sealed class Payment : AuditableAggregate
             ? value.Trim()
             : throw new DomainException($"A payment value is missing or longer than {maxLength} characters.", BillingErrors.Required);
 }
+
+/// <summary>
+/// The invoice details kept with a payment until it is paid. Buyer* are the customer's own
+/// details (and the delivery address for an order); StateCode, CompanyName, Gstin and
+/// BillingAddress are what the customer chose for the invoice.
+/// </summary>
+public sealed record PaymentInvoiceInput(
+    string? BuyerName,
+    string? BuyerEmail,
+    string? BuyerMobile,
+    string? BuyerAddress,
+    string? BuyerPincode,
+    string? StateCode,
+    string? CompanyName,
+    string? Gstin,
+    string? BillingAddress,
+    string? Description,
+    decimal Quantity,
+    decimal Discount);
