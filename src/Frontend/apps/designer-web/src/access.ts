@@ -12,6 +12,7 @@ const area = (name: string) => ({ view: `SuperAdmin.${name}.View`, add: `SuperAd
 const needs: Record<ModuleId, Partial<Record<ModuleAction, string>>> = {
   overview: { view: workspace },
   designs: { view: workspace, edit: "Designer.Designs.Edit" },
+  scenes: { view: "Designer.Scenes.Edit", edit: "Designer.Scenes.Edit" },
   notifications: { view: workspace },
   products: area("Products"),
   banners: area("Banners"),

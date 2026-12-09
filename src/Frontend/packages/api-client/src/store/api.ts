@@ -2,6 +2,7 @@ import type { HttpClient } from '../http';
 import { bannerSchema, type Banner } from '../catalogue/schemas';
 import { packageSchema, type Package } from '../billing/schemas';
 import { pagedSchema } from '../paging';
+import { storeSceneSchema, type StoreScene } from '../scenes/schemas';
 import {
   storeBrandSchema, storeCatalogueSchema, storeCategorySchema, storeFiltersSchema, storeOfferSchema, storePincodeSchema, storeProductDetailSchema, storeProductSchema,
   type StoreBrand, type StoreCatalogue, type StoreCategory, type StoreFilters, type StoreOffer, type StorePincode, type StoreProductDetail, type StoreProductParams,
@@ -25,6 +26,7 @@ export function createStoreApi(http: HttpClient) {
     banners: async (): Promise<Banner[]> => bannerSchema.array().parse(await http.get<unknown>('/api/store/banners')),
     offers: async (params: { kind?: 'PromoCode' | 'DiscountedRange'; brandId?: string } = {}): Promise<StoreOffer[]> =>
       storeOfferSchema.array().parse(await http.get<unknown>('/api/store/offers', { query: { ...params } })),
+    scenes: async (): Promise<StoreScene[]> => storeSceneSchema.array().parse(await http.get<unknown>('/api/store/scenes')),
     packages: async (): Promise<Package[]> => packageSchema.array().parse(await http.get<unknown>('/api/store/packages')),
     pincode: async (code: string): Promise<StorePincode> => storePincodeSchema.parse(await http.get<unknown>(`/api/store/pincodes/${enc(code)}`)),
   };

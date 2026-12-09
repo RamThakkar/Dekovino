@@ -8,7 +8,8 @@ import { useState, type FormEvent } from "react"
 import { useCustomer } from "./customer"
 import { AddressFields, orderStatusLabel, readAddress, SignInFirst } from "./orders"
 import { completePayment, PaymentCancelled } from "./payments"
-import { readVisuals, roomById } from "./rooms"
+import { useRoomLookup } from "./my-rooms"
+import { readVisuals } from "./rooms"
 import { day, Empty, FormError, go, Icon, LoadError, Loading, money, Sheet, Title, type Place } from "./ui"
 
 const enquiryStatus: Record<Enquiry["status"], string> = { AwaitingClient: "Waiting for an answer", Answered: "Answered", Closed: "Closed" }
@@ -23,6 +24,7 @@ export function Account({ place }: { place: Place }) {
   const designs = useCustomerDesignRequests(api.customer, customer.signedIn)
   const [feedback, setFeedback] = useState(place.query.get("feedback") === "1")
   const visuals = readVisuals()
+  const roomLookup = useRoomLookup()
   const saved = wishlist.data ?? []
   const latestOrder = orders.data?.items[0]
   const latestEnquiry = enquiries.data?.[0]
@@ -42,7 +44,7 @@ export function Account({ place }: { place: Place }) {
     <p className="space-intro">{customer.profile?.name ? `Hello, ${customer.profile.name}. ` : ""}Find your saved ideas and pick up where you left off.</p>
     <section className="space-section" aria-labelledby="space-saved-title"><h2 id="space-saved-title">Saved ideas</h2><div className="space-saved-grid">
       {savedLink("Wishlist", "#saved", saved.length, saved.length ? "Revisit your saved products." : "Save products with the heart while you browse.", "Heart", saved.map(item => item.thumbnailUrl).slice(-3))}
-      {savedLink("Saved visualizations", "#visuals", visuals.length, visuals.length ? "Return to your saved room designs." : "Save a room design from the visualizer.", "ScanEye", visuals.map(item => roomById(item.roomId).image).slice(-3))}
+      {savedLink("Saved visualizations", "#visuals", visuals.length, visuals.length ? "Return to your saved room designs." : "Save a room design from the visualizer.", "ScanEye", visuals.flatMap(item => { const image = roomLookup.find(item.roomId)?.image; return image ? [image] : [] }).slice(-3))}
     </div></section>
     {customer.signedIn && <section className="space-section" aria-labelledby="space-activity-title"><h2 id="space-activity-title">Your activity</h2><div className="space-activity-list">
       {activity("Orders", "#orders", "Package", orders.data?.totalCount, latestOrder ? `Latest order ${latestOrder.code} · ${orderStatusLabel(latestOrder)}` : "No orders yet. Your orders and their status will appear here.")}

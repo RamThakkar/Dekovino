@@ -60,11 +60,11 @@ function RequestDetail({ request }: { request: DesignRequest }) {
       </section>
     </div>
     {request.status === "Assigned" && <section className="upload-panel"><div><p className="eyebrow">Next step</p><h3>Start this design</h3><p>Starting tells the platform you are working on it.</p></div><span /><Button icon="PencilRuler" disabled={!canEdit || busy} onClick={() => run(actions.start.mutateAsync(request.id), `${request.code} is in progress.`)}>Start design</Button></section>}
-    {request.status === "InProgress" && request.isReadyToReturn && <p className="feedback">{request.hotspots.length ? "Hotspots saved." : "Final image attached."} Select Return to customer to complete this request.</p>}
+    {request.status === "InProgress" && request.isReadyToReturn && !request.hotspots.length && <p className="feedback">Final image attached. Select Return to customer to complete this request.</p>}
     {(request.status === "InProgress" || request.status === "Delivered") && <HotspotEditor key={`${request.id}-${request.hotspots.length}`} request={request} canEdit={canEdit} />}
-    {(request.status === "InProgress" || request.status === "Delivered") && <section className="upload-panel">
+    {(request.status === "InProgress" || (request.status === "Delivered" && request.hasResultImage)) && <section className="upload-panel">
       <div><p className="eyebrow">Final image (optional)</p><h3>{request.hasResultImage ? "Final image attached" : request.hotspots.length ? "Add a finished picture too" : "Or attach a finished image"}</h3>
-        {request.resultImageUrl ? <a href={request.resultImageUrl} target="_blank" rel="noreferrer">Open the attached image</a> : <p>{request.hotspots.length ? "Not needed: the customer gets the room with your hotspots and picks." : "For a request without a room photo. PNG, JPG or WebP, up to 12 MB."}</p>}</div>
+        {request.resultImageUrl ? <a href={request.resultImageUrl} target="_blank" rel="noreferrer">Open the attached image</a> : <p>{request.referenceImageUrl ? "Not needed: Publish to customer sends the room with your areas and picks." : "For a request without a room photo. PNG, JPG or WebP, up to 12 MB."}</p>}</div>
       {request.status === "InProgress" ? <>
         <label className="button button-quiet" aria-disabled={!canEdit || busy}><LocalIcon name="Paperclip" size={18} /><span>{actions.attachImage.isPending ? "Uploading…" : request.hasResultImage ? "Replace image" : "Choose image"}</span><input aria-label="Final image" disabled={!canEdit || busy} type="file" accept={IMAGE_TYPES.join(",")} onChange={event => void attach(event).catch(() => undefined)} /></label>
         <Button icon="Send" disabled={!canEdit || busy || !request.isReadyToReturn} onClick={() => run(actions.returnToCustomer.mutateAsync(request.id), `${request.code} was returned to ${request.customerName}.`)}>Return to customer</Button>

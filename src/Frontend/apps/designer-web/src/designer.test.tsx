@@ -45,6 +45,12 @@ function backend(initial: DesignRequest, user = designer) {
     }),
     http.get(`${api}/api/store/products`, () => HttpResponse.json(paged([oak] as never[]))),
     http.get(`${api}/api/store/products/:id`, () => HttpResponse.json({ product: oak, description: null, catalogue: null, related: [] })),
+    http.get(`${api}/api/designer/scenes/vocabulary`, () => HttpResponse.json({ roomTypes: ["Kitchen"], surfaceTypes: ["Upper cabinet"] })),
+    http.post(`${api}/api/designer/design-requests/:id/publish`, async ({ request: r }) => {
+      const body = await r.json() as { hotspots: DesignRequest["hotspots"] }
+      calls.push(`publish ${JSON.stringify(body.hotspots.map(h => ({ name: h.name, type: h.surfaceType, pick: h.pickProductId })))}`)
+      return save({ hotspots: body.hotspots, status: "Delivered", deliveredAtUtc: "2026-12-03T09:00:00Z", isReadyToReturn: false })
+    }),
     http.post(`${api}/api/designer/design-requests/:id/return`, () => { calls.push("return"); return save({ status: "Delivered", deliveredAtUtc: "2026-12-03T09:00:00Z" }) }),
     http.post(`${api}/api/designer/design-requests/:id/nudge`, () => { calls.push("nudge"); return HttpResponse.json({ id: "1a2b3c4d-5e6f-0718-293a-4b5c6d7e8f20", kind: "customer-design-reminder", text: "Reminder", loggedAtUtc: "2026-12-02T09:00:00Z", loggedBy: "Meera Iyer" }) }),
   )
@@ -173,27 +179,34 @@ describe("Work desk", () => {
 })
 
 describe("Hotspot editor", () => {
-  it("marks a hotspot on the room photo with a suggested design, and saves it", async () => {
+  it("marks an area on the room photo with a type and a suggested design, saves a draft, then publishes to the customer", async () => {
     if (!("PointerEvent" in window)) vi.stubGlobal("PointerEvent", class extends MouseEvent { pointerId = 1 })
     vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({ left: 0, top: 0, width: 200, height: 100, right: 200, bottom: 100, x: 0, y: 0, toJSON: () => ({}) })
     const calls = backend(request({ status: "InProgress", startedAtUtc: "2026-12-02T09:00:00Z", referenceImageUrl: `${api}/api/files/local/room`, hasReferenceImage: true }))
     const { user } = renderInApp(<DesignBoard />, { accessToken: fixtures.tokens().accessToken })
 
     const editor = await screen.findByRole("region", { name: "Room hotspots" })
-    await user.click(within(editor).getByRole("button", { name: "Add hotspot" }))
+    await user.click(within(editor).getByRole("button", { name: "Add area" }))
+    expect(within(editor).getByRole("status")).toHaveTextContent("Click the first corner")
     const stage = within(editor).getByAltText("The customer's room photo for DSR-0007").parentElement!
     for (const [x, y] of [[20, 20], [100, 20], [100, 80]]) fireEvent.pointerUp(stage, { clientX: x, clientY: y })
     await user.click(within(editor).getByRole("button", { name: "Finish" }))
 
     await user.clear(within(editor).getByLabelText("Name"))
     await user.type(within(editor).getByLabelText("Name"), "Feature wall")
+    await user.type(within(editor).getByLabelText("Surface type (optional)"), "Wall panel")
     await user.type(within(editor).getByLabelText("Suggest a design"), "oak")
     await user.click(await within(editor).findByRole("button", { name: /Woodgrain Oak/ }))
     expect(await within(editor).findByRole("button", { name: "Designer's pick" })).toBeInTheDocument()
 
-    await user.click(within(editor).getByRole("button", { name: "Save hotspots" }))
+    await user.click(within(editor).getByRole("button", { name: "Save draft" }))
     await waitFor(() => expect(calls).toContain(`hotspots ${JSON.stringify([{ name: "Feature wall", corners: 3, suggested: [oak.id], pick: oak.id }])}`))
-    expect(await screen.findByText(/1 hotspot saved/)).toBeInTheDocument()
+    expect(await screen.findByText("Draft saved: 1 area.")).toBeInTheDocument()
+
+    await user.click(within(await screen.findByRole("region", { name: "Room hotspots" })).getByRole("button", { name: "Publish to customer" }))
+    await waitFor(() => expect(calls).toContain(`publish ${JSON.stringify([{ name: "Feature wall", type: "Wall panel", pick: oak.id }])}`))
+    expect(await screen.findByText("Published to Neha Joshi. They get a WhatsApp message and an email.")).toBeInTheDocument()
+    expect(calls).not.toContain("return")
     vi.restoreAllMocks()
     vi.unstubAllGlobals()
   })

@@ -195,6 +195,9 @@ public static class Permissions
 
         /// <summary>Start a request, attach the final image, return it to the customer, nudge the customer.</summary>
         public const string DesignsEdit = "Designer.Designs.Edit";
+
+        /// <summary>The scene library: upload sample rooms, draw hotspots, publish them to the storefront.</summary>
+        public const string ScenesEdit = "Designer.Scenes.Edit";
     }
 
     /// <summary>The customer (end user) web and app; held by the role in <c>Access:CustomerRole</c>.</summary>

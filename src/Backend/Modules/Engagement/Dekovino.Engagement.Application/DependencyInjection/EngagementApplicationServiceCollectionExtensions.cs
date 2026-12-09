@@ -29,6 +29,7 @@ public static class EngagementApplicationServiceCollectionExtensions
         });
         services.AddValidatorsFromAssemblyContaining<EnquiryService>(ServiceLifetime.Scoped, includeInternalTypes: true);
         services.AddScoped<DesignRequestService>();
+        services.AddScoped<RoomSceneService>();
         services.AddScoped<EnquiryService>();
         services.AddScoped<IOverviewProvider, EngagementOverviewProvider>();
         return services;
