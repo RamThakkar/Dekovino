@@ -1,3 +1,4 @@
+import { vi } from "vitest"
 import { afterEach, describe, expect, it, http, HttpResponse, screen, setupMockServer, waitFor, within } from "@dekovino/testing"
 import { fixtures, renderInApp, testApiBaseUrl as api } from "@dekovino/app-shell/testing"
 import type { Banner, Brand, Category, ECatalogue, Product } from "@dekovino/api-client"
@@ -5,6 +6,12 @@ import { BannerConsole } from "./BannerConsole"
 import { CategoryConsole } from "./CategoryConsole"
 import { ECatalogueConsole } from "./ECatalogueConsole"
 import { ProductConsole } from "./ProductConsole"
+
+// jsdom can't draw PDFs, so the PDF.js part of the viewer is replaced; the popup itself is real.
+vi.mock("../../portal-kit/src/pdf-document", async () => {
+  const { PdfShell } = await import("../../portal-kit/src/pdf-shell")
+  return { default: (props: Omit<Parameters<typeof PdfShell>[0], "children">) => <PdfShell {...props}><p>Pages of {props.file.title}</p></PdfShell> }
+})
 
 const Icon = () => null
 const areas = ["Products", "Banners", "Catalogues", "Categories", "Clients", "Brands"]
@@ -216,7 +223,16 @@ describe("E-catalogues", () => {
     const { user } = renderInApp(<ECatalogueConsole Icon={Icon} />, signedIn)
 
     const table = await screen.findByRole("region", { name: "E-catalogues" })
-    expect(within(table).getByRole("link", { name: "Download · 2.4 MB" })).toHaveAttribute("href", pdf.downloadUrl)
+    const open = within(table).getByRole("button", { name: "Open · 2.4 MB" })
+    await user.click(open)
+    const viewer = await screen.findByRole("dialog", { name: pdf.name })
+    expect(await within(viewer).findByText(`Pages of ${pdf.name}`)).toBeInTheDocument()
+    expect(within(viewer).getByText(`${pdf.brand!.name} · ${pdf.category!.name}`)).toBeInTheDocument()
+    expect(within(viewer).getByRole("link", { name: "Download PDF" })).toHaveAttribute("href", pdf.downloadUrl)
+    expect(within(viewer).getByRole("button", { name: "Close" })).toHaveFocus()
+    await user.keyboard("{Escape}")
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
+    expect(open).toHaveFocus()
 
     await user.click(screen.getByRole("button", { name: "Upload e-catalogue" }))
     expect(await screen.findByRole("alert")).toHaveTextContent("Choose the product category and brand.")

@@ -114,6 +114,6 @@ describe("Brand Management", () => {
     const row = (await screen.findByText("CAT-001")).closest("tr")!
     expect(within(row).getByText("Gloss 2027")).toBeInTheDocument()
     expect(within(row).getByText("12")).toBeInTheDocument()
-    expect(within(row).getByRole("link", { name: "PDF · 2.4 MB" })).toHaveAttribute("href", `${api}/api/files/local/cat-1`)
+    expect(within(row).getByRole("button", { name: "PDF · 2.4 MB" })).toBeInTheDocument()
   })
 })

@@ -38,6 +38,9 @@ resource "aws_cloudfront_distribution" "assets" {
     compress               = true
     # AWS managed "CachingOptimized": keys are unique per upload, so files never change.
     cache_policy_id = "658327ea-f89d-4fab-a63d-7e88639e58f6"
+    # AWS managed "SimpleCORS" (Access-Control-Allow-Origin: *): the in-app PDF viewer reads
+    # catalogue PDFs with fetch, which needs CORS. Added at the edge so cached copies have it too.
+    response_headers_policy_id = "60669652-455b-4ae9-85a4-c4c02393f86c"
   }
 
   restrictions {

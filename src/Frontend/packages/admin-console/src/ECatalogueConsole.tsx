@@ -3,6 +3,7 @@ import { FILE_RULES, QueryState, fileProblem, useApi, useListPage, useSession } 
 import { FeedbackTable } from "@dekovino/portal-kit/FeedbackTable"
 import { FileUpload } from "@dekovino/portal-kit/FileUpload"
 import { ModuleTitle } from "@dekovino/portal-kit/ModuleTitle"
+import { usePdfViewer } from "@dekovino/portal-kit/PdfViewer"
 import { SelectControl } from "@dekovino/portal-kit/SelectControl"
 import "@dekovino/portal-kit/catalogue-console.css"
 import "@dekovino/portal-kit/feedback.css"
@@ -31,6 +32,8 @@ export function ECatalogueConsole({ Icon, area = "Admin" }: ECatalogueConsolePro
   const client = useClient(api.partners, place.client || undefined)
   const listPage = useListPage({ resetOn: [place.client] })
   const catalogues = useECatalogues(api.catalogue, place.client || undefined, listPage.search ?? "", listPage.page)
+  const viewer = usePdfViewer()
+  const openPdf = (row: ECatalogue) => viewer.open({ url: row.downloadUrl, title: row.name, subtitle: [row.brand?.name, row.category?.name].filter(Boolean).join(" · ") || undefined })
   const upload = useCatalogueMutation(async ({ file, categoryId, brandId, name }: { file: File; categoryId: string; brandId: string; name: string | null }) =>
     api.catalogue.uploadECatalogue(place.client, { categoryId, brandId, name, uploadKey: await api.files.upload("e-catalogue", file) }))
 
@@ -53,17 +56,18 @@ export function ECatalogueConsole({ Icon, area = "Admin" }: ECatalogueConsolePro
         onUpload={input => run(() => upload.mutateAsync(input), result => `${result.name} uploaded (${result.code}).`).then(result => result.ok)} />}
       <label className="partner-directory-search">Search e-catalogues<input {...listPage.searchProps} placeholder="Name or catalogue ID" /></label>
       <QueryState query={catalogues} label="the e-catalogues">{page => <><FeedbackTable<ECatalogue> totalCount={page.totalCount} rows={page.items} Icon={Icon} label="E-catalogues" initialSort="uploaded" initialDirection="desc"
-        onOpen={row => window.open(row.downloadUrl, "_blank", "noopener")} columns={[
+        onOpen={openPdf} columns={[
           { key: "name", label: "Catalogue", value: row => row.name, render: row => <strong className="table-record-name">{row.name}</strong> },
           { key: "code", label: "Catalogue ID", value: row => row.code },
           { key: "category", label: "Category", value: row => row.category?.name ?? "" },
           { key: "brand", label: "Brand", value: row => row.brand?.name ?? "" },
           { key: "products", label: "Products", value: row => String(row.productCount).padStart(5, "0"), render: row => String(row.productCount) },
-          { key: "file", label: "PDF", value: row => String(row.sizeBytes), render: row => <a href={row.downloadUrl} target="_blank" rel="noreferrer">Download · {formatSize(row.sizeBytes)}</a> },
+          { key: "file", label: "PDF", value: row => String(row.sizeBytes), render: row => <button type="button" className="pdf-open-link" onClick={() => openPdf(row)}>Open · {formatSize(row.sizeBytes)}</button> },
           { key: "uploaded", label: "Uploaded", value: row => row.uploadedAtUtc, render: row => formatDate(row.uploadedAtUtc) },
         ]} />
             <ListPager list={listPage} total={page.totalCount} label="e-catalogues" busy={catalogues.isPlaceholderData} /></>}</QueryState>
     </>}
+    {viewer.element}
   </section>
 }
 

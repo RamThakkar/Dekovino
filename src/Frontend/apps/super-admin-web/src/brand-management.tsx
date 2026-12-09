@@ -12,6 +12,7 @@ import { FILE_RULES, QueryState, fileProblem, formError, useApi, useListPage, us
 import { Pagination } from "@dekovino/portal-kit/Pagination"
 import { LocalIcon } from "@dekovino/portal-kit/LocalIcon"
 import { ModuleTitle } from "@dekovino/portal-kit/ModuleTitle"
+import { usePdfViewer } from "@dekovino/portal-kit/PdfViewer"
 import { Fragment, useEffect, useState, type FormEvent } from "react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -43,6 +44,7 @@ export function BrandManagement() {
   const canAdd = can(user, "Brands", "Add")
   const canEdit = can(user, "Brands", "Edit")
   const [path, setPath] = useState(brandPath)
+  const viewer = usePdfViewer()
   const [adding, setAdding] = useState(false)
   const [error, setError] = useState("")
   const [renewId, setRenewId] = useState("")
@@ -155,7 +157,7 @@ export function BrandManagement() {
     : path.brandId && path.clientId ? <div className="product-detail-page">{back(`Back to ${owner?.name ?? "client"} brands`, () => navigate(path.clientId))}
       <QueryState query={brandLookup} label="the brand">{() => brand ? <>
         <div className="product-list-head"><div className="brand-catalog-heading"><Thumbnail brand={brand} /><div><h2>{brand.name} · Catalogs</h2><p>{brand.code} · {catalogues.data?.length ?? 0} {catalogues.data?.length === 1 ? "catalog" : "catalogs"} assigned</p></div></div><Badge variant="outline">{statusLabels[brand.status]}</Badge></div>
-        <QueryState query={catalogues} label="the catalogs">{items => <div className="product-table-wrap"><table className="product-table"><thead><tr><th>Catalog ID</th><th>Catalog Name</th><th>Product Category</th><th>Designs</th><th>File</th></tr></thead><tbody>{items.map(item => <tr key={item.id}><td>{item.code}</td><td>{item.name}</td><td>{item.category?.name ?? "Not set"}</td><td>{item.productCount}</td><td><a href={item.downloadUrl} target="_blank" rel="noreferrer">PDF · {formatSize(item.sizeBytes)}</a></td></tr>)}</tbody></table>{!items.length && empty("No catalogs assigned", "Catalogs appear here when an e-catalogue is uploaded for this brand.")}</div>}</QueryState>
+        <QueryState query={catalogues} label="the catalogs">{items => <div className="product-table-wrap"><table className="product-table"><thead><tr><th>Catalog ID</th><th>Catalog Name</th><th>Product Category</th><th>Designs</th><th>File</th></tr></thead><tbody>{items.map(item => <tr key={item.id}><td>{item.code}</td><td>{item.name}</td><td>{item.category?.name ?? "Not set"}</td><td>{item.productCount}</td><td><button type="button" className="pdf-open-link" onClick={() => viewer.open({ url: item.downloadUrl, title: item.name, subtitle: [brand.name, item.category?.name].filter(Boolean).join(" · ") })}>PDF · {formatSize(item.sizeBytes)}</button></td></tr>)}</tbody></table>{!items.length && empty("No catalogs assigned", "Catalogs appear here when an e-catalogue is uploaded for this brand.")}</div>}</QueryState>
       </> : empty("Brand not found", "This brand does not belong to the chosen client.")}</QueryState>
     </div>
 
@@ -177,5 +179,6 @@ export function BrandManagement() {
       <QueryState query={clients} label="the clients">{page => <div className="product-table-wrap"><table className="product-table"><thead><tr><th>Client ID</th><th>Client Name</th><th>Dealers</th><th><span className="sr-only">Open client</span></th></tr></thead><tbody>{page.items.map(item => <tr key={item.id}><td>{item.code}</td><td><button type="button" className="product-table-link" onClick={() => navigate(item.id)}>{item.name}</button></td><td>{item.dealerCount}</td><td><button type="button" className="product-open" aria-label={`Open ${item.name} brands`} onClick={() => navigate(item.id)}><LocalIcon name="ArrowRight" size={17} /></button></td></tr>)}</tbody></table>{!page.items.length && empty(search ? "No matching clients" : "No clients yet", search ? "Try another client name or ID." : "Onboard a client to manage its brands.")}
         <Pagination label="clients" pageNumber={listPage.pageNumber} pageSize={listPage.pageSize} totalCount={page.totalCount} onPage={listPage.setPage} onPageSize={listPage.setPageSize} busy={clients.isPlaceholderData} /></div>}</QueryState>
     </>}
+    {viewer.element}
   </section>
 }
