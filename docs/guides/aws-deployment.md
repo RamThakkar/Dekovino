@@ -190,6 +190,9 @@ dev can be destroyed when not in use (`terraform destroy`, it has no deletion pr
 
 ## Low-cost starter (under $100 a month)
 
+New to AWS? Follow [deploy-staging-step-by-step.md](deploy-staging-step-by-step.md): every
+click and command from an empty account to https://staging.dekovino.com.
+
 Everything on **one EC2 server** plus a small **RDS PostgreSQL** database, for when the
 budget matters more than high availability. Terraform: `infra/environments/starter`.
 Deploys: the **Deploy starter to AWS** workflow.

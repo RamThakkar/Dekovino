@@ -16,6 +16,10 @@ hosted_zone_id = "Z0000000000000000000"
 acme_email   = "ops@dekovino.example"
 alert_emails = ["ops@dekovino.example"]
 
+# Staging only (app_environment = "Staging"): one fixed 6-digit sign-in code for every
+# customer mobile, until SMS is set up. Ignored in Production; leave it out on the live site.
+# customer_test_otp = "482915"
+
 # Sizes (the defaults): about $50-60 a month in total; see the cost table in the guide.
 server_instance_type = "t3a.medium"
 db_instance_class    = "db.t4g.micro"
