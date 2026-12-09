@@ -16,6 +16,7 @@ import {
   createPeopleApi,
   createPartnersApi,
   createPincodesApi,
+  createSceneLibraryApi,
   createStoreApi,
   type HttpClient,
 } from '@dekovino/api-client';
@@ -41,6 +42,7 @@ export function createApis(http: HttpClient) {
     people: createPeopleApi(http),
     partners: createPartnersApi(http),
     pincodes: createPincodesApi(http),
+    scenes: createSceneLibraryApi(http),
     store: createStoreApi(http),
   };
 }

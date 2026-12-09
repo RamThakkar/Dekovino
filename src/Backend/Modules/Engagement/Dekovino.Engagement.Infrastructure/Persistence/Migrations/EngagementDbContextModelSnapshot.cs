@@ -28,6 +28,8 @@ namespace Dekovino.Engagement.Infrastructure.Persistence.Migrations
 
             modelBuilder.HasSequence("Code_enquiry");
 
+            modelBuilder.HasSequence("Code_room_scene");
+
             modelBuilder.Entity("Dekovino.BuildingBlocks.Auditing.AuditEntry", b =>
                 {
                     b.Property<long>("Id")
@@ -197,6 +199,73 @@ namespace Dekovino.Engagement.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("IX_DesignRequests_Status_Changed");
 
                     b.ToTable("DesignRequests", "engagement");
+                });
+
+            modelBuilder.Entity("Dekovino.Engagement.Domain.Designs.RoomScene", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .IsUnicode(false)
+                        .HasColumnType("citext");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(256)
+                        .HasColumnType("citext");
+
+                    b.Property<string>("HotspotsJson")
+                        .HasColumnType("text");
+
+                    b.Property<string>("ImageKey")
+                        .IsRequired()
+                        .HasMaxLength(512)
+                        .HasColumnType("citext");
+
+                    b.Property<bool>("IsPublished")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTimeOffset?>("ModifiedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ModifiedBy")
+                        .HasMaxLength(256)
+                        .HasColumnType("citext");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("citext");
+
+                    b.Property<DateTimeOffset?>("PublishedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("RoomType")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("citext");
+
+                    b.Property<uint>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Code")
+                        .IsUnique()
+                        .HasDatabaseName("UX_RoomScenes_Code");
+
+                    b.HasIndex("IsPublished", "RoomType")
+                        .HasDatabaseName("IX_RoomScenes_Published_Type");
+
+                    b.ToTable("RoomScenes", "engagement");
                 });
 
             modelBuilder.Entity("Dekovino.Engagement.Domain.Enquiries.Enquiry", b =>

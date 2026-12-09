@@ -1,9 +1,10 @@
 // The designer app's screens and navigation. Every screen reads and saves through the API.
-export type ModuleId = "catalogues" | "ranges" | "onboard-clients" | "overview" | "notifications" | "designs" | "products" | "banners" | "promotions" | "clients" | "enquiries" | "dealers" | "orders"
+export type ModuleId = "catalogues" | "ranges" | "onboard-clients" | "overview" | "notifications" | "designs" | "scenes" | "products" | "banners" | "promotions" | "clients" | "enquiries" | "dealers" | "orders"
 
 export const modules: { id: ModuleId; label: string; short: string; icon: string; note: string }[] = [
   { id: "overview", label: "Work desk", short: "Desk", icon: "LayoutDashboard", note: "Assigned work and module access" },
   { id: "designs", label: "Design requests", short: "Designs", icon: "PanelsTopLeft", note: "Return customer visualisations" },
+  { id: "scenes", label: "Scene library", short: "Scenes", icon: "Images", note: "Sample rooms for the visualizer" },
   { id: "catalogues", label: "Upload e-catalogue", short: "Catalogues", icon: "FileUp", note: "Upload catalogue PDFs" },
   { id: "ranges", label: "Discounted range", short: "Ranges", icon: "Tags", note: "Maintain discounted products" },
   { id: "onboard-clients", label: "Onboard clients", short: "Onboard", icon: "Building2", note: "Onboard client companies" },

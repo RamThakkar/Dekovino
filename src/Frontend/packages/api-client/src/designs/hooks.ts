@@ -53,6 +53,7 @@ export function useDesignRequestActions(
       ...options,
     }),
     saveHotspots: useMutation({ mutationFn: ({ id, hotspots }: { id: string; hotspots: Hotspot[] }) => api.saveHotspots(id, hotspots), ...options }),
+    publishToCustomer: useMutation({ mutationFn: ({ id, hotspots }: { id: string; hotspots: Hotspot[] }) => api.publishToCustomer(id, hotspots), ...options }),
     returnToCustomer: useMutation({ mutationFn: (id: string) => api.returnToCustomer(id), ...options }),
     nudgeCustomer: useMutation({ mutationFn: (id: string) => api.nudgeCustomer(id), ...options }),
   };

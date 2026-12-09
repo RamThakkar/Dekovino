@@ -25,6 +25,8 @@ public sealed class EngagementDbContext : AuditableDbContext
 
     public DbSet<Enquiry> Enquiries => Set<Enquiry>();
 
+    public DbSet<RoomScene> RoomScenes => Set<RoomScene>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         ArgumentNullException.ThrowIfNull(modelBuilder);
@@ -80,9 +82,28 @@ public sealed class EngagementDbContext : AuditableDbContext
             b.HasIndex(e => e.CustomerUserId).HasDatabaseName("IX_Enquiries_CustomerUserId");
         });
 
+        // The scene library: sample rooms for every storefront visitor (not tenant-owned).
+        modelBuilder.Entity<RoomScene>(b =>
+        {
+            b.ToTable("RoomScenes");
+            b.HasKey(s => s.Id);
+            b.Property(s => s.Id).ValueGeneratedNever();
+            b.Ignore(s => s.Hotspots);
+            b.Property(s => s.HotspotsJson).HasColumnType("text");
+            b.Property(s => s.Code).HasMaxLength(RoomScene.CodeMaxLength).IsUnicode(false).IsRequired();
+            b.Property(s => s.Name).HasMaxLength(RoomScene.NameMaxLength).IsRequired();
+            b.Property(s => s.RoomType).HasMaxLength(RoomScene.RoomTypeMaxLength).IsRequired();
+            b.Property(s => s.ImageKey).HasMaxLength(RoomScene.FileKeyMaxLength).IsRequired();
+            b.Property(s => s.CreatedBy).HasMaxLength(256);
+            b.Property(s => s.ModifiedBy).HasMaxLength(256);
+            b.HasIndex(s => s.Code).IsUnique().HasDatabaseName("UX_RoomScenes_Code");
+            b.HasIndex(s => new { s.IsPublished, s.RoomType }).HasDatabaseName("IX_RoomScenes_Published_Type");
+        });
+
         modelBuilder.ApplyConfiguration(new AuditEntryConfiguration(ownsTable: false));
         modelBuilder.HasCodeSequence(EngagementCodeKinds.DesignRequest);
         modelBuilder.HasCodeSequence(EngagementCodeKinds.Enquiry);
+        modelBuilder.HasCodeSequence(EngagementCodeKinds.RoomScene);
         ApplyGlobalConventions(modelBuilder);
         base.OnModelCreating(modelBuilder);
     }

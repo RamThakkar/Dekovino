@@ -49,7 +49,13 @@ beforeEach(stubBrowser)
 afterEach(() => { vi.unstubAllGlobals(); history.replaceState(null, "", "/") })
 
 /** The store and customer API, with the calls the storefront makes. */
-function backend({ cart: startCart = [] as Cart["lines"], current = order() } = {}) {
+/** A kitchen the designer published from the scene library. */
+const kitchen = {
+  id: id(90), name: "Forest green kitchen", roomType: "Kitchen", imageUrl: `${api}/api/files/public/kitchen.jpg`,
+  hotspots: [{ id: "upper", name: "Upper cabinet 1", surfaceType: "Upper cabinet", points: [{ x: 0.2, y: 0.1 }, { x: 0.8, y: 0.1 }, { x: 0.8, y: 0.3 }, { x: 0.2, y: 0.3 }], suggestedProductIds: [walnut.id], pickProductId: walnut.id }],
+}
+
+function backend({ cart: startCart = [] as Cart["lines"], current = order(), scenes = [kitchen] } = {}) {
   const calls: string[] = []
   let lines = startCart
   let placed = current
@@ -61,6 +67,7 @@ function backend({ cart: startCart = [] as Cart["lines"], current = order() } = 
     http.get(`${api}/api/store/brands`, () => HttpResponse.json([brand])),
     http.get(`${api}/api/store/catalogues`, () => HttpResponse.json([])),
     http.get(`${api}/api/store/banners`, () => HttpResponse.json([])),
+    http.get(`${api}/api/store/scenes`, () => HttpResponse.json(scenes)),
     http.get(`${api}/api/store/offers`, () => HttpResponse.json([])),
     http.get(`${api}/api/store/products/filters`, () => HttpResponse.json({ groups: ["Woodgrain"], finishes: ["Matt", "Gloss"] })),
     http.get(`${api}/api/store/products`, ({ request }) => { calls.push(`products ${new URL(request.url).search}`); return HttpResponse.json(paged([product])) }),
@@ -246,6 +253,33 @@ describe("Customer storefront", () => {
     await user.click(within(sheet).getByRole("button", { name: /Send enquiry/ }))
     await waitFor(() => expect(calls).toContain(`enquiry ${JSON.stringify({ productId: product.id, question: "Short question: is it available in 1 mm?", contactConsent: true })}`))
     expect(await screen.findByText(/Enquiry ENQ-0007 sent/)).toBeInTheDocument()
+  })
+
+  it("shows the designer's published room to a guest first, with the pick painted, suggested and all designs", async () => {
+    backend()
+    const { user } = open("#visualizer")
+
+    // Published rooms come first, in their room type, before the built-in sample rooms.
+    expect(await screen.findByAltText("Walnut Gloss on Upper cabinet 1")).toBeInTheDocument()
+    expect(screen.getByAltText("Forest green kitchen · Illustrative interior")).toBeInTheDocument()
+    const rail = screen.getByRole("navigation", { name: "Room types" })
+    expect(within(rail).getAllByRole("button")[0]).toHaveTextContent("Kitchen")
+    expect(within(screen.getByLabelText("Kitchen images")).getAllByRole("button")[0]).toHaveTextContent("Forest green kitchen")
+
+    // The customer chooses: the designer's suggestions, or every design.
+    expect(screen.getByRole("button", { name: "Suggested" })).toHaveAttribute("aria-pressed", "true")
+    expect(screen.getByRole("button", { name: "Apply Walnut Gloss to Upper cabinet 1" })).toBeInTheDocument()
+    await user.click(screen.getByRole("button", { name: "All" }))
+    await user.click(await screen.findByRole("button", { name: "Apply Woodgrain Oak to Upper cabinet 1" }))
+    expect(await screen.findByAltText("Woodgrain Oak on Upper cabinet 1")).toBeInTheDocument()
+  })
+
+  it("opens the built-in sample rooms when no room is published", async () => {
+    backend({ scenes: [] })
+    open("#visualizer")
+    expect(await screen.findByRole("navigation", { name: "Room types" })).toBeInTheDocument()
+    expect(screen.queryByText("Forest green kitchen")).not.toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: "Suggested" })).not.toBeInTheDocument()
   })
 
   it("opens the customer's own room with the designer's pick, and saves a version to the account", async () => {

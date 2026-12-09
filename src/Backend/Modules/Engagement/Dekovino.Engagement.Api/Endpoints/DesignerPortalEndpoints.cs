@@ -56,6 +56,11 @@ public static class DesignerPortalEndpoints
                 TypedResults.Ok(await service.ReturnAsync(user.RequireUserId(), id, cancellationToken)))
             .RequireAuthorization(edit).WithName("ReturnMyDesign")
             .WithSummary("Return to customer: Delivered (needs hotspots or the final image); the customer is notified in the background.");
+        group.MapPost("/{id:guid}/publish", async Task<Ok<DesignRequestDto>> (
+                DesignRequestService service, ICurrentUser user, Guid id, SaveHotspotsRequest request, CancellationToken cancellationToken) =>
+                TypedResults.Ok(await service.PublishAsync(user.RequireUserId(), id, request, cancellationToken)))
+            .WithValidation<SaveHotspotsRequest>().RequireAuthorization(edit).WithName("PublishMyDesign")
+            .WithSummary("Publish to customer: saves the hotspots and returns the room in one step; the customer gets WhatsApp and email.");
         group.MapPost("/{id:guid}/nudge", async Task<Ok<LoggedNotice>> (
                 DesignRequestService service, ICurrentUser user, Guid id, CancellationToken cancellationToken) =>
                 TypedResults.Ok(await service.NudgeCustomerAsync(user.RequireUserId(), id, cancellationToken)))

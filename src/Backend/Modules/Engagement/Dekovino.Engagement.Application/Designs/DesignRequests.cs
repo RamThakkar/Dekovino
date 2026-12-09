@@ -462,9 +462,26 @@ public sealed class DesignRequestService
     {
         ArgumentNullException.ThrowIfNull(request);
         var design = await LoadOwnAsync(designerId, id, cancellationToken).ConfigureAwait(false);
-        await EnsureProductsExistAsync(request.Hotspots.SelectMany(ProductsOf), cancellationToken).ConfigureAwait(false);
+        await EnsureProductsExistAsync(DesignScene.ProductsOf(request.Hotspots), cancellationToken).ConfigureAwait(false);
         design.SetHotspots(request.Hotspots, _clock.UtcNow);
         await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        return await GetAsync(id, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// "Publish to customer" in one step: saves the hotspots, returns the design and tells the
+    /// customer (WhatsApp, email and the app). Nothing is saved if any part is refused.
+    /// </summary>
+    public async Task<DesignRequestDto> PublishAsync(Guid designerId, Guid id, SaveHotspotsRequest request, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        var design = await LoadOwnAsync(designerId, id, cancellationToken).ConfigureAwait(false);
+        await EnsureProductsExistAsync(DesignScene.ProductsOf(request.Hotspots), cancellationToken).ConfigureAwait(false);
+        var now = _clock.UtcNow;
+        design.SetHotspots(request.Hotspots, now);
+        design.ChangeStatus(DesignRequestStatus.Delivered, now);
+        await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        await NotifyCustomerAsync(_options.DesignReadyKind, design, cancellationToken).ConfigureAwait(false);
         return await GetAsync(id, cancellationToken).ConfigureAwait(false);
     }
 
@@ -482,19 +499,6 @@ public sealed class DesignRequestService
         design.SaveLooks(request.Looks, _clock.UtcNow);
         await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return await GetAsync(id, cancellationToken).ConfigureAwait(false);
-    }
-
-    private static IEnumerable<Guid> ProductsOf(Hotspot hotspot)
-    {
-        foreach (var id in hotspot.SuggestedProductIds ?? [])
-        {
-            yield return id;
-        }
-
-        if (hotspot.PickProductId is { } pick)
-        {
-            yield return pick;
-        }
     }
 
     private async Task EnsureProductsExistAsync(IEnumerable<Guid> productIds, CancellationToken cancellationToken)
@@ -540,11 +544,17 @@ public sealed class DesignRequestService
                 new NoticeContact(designer.Email, designer.WhatsApp, designer.Id)),
             cancellationToken);
 
-    private Task<LoggedNotice> NotifyCustomerAsync(string kind, DesignRequest design, CancellationToken cancellationToken) =>
-        _notices.LogAsync(
+    /// <summary>Tells the customer, by every channel of the kind: the mobile for WhatsApp, the account's email, the app.</summary>
+    private async Task<LoggedNotice> NotifyCustomerAsync(string kind, DesignRequest design, CancellationToken cancellationToken)
+    {
+        var account = design.CustomerUserId is { } userId
+            ? await _customers.FindAsync(userId, cancellationToken).ConfigureAwait(false)
+            : null;
+        return await _notices.LogAsync(
             new NoticeEntry(kind, $"{design.Code} {design.Title}", design.CustomerName, DesignRelatedType, design.Id, null, null,
-                new NoticeContact(null, design.CustomerMobile, design.CustomerUserId)),
-            cancellationToken);
+                new NoticeContact(account?.Email, design.CustomerMobile ?? account?.Mobile, design.CustomerUserId)),
+            cancellationToken).ConfigureAwait(false);
+    }
 
     private async Task<DesignRequest> LoadOwnAsync(Guid designerId, Guid id, CancellationToken cancellationToken)
     {

@@ -35,6 +35,10 @@ export function createDesignerRequestsApi(http: HttpClient) {
     async saveHotspots(id: string, hotspots: Hotspot[]): Promise<DesignRequest> {
       return designRequestSchema.parse(await http.put<unknown>(`${one(id)}/hotspots`, { hotspots }));
     },
+    /** "Publish to customer": saves the hotspots and returns the room in one step; the customer gets WhatsApp and email. */
+    async publishToCustomer(id: string, hotspots: Hotspot[]): Promise<DesignRequest> {
+      return designRequestSchema.parse(await http.post<unknown>(`${one(id)}/publish`, { hotspots }));
+    },
     async returnToCustomer(id: string): Promise<DesignRequest> {
       return designRequestSchema.parse(await http.post<unknown>(`${one(id)}/return`));
     },

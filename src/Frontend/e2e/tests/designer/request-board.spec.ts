@@ -1,5 +1,5 @@
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test"
-import { accounts, apiAs, openAccountMenu, serverLog, serverLogPath, signIn, samplePassword, tinyPng, unexpectedServerErrors } from "../../support/qa"
+import { accounts, apiAs, guestApi, openAccountMenu, serverLog, serverLogPath, signIn, samplePassword, tinyPng, unexpectedServerErrors } from "../../support/qa"
 
 // One designer's session, in order: sign-in, the work desk, then a request the admin
 // assigned is worked from start to return in the browser, and the API confirms each step.
@@ -14,7 +14,7 @@ const signInHeading = () => page.getByRole("heading", { name: "Sign in" })
 const board = () => page.getByRole("region", { name: `Request ${code}` })
 const asAdmin = async () => (await (await admin.get(`/api/engagement/design-requests/${requestId}`)).json()) as {
   status: string; isReadyToReturn: boolean; hasResultImage: boolean; startedAtUtc: string | null
-  hotspots: { name: string; points: unknown[]; suggestedProductIds: string[]; pickProductId: string | null }[]
+  hotspots: { name: string; surfaceType?: string | null; points: unknown[]; suggestedProductIds: string[]; pickProductId: string | null }[]
 }
 let design = { id: "", name: "", designCode: "" }
 
@@ -116,31 +116,34 @@ test("DSG-UI-006 Return is only possible after the final image is attached", asy
   expect(saved.hasResultImage).toBe(true)
 })
 
-test("DSG-UI-012 The designer marks a hotspot on the room photo and suggests a design", async () => {
+test("DSG-UI-012 The designer marks an area on the room photo, with a type and a suggested design", async () => {
   const editor = board().getByRole("region", { name: "Room hotspots" })
-  await editor.getByRole("button", { name: "Add hotspot" }).click()
+  await editor.getByRole("button", { name: "Add area" }).click()
   const stage = editor.getByAltText(`The customer's room photo for ${code}`).locator("..")
   const box = (await stage.boundingBox())!
   for (const [x, y] of [[0.2, 0.2], [0.7, 0.2], [0.7, 0.7], [0.2, 0.7]]) await stage.click({ position: { x: box.width * x!, y: box.height * y! } })
   await editor.getByRole("button", { name: "Finish" }).click()
   await editor.getByLabel("Name").fill("TV wall")
+  await editor.getByLabel("Surface type (optional)").fill("Wall panel")
   await editor.getByLabel("Suggest a design").fill(design.designCode)
   await editor.getByRole("list", { name: "Designs found" }).getByRole("button").filter({ hasText: design.designCode }).first().click()
   await expect(editor.getByRole("button", { name: "Designer's pick" })).toBeVisible()
 
   const saved = page.waitForResponse(r => r.url().endsWith(`/api/designer/design-requests/${requestId}/hotspots`))
-  await editor.getByRole("button", { name: "Save hotspots" }).click()
+  await editor.getByRole("button", { name: "Save draft" }).click()
   expect((await saved).status()).toBe(200)
-  await expect(page.getByText(/1 hotspot saved/)).toBeVisible()
+  await expect(page.getByText("Draft saved: 1 area.")).toBeVisible()
   const [hotspot] = (await asAdmin()).hotspots
-  expect(hotspot).toMatchObject({ name: "TV wall", suggestedProductIds: [design.id], pickProductId: design.id })
+  expect(hotspot).toMatchObject({ name: "TV wall", surfaceType: "Wall panel", suggestedProductIds: [design.id], pickProductId: design.id })
   expect(hotspot!.points).toHaveLength(4)
 })
 
-test("DSG-UI-007 Return to customer completes the request", async () => {
-  await board().getByRole("button", { name: "Return to customer" }).click()
+test("DSG-UI-007 Publish to customer completes the request in one step", async () => {
+  const published = page.waitForResponse(r => r.url().endsWith(`/api/designer/design-requests/${requestId}/publish`))
+  await board().getByRole("region", { name: "Room hotspots" }).getByRole("button", { name: "Publish to customer" }).click()
 
-  await expect(page.getByText(`${code} was returned to E2E Walk-in.`)).toBeVisible()
+  expect((await published).status()).toBe(200)
+  await expect(page.getByText("Published to E2E Walk-in. They get a WhatsApp message and an email.")).toBeVisible()
   await expect(board().getByText("Completed", { exact: true })).toBeVisible()
   expect((await asAdmin()).status).toBe("Delivered")
 })
@@ -151,6 +154,41 @@ test("DSG-UI-008 The assignment is in the designer's notifications and opens the
   const item = page.getByRole("listitem").filter({ hasText: code }).first()
   await expect(item).toBeVisible()
   await item.getByRole("button", { name: "Open request" }).click()
+  await expect(board()).toBeVisible()
+})
+
+test("DSG-UI-013 Scene library: a new room is drawn, published for every visitor, then taken off", async () => {
+  const name = `E2E kitchen ${Date.now()}`
+  await page.evaluate(() => { location.hash = "scenes" })
+  await page.getByRole("button", { name: "New room" }).click()
+  const form = page.getByRole("form", { name: "New room" })
+  await form.getByLabel("Room name").fill(name)
+  await form.getByLabel("Room type").fill("Kitchen")
+  await form.getByLabel("Room photo").setInputFiles({ name: "kitchen.png", mimeType: "image/png", buffer: tinyPng })
+  await form.getByRole("button", { name: "Next: draw areas" }).click()
+
+  const editor = page.getByRole("region", { name: "Room hotspots" })
+  await expect(editor).toBeVisible()
+  await editor.getByRole("button", { name: "Add area" }).click()
+  const stage = editor.getByAltText(`${name} room photo`).locator("..")
+  const box = (await stage.boundingBox())!
+  for (const [x, y] of [[0.2, 0.1], [0.8, 0.1], [0.8, 0.3], [0.2, 0.3]]) await stage.click({ position: { x: box.width * x!, y: box.height * y! } })
+  await editor.getByRole("button", { name: "Finish" }).click()
+  await editor.getByLabel("Name").fill("Upper cabinet 1")
+  await editor.getByLabel("Surface type (optional)").fill("Upper cabinet")
+  await editor.getByRole("button", { name: "Publish" }).click()
+  await expect(page.getByText(`${name} is published: customers can try designs on it now.`)).toBeVisible()
+
+  // Every visitor sees it: the storefront's list needs no sign-in.
+  const guest = await guestApi()
+  const store = async () => (await (await guest.get("/api/store/scenes")).json()) as { name: string; hotspots: { name: string; surfaceType: string | null }[] }[]
+  expect((await store()).find(scene => scene.name === name)?.hotspots).toEqual([expect.objectContaining({ name: "Upper cabinet 1", surfaceType: "Upper cabinet" })])
+
+  await page.getByRole("button", { name: "Unpublish" }).click()
+  await expect(page.getByText(`${name} is no longer on the storefront.`)).toBeVisible()
+  expect((await store()).some(scene => scene.name === name)).toBe(false)
+  await guest.dispose()
+  await page.evaluate(id => { location.hash = `designs?request=${id}` }, requestId)
   await expect(board()).toBeVisible()
 })
 
