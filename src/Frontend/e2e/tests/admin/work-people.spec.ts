@@ -198,7 +198,7 @@ test("ADM-PPL-004 Pincodes: register one, then switch delivery off", async () =>
   expect(await json<{ isServiceable: boolean }>(`/api/serviceability/pincodes/${pincode}`)).toMatchObject({ isServiceable: false })
 })
 
-test("ADM-PPL-005 Lists page through the server's rows and search as the user types", async () => {
+test("ADM-PPL-006 Lists page through the server's rows and search as the user types", async () => {
   // Enough rows for three pages of 20 (the run's own, so the test never depends on sample data).
   const base = 600000 + Number(run.slice(-4)) * 10
   for (let i = 0; i < 45; i++) {
