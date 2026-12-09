@@ -97,7 +97,24 @@ setup around it.
 
 ## Part B: Two one-time AWS pieces in CloudShell (10 minutes)
 
-Open **CloudShell**: the `>_` icon in the top bar, region Mumbai. Wait for the prompt.
+Both commands below are pasted into **CloudShell**, a black terminal window inside the AWS
+website. You don't install anything, and you don't paste them into GitHub.
+
+**How to open and use CloudShell:**
+1. Sign in to the AWS console, with the region set to **Mumbai** (top right).
+2. In the top bar, next to the search box, click the small **`>_`** icon (hover: "CloudShell").
+   Or type `CloudShell` in the search box and open it.
+3. A black panel opens at the bottom of the page. The first time, wait about a minute until
+   you see a line ending in **`$`**, for example `[cloudshell-user@ip-10-0-1-2 ~]$`.
+4. Click inside the black panel.
+5. **Copy** one whole grey command box from this guide (the copy icon at the box's top right
+   on GitHub, or select everything and press Ctrl+C).
+6. **Paste** into CloudShell with **Ctrl+Shift+V** (Mac: Cmd+V), or right-click → Paste.
+   - If a **"Safe paste for multiline text"** window appears, click **Paste**.
+7. Press **Enter** if it doesn't start by itself.
+8. Wait until the **`$`** line appears again, then read the last lines.
+
+Do B1 first and wait for it to finish, then B2. Both are done once only.
 
 ### B1. The Terraform state bucket
 
@@ -120,8 +137,11 @@ echo "State bucket ready: $BUCKET"
 
 ### B2. Let GitHub deploy into your account (the deploy role)
 
-Paste this block. It trusts GitHub, but only for the `starter` environment of
-`RamThakkar/Dekovino`:
+**What this does:** later, GitHub (not you) runs the deploy. It needs permission to create
+things in your AWS account. This block creates that permission, a "role" named
+`dekovino-github-deploy`, which only the Dekovino repository's deploy can use. You don't
+change anything in it: copy the whole grey box below, paste it into the **same CloudShell
+window** (as in steps 5-8 above), and press Enter.
 
 ```bash
 ACCOUNT=$(aws sts get-caller-identity --query Account --output text)
@@ -149,10 +169,21 @@ aws iam attach-role-policy --role-name dekovino-github-deploy --policy-arn arn:a
 echo "ROLE ARN: arn:aws:iam::${ACCOUNT}:role/dekovino-github-deploy"
 ```
 
-- [ ] Copy the line starting with `ROLE ARN:`, for example
-      `arn:aws:iam::123456789012:role/dekovino-github-deploy`. It is not a secret.
-- If you see "EntityAlreadyExists" for the provider, that's fine: it was made before. Run
-  the rest again from `cat > trust.json`.
+**What you should see:** a few blocks of text in `{ }` (AWS's answers), and at the very end
+one line like this:
+
+```
+ROLE ARN: arn:aws:iam::123456789012:role/dekovino-github-deploy
+```
+
+- [ ] Copy everything after `ROLE ARN: ` (from `arn:` to `deploy`) and keep it in a note.
+      Dad needs it in Part C. It is not a secret; your 12-digit account number is in it.
+- **"EntityAlreadyExists" for the OpenID Connect provider** is fine: it was made before.
+  The rest still runs.
+- **"EntityAlreadyExists" for the role** means B2 was already done. Get the ARN with:
+  `aws iam get-role --role-name dekovino-github-deploy --query Role.Arn --output text`
+- **Lost the ARN later?** The same command shows it again, or go to IAM → Roles →
+  `dekovino-github-deploy` → "ARN" at the top.
 
 > Why AdministratorAccess: Terraform creates many kinds of resources (network, server,
 > database, buckets, roles). Only GitHub can use this role, and only from this repository's
