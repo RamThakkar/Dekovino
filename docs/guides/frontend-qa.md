@@ -253,8 +253,9 @@ run number; the designer, dashboard grant and pincode are removed at the end.
 | ADM-PPL-002 | User Management: create a user with module access (Add switches View on) |
 | ADM-PPL-003 | Dashboard access: grant the sample company a dashboard until next year |
 | ADM-PPL-004 | Pincodes: register one, then switch delivery off |
-| ADM-PPL-005 | Only notifications and payments still say sample data |
-| ADM-PPL-006 | The API logged no unexpected errors |
+| ADM-PPL-005 | Lists page through the server's rows (Showing 1–20 of N, next, page 3) and search as you type with one request |
+| ADM-PPL-006 | No screen says sample data any more |
+| ADM-PPL-007 | The API logged no unexpected errors |
 
 Unit tests: `packages/admin-console/src/work-people.test.tsx` (order quote and status with the
 API's refusal, enquiry answer, designer assignment, user create with the module matrix,

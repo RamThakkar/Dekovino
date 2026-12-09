@@ -198,7 +198,7 @@ test("ADM-PPL-004 Pincodes: register one, then switch delivery off", async () =>
   expect(await json<{ isServiceable: boolean }>(`/api/serviceability/pincodes/${pincode}`)).toMatchObject({ isServiceable: false })
 })
 
-test("ADM-PPL-006 Lists page through the server's rows and search as the user types", async () => {
+test("ADM-PPL-005 Lists page through the server's rows and search as the user types", async () => {
   // Enough rows for three pages of 20 (the run's own, so the test never depends on sample data).
   const base = 600000 + Number(run.slice(-4)) * 10
   for (let i = 0; i < 45; i++) {
@@ -260,13 +260,13 @@ test("ADM-NTF-001 Notifications: log a request; the notice and its deliveries sh
   expect(found.items.find(item => item.subject === `QA notice ${run}`), "the logged notice").toBeDefined()
 })
 
-test("ADM-PPL-005 No screen says sample data any more", async () => {
+test("ADM-PPL-006 No screen says sample data any more", async () => {
   for (const section of ["orders", "enquiries", "designs", "users", "designers", "access", "pincodes", "payments", "notifications"]) {
     await open(section)
     await expect(page.getByRole("note")).toHaveCount(0)
   }
 })
 
-test("ADM-PPL-006 The session left no unexpected errors in the API log", async () => {
+test("ADM-PPL-007 The session left no unexpected errors in the API log", async () => {
   expect(unexpectedServerErrors()).toEqual([])
 })
