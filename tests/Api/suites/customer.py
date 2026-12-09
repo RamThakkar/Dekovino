@@ -721,6 +721,23 @@ def _(t):
     t.ctx.scene_published = True
 
 
+@S.case("Editing a published room updates the storefront at once", priority=P1, needs=("scene_published",),
+        expected="New name and type, and a second area: the room's page and /api/store/scenes both show them")
+def _(t):
+    sid = t.ctx.scene["id"]
+    r = t.status(t.put(f"/api/designer/scenes/{sid}", "meera", {"name": f"Green kitchen {data.RUN}", "roomType": "Modular kitchen", "imageUploadKey": None}), 200)
+    t.check(r.field("isPublished") and r.field("roomType") == "Modular kitchen", "renamed, still published", r.json)
+    one = t.status(t.get(f"/api/designer/scenes/{sid}", "meera"), 200)
+    areas = one.field("hotspots") + [{"id": "lower", "name": "Lower cabinet 1", "surfaceType": "Lower cabinet",
+                                      "points": [{"x": 0.2, "y": 0.6}, {"x": 0.8, "y": 0.6}, {"x": 0.8, "y": 0.9}, {"x": 0.2, "y": 0.9}],
+                                      "suggestedProductIds": [], "pickProductId": None}]
+    saved = t.status(t.put(f"/api/designer/scenes/{sid}/hotspots", "meera", {"hotspots": areas}), 200)
+    t.check(saved.field("isPublished") and len(saved.field("hotspots")) == 2, "two areas, still published", saved.json)
+    shown = store_scene(t, sid)
+    t.check(shown and shown["name"] == f"Green kitchen {data.RUN}" and [h["id"] for h in shown["hotspots"]] == ["upper", "lower"],
+            "the storefront shows the change", shown)
+
+
 @S.case("A published room keeps at least one area", kind=NEGATIVE, priority=P2, needs=("scene_published",), expected="422 for removing every area")
 def _(t):
     t.status(t.put(f"/api/designer/scenes/{t.ctx.scene['id']}/hotspots", "meera", {"hotspots": []}), 422)
@@ -740,7 +757,7 @@ def _(t):
 def _(t):
     sid = t.ctx.scene["id"]
     r = t.status(t.post(f"/api/designer/scenes/{sid}/unpublish", "meera"), 200)
-    t.check(r.field("isPublished") is False and len(r.field("hotspots")) == 1, "a draft again", r.json)
+    t.check(r.field("isPublished") is False and len(r.field("hotspots")) == 2, "a draft again, areas kept", r.json)
     t.check(store_scene(t, sid) is None, "off the storefront")
     t.status(t.delete(f"/api/designer/scenes/{sid}", "meera"), 204)
     t.status(t.get(f"/api/designer/scenes/{sid}", "meera"), 404)
