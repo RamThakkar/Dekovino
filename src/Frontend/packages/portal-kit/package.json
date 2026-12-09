@@ -41,6 +41,7 @@
       "default": "./src/pagination.css"
     },
     "./PasswordInput": "./src/PasswordInput.tsx",
+    "./PdfViewer": "./src/PdfViewer.tsx",
     "./persona-foundations.css": {
       "style": "./src/persona-foundations.css",
       "default": "./src/persona-foundations.css"
@@ -70,6 +71,9 @@
       "default": "./src/select-control.css"
     },
     "./SelectControl": "./src/SelectControl.tsx"
+  },
+  "dependencies": {
+    "pdfjs-dist": "^6.2.108"
   },
   "peerDependencies": {
     "react": "^19.0.0",

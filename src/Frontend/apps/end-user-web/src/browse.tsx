@@ -4,6 +4,7 @@ import {
 } from "@dekovino/api-client"
 import { fieldError, formError, useApi, useNotify } from "@dekovino/app-shell"
 import { pageItems } from "@dekovino/portal-kit/Pagination"
+import { usePdfViewer } from "@dekovino/portal-kit/PdfViewer"
 import { useEffect, useState, type FormEvent } from "react"
 import { useCustomer } from "./customer"
 import {
@@ -99,6 +100,7 @@ function offerHref(offer: StoreOffer) {
 
 export function Home({ pin }: { pin: string }) {
   const api = useApi()
+  const viewer = usePdfViewer()
   const banners = useStoreBanners(api.store)
   const offers = useStoreOffers(api.store)
   const catalogues = useStoreCatalogues(api.store)
@@ -160,9 +162,10 @@ export function Home({ pin }: { pin: string }) {
       <SectionTitle kicker="From the library" title="A catalogue to browse" body="Open a brand's full catalogue as a PDF." action={<a className="btn-outline" href="#catalogues">Open catalogues</a>} />
       <div className="catalogue-card split"><div className="catalogue-cover catalogue-cover-placeholder"><Icon name="BookOpen" size={48} /></div><div style={{ padding: 28 }}>
         <span className="tag">E-catalogue</span><h3>{featured.brand.name} · {featured.name}</h3><p>View or download the brand's catalogue.</p>
-        <a className="text-link" href={featured.downloadUrl} target="_blank" rel="noopener noreferrer">Open PDF <Icon name="ExternalLink" size={16} /></a>
+        <a className="text-link" {...viewer.link({ url: featured.downloadUrl, title: featured.name, subtitle: featured.brand.name })} target="_blank" rel="noopener noreferrer">Open PDF <Icon name="ArrowRight" size={16} /></a>
       </div></div>
     </section>}
+    {viewer.element}
   </>
 }
 
@@ -340,6 +343,7 @@ export function EnquirySheet({ product, onClose }: { product: StoreProduct; onCl
 
 export function ProductPage({ place }: { place: Place }) {
   const api = useApi()
+  const viewer = usePdfViewer()
   const notify = useNotify()
   const customer = useCustomer()
   const id = place.segments[0]
@@ -426,12 +430,13 @@ export function ProductPage({ place }: { place: Place }) {
           <div><dt>Size</dt><dd>{product.dimensions ?? "To be confirmed"}</dd></div>
           <div><dt>Price</dt><dd>On request</dd></div>
         </dl>
-        {catalogue ? <a className="text-link" href={catalogue.downloadUrl} target="_blank" rel="noopener noreferrer"><Icon name="BookOpen" size={16} /> Open {catalogue.brand.name} {catalogue.name} PDF</a> : <p className="tiny muted"><a className="text-link" href="#catalogues">Browse catalogues</a></p>}
+        {catalogue ? <a className="text-link" {...viewer.link({ url: catalogue.downloadUrl, title: catalogue.name, subtitle: `${catalogue.brand.name} · ${product.category.name}` })} target="_blank" rel="noopener noreferrer"><Icon name="BookOpen" size={16} /> Open {catalogue.brand.name} {catalogue.name} PDF</a> : <p className="tiny muted"><a className="text-link" href="#catalogues">Browse catalogues</a></p>}
         <p><a className="text-link" href={back}><Icon name="ArrowLeft" size={16} /> Back to products</a></p>
       </div>
     </div>
     {related.length > 0 && <section className="pdp-related"><SectionTitle kicker="More to discover" title="Related designs" body="Compare other designs from this brand." /><ProductGrid products={related.slice(0, 4)} back={back} /></section>}
     {asking && <EnquirySheet product={product} onClose={() => setAsking(false)} />}
+    {viewer.element}
     {zoom && <Sheet title={product.name} className="pdp-zoom" onClose={() => setZoom(false)}><img className="pdp-zoom-image" src={image} alt={`${product.name} enlarged`} /></Sheet>}
   </section>
 }
@@ -447,6 +452,7 @@ export function Catalogues({ place }: { place: Place }) {
   const categories = useStoreCategories(api.store)
   const brands = [...new Map((all.data ?? []).map(item => [item.brand.id, item.brand])).values()].sort((a, b) => a.name.localeCompare(b.name))
   const categoryOf = (id: string) => categories.data?.find(item => item.id === id)
+  const viewer = usePdfViewer()
 
   return <section className="wrap section directory-page catalogue-library">
     <FlowPath steps={[{ label: "E-Catalogues" }]} />
@@ -460,14 +466,15 @@ export function Catalogues({ place }: { place: Place }) {
       <p role="status">{plural(catalogues.data.length, "catalogue")} found{(term || brand || category) && <> · <a className="text-link" href="#catalogues">Clear filters</a></>}</p>
       {catalogues.data.length ? <div className="catalogue-mock-grid catalogue-real-grid">{catalogues.data.map(item => {
         const itemCategory = categoryOf(item.categoryId)
+        const pdf = viewer.link({ url: item.downloadUrl, title: item.name, subtitle: [item.brand.name, itemCategory?.name].filter(Boolean).join(" · "), fileName: `${item.brand.name} ${item.name}.pdf` })
         return <article key={item.id} className="catalogue-card catalogue-mock-card">
-          <a className="catalogue-cover catalogue-cover-placeholder" href={item.downloadUrl} target="_blank" rel="noopener noreferrer" aria-label={`Open ${item.brand.name} ${item.name} catalogue`}><Icon name="BookOpen" size={48} /><span>{item.brand.name}</span></a>
+          <a className="catalogue-cover catalogue-cover-placeholder" {...pdf} target="_blank" rel="noopener noreferrer" aria-label={`Open ${item.brand.name} ${item.name} catalogue`}><Icon name="BookOpen" size={48} /><span>{item.brand.name}</span></a>
           <div className="product-body">
             <span className="tag">{itemCategory?.name ?? "Catalogue"}</span>
             <h2>{item.brand.name}</h2>
             <p>{item.name} · {(item.sizeBytes / 1_048_576).toFixed(1)} MB</p>
             <div className="stack">
-              <a className="btn" href={item.downloadUrl} target="_blank" rel="noopener noreferrer"><Icon name="BookOpen" /> Open PDF</a>
+              <a className="btn" {...pdf} target="_blank" rel="noopener noreferrer"><Icon name="BookOpen" /> Open PDF</a>
               <a className="btn-outline" href={item.downloadUrl} download><Icon name="Download" /> Download</a>
             </div>
             {itemCategory && <a className="text-link catalogue-brand-link" href={`#category-brand/${itemCategory.slug}/${item.brand.id}`}>Browse {item.brand.name} products</a>}
@@ -475,5 +482,6 @@ export function Catalogues({ place }: { place: Place }) {
         </article>
       })}</div> : <div className="empty"><h2>No catalogues found.</h2><p>Try a different search or clear the filters.</p><a className="btn-outline" href="#catalogues">Show all catalogues</a></div>}
     </>}
+    {viewer.element}
   </section>
 }

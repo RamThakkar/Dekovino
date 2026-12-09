@@ -139,6 +139,9 @@ jobs:
             # Everything may be cached a few minutes; index.html is always checked again.
             aws s3 sync "$dist" "s3://$bucket" --delete --exclude index.html --cache-control "public,max-age=300"
             aws s3 cp "$dist/index.html" "s3://$bucket/index.html" --cache-control "no-cache" --content-type "text/html"
+            # The PDF viewer's worker is an .mjs module; browsers refuse it unless it is served as JavaScript.
+            aws s3 cp "$dist/assets" "s3://$bucket/assets" --recursive --exclude "*" --include "*.mjs" \
+              --cache-control "public,max-age=300" --content-type "text/javascript"
             distribution=$(jq -r --arg app "$app" '.cloudfront_distribution_ids.value[$app]' "$outputs")
             aws cloudfront create-invalidation --distribution-id "$distribution" --paths "/*" >/dev/null
             echo "$app: $(jq -r --arg app "$app" '.app_urls.value[$app]' "$outputs")"

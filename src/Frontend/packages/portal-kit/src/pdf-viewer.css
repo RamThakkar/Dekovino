@@ -1,0 +1,153 @@
+/* The catalogue PDF popup (PdfViewer.tsx). Colours come from each app's theme variables, so it
+   matches the app in light and dark mode. */
+.pdf-viewer-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgb(20 37 29 / 0.55); /* for browsers without color-mix (iOS 15) */
+  background: color-mix(in srgb, var(--ink, var(--foreground, #14251d)) 55%, transparent);
+  backdrop-filter: blur(3px);
+  animation: pdf-viewer-fade 0.15s ease-out;
+}
+.pdf-viewer {
+  display: flex;
+  flex-direction: column;
+  width: min(1200px, 100%);
+  height: 100%;
+  overflow: hidden;
+  border: 1px solid var(--line, var(--border, #d9dfdc));
+  border-radius: var(--radius, 14px);
+  background: var(--surface, var(--card, #fff));
+  color: var(--ink, var(--foreground, #14251d));
+  box-shadow: 0 24px 60px rgb(0 0 0 / 0.25);
+}
+.pdf-viewer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--line, var(--border, #d9dfdc));
+}
+.pdf-viewer-title { min-width: 0; }
+.pdf-viewer-title h2 {
+  margin: 0;
+  overflow: hidden;
+  font: 600 18px/1.3 var(--ds-font-display, inherit);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pdf-viewer-title p { margin: 2px 0 0; color: var(--muted, var(--muted-foreground, #5f6b66)); font-size: 13px; }
+.pdf-viewer-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.pdf-viewer-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px;
+  border: 1px solid var(--line, var(--border, #d9dfdc));
+  border-radius: 10px;
+}
+.pdf-viewer-count { min-width: 44px; padding: 0 6px; font-size: 13px; font-weight: 700; text-align: center; white-space: nowrap; }
+.pdf-viewer-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 36px;
+  height: 36px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+.pdf-viewer-button:hover:not(:disabled) { background: var(--green-soft, var(--accent, #e7f2ec)); color: var(--green, var(--primary, #1f6b4f)); }
+.pdf-viewer-button:focus-visible { outline: 2px solid var(--green, var(--primary, #1f6b4f)); outline-offset: 2px; }
+.pdf-viewer-button:disabled { opacity: 0.4; cursor: default; }
+.pdf-viewer-button[aria-pressed="true"] { color: var(--green, var(--primary, #1f6b4f)); }
+.pdf-viewer-download, .pdf-viewer-primary {
+  padding: 0 14px;
+  background: var(--green, var(--primary, #1f6b4f));
+  color: var(--on-green, var(--primary-foreground, #fff));
+}
+.pdf-viewer-download:hover, .pdf-viewer-primary:hover { opacity: 0.92; background: var(--green, var(--primary, #1f6b4f)); color: var(--on-green, var(--primary-foreground, #fff)); }
+.pdf-viewer-body { flex: 1; min-height: 0; background: var(--surface-2, var(--muted, #eef1ef)); }
+.pdf-viewer-pages {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  height: 100%;
+  padding: 16px;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.pdf-viewer-page {
+  flex: none;
+  max-width: none;
+  background: #fff;
+  box-shadow: 0 2px 10px rgb(0 0 0 / 0.12);
+}
+.pdf-viewer-page canvas { display: block; }
+.pdf-viewer-state {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 14px;
+  min-height: 100%;
+  padding: 24px;
+  text-align: center;
+}
+.pdf-viewer-state p { margin: 0; font-weight: 600; }
+.pdf-viewer-state-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.pdf-viewer-spinner {
+  width: 34px;
+  height: 34px;
+  border: 3px solid var(--line, var(--border, #d9dfdc));
+  border-top-color: var(--green, var(--primary, #1f6b4f));
+  border-radius: 50%;
+  animation: pdf-viewer-spin 0.8s linear infinite;
+}
+.pdf-viewer-progress { width: min(280px, 70vw); height: 6px; overflow: hidden; border-radius: 999px; background: var(--line, var(--border, #d9dfdc)); }
+.pdf-viewer-progress span { display: block; height: 100%; background: var(--green, var(--primary, #1f6b4f)); transition: width 0.2s; }
+
+@keyframes pdf-viewer-spin { to { transform: rotate(360deg); } }
+@keyframes pdf-viewer-fade { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .pdf-viewer-backdrop, .pdf-viewer-spinner { animation: none; }
+}
+
+/* Phones: the popup fills the screen; the zoom buttons give way to pinch-zoom. */
+@media (max-width: 700px) {
+  .pdf-viewer-backdrop { padding: 0; }
+  .pdf-viewer { width: 100%; height: 100%; border: 0; border-radius: 0; }
+  .pdf-viewer-head { padding: 10px 12px; }
+  .pdf-viewer-title h2 { font-size: 16px; }
+  .pdf-viewer-zoom { display: none; }
+  .pdf-viewer-download span { display: none; }
+  .pdf-viewer-download { padding: 0 8px; }
+  .pdf-viewer-pages { gap: 10px; padding: 10px; }
+}
+
+/* The "Open · 2.4 MB" button in tables: looks like a link, opens the popup. */
+.pdf-open-link {
+  display: inline;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--green, var(--primary, #1e6b4a));
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
