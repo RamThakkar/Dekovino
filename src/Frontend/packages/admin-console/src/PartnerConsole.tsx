@@ -12,6 +12,7 @@ import {
   type DealerImportRow,
   type DealerSummary,
   type PartnerStatus,
+  trackActivity,
 } from "@dekovino/api-client"
 import type { UseQueryResult } from "@tanstack/react-query"
 import { FILE_RULES, QueryState, fileProblem, isEmail, isGstin, isPhone, isPincode, passwordProblem, formError, useApi, useListPage, useSession } from "@dekovino/app-shell"
@@ -176,15 +177,17 @@ export function PartnerConsole({ kind, Icon, area = "Admin", onboard = false }: 
   const importRows = usePartnerMutation(async (file: File) => {
     const rows = readSheet(await readText(file), kind === "clients" ? clientColumns : dealerColumns)
     const dates = (row: Record<string, string>) => ({ onboardedOn: optional(row.onboarded), accessValidTill: optional(row.validTill) })
+    // The waiting screen shows "Importing 12 clients" until the API answers.
+    const label = `Importing ${rows.length} ${kind === "clients" ? (rows.length === 1 ? "client" : "clients") : (rows.length === 1 ? "dealer" : "dealers")}`
     if (kind === "clients") {
-      return api.partners.importClients(rows.map((row): ClientImportRow => ({
+      return trackActivity(label, () => api.partners.importClients(rows.map((row): ClientImportRow => ({
         name: row.name, email: row.email, gst: optional(row.gst), enquiryMobile: optional(row.enquiryMobile), salesMobile: optional(row.salesMobile), ...dates(row),
-      })))
+      }))))
     }
-    return api.partners.importDealers(clientId, rows.map((row): DealerImportRow => ({
+    return trackActivity(label, () => api.partners.importDealers(clientId, rows.map((row): DealerImportRow => ({
       name: row.name, brands: list(row.brand, /[;,]/), mobile: row.mobile, email: optional(row.email), referenceCode: optional(row.code),
       address: optional(row.address), gst: optional(row.gst), servicePincodes: list(row.pincodes, /[\s,;]+/), ...dates(row),
-    })))
+    }))))
   })
   const busy = save.isPending || renew.isPending || access.isPending || setPassword.isPending || remove.isPending || importRows.isPending
 
@@ -245,7 +248,7 @@ export function PartnerConsole({ kind, Icon, area = "Admin", onboard = false }: 
     {error && <p role="alert" className="catalogue-error">{error}</p>}
 
     {editing && (editing === "new" ? canAdd : canEdit)
-      ? <PartnerForm kind={kind} Icon={Icon} editing={editing} clientId={clientId} clientName={owner?.name} busy={busy}
+      ? <PartnerForm kind={kind} Icon={Icon} editing={editing} clientId={clientId} clientName={owner?.name} busy={busy} saving={save.isPending}
           onSubmit={event => void submit(event)} onImport={importFile} onCancel={() => { setEditing(null); setError(""); if (onboard) location.hash = "clients" }} />
       : kind === "dealers" && !clientId
         ? <ClientDirectory Icon={Icon} onOpen={id => navigate(id)} detail={client => `${client.dealerCount} ${client.dealerCount === 1 ? "dealer" : "dealers"}`} />
@@ -334,8 +337,8 @@ function DetailFacts({ kind, detail }: { kind: Kind; detail: Detail }) {
   return <Facts label={kind === "clients" ? "Client details" : "Dealer details"} facts={facts} />
 }
 
-function PartnerForm({ kind, Icon, editing, clientId, clientName, busy, onSubmit, onImport, onCancel }: {
-  kind: Kind; Icon: IconType; editing: Detail | "new"; clientId: string; clientName: string | undefined; busy: boolean
+function PartnerForm({ kind, Icon, editing, clientId, clientName, busy, saving, onSubmit, onImport, onCancel }: {
+  kind: Kind; Icon: IconType; editing: Detail | "new"; clientId: string; clientName: string | undefined; busy: boolean; saving: boolean
   onSubmit: (event: FormEvent<HTMLFormElement>) => void; onImport: (file: File) => void; onCancel: () => void
 }) {
   const api = useApi()
@@ -382,7 +385,7 @@ function PartnerForm({ kind, Icon, editing, clientId, clientName, busy, onSubmit
       <label>Confirm password<PasswordInput Icon={Icon} name="confirm" required autoComplete="new-password" /></label>
     </fieldset>}
     <div className="full feedback-actions">
-      <button type="submit" className="catalogue-button" disabled={busy}><Icon name="Save" size={18} />{busy ? "Saving…" : `Save ${kind === "clients" ? "client" : "dealer"}`}</button>
+      <button type="submit" className="catalogue-button" disabled={busy}><Icon name="Save" size={18} />{saving ? "Saving…" : `Save ${kind === "clients" ? "client" : "dealer"}`}</button>
       <button type="button" onClick={onCancel}>Cancel</button>
     </div>
   </form>

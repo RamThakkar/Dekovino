@@ -100,3 +100,60 @@
 .dk-state p { margin: 0; }
 
 .dk-crash { display: grid; gap: 12px; justify-items: center; padding: 64px 24px; text-align: center; }
+
+/* The waiting screen while files upload (components/ActivityOverlay.tsx). Each app's theme colours. */
+.dk-activity {
+  position: fixed;
+  inset: 0;
+  z-index: 1100;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgb(20 37 29 / 0.5);
+  backdrop-filter: blur(2px);
+  animation: dk-activity-in 0.15s ease-out;
+}
+.dk-activity-card {
+  width: min(420px, 100%);
+  padding: 28px 24px 22px;
+  border: 1px solid var(--border, #d9dcd6);
+  border-radius: var(--radius, 14px);
+  background: var(--card, #fff);
+  color: var(--card-foreground, var(--foreground, #1b1d1a));
+  text-align: center;
+  box-shadow: 0 20px 50px rgb(0 0 0 / 0.25);
+}
+.dk-activity-card h2 { margin: 14px 0 16px; font-size: 1.05rem; font-weight: 600; overflow-wrap: anywhere; }
+.dk-activity-card p { margin: 10px 0 0; font-size: 0.9rem; }
+.dk-activity-hint { color: var(--muted-foreground, #5d625a); font-size: 0.8rem !important; }
+.dk-activity-spinner {
+  display: inline-block;
+  width: 34px;
+  height: 34px;
+  border: 3px solid var(--border, #d9dcd6);
+  border-top-color: var(--primary, #1f4d3a);
+  border-radius: 50%;
+  animation: dk-activity-spin 0.8s linear infinite;
+}
+.dk-activity-bar { position: relative; height: 8px; overflow: hidden; border-radius: 99px; background: var(--muted, #eef0ec); }
+.dk-activity-bar span { position: absolute; inset: 0 auto 0 0; width: 0; border-radius: inherit; background: var(--primary, #1f4d3a); transition: width 0.2s ease-out; }
+.dk-activity-bar[data-indeterminate] span { width: 35%; animation: dk-activity-slide 1.2s ease-in-out infinite; }
+.dk-activity-card button {
+  margin-top: 18px;
+  min-height: 40px;
+  padding: 8px 22px;
+  border: 1px solid var(--border, #d9dcd6);
+  border-radius: 99px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.dk-activity-card button:focus-visible { outline: 2px solid var(--ring, #1f4d3a); outline-offset: 2px; }
+@keyframes dk-activity-in { from { opacity: 0; } }
+@keyframes dk-activity-spin { to { transform: rotate(360deg); } }
+@keyframes dk-activity-slide { from { left: -35%; } to { left: 100%; } }
+@media (prefers-reduced-motion: reduce) {
+  .dk-activity, .dk-activity-spinner, .dk-activity-bar[data-indeterminate] span { animation: none; }
+}

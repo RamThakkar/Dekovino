@@ -1,4 +1,4 @@
-import { ApiError } from '@dekovino/api-client';
+import { ApiError, UploadCancelled } from '@dekovino/api-client';
 
 export interface ErrorDescription {
   /** What to tell the user, in plain words. */
@@ -9,10 +9,17 @@ export interface ErrorDescription {
 
 /** Turns any error into a message for the user. One wording for the whole platform. */
 export function describeError(error: unknown): ErrorDescription {
+  if (error instanceof UploadCancelled) {
+    return { message: error.message };
+  }
   if (!(error instanceof ApiError)) {
     return { message: 'Something went wrong. Please try again.' };
   }
   const reference = error.traceId ?? error.correlationId;
+  if (error.status === 0 && (error.request.endsWith('file upload') || error.request === 'POST /api/files/uploads')) {
+    // An upload that stalled or timed out says so in its own words.
+    return { message: error.message, reference };
+  }
   if (error.status === 0) {
     return { message: "We can't reach the server. Check your connection and try again.", reference };
   }
