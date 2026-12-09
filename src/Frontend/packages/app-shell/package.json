@@ -19,7 +19,7 @@
   "dependencies": {
     "@dekovino/api-client": "workspace:*",
     "@dekovino/auth": "workspace:*",
-    "@tanstack/react-query": "5.108.4"
+    "@tanstack/react-query": "5.108.6"
   },
   "peerDependencies": {
     "react": "^19.0.0",
