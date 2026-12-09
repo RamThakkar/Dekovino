@@ -73,7 +73,7 @@
     "./SelectControl": "./src/SelectControl.tsx"
   },
   "dependencies": {
-    "pdfjs-dist": "^5.4.296"
+    "pdfjs-dist": "^6.2.108"
   },
   "peerDependencies": {
     "react": "^19.0.0",
