@@ -145,11 +145,17 @@ export class HttpClient {
     return this.request<T>('DELETE', path, undefined, options);
   }
 
+  /** A file (e.g. an invoice PDF), with the same sign-in and refresh as JSON requests. */
+  getBlob(path: string, options?: RequestOptions): Promise<Blob> {
+    return this.request<Blob>('GET', path, undefined, options, 'blob');
+  }
+
   private async request<T>(
     method: string,
     path: string,
     body: unknown,
     options?: RequestOptions,
+    as: 'json' | 'blob' = 'json',
   ): Promise<T> {
     const url = new URL(`${this.baseUrl}${path}`);
     if (options?.query) {
@@ -166,7 +172,7 @@ export class HttpClient {
     const isAuthEndpoint = path.startsWith('/api/auth/');
 
     const tokenSent = this.getToken();
-    let response = await this.send(url, method, body, correlationId, requestLabel, options);
+    let response = await this.send(url, method, body, correlationId, requestLabel, options, as);
 
     // Reactive refresh: on 401, refresh once (single-flight) and retry the request.
     if (response.status === 401 && !isAuthEndpoint) {
@@ -174,11 +180,11 @@ export class HttpClient {
       if (current !== null && current !== tokenSent) {
         // Another request already refreshed while this one was in flight: just retry. A
         // second refresh would reuse a rotated refresh token, which ends the whole session.
-        response = await this.send(url, method, body, correlationId, requestLabel, options);
+        response = await this.send(url, method, body, correlationId, requestLabel, options, as);
       } else if (this.refresh !== undefined && this.getRefreshToken() !== null) {
         const refreshed = await this.ensureRefreshed();
         if (refreshed !== null) {
-          response = await this.send(url, method, body, correlationId, requestLabel, options);
+          response = await this.send(url, method, body, correlationId, requestLabel, options, as);
         }
       }
     }
@@ -198,7 +204,7 @@ export class HttpClient {
       return undefined as T;
     }
 
-    return (await response.json()) as T;
+    return (as === 'blob' ? await response.blob() : await response.json()) as T;
   }
 
   /** Builds headers (with the CURRENT access token) and performs one fetch. */
@@ -209,9 +215,10 @@ export class HttpClient {
     correlationId: string,
     requestLabel: string,
     options?: RequestOptions,
+    as: 'json' | 'blob' = 'json',
   ): Promise<Response> {
     const headers: Record<string, string> = {
-      Accept: 'application/json',
+      Accept: as === 'blob' ? '*/*' : 'application/json',
       'X-Correlation-Id': correlationId,
     };
 

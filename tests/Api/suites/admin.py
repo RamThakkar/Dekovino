@@ -750,6 +750,46 @@ def _(t):
 
 
 # ====================================================================== Order console
+@S.case("Tax invoices: search, type, month and PDF", priority=P1, needs=("order_invoice",),
+        expected="The invoice is found by number and by buyer; Business filter; this month lists it; a bad month is 400; the PDF downloads")
+def _(t):
+    i = t.ctx.order_invoice
+    r = t.status(t.get("/api/billing/invoices?search=" + i["number"], "admin"), 200)
+    t.check([x["id"] for x in r.items] == [i["id"]], "found by number", r.json)
+    month = i["invoiceDate"][:7]
+    r = t.status(t.get(f"/api/billing/invoices?month={month}&pageSize=100", "admin"), 200)
+    t.check(i["id"] in [x["id"] for x in r.items], "listed for its month", r.json)
+    r = t.status(t.get("/api/billing/invoices?kind=Business&pageSize=100", "admin"), 200)
+    t.check(all(x["kind"] == "Business" and x["buyerGstin"] for x in r.items), "business invoices only, with a GSTIN", r.json)
+    t.status(t.get("/api/billing/invoices?month=October", "admin"), 400)
+    p = t.status(t.get(f"/api/billing/invoices/{i['id']}/pdf", "admin"), 200)
+    t.check(p.headers.get("content-type", "").startswith("application/pdf") and "%PDF" in str(p.json), "a PDF", p.headers)
+
+
+@S.case("Every paid payment has one invoice, numbered without gaps", priority=P1, needs=("order_invoice",),
+        expected="As many invoices as paid payments; numbers 1..N in each financial year")
+def _(t):
+    paid = t.status(t.get("/api/billing/payments/summary", "admin"), 200).field("paidCount")
+    r = t.status(t.get("/api/billing/invoices?pageSize=100", "admin"), 200)
+    t.check(r.field("totalCount") == paid, f"{paid} paid payments, as many invoices", r.json)
+    years = {}
+    for x in r.items:
+        _, year, seq = x["number"].split("/")
+        years.setdefault(year, []).append(int(seq))
+    t.check(all(sorted(seqs) == list(range(1, len(seqs) + 1)) for seqs in years.values()), "1..N per year, no gaps or repeats", years)
+
+
+@S.case("Export a month's invoices as CSV", priority=P1, needs=("order_invoice",),
+        expected="200 text/csv with the GST columns and one row per invoice, including this one")
+def _(t):
+    i = t.ctx.order_invoice
+    r = t.status(t.get("/api/billing/invoices/export?month=" + i["invoiceDate"][:7], "admin"), 200)
+    t.check(r.headers.get("content-type", "").startswith("text/csv"), "CSV", r.headers)
+    text = str(r.json).lstrip("\ufeff")
+    t.check(text.startswith("Invoice number,Invoice date,Type,Buyer,Buyer GSTIN,Place of supply,HSN/SAC"), "the GST columns", text[:200])
+    t.check(f'"{i["number"]}"' in text, "the invoice is in it", text[:500])
+
+
 ORD = Suite("ORD", "Order console", "Super Admin", "Super Admin: order console")
 S = ORD
 

@@ -1,6 +1,8 @@
 import type { HttpClient } from '../http';
 import type { PageParams } from '../paging';
 import { enquirySchema, type Enquiry } from '../client/schemas';
+import { pagedInvoices } from '../billing/api';
+import { invoicePreferencesSchema, type InvoicePreferences, type TaxInvoiceInput } from '../billing/schemas';
 import { designRequestSchema, type DesignLook, type DesignRequest } from '../designs/schemas';
 import {
   cartSchema, codeSentSchema, customerOrderSchema, customerPaymentSchema, customerProfileSchema, customerSignInSchema, packagePurchaseSchema, pagedCustomerOrdersSchema,
@@ -41,8 +43,8 @@ export function createCustomerApi(http: HttpClient) {
     order: async (id: string): Promise<CustomerOrder> => customerOrderSchema.parse(await http.get<unknown>(`/api/customer/orders/${enc(id)}`)),
     paymentQuote: async (id: string, promoCode?: string): Promise<PaymentQuote> =>
       paymentQuoteSchema.parse(await http.get<unknown>(`/api/customer/orders/${enc(id)}/payment`, { query: promoCode ? { promoCode } : {} })),
-    payOrder: async (id: string, promoCode: string | null, acceptTerms: boolean): Promise<PaymentSession> =>
-      paymentSessionSchema.parse(await http.post<unknown>(`/api/customer/orders/${enc(id)}/payment`, { promoCode, acceptTerms })),
+    payOrder: async (id: string, promoCode: string | null, acceptTerms: boolean, invoice: TaxInvoiceInput | null = null): Promise<PaymentSession> =>
+      paymentSessionSchema.parse(await http.post<unknown>(`/api/customer/orders/${enc(id)}/payment`, { promoCode, acceptTerms, invoice })),
     payment: async (id: string): Promise<CustomerPayment> => customerPaymentSchema.parse(await http.get<unknown>(`/api/customer/payments/${enc(id)}`)),
     verifyPayment: async (id: string, gatewayOrderId: string, gatewayPaymentId: string, signature: string): Promise<CustomerPayment> =>
       customerPaymentSchema.parse(await http.post<unknown>(`/api/customer/payments/${enc(id)}/verify`, { gatewayOrderId, gatewayPaymentId, signature })),
@@ -52,7 +54,13 @@ export function createCustomerApi(http: HttpClient) {
       enquirySchema.parse(await http.post<unknown>('/api/customer/enquiries', { productId, question, contactConsent })),
 
     packagePurchases: async (): Promise<PackagePurchase[]> => packagePurchaseSchema.array().parse(await http.get<unknown>('/api/customer/packages')),
-    buyPackage: async (id: string): Promise<PaymentSession> => paymentSessionSchema.parse(await http.post<unknown>(`/api/customer/packages/${enc(id)}/purchase`)),
+    buyPackage: async (id: string, invoice: TaxInvoiceInput | null = null): Promise<PaymentSession> =>
+      paymentSessionSchema.parse(await http.post<unknown>(`/api/customer/packages/${enc(id)}/purchase`, { invoice })),
+    /** My tax invoices; relatedId: the invoice of one order or package purchase. */
+    invoices: async (params: { relatedId?: string } & PageParams = {}) =>
+      pagedInvoices.parse(await http.get<unknown>('/api/customer/invoices', { query: { pageSize: 100, ...params } })),
+    invoicePdf: (id: string) => http.getBlob(`/api/customer/invoices/${enc(id)}/pdf`),
+    invoicePreferences: async (): Promise<InvoicePreferences> => invoicePreferencesSchema.parse(await http.get<unknown>('/api/customer/invoices/preferences')),
     designRequests: async (): Promise<DesignRequest[]> => designRequestSchema.array().parse(await http.get<unknown>('/api/customer/design-requests')),
     requestDesign: async (input: { packageId: string; title: string; brief: string | null; referenceImageUploadKey: string | null }): Promise<DesignRequest> =>
       designRequestSchema.parse(await http.post<unknown>('/api/customer/design-requests', input)),

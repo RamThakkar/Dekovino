@@ -1,3 +1,4 @@
+import { vi } from "vitest"
 import { afterEach, describe, expect, it, http, HttpResponse, screen, setupMockServer, waitFor, within } from "@dekovino/testing"
 import { fixtures, renderInApp, testApiBaseUrl as api } from "@dekovino/app-shell/testing"
 import { NotificationConsole } from "./NotificationConsole"
@@ -10,6 +11,18 @@ const id = (n: number) => `1a2b3c4d-5e6f-0718-293a-4b5c6d7e8f${String(n).padStar
 const paged = <T,>(items: T[]) => ({ items, totalCount: items.length, pageNumber: 1, pageSize: 100, totalPages: 1 })
 const server = setupMockServer()
 afterEach(() => { history.replaceState(null, "", "/") })
+
+// jsdom can't draw PDFs: the PDF.js part of the viewer is replaced; the popup itself is real.
+vi.mock("../../portal-kit/src/pdf-document", async () => {
+  const { PdfShell } = await import("../../portal-kit/src/pdf-shell")
+  return { default: (props: Omit<Parameters<typeof PdfShell>[0], "children">) => <PdfShell {...props}><p>Pages of {props.file.title}</p></PdfShell> }
+})
+
+const invoice = {
+  id: id(40), number: "DKV/26-27/000001", invoiceDate: "2026-11-01", kind: "Business", purpose: "order", relatedId: id(9), reference: "ORD-0007",
+  paymentCode: "PAY-0001", buyerName: "Neha Joshi", buyerCompany: "Joshi Interiors LLP", buyerGstin: "27AAPFU0939F1ZV", placeOfSupply: "27",
+  placeOfSupplyName: "Maharashtra", taxableValue: 4576.27, cgst: 0, sgst: 0, igst: 823.73, total: 5400, currency: "INR", issuedAtUtc: "2026-11-01T09:02:00Z",
+}
 
 const paid = {
   id: id(1), code: "PAY-0001", purpose: "order", relatedId: id(9), reference: "ORD-0007", amount: 5400, currency: "INR", status: "Paid",
@@ -40,6 +53,15 @@ function backend() {
     http.get(`${api}/api/billing/payments/summary`, () => HttpResponse.json({ paidCount: 1, collected: 5400, currency: "INR" })),
     http.get(`${api}/api/billing/queue`, ({ request }) => { calls.push(`queue ${new URL(request.url).search}`); return HttpResponse.json(paged([order])) }),
     http.get(`${api}/api/billing/packages`, () => HttpResponse.json(paged([]))),
+    http.get(`${api}/api/billing/invoices`, ({ request }) => { calls.push(`invoices ${new URL(request.url).search}`); return HttpResponse.json(paged([invoice])) }),
+    http.get(`${api}/api/billing/invoices/export`, ({ request }) => {
+      calls.push(`export ${new URL(request.url).search}`)
+      return new HttpResponse("Invoice number\r\n", { headers: { "Content-Type": "text/csv" } })
+    }),
+    http.get(`${api}/api/billing/invoices/:id/pdf`, ({ params }) => {
+      calls.push(`pdf ${String(params.id)}`)
+      return new HttpResponse("%PDF-1.4", { headers: { "Content-Type": "application/pdf" } })
+    }),
     http.get(`${api}/api/notifications/kinds`, () => HttpResponse.json([{ key: "dealer-follow-up", label: "Dealer follow-up", recipient: "Dealer" }])),
     http.get(`${api}/api/notifications`, () => HttpResponse.json(paged([notice]))),
     http.get(`${api}/api/notifications/:id/deliveries`, () => HttpResponse.json([
@@ -52,6 +74,31 @@ function backend() {
 }
 
 describe("Payments & subscriptions", () => {
+  it("lists tax invoices, filters by type and month, exports a month as CSV and opens one as a PDF", async () => {
+    Object.assign(URL, { createObjectURL: () => "blob:invoice", revokeObjectURL: () => undefined })
+    const calls = backend()
+    const { user } = renderInApp(<PaymentConsole Icon={Icon} />, signedIn)
+
+    await user.click(await screen.findByRole("tab", { name: "Tax invoices" }))
+    const table = await screen.findByRole("region", { name: "Tax invoices" })
+    const row = within(table).getByText("DKV/26-27/000001").closest("tr")!
+    expect(within(row).getByText("Joshi Interiors LLP")).toBeInTheDocument()
+    expect(within(row).getByText("Maharashtra")).toBeInTheDocument()
+    expect(within(row).getByText("IGST", { exact: false })).toBeInTheDocument()
+
+    await user.selectOptions(screen.getByLabelText("Type"), "Business")
+    await user.type(screen.getByLabelText("Month"), "2026-11")
+    await waitFor(() => expect(calls).toContain("invoices ?pageSize=20&pageNumber=1&kind=Business&month=2026-11"))
+
+    await user.click(screen.getByRole("button", { name: "Export 2026-11 CSV" }))
+    await waitFor(() => expect(calls).toContain("export ?month=2026-11"))
+
+    await user.click(within(row).getByRole("button", { name: /View details for DKV\/26-27\/000001/ }))
+    const viewer = await screen.findByRole("dialog", { name: "Tax invoice DKV/26-27/000001" })
+    expect(calls).toContain(`pdf ${id(40)}`)
+    expect(await within(viewer).findByText("Pages of Tax invoice DKV/26-27/000001")).toBeInTheDocument()
+  })
+
   it("shows online payments with the total collected, and the order billing queue", async () => {
     const calls = backend()
     const { user } = renderInApp(<PaymentConsole Icon={Icon} />, signedIn)

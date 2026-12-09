@@ -14,6 +14,8 @@ export const customerKeys = {
   enquiries: ['customer', 'enquiries'] as const,
   purchases: ['customer', 'purchases'] as const,
   designs: ['customer', 'designs'] as const,
+  invoices: (relatedId: string) => ['customer', 'invoices', relatedId] as const,
+  invoicePreferences: ['customer', 'invoice-preferences'] as const,
 };
 
 /** The customer's data; only fetched while signed in (`enabled`). */
@@ -39,3 +41,10 @@ export function useCustomerMutation<TInput, TResult>(fn: (input: TInput) => Prom
     onSuccess: async () => { await Promise.all([customerKeys.all, myNotificationKeys.all].map((queryKey) => queryClient.invalidateQueries({ queryKey }))); },
   });
 }
+
+/** The tax invoice of one order or package purchase (an empty list until it is issued). */
+export const useCustomerInvoices = (api: CustomerApi, relatedId: string, enabled = true) =>
+  useQuery({ queryKey: customerKeys.invoices(relatedId), queryFn: () => api.invoices({ relatedId, pageSize: 10 }), enabled });
+/** The state and business used last time, to fill in the next invoice. */
+export const useInvoicePreferences = (api: CustomerApi, enabled: boolean) =>
+  useQuery({ queryKey: customerKeys.invoicePreferences, queryFn: api.invoicePreferences, enabled, staleTime: 60_000 });

@@ -146,7 +146,7 @@ def _result(status, content, response_headers, started):
     elif not text:
         payload = None
     if not ("json" in content_type or "text" in content_type) and content:
-        payload = f"<{len(content)} bytes {content_type}>"
+        payload = f"<{len(content)} bytes {content_type}{' %PDF' if content[:4] == b'%PDF' else ''}>"
     return status, payload, {k.lower(): v for k, v in response_headers.items()}, elapsed
 
 

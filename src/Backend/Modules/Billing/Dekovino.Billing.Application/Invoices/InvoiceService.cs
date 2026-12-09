@@ -121,10 +121,10 @@ internal sealed class SearchInvoicesSpec : Specification<Invoice>
 
         if (!string.IsNullOrWhiteSpace(search))
         {
-            var term = search.Trim().ToUpperInvariant();
-            AddCriteria(i => i.Number.Contains(term) || i.PaymentCode.Contains(term) || i.Reference.ToUpper().Contains(term)
-                || i.BuyerName.ToUpper().Contains(term) || (i.BuyerCompany != null && i.BuyerCompany.ToUpper().Contains(term))
-                || (i.BuyerGstin != null && i.BuyerGstin.Contains(term)));
+            // Text columns are citext, so this is case-insensitive.
+            var term = search.Trim();
+            AddCriteria(i => i.Number.Contains(term) || i.PaymentCode.Contains(term) || i.Reference.Contains(term) || i.BuyerName.Contains(term)
+                || (i.BuyerCompany != null && i.BuyerCompany.Contains(term)) || (i.BuyerGstin != null && i.BuyerGstin.Contains(term)));
         }
 
         AddOrderByDescending(i => i.IssuedAtUtc);

@@ -14,6 +14,7 @@
 | | [`architecture/authentication.md`](architecture/authentication.md) | understand JWT, refresh tokens and the mobile contract |
 | | [`architecture/observability.md`](architecture/observability.md) | find logs, traces, alarms, health probes and their settings |
 | | [`architecture/file-storage.md`](architecture/file-storage.md) | upload, store and serve files (S3, CDN, presigned URLs) |
+| | [`architecture/tax-invoices.md`](architecture/tax-invoices.md) | GST tax invoices: numbering, tax split, settings, what the CA must confirm |
 | **Design** | [`design/client-ui-adoption.md`](design/client-ui-adoption.md) | see how the client's approved UI was brought in, what is demo data, and what is next |
 | | [`design/DESIGN_SYSTEM.md`](design/DESIGN_SYSTEM.md) | the client's design rules |
 | | [`design/ASSET_SOURCES.md`](design/ASSET_SOURCES.md), [`design/VERIFIED_CATALOGUE_SOURCES.md`](design/VERIFIED_CATALOGUE_SOURCES.md) | where images and catalogue content came from |

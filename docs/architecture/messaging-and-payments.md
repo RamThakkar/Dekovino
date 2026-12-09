@@ -109,5 +109,5 @@ its settings to `MessagingOptions`, and add one case in `AddPlatformMessaging`.
 - **Real gateway.** Razorpay, Cashfree or another gateway waits for the client's decision
   (Q7). Adding it means one class implementing `IPaymentGateway` and one case in
   `AddPlatformPayments`.
-- **Order payments.** Linking payments to orders (marking an order paid, invoices) comes
-  with that decision, in the Billing and Ordering modules.
+- **Tax invoices.** Every paid payment gets a GST invoice in the Billing module; see
+  [tax-invoices.md](tax-invoices.md).
