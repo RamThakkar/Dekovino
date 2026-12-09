@@ -11,7 +11,7 @@ def all_suites(catalogue, config):
         platform.PLATFORM,
         *generated.build(catalogue, config),
         portals.ADM, portals.CLP, portals.ISO, portals.DSG, portals.DLR,
-        customer.STO, customer.CUS, customer.CHK, customer.CED,
+        customer.STO, customer.CUS, customer.CHK, customer.CED, customer.SCN,
         admin.ACC, admin.PIN, admin.PAR, admin.CAT, admin.FIL, admin.DLM, admin.MKT, admin.BIL, admin.ORD, admin.ENG, admin.NTF,
         final.BG, final.ABU, final.CON, final.PRF, final.COV,
     ]
