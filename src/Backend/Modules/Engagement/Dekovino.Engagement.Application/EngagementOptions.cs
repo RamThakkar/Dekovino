@@ -16,6 +16,10 @@ public sealed class EngagementOptions
     [Required]
     public string DesignResultPurpose { get; set; } = "design-result";
 
+    /// <summary>Upload purpose for a scene library photo (public: the storefront shows it).</summary>
+    [Required]
+    public string SceneImagePurpose { get; set; } = "scene-image";
+
     /// <summary>Notice kind (Notifications:RequestKinds) sent to a designer when a request is assigned.</summary>
     [Required]
     public string DesignAssignedKind { get; set; } = "design-request-assigned";
@@ -52,4 +56,5 @@ public static class EngagementCodeKinds
 {
     public const string DesignRequest = "design-request";
     public const string Enquiry = "enquiry";
+    public const string RoomScene = "room-scene";
 }

@@ -1,0 +1,26 @@
+name: Temporary - generate the scene library migration
+on:
+  push:
+    branches: [feat/scene-library]
+    paths: [.github/workflows/gen-migrations.yml]
+jobs:
+  migrations:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - run: dotnet tool restore
+      - run: dotnet build Dekovino.sln -c Debug 2>&1 | tee build.log
+      - run: |
+          dotnet ef migrations add AddRoomScenes --no-build -c EngagementDbContext \
+            -p src/Backend/Modules/Engagement/Dekovino.Engagement.Infrastructure \
+            -s src/Backend/Hosts/Dekovino.Api -o Persistence/Migrations 2>&1 | tee -a build.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: migrations
+          path: |
+            build.log
+            src/Backend/Modules/Engagement/Dekovino.Engagement.Infrastructure/Persistence/Migrations/**

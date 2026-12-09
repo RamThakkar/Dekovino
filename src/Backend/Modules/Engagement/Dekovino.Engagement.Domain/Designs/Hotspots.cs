@@ -9,9 +9,11 @@ public sealed record HotspotPoint(double X, double Y);
 /// <summary>
 /// An area of the customer's room photo the designer marked as changeable (a wall, a wardrobe
 /// door, a bed back): its outline, the designs the designer suggests for it, and the designer's
-/// pick. The customer tries any design on it in the visualizer.
+/// pick, and optionally what kind of surface it is (any text the designer types, such as
+/// "Upper cabinet"). The customer tries any design on it in the visualizer.
 /// </summary>
-public sealed record Hotspot(string Id, string Name, IReadOnlyList<HotspotPoint> Points, IReadOnlyList<Guid> SuggestedProductIds, Guid? PickProductId);
+public sealed record Hotspot(string Id, string Name, IReadOnlyList<HotspotPoint> Points, IReadOnlyList<Guid> SuggestedProductIds, Guid? PickProductId,
+    string? SurfaceType = null);
 
 /// <summary>A version of the room the customer saved: the design on each hotspot (by hotspot id).</summary>
 public sealed record DesignLook(string Id, string Name, IReadOnlyDictionary<string, Guid> Assignments, DateTimeOffset SavedAtUtc);
@@ -25,9 +27,14 @@ public static class DesignScene
     public const int MaxSuggestions = 8;
     public const int IdMaxLength = 40;
     public const int NameMaxLength = 80;
+    public const int SurfaceTypeMaxLength = 50;
     public const int MaxLooks = 20;
 
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
+
+    /// <summary>Product ids a list of hotspots refers to (suggestions and picks).</summary>
+    public static IEnumerable<Guid> ProductsOf(IEnumerable<Hotspot> hotspots) =>
+        hotspots.SelectMany(h => h.PickProductId is { } pick ? h.SuggestedProductIds.Append(pick) : h.SuggestedProductIds).Distinct();
 
     internal static string? Write<T>(IReadOnlyList<T> items) => items.Count == 0 ? null : JsonSerializer.Serialize(items, Json);
 
@@ -71,7 +78,8 @@ public static class DesignScene
             }
 
             result.Add(new Hotspot(id, name, points.Select(p => new HotspotPoint(Math.Round(p.X, 5), Math.Round(p.Y, 5))).ToList(), suggested,
-                hotspot.PickProductId is { } pick && pick != Guid.Empty ? pick : null));
+                hotspot.PickProductId is { } pick && pick != Guid.Empty ? pick : null,
+                EngagementErrors.Optional(hotspot.SurfaceType, SurfaceTypeMaxLength, "Surface type")));
         }
 
         return result;
