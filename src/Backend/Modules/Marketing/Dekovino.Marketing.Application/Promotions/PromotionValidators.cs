@@ -12,7 +12,7 @@ public sealed class SavePromotionRequestValidator : AbstractValidator<SavePromot
         RuleFor(x => x.Name).NotEmpty().MaximumLength(Promotion.NameMaxLength);
         RuleFor(x => x.DiscountType).IsInEnum();
         RuleFor(x => x.DiscountValue).Must((x, v) => Discount.IsValid(x.DiscountType, v))
-            .WithMessage("A discount is 0 or more, and a percentage is at most 100.");
+            .WithMessage(Discount.InvalidMessage);
         RuleFor(x => x.ValidTill).NotEmpty();
         RuleFor(x => x.Condition).MaximumLength(Promotion.ConditionMaxLength);
         RuleFor(x => x.CategoryId).NotEmpty();

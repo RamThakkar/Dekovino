@@ -24,7 +24,7 @@ export function RequestToAdmin({ onClose }: { onClose: () => void }) {
       }
       return <form className="response-form" onSubmit={event => void submit(event).catch(() => undefined)}>
         <label>Request<SelectControl Icon={LocalIcon} aria-label="Request" value={chosen} onChange={event => setKind(event.target.value)}>{list.map(item => <option key={item.key} value={item.key}>{item.label}</option>)}</SelectControl></label>
-        <label>Note (optional)<textarea name="note" rows={3} placeholder="For a contact change, give the new email or mobile number." /></label>
+        <label>Note (optional)<textarea name="note" rows={3} maxLength={500} placeholder="For a contact change, give the new email or mobile number." /></label>
         <div className="form-footer"><button className="button primary" type="submit" disabled={!chosen || sendRequest.isPending}>Send request</button><button className="button quiet" type="button" onClick={onClose}>Cancel</button></div>
       </form>
     }}</QueryState>

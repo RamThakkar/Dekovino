@@ -18,5 +18,12 @@ export { useNotify, type Notify } from './notifications/Notifications';
 export { logger, type Logger, type LogLevel, type LogEntry, type LogSink } from './observability/logger';
 export { ErrorBoundary } from './observability/ErrorBoundary';
 
+// Input rules (mirror the API's validators)
+export {
+  FILE_RULES, MAX_AMOUNT, PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH, PASSWORD_RULE,
+  fileProblem, isEmail, isGstin, isIndianMobile, isMoney, isPhone, isPincode, isTodayOrLater, passwordProblem,
+  type FileRule,
+} from './validation/rules';
+
 // Theme
 export { ThemeProvider, useTheme, type Theme } from './theme/ThemeProvider';

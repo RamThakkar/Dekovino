@@ -22,10 +22,13 @@ public sealed record DataRequest(DataRequestKind Kind, string? Note);
 
 public sealed class FeedbackRequestValidator : AbstractValidator<FeedbackRequest>
 {
+    /// <summary>The note becomes a notice, whose text is at most 1000 characters (Notice.TextMaxLength).</summary>
+    public const int NoteMaxLength = 1000;
+
     public FeedbackRequestValidator()
     {
         RuleFor(x => x.Topic).NotEmpty().MaximumLength(100);
-        RuleFor(x => x.Note).NotEmpty().MaximumLength(2000);
+        RuleFor(x => x.Note).NotEmpty().MaximumLength(NoteMaxLength);
     }
 }
 
@@ -34,7 +37,7 @@ public sealed class DataRequestValidator : AbstractValidator<DataRequest>
     public DataRequestValidator()
     {
         RuleFor(x => x.Kind).IsInEnum();
-        RuleFor(x => x.Note).MaximumLength(2000);
+        RuleFor(x => x.Note).MaximumLength(FeedbackRequestValidator.NoteMaxLength);
     }
 }
 

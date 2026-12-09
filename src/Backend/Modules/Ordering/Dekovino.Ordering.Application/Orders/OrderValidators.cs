@@ -7,6 +7,8 @@ namespace Dekovino.Ordering.Application.Orders;
 
 public sealed class PlaceOrderRequestValidator : AbstractValidator<PlaceOrderRequest>
 {
+    internal const string MoneyMessage = "Enter an amount up to ₹10 crore with at most 2 decimals.";
+
     public PlaceOrderRequestValidator()
     {
         RuleFor(x => x.ClientId).NotEmpty();
@@ -20,7 +22,7 @@ public sealed class PlaceOrderRequestValidator : AbstractValidator<PlaceOrderReq
             .WithMessage("Enter a phone number with 10 to 15 digits.");
         RuleFor(x => x.DeliveryAddress).NotEmpty().MaximumLength(Order.AddressMaxLength);
         RuleFor(x => x.DeliveryPincode).Must(Pincode.IsValid).WithMessage("Enter a 6-digit pincode not starting with 0.");
-        RuleFor(x => x.Total).GreaterThan(0).When(x => x.Total is not null);
+        RuleFor(x => x.Total).GreaterThan(0).Must(t => Money.HasValidScale(t!.Value)).WithMessage(MoneyMessage).When(x => x.Total is not null);
         RuleFor(x => x.Finish).MaximumLength(100);
         RuleFor(x => x.CustomerUserId).Null().WithMessage("Only the customer app links an order to a customer account.");
     }
@@ -28,7 +30,7 @@ public sealed class PlaceOrderRequestValidator : AbstractValidator<PlaceOrderReq
 
 public sealed class SetQuoteRequestValidator : AbstractValidator<SetQuoteRequest>
 {
-    public SetQuoteRequestValidator() => RuleFor(x => x.Total).GreaterThan(0).PrecisionScale(18, 2, ignoreTrailingZeros: true);
+    public SetQuoteRequestValidator() => RuleFor(x => x.Total).GreaterThan(0).Must(Money.HasValidScale).WithMessage(PlaceOrderRequestValidator.MoneyMessage);
 }
 
 public sealed class ConfirmOrderRequestValidator : AbstractValidator<ConfirmOrderRequest>
@@ -38,7 +40,7 @@ public sealed class ConfirmOrderRequestValidator : AbstractValidator<ConfirmOrde
         ArgumentNullException.ThrowIfNull(options);
         RuleFor(x => x.Quantity).InclusiveBetween(1, 1_000_000);
         RuleFor(x => x.DeliveryDays).InclusiveBetween(1, options.Value.MaxDeliveryDays);
-        RuleFor(x => x.Total).GreaterThan(0).PrecisionScale(18, 2, ignoreTrailingZeros: true).When(x => x.Total is not null);
+        RuleFor(x => x.Total).GreaterThan(0).Must(t => Money.HasValidScale(t!.Value)).WithMessage(PlaceOrderRequestValidator.MoneyMessage).When(x => x.Total is not null);
     }
 }
 

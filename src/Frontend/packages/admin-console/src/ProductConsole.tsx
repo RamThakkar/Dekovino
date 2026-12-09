@@ -12,7 +12,7 @@ import {
   type ProductInput,
   type PublicationStatus,
 } from "@dekovino/api-client"
-import { QueryState, useApi, useSession } from "@dekovino/app-shell"
+import { FILE_RULES, QueryState, fileProblem, isMoney, useApi, useSession } from "@dekovino/app-shell"
 import { FeedbackTable } from "@dekovino/portal-kit/FeedbackTable"
 import { FileUpload } from "@dekovino/portal-kit/FileUpload"
 import { ModuleTitle } from "@dekovino/portal-kit/ModuleTitle"
@@ -166,7 +166,12 @@ function ProductForm({ Icon, clientId, editing, busy, onSubmit, onError, onCance
       if (!categoryId || !brandId) throw new InputError("Choose the product category and brand.")
       if (!current && !image) throw new InputError("Attach the product image.")
       if (quantity && !/^\d+$/.test(quantity)) throw new InputError("The quantity is a whole number, 0 or more.")
-      if (discount && (!discountValue || Number.isNaN(Number(discountValue)))) throw new InputError("Enter the discount value.")
+      if (discount && !discountValue) throw new InputError("Enter the discount value.")
+      if (discount && (!isMoney(discountValue) || (discount === "Percentage" && Number(discountValue) > 100))) throw new InputError("A discount is 0 or more with at most 2 decimals; a percentage is at most 100.")
+      const finishes = list(text(form, "finishes"), /,/)
+      if (finishes.length > 20 || finishes.some(finish => finish.length > 50)) throw new InputError("Enter at most 20 finishes, each up to 50 characters.")
+      const badFile = (image && fileProblem(image, FILE_RULES.image)) || (thumbnail && fileProblem(thumbnail, FILE_RULES.image))
+      if (badFile) throw new InputError(badFile)
       onError("")
       onSubmit({
         categoryId, brandId, catalogueId: optional(text(form, "catalogueId")),

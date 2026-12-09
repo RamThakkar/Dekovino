@@ -31,7 +31,7 @@ public sealed class SaveProductRequestValidator : AbstractValidator<SaveProductR
         RuleFor(x => x.DiscountValue)
             .Must((x, value) => Discount.IsValid(x.DiscountType!.Value, value!.Value))
             .When(x => x.DiscountType is not null && x.DiscountValue is not null)
-            .WithMessage("A discount is 0 or more, and a percentage is at most 100.");
+            .WithMessage(Discount.InvalidMessage);
 
         RuleFor(x => x.ImageUploadKey).MaximumLength(Product.FileKeyMaxLength);
         RuleFor(x => x.ThumbnailUploadKey).MaximumLength(Product.FileKeyMaxLength);

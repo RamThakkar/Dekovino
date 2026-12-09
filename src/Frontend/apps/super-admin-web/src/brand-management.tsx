@@ -8,7 +8,7 @@ import {
   type Brand,
 } from "@dekovino/api-client"
 import { can } from "@dekovino/admin-console"
-import { QueryState, formError, useApi, useNotify, useSession } from "@dekovino/app-shell"
+import { FILE_RULES, QueryState, fileProblem, formError, useApi, useNotify, useSession } from "@dekovino/app-shell"
 import { LocalIcon } from "@dekovino/portal-kit/LocalIcon"
 import { ModuleTitle } from "@dekovino/portal-kit/ModuleTitle"
 import { Fragment, useEffect, useState, type FormEvent } from "react"
@@ -95,6 +95,8 @@ export function BrandManagement() {
     if (!name || !onboarded || !validTill) { setError("Complete all required fields."); return }
     if (!form.getAll("categoryIds").length) { setError("Choose at least one product category."); return }
     if (validTill < onboarded) { setError("Access validity must be on or after the onboard date."); return }
+    const badFile = thumbnail && fileProblem(thumbnail, FILE_RULES.thumbnail)
+    if (badFile) { setError(badFile); return }
     setError("")
     try {
       const created = await register.mutateAsync(form)

@@ -23,13 +23,15 @@ In numbers:
 
 ## How it was checked
 
-Every check runs the real code against SQL Server; nothing is mocked.
+Every check runs the real code against a real database; nothing is mocked. The table is the
+v0.2.0 lock, when the database was SQL Server. The platform has run on PostgreSQL 17 since
+December 2026; the latest full run of every check is in [test-report.md](test-report.md).
 
 | Check | Where | Result |
 |---|---|---|
 | `dotnet build Dekovino.sln -c Release` (compiler warnings are errors) | CI, Linux | passes |
 | `scripts/migrations.sh check`: every model change has a migration | CI | passes, 11 contexts |
-| API and Worker start on a new database (migrations, sample data); API tests (`tests/Api`, [report](api-test-report.md)); log scan for `fail:`, `crit:` and split-query warnings | CI, Linux, SQL Server 2022 container | **992 test cases, 0 failed; 194 of 194 endpoints**, clean logs |
+| API and Worker start on a new database (migrations, sample data); API tests (`tests/Api`, [latest report](test-report.md)); log scan for `fail:`, `crit:` and split-query warnings | CI, Linux, SQL Server 2022 container | **992 test cases, 0 failed; 194 of 194 endpoints**, clean logs |
 | Frontend: `pnpm install`, typecheck and build of every app | CI | passes |
 | Docker images of the API and the Worker | CI | build |
 | Terraform format and validate | CI | passes |
@@ -39,7 +41,7 @@ The API tests replaced the smoke test. They sign in as Super Admin, two clients,
 a dealer (first sign-in password change) and new customers (one-time code). For every
 endpoint they check 401 for guests, 403 for other roles, 404 for unknown ids and 400 for bad
 bodies. They then walk every flow end to end (below) and every Super Admin screen on records
-they create; see [the API test report](api-test-report.md). The flows:
+they create; see [the test report](test-report.md). The flows:
 - uploads;
 - the client portal and tenant isolation;
 - the designer request board;

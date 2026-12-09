@@ -19,7 +19,14 @@ environments/
   dev/        # single-NAT, small sizing, destroyable
   staging/    # production-like topology, smaller instances, deletion protection
   production/ # HA: multi-AZ RDS, per-AZ NAT, 2-node cache, deletion protection, higher counts
+  starter/    # low cost (about $50-60/month): one EC2 server with Docker + RDS PostgreSQL + S3
 ```
+
+`starter` is separate: one EC2 server runs the API, the worker, Redis and Caddy (the web
+apps and HTTPS) from `deploy/starter/`, next to a small RDS PostgreSQL. It has no NAT, ALB,
+ElastiCache or ECS, and reuses only the `app-config` module, so its secrets have the same
+names. It is deployed by `.github/workflows/deploy-starter.yml`. The runbook is the "Low-cost
+starter" section of the deployment guide.
 
 All three environments compose the same modules; they differ only in variable values
 (sizing, HA, backup retention, CloudFront price class, WAF off in dev). CIDRs: dev

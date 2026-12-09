@@ -1,5 +1,5 @@
 import { useAdminOrder, useAdminOrders, useClients, useOperationsMutation, type OrderRoute, type OrderStatus, type OrderSummary } from "@dekovino/api-client"
-import { QueryState, useApi, useSession } from "@dekovino/app-shell"
+import { QueryState, isMoney, useApi, useSession } from "@dekovino/app-shell"
 import { FeedbackTable } from "@dekovino/portal-kit/FeedbackTable"
 import { SelectControl } from "@dekovino/portal-kit/SelectControl"
 import { useState } from "react"
@@ -61,8 +61,9 @@ export function OrderConsole({ Icon, area = "Admin" }: { Icon: IconType; area?: 
         {canEdit && detail.summary.status !== "Delivered" && <div className="feedback-grid order-actions">
           <form className="feedback-confirm" noValidate onSubmit={event => {
             event.preventDefault()
-            const total = Number(new FormData(event.currentTarget).get("total"))
-            void run(async () => { if (!(total > 0)) throw new InputError("The quoted total must be more than 0."); return quote.mutateAsync({ id: detail.summary.id, total }) },
+            const typed = String(new FormData(event.currentTarget).get("total") ?? "").trim()
+            const total = Number(typed)
+            void run(async () => { if (!isMoney(typed) || !(total > 0)) throw new InputError("Enter a quoted total more than 0, up to ₹10 crore, with at most 2 decimals."); return quote.mutateAsync({ id: detail.summary.id, total }) },
               () => `The quote for ${detail.summary.code} is saved.`)
           }}>
             <label>Quoted total (₹)<input name="total" inputMode="decimal" defaultValue={detail.summary.total ?? ""} /></label>

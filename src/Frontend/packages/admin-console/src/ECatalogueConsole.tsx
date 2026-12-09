@@ -1,5 +1,5 @@
 import { useBrands, useCatalogueMutation, useCategories, useClient, useECatalogues, type ECatalogue } from "@dekovino/api-client"
-import { QueryState, useApi, useSession } from "@dekovino/app-shell"
+import { FILE_RULES, QueryState, fileProblem, useApi, useSession } from "@dekovino/app-shell"
 import { FeedbackTable } from "@dekovino/portal-kit/FeedbackTable"
 import { FileUpload } from "@dekovino/portal-kit/FileUpload"
 import { ModuleTitle } from "@dekovino/portal-kit/ModuleTitle"
@@ -85,6 +85,8 @@ function UploadForm({ Icon, clientId, busy, onUpload, onError }: {
     try {
       if (!categoryId || !brandId) throw new InputError("Choose the product category and brand.")
       if (!file) throw new InputError("Attach the catalogue PDF.")
+      const badFile = fileProblem(file, FILE_RULES.pdf)
+      if (badFile) throw new InputError(badFile)
       onError("")
     } catch (caught) {
       onError((caught as InputError).message)

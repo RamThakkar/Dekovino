@@ -1,5 +1,5 @@
 import { useBillingMutation, usePackages, type Package, type PackageInput } from "@dekovino/api-client"
-import { QueryState, useApi, useSession } from "@dekovino/app-shell"
+import { QueryState, isMoney, useApi, useSession } from "@dekovino/app-shell"
 import { FeedbackTable } from "@dekovino/portal-kit/FeedbackTable"
 import { ModuleTitle } from "@dekovino/portal-kit/ModuleTitle"
 import { SelectControl } from "@dekovino/portal-kit/SelectControl"
@@ -47,7 +47,7 @@ export function PackageConsole({ Icon }: { Icon: IconType }) {
     const days = text(form, "validityDays")
     const saved = await run(async () => {
       if (!text(form, "name")) throw new InputError("Enter the package name.")
-      if (!text(form, "price") || !Number.isFinite(price) || price <= 0) throw new InputError("The price must be more than 0.")
+      if (!isMoney(text(form, "price")) || price <= 0) throw new InputError("Enter a price more than 0, up to ₹10 crore, with at most 2 decimals.")
       // The longest validity is the API's setting; it explains a value over it.
       if (!/^\d+$/.test(days) || Number(days) < 1) throw new InputError("Validity is a whole number of days, 1 or more.")
       return save.mutateAsync({ previous, input: {

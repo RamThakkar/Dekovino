@@ -1,5 +1,5 @@
 import { useCart, useCustomerMutation, useCustomerProfile, useWishlist, type CustomerProfile } from "@dekovino/api-client"
-import { fieldError, formError, useApi, useNotify, useSession } from "@dekovino/app-shell"
+import { fieldError, formError, isEmail, useApi, useNotify, useSession } from "@dekovino/app-shell"
 import { createContext, use, useCallback, useMemo, useState, type FormEvent, type ReactNode } from "react"
 import { FormError, Icon, Sheet } from "./ui"
 
@@ -134,6 +134,7 @@ function SignInSheet({ onClose, onSignedIn }: { onClose: () => void; onSignedIn:
     const name = String(form.get("name") ?? "").trim()
     const email = String(form.get("email") ?? "").trim()
     if (!name) { setError("Enter your name."); return }
+    if (email && !isEmail(email)) { setError("Enter a valid email, or leave it empty."); return }
     void run(async () => {
       await api.customer.updateProfile(name, email || null)
       notify.success(`Welcome, ${name}.`)
@@ -159,8 +160,8 @@ function SignInSheet({ onClose, onSignedIn }: { onClose: () => void; onSignedIn:
     </form>}
     {step === "profile" && <form className="form auth-form" noValidate onSubmit={completeProfile}>
       <p className="auth-intro">You're signed in. Add your name so dealers know who the order is for.</p>
-      <div className="form-field"><label htmlFor="auth-name">Name</label><input id="auth-name" name="name" autoComplete="name" /></div>
-      <div className="form-field"><label htmlFor="auth-email">Email (optional)</label><input id="auth-email" name="email" type="email" autoComplete="email" /></div>
+      <div className="form-field"><label htmlFor="auth-name">Name</label><input id="auth-name" name="name" autoComplete="name" maxLength={200} /></div>
+      <div className="form-field"><label htmlFor="auth-email">Email (optional)</label><input id="auth-email" name="email" type="email" autoComplete="email" maxLength={256} /></div>
       <FormError message={error} />
       <button className="btn auth-submit" type="submit" disabled={busy}>Continue <Icon name="ArrowRight" /></button>
     </form>}

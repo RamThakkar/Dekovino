@@ -1,0 +1,88 @@
+# The starter server's containers (infra/environments/starter). deploy.sh runs this from
+# /opt/dekovino with:
+#   .env         REGISTRY, *_REPOSITORY, IMAGE_TAG, SITE_HOST, ... (server.env plus the tag)
+#   app.env      the settings (written by Terraform)
+#   secrets.env  passwords and keys, read from Secrets Manager on every deploy (mode 600)
+# Only Caddy (web) is reachable from outside; the API, the worker and Redis are on the private
+# container network. Logs go to CloudWatch (/<prefix>/api, /worker, /web).
+name: dekovino
+
+x-app: &app
+  env_file:
+    - path: app.env
+      format: raw
+    - path: secrets.env
+      format: raw
+  restart: unless-stopped
+  networks: [app]
+  depends_on: [redis]
+  stop_grace_period: 30s
+
+services:
+  api:
+    <<: *app
+    image: ${REGISTRY}/${API_REPOSITORY}:${IMAGE_TAG}
+    environment:
+      ASPNETCORE_HTTP_PORTS: "8080"
+      Observability__ServiceVersion: ${IMAGE_TAG}
+    mem_limit: 1600m
+    logging:
+      driver: awslogs
+      options:
+        awslogs-region: ${REGION}
+        awslogs-group: ${LOG_GROUP_PREFIX}/api
+
+  worker:
+    <<: *app
+    image: ${REGISTRY}/${WORKER_REPOSITORY}:${IMAGE_TAG}
+    environment:
+      Observability__ServiceVersion: ${IMAGE_TAG}
+    mem_limit: 1g
+    logging:
+      driver: awslogs
+      options:
+        awslogs-region: ${REGION}
+        awslogs-group: ${LOG_GROUP_PREFIX}/worker
+
+  # Cache only (sessions and data live in PostgreSQL), so nothing is written to disk.
+  redis:
+    image: valkey/valkey:8-alpine
+    command: ["valkey-server", "--save", "", "--appendonly", "no", "--maxmemory", "256mb", "--maxmemory-policy", "allkeys-lru"]
+    restart: unless-stopped
+    networks: [app]
+    mem_limit: 320m
+
+  web:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    networks: [app]
+    depends_on: [api]
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      SITE_HOST: ${SITE_HOST}
+      WWW_HOST: www.${SITE_HOST}
+      ACME_EMAIL: ${ACME_EMAIL}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./site:/srv/site:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    mem_limit: 256m
+    logging:
+      driver: awslogs
+      options:
+        awslogs-region: ${REGION}
+        awslogs-group: ${LOG_GROUP_PREFIX}/web
+
+networks:
+  app:
+    ipam:
+      config:
+        - subnet: ${DOCKER_SUBNET}
+
+volumes:
+  caddy-data: # certificates: kept across deploys, so Let's Encrypt isn't asked again
+  caddy-config:

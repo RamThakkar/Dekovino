@@ -7,7 +7,7 @@
 | | [`guides/testing-with-swagger.md`](guides/testing-with-swagger.md) | run the API with sample data and try every endpoint |
 | | [`guides/windows-staging.md`](guides/windows-staging.md) | run the whole platform on one Windows machine (one deploy script), load test it, and see the DDoS protection |
 | | [`guides/frontend-qa.md`](guides/frontend-qa.md) | see how the web apps share code, report errors to the server, and are tested |
-| | [`guides/aws-deployment.md`](guides/aws-deployment.md) | deploy to AWS: state bucket, tfvars, GitHub deploy role, first deploy, real credentials, go-live checks |
+| | [`guides/aws-deployment.md`](guides/aws-deployment.md) | deploy to AWS: the low-cost starter (one server + RDS, about $50-60 a month) or the ECS setup; state bucket, tfvars, GitHub deploy role, first deploy, real credentials, go-live checks |
 | | [`guides/payments-and-messaging.md`](guides/payments-and-messaging.md) | switch on Razorpay, Gmail email, MSG91 or Gupshup SMS, and WhatsApp (MSG91 or Meta) |
 | | [`guides/room-hotspots.md`](guides/room-hotspots.md) | custom designs: the designer marks hotspots, the customer tries designs in My rooms |
 | **Architecture** | [`architecture/overview.md`](architecture/overview.md) | understand layers, patterns and cross-cutting concerns |
@@ -18,7 +18,8 @@
 | | [`design/DESIGN_SYSTEM.md`](design/DESIGN_SYSTEM.md) | the client's design rules |
 | | [`design/ASSET_SOURCES.md`](design/ASSET_SOURCES.md), [`design/VERIFIED_CATALOGUE_SOURCES.md`](design/VERIFIED_CATALOGUE_SOURCES.md) | where images and catalogue content came from |
 | | [`design/delivery-notes/`](design/delivery-notes) | the client's original change notes and per-app READMEs (history, kept verbatim) |
-| **Reports** | [`reports/verification.md`](reports/verification.md) | see what was checked and what still has to be run |
+| **Reports** | [`reports/test-report.md`](reports/test-report.md) | the latest full test run: API, unit, browser, load and infrastructure checks |
+| | [`reports/verification.md`](reports/verification.md) | the backend lock (v0.2.0): what was built and checked then |
 | | [`reports/backend-audit.md`](reports/backend-audit.md) | backend findings and fix order for separate web apps and mobile |
 
 Other READMEs: [`../README.md`](../README.md) (project overview), [`../infra/README.md`](../infra/README.md)

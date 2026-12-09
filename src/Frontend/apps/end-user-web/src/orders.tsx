@@ -33,14 +33,14 @@ export function orderStatusLabel(order: Pick<CustomerOrder, "status" | "awaiting
 export function AddressFields({ prefix, address, withLabel }: { prefix: string; address?: Partial<CustomerAddress>; withLabel?: boolean }) {
   return <>
     <div className="form-grid">
-      {withLabel && <div className="form-field"><label htmlFor={`${prefix}-label`}>Label (optional)</label><input id={`${prefix}-label`} name="label" defaultValue={address?.label ?? ""} placeholder="Home, site, office" /></div>}
-      <div className="form-field"><label htmlFor={`${prefix}-name`}>Name</label><input id={`${prefix}-name`} name="recipientName" autoComplete="name" defaultValue={address?.recipientName ?? ""} /></div>
-      <div className="form-field"><label htmlFor={`${prefix}-mobile`}>Mobile</label><input id={`${prefix}-mobile`} name="recipientMobile" type="tel" inputMode="numeric" autoComplete="tel-national" defaultValue={address?.recipientMobile ?? ""} /></div>
+      {withLabel && <div className="form-field"><label htmlFor={`${prefix}-label`}>Label (optional)</label><input id={`${prefix}-label`} name="label" maxLength={50} defaultValue={address?.label ?? ""} placeholder="Home, site, office" /></div>}
+      <div className="form-field"><label htmlFor={`${prefix}-name`}>Name</label><input id={`${prefix}-name`} name="recipientName" autoComplete="name" maxLength={200} defaultValue={address?.recipientName ?? ""} /></div>
+      <div className="form-field"><label htmlFor={`${prefix}-mobile`}>Mobile</label><input id={`${prefix}-mobile`} name="recipientMobile" type="tel" inputMode="numeric" maxLength={14} autoComplete="tel-national" defaultValue={address?.recipientMobile ?? ""} /></div>
       <div className="form-field"><label htmlFor={`${prefix}-pin`}>Pincode</label><input id={`${prefix}-pin`} name="pincode" inputMode="numeric" maxLength={6} autoComplete="postal-code" defaultValue={address?.pincode ?? ""} /></div>
-      <div className="form-field"><label htmlFor={`${prefix}-city`}>City</label><input id={`${prefix}-city`} name="city" autoComplete="address-level2" defaultValue={address?.city ?? ""} /></div>
-      <div className="form-field"><label htmlFor={`${prefix}-state`}>State</label><input id={`${prefix}-state`} name="state" autoComplete="address-level1" defaultValue={address?.state ?? ""} /></div>
+      <div className="form-field"><label htmlFor={`${prefix}-city`}>City</label><input id={`${prefix}-city`} name="city" autoComplete="address-level2" maxLength={100} defaultValue={address?.city ?? ""} /></div>
+      <div className="form-field"><label htmlFor={`${prefix}-state`}>State</label><input id={`${prefix}-state`} name="state" autoComplete="address-level1" maxLength={100} defaultValue={address?.state ?? ""} /></div>
     </div>
-    <div className="form-field"><label htmlFor={`${prefix}-line`}>Full address</label><textarea id={`${prefix}-line`} name="line" autoComplete="street-address" defaultValue={address?.line ?? ""} /></div>
+    <div className="form-field"><label htmlFor={`${prefix}-line`}>Full address</label><textarea id={`${prefix}-line`} name="line" autoComplete="street-address" maxLength={300} defaultValue={address?.line ?? ""} /></div>
   </>
 }
 
@@ -48,12 +48,12 @@ export function AddressFields({ prefix, address, withLabel }: { prefix: string; 
 export function readAddress(form: FormData): AddressInput | string {
   const text = (name: string) => String(form.get(name) ?? "").trim()
   const address: AddressInput = {
-    label: text("label") || null, recipientName: text("recipientName"), recipientMobile: text("recipientMobile").replace(/\D/g, ""), line: text("line"),
+    label: text("label") || null, recipientName: text("recipientName"), recipientMobile: text("recipientMobile").replace(/\D/g, "").replace(/^(91|0)(?=\d{10}$)/, ""), line: text("line"),
     city: text("city") || null, state: text("state") || null, pincode: text("pincode"), isDefault: form.get("isDefault") === "on",
   }
   if (!address.recipientName) return "Enter the name of the person receiving the delivery."
-  if (!/^\d{10,12}$/.test(address.recipientMobile)) return "Enter a 10-digit mobile number for the delivery."
-  if (!/^\d{6}$/.test(address.pincode)) return "Enter the 6-digit pincode."
+  if (!/^[6-9]\d{9}$/.test(address.recipientMobile)) return "Enter a 10-digit mobile number for the delivery."
+  if (!/^[1-9]\d{5}$/.test(address.pincode)) return "Enter the 6-digit pincode (it doesn't start with 0)."
   if (!address.line) return "Enter the full delivery address."
   return address
 }

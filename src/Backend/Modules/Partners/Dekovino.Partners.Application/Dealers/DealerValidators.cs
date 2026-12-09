@@ -70,7 +70,9 @@ public sealed class ImportDealersRequestValidator : AbstractValidator<ImportDeal
         RuleForEach(x => x.Rows).ChildRules(row =>
         {
             row.RuleFor(r => r.Name).PartnerName();
-            row.RuleFor(r => r.Brands).NotEmpty().WithMessage("Give at least one brand.");
+            row.RuleFor(r => r.Brands).NotEmpty().WithMessage("Give at least one brand.")
+                .Must(b => b is null || b.Count <= DealerRules.MaxBrands).WithMessage($"Give at most {DealerRules.MaxBrands} brands.");
+            row.RuleForEach(r => r.Brands).NotEmpty().MaximumLength(100);
             row.RuleFor(r => r.Mobile).NotEmpty().Phone();
             row.RuleFor(r => r.Email).PartnerEmail().When(r => !string.IsNullOrWhiteSpace(r.Email));
             row.RuleFor(r => r.ReferenceCode).MaximumLength(Dealer.ReferenceCodeMaxLength);

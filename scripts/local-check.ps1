@@ -65,7 +65,7 @@ try {
         dotnet tool restore | Out-Null
         dotnet ef database drop --force --no-build -c ServiceabilityDbContext `
             -p src/Backend/Modules/Serviceability/Dekovino.Serviceability.Infrastructure -s $apiProject
-        if ($LASTEXITCODE -ne 0) { Fail 'Could not drop the database. Stop any running API and close SSMS windows using it, then try again.' }
+        if ($LASTEXITCODE -ne 0) { Fail 'Could not drop the database. Stop any running API and close pgAdmin or psql sessions using it, then try again.' }
         Remove-Item -Recurse -Force (Join-Path $apiDir '.local-storage') -ErrorAction SilentlyContinue
     }
 

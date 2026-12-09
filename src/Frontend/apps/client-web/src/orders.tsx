@@ -1,5 +1,5 @@
 import { useClientActions, useClientOrder, useClientOrders, type OrderStatus, type OrderSummary } from "@dekovino/api-client"
-import { QueryState, fieldError, useApi, useNotify, useSession } from "@dekovino/app-shell"
+import { QueryState, fieldError, formError, isMoney, useApi, useNotify, useSession } from "@dekovino/app-shell"
 import { LocalIcon } from "@dekovino/portal-kit/LocalIcon"
 import { useState, type FormEvent } from "react"
 import { Boundary, DetailShell, Empty, Facts, PageHead, RecordList, Status, go, money, when, type Section } from "./ui"
@@ -36,12 +36,12 @@ function OrderDetail({ id, section }: { id: string; section: Section }) {
       const total = order.isQuotePending ? Number(form.get("total")) : undefined
       if (!Number.isInteger(quantity) || quantity < 1 || quantity > order.quantity) { setError(`Enter a whole quantity from 1 to ${order.quantity}.`); return }
       if (!Number.isInteger(deliveryDays) || deliveryDays < 1 || deliveryDays > MAX_DELIVERY_DAYS) { setError(`Enter a delivery estimate from 1 to ${MAX_DELIVERY_DAYS} days.`); return }
-      if (total !== undefined && !(total > 0)) { setError("Enter the total price for the confirmed quantity."); return }
+      if (total !== undefined && (!(total > 0) || !isMoney(String(form.get("total") ?? "")))) { setError("Enter the total price for the confirmed quantity, with at most 2 decimals."); return }
       setError("")
       try {
         await actions.confirmDirectOrder.mutateAsync({ id: order.id, quantity, deliveryDays, ...(total !== undefined ? { total } : {}) })
         notify.success(`${order.code} confirmed. The customer can pay now.`)
-      } catch (caught) { setError(fieldError(caught, "deliveryDays") ?? fieldError(caught, "quantity") ?? fieldError(caught, "total") ?? "") }
+      } catch (caught) { setError(fieldError(caught, "deliveryDays") ?? fieldError(caught, "quantity") ?? fieldError(caught, "total") ?? formError(caught)) }
     }
     const fulfil = (status: OrderStatus, done: string) => void actions.fulfilDirectOrder.mutateAsync({ id: order.id, status }).then(() => notify.success(done), () => undefined)
     const busy = actions.confirmDirectOrder.isPending || actions.fulfilDirectOrder.isPending || actions.remindOrderDealer.isPending

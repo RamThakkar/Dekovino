@@ -1,5 +1,5 @@
 import { useBanners, useCatalogueMutation, type Banner, type BannerInput, type BannerState, type PublicationStatus } from "@dekovino/api-client"
-import { QueryState, useApi, useSession } from "@dekovino/app-shell"
+import { FILE_RULES, QueryState, fileProblem, useApi, useSession } from "@dekovino/app-shell"
 import { FeedbackTable } from "@dekovino/portal-kit/FeedbackTable"
 import { FileUpload } from "@dekovino/portal-kit/FileUpload"
 import { ModuleTitle } from "@dekovino/portal-kit/ModuleTitle"
@@ -126,6 +126,9 @@ function BannerForm({ Icon, editing, busy, onSubmit, onError, onCancel }: {
       if (!/^\d+$/.test(sequence) || Number(sequence) < 1) throw new InputError("The display order is a whole number from 1.")
       if (link && !linkPattern.test(link)) throw new InputError("Use an internal storefront link such as #catalogue.")
       if (!current && !image) throw new InputError("Attach the banner image.")
+      const badFile = image && fileProblem(image, FILE_RULES.image)
+      if (badFile) throw new InputError(badFile)
+      if (expiresOn && expiresOn < today() && expiresOn !== current?.expiresOn) throw new InputError("The expiry date cannot be in the past.")
       onError("")
       onSubmit({
         name: text(form, "name"), description: optional(text(form, "description")), actionLabel: optional(text(form, "actionLabel")),

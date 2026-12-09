@@ -1,6 +1,7 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { ApiError } from '@dekovino/api-client';
 import { describeError, fieldError, type ErrorDescription } from '../errors/describeError';
+import { passwordProblem } from '../validation/rules';
 import { useSession } from './SessionProvider';
 
 export interface SessionScreenOptions {
@@ -71,7 +72,7 @@ export function SignInPage({ options }: { options: SessionScreenOptions }): Reac
       <form className="dk-session-form" onSubmit={(event) => void submit(event)} noValidate>
         <label>
           {byMobile ? 'Mobile number' : 'Email'}
-          <input type={byMobile ? 'tel' : 'email'} name={byMobile ? 'mobile' : 'email'} autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} />
+          <input type={byMobile ? 'tel' : 'email'} name={byMobile ? 'mobile' : 'email'} autoComplete="username" required maxLength={256} value={email} onChange={(e) => setEmail(e.target.value)} />
         </label>
         <label>
           Password
@@ -80,6 +81,7 @@ export function SignInPage({ options }: { options: SessionScreenOptions }): Reac
             name="password"
             autoComplete="current-password"
             required
+            maxLength={128}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
           />
@@ -107,6 +109,11 @@ export function ChangePasswordPage({ options }: { options: SessionScreenOptions 
       setError({ message: 'The new passwords do not match.' });
       return;
     }
+    const weak = passwordProblem(next);
+    if (weak) {
+      setError({ message: weak });
+      return;
+    }
     setBusy(true);
     setError(undefined);
     try {
@@ -124,15 +131,15 @@ export function ChangePasswordPage({ options }: { options: SessionScreenOptions 
       <form className="dk-session-form" onSubmit={(event) => void submit(event)} noValidate>
         <label>
           Current password
-          <input type="password" autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} />
+          <input type="password" autoComplete="current-password" maxLength={128} value={current} onChange={(e) => setCurrent(e.target.value)} />
         </label>
         <label>
           New password
-          <input type="password" autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)} />
+          <input type="password" autoComplete="new-password" maxLength={128} value={next} onChange={(e) => setNext(e.target.value)} />
         </label>
         <label>
           Confirm the new password
-          <input type="password" autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} />
+          <input type="password" autoComplete="new-password" maxLength={128} value={confirm} onChange={(e) => setConfirm(e.target.value)} />
         </label>
         <ErrorText error={error} />
         <button type="submit" disabled={busy || !current || !next || !confirm}>

@@ -109,17 +109,47 @@ describe("Client management", () => {
   it("shows the API's validation message on the form", async () => {
     backend()
     server.use(http.post(`${api}/api/partners/clients`, () => HttpResponse.json(
-      { status: 400, title: "One or more validation errors occurred.", errors: { Password: ["The password must have at least 12 characters."] } }, { status: 400 })))
+      { status: 400, title: "One or more validation errors occurred.", errors: { Email: ["This login email is already in use."] } }, { status: 400 })))
     const { user } = renderInApp(<PartnerConsole kind="clients" Icon={Icon} onboard />, signedIn)
 
     await user.type(await screen.findByLabelText("Company name"), "Beta Surfaces")
     await user.type(screen.getByLabelText("Login email"), "beta@sample.dekovino.local")
-    await user.type(screen.getByLabelText("Password"), "short")
-    await user.type(screen.getByLabelText("Confirm password"), "short")
+    await user.type(screen.getByLabelText("Password"), "Sample-Pass-2026!")
+    await user.type(screen.getByLabelText("Confirm password"), "Sample-Pass-2026!")
     await user.click(screen.getByRole("button", { name: "Save client" }))
 
-    expect(await screen.findByRole("alert")).toHaveTextContent("The password must have at least 12 characters.")
+    expect(await screen.findByRole("alert")).toHaveTextContent("This login email is already in use.")
     expect(screen.getByRole("button", { name: "Save client" })).toBeEnabled()
+  })
+
+  it("checks the email, GSTIN, phone and password before sending anything", async () => {
+    const calls = backend()
+    const { user } = renderInApp(<PartnerConsole kind="clients" Icon={Icon} onboard />, signedIn)
+    const save = () => user.click(screen.getByRole("button", { name: "Save client" }))
+
+    await user.type(await screen.findByLabelText("Company name"), "Beta Surfaces")
+    await user.type(screen.getByLabelText("Login email"), "beta.sample")
+    await save()
+    expect(await screen.findByRole("alert")).toHaveTextContent("Enter a valid login email.")
+
+    await user.clear(screen.getByLabelText("Login email"))
+    await user.type(screen.getByLabelText("Login email"), "beta@sample.dekovino.local")
+    await user.type(screen.getByLabelText("GST number"), "27AAPFU0939F1ZX")
+    await save()
+    expect(screen.getByRole("alert")).toHaveTextContent("Enter a valid 15-character GSTIN")
+
+    await user.clear(screen.getByLabelText("GST number"))
+    await user.type(screen.getByLabelText("GST number"), "27AAPFU0939F1ZV")
+    await user.type(screen.getByLabelText("Enquiry contact number"), "12345")
+    await save()
+    expect(screen.getByRole("alert")).toHaveTextContent("Enter the enquiry contact number with 10 to 15 digits.")
+
+    await user.clear(screen.getByLabelText("Enquiry contact number"))
+    await user.type(screen.getByLabelText("Password"), "short")
+    await user.type(screen.getByLabelText("Confirm password"), "short")
+    await save()
+    expect(screen.getByRole("alert")).toHaveTextContent("Use 12 or more characters")
+    expect(calls).toEqual([])
   })
 
   it("revokes access, renews it, and explains why a client with dealers can't be removed", async () => {

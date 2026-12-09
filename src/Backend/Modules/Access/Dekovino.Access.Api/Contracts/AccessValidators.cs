@@ -11,7 +11,7 @@ public sealed class ChangePasswordRequestValidator : AbstractValidator<ChangePas
 {
     public ChangePasswordRequestValidator()
     {
-        RuleFor(x => x.CurrentPassword).NotEmpty();
+        RuleFor(x => x.CurrentPassword).NotEmpty().MaximumLength(128);
         RuleFor(x => x.NewPassword).NotEmpty().MaximumLength(128)
             .NotEqual(x => x.CurrentPassword).WithMessage("Choose a password different from the current one.");
     }

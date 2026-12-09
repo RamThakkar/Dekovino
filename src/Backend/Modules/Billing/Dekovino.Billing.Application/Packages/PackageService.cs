@@ -4,6 +4,7 @@ using Dekovino.BuildingBlocks.Abstractions.Errors;
 using Dekovino.BuildingBlocks.Abstractions.Paging;
 using Dekovino.BuildingBlocks.Abstractions.Persistence;
 using Dekovino.BuildingBlocks.Abstractions.Specifications;
+using Dekovino.BuildingBlocks.Abstractions.Values;
 using FluentValidation;
 using Microsoft.Extensions.Options;
 
@@ -24,7 +25,8 @@ public sealed class SavePackageRequestValidator : AbstractValidator<SavePackageR
         var maxDays = options.Value.MaxPackageValidityDays;
         RuleFor(x => x.Name).NotEmpty().MaximumLength(Package.NameMaxLength);
         RuleFor(x => x.Description).MaximumLength(Package.DescriptionMaxLength);
-        RuleFor(x => x.Price).GreaterThan(0).PrecisionScale(18, 2, ignoreTrailingZeros: true);
+        RuleFor(x => x.Price).GreaterThan(0).Must(Money.HasValidScale)
+            .WithMessage("Enter a price up to ₹10 crore with at most 2 decimals.");
         RuleFor(x => x.ValidityDays).InclusiveBetween(1, maxDays);
     }
 }
