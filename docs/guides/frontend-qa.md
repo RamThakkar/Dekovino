@@ -288,10 +288,10 @@ confirms it through the API and the customer pays on the test (`Fake`) gateway.
 | CUS-UI-001 | A guest sees the storefront and every category from `GET /api/store/categories` |
 | CUS-UI-002 | Add to cart asks a guest to sign in by mobile code (terms, then name); the design is then in the cart |
 | CUS-UI-003 | Checkout to a new address places a `Direct` order (the API confirms) |
-| CUS-UI-004 | After the company confirms, the customer pays online; the order is `PaymentDone` |
+| CUS-UI-004 | After the company confirms, the customer picks the state for the GST invoice and pays online; the order is `PaymentDone`; the tax invoice opens in the PDF viewer |
 | CUS-UI-005 | A question about the design shows in My enquiries |
 | CUS-UI-006 | A saved design shows in the wishlist |
-| CUS-UI-009 | The customer buys a design package (test gateway) and sends a room photo |
+| CUS-UI-009 | The customer buys a design package (state for the invoice, test gateway), sees its tax invoice, and sends a room photo |
 | CUS-UI-010 | The designer returns the room with a hotspot (API); the visualizer's My rooms shows the designer's pick, and Save room stores a version in the account |
 | CUS-UI-007 | Sign out returns to guest browsing |
 | CUS-UI-008 | The API logged no unexpected errors |

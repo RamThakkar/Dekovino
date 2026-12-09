@@ -130,10 +130,15 @@ public sealed class CustomerOrderService
             details[PromoCodeDetail] = code;
         }
 
+        var item = order.Item;
+        var description = $"{(string.IsNullOrWhiteSpace(item.BrandName) ? string.Empty : item.BrandName + " ")}{item.ProductName} ({item.DesignCode})"
+            + (string.IsNullOrWhiteSpace(item.Finish) ? string.Empty : $", {item.Finish}");
         return await _payments.StartAsync(
             new PaymentRequest(
                 _options.PaymentPurpose, order.Id, order.Code, quote.Payable, customerUserId,
-                customer?.Name ?? order.Customer.Name, customer?.Mobile ?? order.Customer.Mobile, customer?.Email, details),
+                customer?.Name ?? order.Customer.Name, customer?.Mobile ?? order.Customer.Mobile, customer?.Email, details,
+                request.Invoice, new InvoiceLine(description, quote.ConfirmedQuantity, quote.Discount),
+                order.Customer.DeliveryAddress, order.Customer.DeliveryPincode),
             cancellationToken).ConfigureAwait(false);
     }
 
