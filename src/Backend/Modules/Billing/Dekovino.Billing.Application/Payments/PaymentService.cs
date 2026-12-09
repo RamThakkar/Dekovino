@@ -1,3 +1,4 @@
+using Dekovino.Billing.Application.Invoices;
 using Dekovino.Billing.Contracts;
 using Dekovino.Billing.Domain;
 using Dekovino.Billing.Domain.Payments;
@@ -6,6 +7,7 @@ using Dekovino.BuildingBlocks.Abstractions.Paging;
 using Dekovino.BuildingBlocks.Abstractions.Persistence;
 using Dekovino.BuildingBlocks.Abstractions.Specifications;
 using Dekovino.BuildingBlocks.Abstractions.Time;
+using Dekovino.BuildingBlocks.Abstractions.Values;
 using Dekovino.BuildingBlocks.Payments;
 using FluentValidation;
 using Microsoft.Extensions.Logging;
@@ -117,6 +119,7 @@ public sealed partial class PaymentService : IPayments
     private readonly IClock _clock;
     private readonly ILogger<PaymentService> _logger;
     private readonly BillingOptions _options;
+    private readonly InvoiceService _invoices;
 
     public PaymentService(
         IRepository<Payment> payments,
@@ -126,7 +129,8 @@ public sealed partial class PaymentService : IPayments
         ICodeGenerator codes,
         IClock clock,
         ILogger<PaymentService> logger,
-        IOptions<BillingOptions> options)
+        IOptions<BillingOptions> options,
+        InvoiceService invoices)
     {
         ArgumentNullException.ThrowIfNull(gateways);
         ArgumentNullException.ThrowIfNull(options);
@@ -138,6 +142,7 @@ public sealed partial class PaymentService : IPayments
         _clock = clock;
         _logger = logger;
         _options = options.Value;
+        _invoices = invoices;
     }
 
     public async Task<PaymentSessionDto> StartAsync(PaymentRequest request, CancellationToken cancellationToken = default)
@@ -172,7 +177,7 @@ public sealed partial class PaymentService : IPayments
 
         var payment = Payment.Start(
             code, request.Purpose, request.RelatedId, request.Reference, request.CustomerUserId, MinorUnits.To(session.AmountMinor), _options.Currency,
-            session.Gateway, session.GatewayOrderId, request.Details);
+            session.Gateway, session.GatewayOrderId, request.Details, InvoiceInput(request));
         await _payments.AddAsync(payment, cancellationToken).ConfigureAwait(false);
         await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         LogStarted(_logger, payment.Code, payment.Purpose, payment.Reference, payment.Amount);
@@ -273,8 +278,14 @@ public sealed partial class PaymentService : IPayments
 
     private async Task FulfilAsync(Payment payment, CancellationToken cancellationToken)
     {
-        if (payment.Status != PaymentStatus.Paid || payment.FulfilledAtUtc is not null)
+        if (payment.Status != PaymentStatus.Paid)
         {
+            return;
+        }
+
+        if (payment.FulfilledAtUtc is not null)
+        {
+            await _invoices.EnsureIssuedAsync(payment, cancellationToken).ConfigureAwait(false);
             return;
         }
 
@@ -296,7 +307,22 @@ public sealed partial class PaymentService : IPayments
 
         payment.MarkFulfilled(_clock.UtcNow);
         await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        await _invoices.EnsureIssuedAsync(payment, cancellationToken).ConfigureAwait(false);
     }
+
+    /// <summary>What the invoice will need once paid: the buyer, the line and the customer's GST choices (a GSTIN only when valid).</summary>
+    private static PaymentInvoiceInput InvoiceInput(PaymentRequest request)
+    {
+        var choice = request.Invoice;
+        var gstin = Gstin.IsValid(choice?.Gstin) ? Gstin.Normalize(choice!.Gstin!) : null;
+        return new PaymentInvoiceInput(
+            Clean(request.CustomerName), Clean(request.CustomerEmail), Clean(request.CustomerMobile), Clean(request.CustomerAddress),
+            Clean(request.CustomerPincode), GstStates.IsValidCode(choice?.StateCode) ? choice!.StateCode!.Trim() : null,
+            gstin is null ? null : Clean(choice!.CompanyName), gstin, gstin is null ? null : Clean(choice!.BillingAddress),
+            Clean(request.Line?.Description), request.Line is { Quantity: > 0 } line ? line.Quantity : 1, Math.Max(request.Line?.Discount ?? 0, 0));
+    }
+
+    private static string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
     private IPaymentGateway Gateway() =>
         _gateway ?? throw new ConflictException("Online payment is not set up yet.", BillingErrors.PaymentsOff);

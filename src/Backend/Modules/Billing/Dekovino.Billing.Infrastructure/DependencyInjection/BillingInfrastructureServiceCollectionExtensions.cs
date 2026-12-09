@@ -1,4 +1,5 @@
 using Dekovino.Billing.Application;
+using Dekovino.Billing.Application.Invoices;
 using Dekovino.Billing.Infrastructure.Persistence;
 using Dekovino.BuildingBlocks.Auditing;
 using Dekovino.BuildingBlocks.Persistence.EFCore.Configuration;
@@ -27,6 +28,7 @@ public static class BillingInfrastructureServiceCollectionExtensions
 
         services.AddModuleDbContext<BillingDbContext>(configuration);
         services.AddScoped<IBillingUnitOfWork, BillingUnitOfWork>();
+        services.AddScoped<IInvoiceNumbers, InvoiceNumbers>();
         services.AddHealthChecks().AddDbContextReadinessCheck<BillingDbContext>();
         return services;
     }

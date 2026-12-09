@@ -1,0 +1,26 @@
+name: Temporary - generate the invoices migration
+on:
+  push:
+    branches: [feat/gst-invoices]
+    paths: [.github/workflows/gen-migrations.yml]
+jobs:
+  migrations:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - run: dotnet tool restore
+      - run: dotnet build Dekovino.sln -c Debug 2>&1 | tee build.log; test ${PIPESTATUS[0]} -eq 0
+      - run: |
+          dotnet ef migrations add AddInvoices --no-build -c BillingDbContext \
+            -p src/Backend/Modules/Billing/Dekovino.Billing.Infrastructure \
+            -s src/Backend/Hosts/Dekovino.Api -o Persistence/Migrations 2>&1 | tee -a build.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: migrations
+          path: |
+            build.log
+            src/Backend/Modules/Billing/Dekovino.Billing.Infrastructure/Persistence/Migrations/**

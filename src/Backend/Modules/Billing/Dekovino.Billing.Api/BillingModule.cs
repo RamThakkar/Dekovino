@@ -7,7 +7,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Dekovino.Billing.Api;
 
-/// <summary>Entry point of the Billing module (package prices so far) for the API host.</summary>
+/// <summary>Entry point of the Billing module (packages, payments, tax invoices) for the API host.</summary>
 public static class BillingModule
 {
     public static IServiceCollection AddBillingModule(this IServiceCollection services, IConfiguration configuration)
@@ -22,6 +22,7 @@ public static class BillingModule
         app.MapPackageEndpoints();
         app.MapStorePackageEndpoints();
         app.MapPaymentEndpoints();
+        app.MapInvoiceEndpoints();
         return app;
     }
 }

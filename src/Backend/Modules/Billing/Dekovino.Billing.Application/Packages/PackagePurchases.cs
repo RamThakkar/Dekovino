@@ -5,7 +5,9 @@ using Dekovino.BuildingBlocks.Abstractions.Errors;
 using Dekovino.BuildingBlocks.Abstractions.Persistence;
 using Dekovino.BuildingBlocks.Abstractions.Specifications;
 using Dekovino.BuildingBlocks.Abstractions.Time;
+using Dekovino.BuildingBlocks.Abstractions.Values;
 using Dekovino.Customers.Contracts;
+using FluentValidation;
 using Microsoft.Extensions.Options;
 
 namespace Dekovino.Billing.Application.Packages;
@@ -14,6 +16,30 @@ namespace Dekovino.Billing.Application.Packages;
 public sealed record PackagePurchaseDto(
     Guid Id, Guid PackageId, string PackageName, decimal Price, string Currency, DateTimeOffset PurchasedAtUtc, DateOnly ValidUntil,
     DateTimeOffset? UsedAtUtc, bool IsUsable);
+
+/// <summary>Buy a package; <see cref="Invoice"/>: the customer's choices for the tax invoice (optional).</summary>
+public sealed record PurchasePackageRequest(TaxInvoiceDetails? Invoice = null);
+
+/// <summary>The tax invoice choices: a listed state; with any business detail, a valid GSTIN, the name and the billing address.</summary>
+public sealed class TaxInvoiceDetailsValidator : AbstractValidator<TaxInvoiceDetails>
+{
+    public TaxInvoiceDetailsValidator()
+    {
+        RuleFor(x => x.StateCode).Must(c => string.IsNullOrWhiteSpace(c) || GstStates.IsValidCode(c)).WithMessage("Choose the state from the list.");
+        When(x => !string.IsNullOrWhiteSpace(x.Gstin) || !string.IsNullOrWhiteSpace(x.CompanyName) || !string.IsNullOrWhiteSpace(x.BillingAddress), () =>
+        {
+            RuleFor(x => x.Gstin).Must(Gstin.IsValid).WithMessage("Enter a valid 15-character GSTIN.");
+            RuleFor(x => x.CompanyName).NotEmpty().WithMessage("Enter the registered business name.").MaximumLength(TaxInvoiceLimits.CompanyNameMaxLength);
+            RuleFor(x => x.BillingAddress).NotEmpty().WithMessage("Enter the billing address.").MaximumLength(TaxInvoiceLimits.BillingAddressMaxLength);
+        });
+    }
+}
+
+public sealed class PurchasePackageRequestValidator : AbstractValidator<PurchasePackageRequest>
+{
+    public PurchasePackageRequestValidator() =>
+        When(x => x.Invoice is not null, () => RuleFor(x => x.Invoice!).SetValidator(new TaxInvoiceDetailsValidator()));
+}
 
 internal sealed class CustomerPurchasesSpec : Specification<PackagePurchase>
 {
@@ -85,7 +111,8 @@ public sealed class PackagePurchaseService : IPackageEntitlements
     }
 
     /// <summary>Opens the payment for a package (an active one, at its current price).</summary>
-    public async Task<PaymentSessionDto> PurchaseAsync(Guid customerUserId, Guid packageId, CancellationToken cancellationToken = default)
+    public async Task<PaymentSessionDto> PurchaseAsync(
+        Guid customerUserId, Guid packageId, TaxInvoiceDetails? invoice = null, CancellationToken cancellationToken = default)
     {
         var package = await _packages.GetByIdAsync(packageId, cancellationToken).ConfigureAwait(false)
             ?? throw new NotFoundException($"Package {packageId} was not found.", BillingErrors.PackageNotFound);
@@ -97,11 +124,21 @@ public sealed class PackagePurchaseService : IPackageEntitlements
         var customer = await _customers.FindAsync(customerUserId, cancellationToken).ConfigureAwait(false)
             ?? throw new UnauthorizedAccessException("This is only available to customer accounts.");
 
+        // The invoice goes to the customer's default address (a design is a service: no delivery).
+        var address = customer.Addresses.FirstOrDefault(a => a.IsDefault) ?? customer.Addresses.FirstOrDefault();
+        var addressText = address is null ? null : string.Join(", ", new[] { address.Line, address.City, address.State, address.Pincode }.Where(v => !string.IsNullOrWhiteSpace(v)));
+        invoice ??= new TaxInvoiceDetails();
+        if (string.IsNullOrWhiteSpace(invoice.StateCode) && GstStates.CodeOf(address?.State) is { } state)
+        {
+            invoice = invoice with { StateCode = state };
+        }
+
         // Each purchase is paid on its own: the payment is for a new purchase id.
         return await _payments.StartAsync(
             new PaymentRequest(
                 _options.PackagePaymentPurpose, Guid.CreateVersion7(), $"{package.Code} {package.Name}", package.Price, customerUserId,
-                customer.Name, customer.Mobile, customer.Email, new Dictionary<string, string> { [PackageIdDetail] = package.Id.ToString() }),
+                customer.Name, customer.Mobile, customer.Email, new Dictionary<string, string> { [PackageIdDetail] = package.Id.ToString() },
+                invoice, new InvoiceLine(package.Name, 1), addressText, address?.Pincode),
             cancellationToken).ConfigureAwait(false);
     }
 
