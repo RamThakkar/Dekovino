@@ -41,6 +41,21 @@ variable "hosted_zone_id" {
   default     = ""
 }
 
+variable "sample_data_password" {
+  description = "Staging only: load the sample data (clients, brands, products, banners, catalogues, orders, accounts) into the empty database, with this password for every sample account. At least 12 characters with an upper-case and a lower-case letter, a digit and a symbol. Empty: no sample data."
+  type        = string
+  default     = ""
+  sensitive   = true
+
+  validation {
+    condition = var.sample_data_password == "" || (
+      length(var.sample_data_password) >= 12 && can(regex("[A-Z]", var.sample_data_password)) && can(regex("[a-z]", var.sample_data_password))
+      && can(regex("[0-9]", var.sample_data_password)) && can(regex("[^A-Za-z0-9]", var.sample_data_password))
+    )
+    error_message = "Use at least 12 characters with an upper-case and a lower-case letter, a digit and a symbol."
+  }
+}
+
 variable "customer_test_otp" {
   description = "Staging only: a fixed 6-digit sign-in code for every customer mobile, to test before SMS (MSG91 with DLT) is set up. Ignored unless app_environment is Staging; leave empty on the live site."
   type        = string

@@ -20,6 +20,11 @@ alert_emails = ["ops@dekovino.example"]
 # customer mobile, until SMS is set up. Ignored in Production; leave it out on the live site.
 # customer_test_otp = "482915"
 
+# Staging only: load the sample data (clients, brands, products, banners, catalogues, orders and
+# their accounts) into the empty database, all sample accounts with this password. Ignored in
+# Production; see docs/guides/staging-logins.md.
+# sample_data_password = "A-long-Staging-password-2026!"
+
 # Sizes (the defaults): about $50-60 a month in total; see the cost table in the guide.
 server_instance_type = "t3a.medium"
 db_instance_class    = "db.t4g.micro"

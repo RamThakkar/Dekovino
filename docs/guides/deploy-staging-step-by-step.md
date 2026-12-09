@@ -229,6 +229,10 @@ alert_emails = ["CHANGE-ME@example.com"] # alarm emails (confirm the AWS email o
 # customer mobile uses this 6-digit code. Pick your own; staging only.
 customer_test_otp = "CHANGE-ME-6-DIGITS"
 
+# Optional: fill staging with the sample clients, brands, products, banners, catalogues,
+# orders and their logins (all with this password). See docs/guides/staging-logins.md.
+# sample_data_password = "CHANGE-ME-a-long-Staging-password-2026!"
+
 server_instance_type = "t3a.medium"
 db_instance_class    = "db.t4g.micro"
 
