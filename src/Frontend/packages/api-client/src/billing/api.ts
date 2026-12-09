@@ -1,7 +1,7 @@
 import type { HttpClient } from '../http';
-import { pagedSchema } from '../paging';
+import { pagedSchema, type PageParams } from '../paging';
 import { pagedOrdersSchema } from '../client/schemas';
-import { packageSchema, paymentSchema, type BillingQueueFilter, type Package, type PackageInput, type PaymentStatus } from './schemas';
+import { packageSchema, paymentSchema, paymentSummarySchema, type BillingQueueFilter, type Package, type PackageInput, type PaymentStatus } from './schemas';
 
 const pagedPackages = pagedSchema(packageSchema);
 const pagedPayments = pagedSchema(paymentSchema);
@@ -11,15 +11,16 @@ const one = (id: string) => `${base}/${encodeURIComponent(id)}`;
 /** Package prices, online payments and the order billing queue (Super Admin). */
 export function createBillingApi(http: HttpClient) {
   return {
-    packages: async (params: { search?: string; isActive?: boolean } = {}) =>
-      pagedPackages.parse(await http.get<unknown>(base, { query: { ...params, pageSize: 100 } })),
+    packages: async (params: { search?: string; isActive?: boolean } & PageParams = {}) =>
+      pagedPackages.parse(await http.get<unknown>(base, { query: { pageSize: 100, ...params } })),
     createPackage: async (input: PackageInput): Promise<Package> => packageSchema.parse(await http.post<unknown>(base, input)),
     updatePackage: async (id: string, input: PackageInput): Promise<Package> => packageSchema.parse(await http.put<unknown>(one(id), input)),
     removePackage: (id: string) => http.delete<void>(one(id)),
-    payments: async (params: { status?: PaymentStatus; purpose?: string; search?: string } = {}) =>
-      pagedPayments.parse(await http.get<unknown>('/api/billing/payments', { query: { ...params, pageSize: 100 } })),
-    queue: async (params: { filter?: BillingQueueFilter; search?: string } = {}) =>
-      pagedOrdersSchema.parse(await http.get<unknown>('/api/billing/queue', { query: { ...params, pageSize: 100 } })),
+    payments: async (params: { status?: PaymentStatus; purpose?: string; search?: string } & PageParams = {}) =>
+      pagedPayments.parse(await http.get<unknown>('/api/billing/payments', { query: { pageSize: 100, ...params } })),
+    paymentSummary: async () => paymentSummarySchema.parse(await http.get<unknown>('/api/billing/payments/summary')),
+    queue: async (params: { filter?: BillingQueueFilter; search?: string } & PageParams = {}) =>
+      pagedOrdersSchema.parse(await http.get<unknown>('/api/billing/queue', { query: { pageSize: 100, ...params } })),
   };
 }
 export type BillingApi = ReturnType<typeof createBillingApi>;

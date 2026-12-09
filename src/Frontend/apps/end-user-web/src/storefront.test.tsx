@@ -143,6 +143,37 @@ describe("Customer storefront", () => {
     expect(screen.getByText("8 x 4 ft")).toBeInTheDocument()
   })
 
+  it("searches designs as the customer types, back to page 1, without a history entry per search", async () => {
+    const calls = backend()
+    server.use(http.get(`${api}/api/store/products`, ({ request }) => {
+      const query = new URL(request.url).searchParams
+      calls.push(`products ${query}`)
+      const search = query.get("search")
+      const page = Number(query.get("pageNumber") ?? 1)
+      return HttpResponse.json(search
+        ? { items: [walnut], totalCount: 1, pageNumber: 1, pageSize: 24, totalPages: 1 }
+        : { items: [product], totalCount: 60, pageNumber: page, pageSize: 24, totalPages: 3 })
+    }))
+    const { user } = open("#designs?page=2")
+
+    const pages = await screen.findByRole("navigation", { name: "Pages" })
+    expect(pages).toHaveTextContent("Showing 25–48 of 60 designs")
+    expect(within(pages).getByRole("link", { name: "Page 2" })).toHaveAttribute("aria-current", "page")
+    expect(within(pages).getByRole("link", { name: "Page 3" })).toHaveAttribute("href", "#designs?page=3")
+    const historyLength = history.length
+
+    const box = screen.getByRole("searchbox", { name: /Search designs/ })
+    await user.type(box, "walnut")
+    await waitFor(() => expect(location.hash).toBe("#designs?q=walnut"))
+    expect(await screen.findByText("1 design found")).toBeInTheDocument()
+    expect(calls.filter(call => call.includes("search="))).toEqual(["products pageSize=24&search=walnut&pageNumber=1"])
+    expect(history.length).toBe(historyLength)
+    // The box keeps focus and the text while the results change.
+    expect(box).toHaveFocus()
+    expect(box).toHaveValue("walnut")
+    expect(screen.queryByRole("navigation", { name: "Pages" })).not.toBeInTheDocument()
+  })
+
   it("asks a guest to sign in with a mobile code, then adds the design to the cart", async () => {
     const calls = backend()
     const { user } = open(`#product/${product.id}`)

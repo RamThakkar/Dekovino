@@ -1,5 +1,5 @@
 import { useBrands, useCatalogueMutation, useCategories, useClient, useECatalogues, type ECatalogue } from "@dekovino/api-client"
-import { FILE_RULES, QueryState, fileProblem, useApi, useSession } from "@dekovino/app-shell"
+import { FILE_RULES, QueryState, fileProblem, useApi, useListPage, useSession } from "@dekovino/app-shell"
 import { FeedbackTable } from "@dekovino/portal-kit/FeedbackTable"
 import { FileUpload } from "@dekovino/portal-kit/FileUpload"
 import { ModuleTitle } from "@dekovino/portal-kit/ModuleTitle"
@@ -9,7 +9,7 @@ import "@dekovino/portal-kit/feedback.css"
 import { useState, type FormEvent } from "react"
 import "./admin-console.css"
 import { can } from "./permissions"
-import { AccessRestricted, ClientDirectory, InputError, formatDate, formatSize, optional, text, useHashPlace, useRun, type IconType } from "./shared"
+import { AccessRestricted, ClientDirectory, formatDate, formatSize, InputError, ListPager, optional, text, useHashPlace, useRun, type IconType } from "./shared"
 
 export interface ECatalogueConsoleProps {
   Icon: IconType
@@ -27,10 +27,10 @@ export function ECatalogueConsole({ Icon, area = "Admin" }: ECatalogueConsolePro
   const canView = can(user, "Catalogues")
   const canAdd = can(user, "Catalogues", "Add")
   const { run, error, setError } = useRun()
-  const [query, setQuery] = useState("")
   const place = useHashPlace("catalogues", () => setError(""))
   const client = useClient(api.partners, place.client || undefined)
-  const catalogues = useECatalogues(api.catalogue, place.client || undefined, query.trim())
+  const listPage = useListPage({ resetOn: [place.client] })
+  const catalogues = useECatalogues(api.catalogue, place.client || undefined, listPage.search ?? "", listPage.page)
   const upload = useCatalogueMutation(async ({ file, categoryId, brandId, name }: { file: File; categoryId: string; brandId: string; name: string | null }) =>
     api.catalogue.uploadECatalogue(place.client, { categoryId, brandId, name, uploadKey: await api.files.upload("e-catalogue", file) }))
 
@@ -51,8 +51,8 @@ export function ECatalogueConsole({ Icon, area = "Admin" }: ECatalogueConsolePro
     {!place.client ? <ClientDirectory Icon={Icon} onOpen={id => place.go(id)} /> : <>
       {canAdd && <UploadForm Icon={Icon} clientId={place.client} busy={upload.isPending} onError={setError}
         onUpload={input => run(() => upload.mutateAsync(input), result => `${result.name} uploaded (${result.code}).`).then(result => result.ok)} />}
-      <label className="partner-directory-search">Search e-catalogues<input type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Name or catalogue ID" /></label>
-      <QueryState query={catalogues} label="the e-catalogues">{page => <FeedbackTable<ECatalogue> rows={page.items} Icon={Icon} label="E-catalogues" initialSort="uploaded" initialDirection="desc"
+      <label className="partner-directory-search">Search e-catalogues<input {...listPage.searchProps} placeholder="Name or catalogue ID" /></label>
+      <QueryState query={catalogues} label="the e-catalogues">{page => <><FeedbackTable<ECatalogue> totalCount={page.totalCount} rows={page.items} Icon={Icon} label="E-catalogues" initialSort="uploaded" initialDirection="desc"
         onOpen={row => window.open(row.downloadUrl, "_blank", "noopener")} columns={[
           { key: "name", label: "Catalogue", value: row => row.name, render: row => <strong className="table-record-name">{row.name}</strong> },
           { key: "code", label: "Catalogue ID", value: row => row.code },
@@ -61,7 +61,8 @@ export function ECatalogueConsole({ Icon, area = "Admin" }: ECatalogueConsolePro
           { key: "products", label: "Products", value: row => String(row.productCount).padStart(5, "0"), render: row => String(row.productCount) },
           { key: "file", label: "PDF", value: row => String(row.sizeBytes), render: row => <a href={row.downloadUrl} target="_blank" rel="noreferrer">Download · {formatSize(row.sizeBytes)}</a> },
           { key: "uploaded", label: "Uploaded", value: row => row.uploadedAtUtc, render: row => formatDate(row.uploadedAtUtc) },
-        ]} />}</QueryState>
+        ]} />
+            <ListPager list={listPage} total={page.totalCount} label="e-catalogues" busy={catalogues.isPlaceholderData} /></>}</QueryState>
     </>}
   </section>
 }

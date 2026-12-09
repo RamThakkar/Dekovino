@@ -1,10 +1,10 @@
 import { useDesigners, usePeopleMutation, useWorkAreas, type Designer, type DesignerInput } from "@dekovino/api-client"
-import { QueryState, isEmail, isPhone, passwordProblem, useApi, useSession } from "@dekovino/app-shell"
+import { QueryState, isEmail, isPhone, passwordProblem, useApi, useListPage, useSession } from "@dekovino/app-shell"
 import { FeedbackTable } from "@dekovino/portal-kit/FeedbackTable"
 import { PasswordInput } from "@dekovino/portal-kit/PasswordInput"
 import { useState, type FormEvent } from "react"
 import { can } from "./permissions"
-import { AccessRestricted, ConfirmRemove, Facts, Filters, Heading, InputError, Status, optional, text, useHashPlace, useRun, type IconType } from "./shared"
+import { AccessRestricted, ConfirmRemove, Facts, Filters, Heading, InputError, ListPager, optional, Status, text, useHashPlace, useRun, type IconType } from "./shared"
 
 /**
  * Designer access on the API: add designers, choose their work areas (each grants the admin
@@ -18,10 +18,10 @@ export function DesignerConsole({ Icon }: { Icon: IconType }) {
   const { run, error, setError } = useRun()
   const [editing, setEditing] = useState<Designer | "new" | null>(null)
   const [removing, setRemoving] = useState(false)
-  const [query, setQuery] = useState("")
   const place = useHashPlace("designers", () => { setEditing(null); setRemoving(false); setError("") })
   const areas = useWorkAreas(api.people)
-  const designers = useDesigners(api.people, query.trim() ? { search: query.trim() } : {})
+  const listPage = useListPage({ resetOn: [] })
+  const designers = useDesigners(api.people, { search: listPage.search, ...listPage.page })
   const all = useDesigners(api.people)
   const save = usePeopleMutation(({ input, previous }: { input: DesignerInput; previous: Designer | null }) =>
     previous ? api.people.updateDesigner(previous.id, input) : api.people.createDesigner(input))
@@ -29,7 +29,7 @@ export function DesignerConsole({ Icon }: { Icon: IconType }) {
   const remove = usePeopleMutation((id: string) => api.people.removeDesigner(id))
 
   if (!can(user, "Designers")) return <AccessRestricted />
-  const detail = place.record ? all.data?.items.find(item => item.id === place.record) : undefined
+  const detail = place.record ? (all.data?.items.find(item => item.id === place.record) ?? designers.data?.items.find(item => item.id === place.record)) : undefined
   const current = editing && editing !== "new" ? editing : null
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -95,14 +95,15 @@ export function DesignerConsole({ Icon }: { Icon: IconType }) {
             onConfirm={() => void run(() => remove.mutateAsync(detail.id), () => `${detail.name} removed.`).then(result => { if (result.ok) place.go() })} />}
         </article> : <p>This designer no longer exists.</p>}</QueryState>
       : <>
-          <Filters label="Designer filters"><label>Search designers<input type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Name, employee ID or email" /></label></Filters>
-          <QueryState query={designers} label="the designers">{page => <FeedbackTable<Designer> rows={page.items} Icon={Icon} label="Designers" onOpen={row => place.go("", row.id)} columns={[
+          <Filters label="Designer filters"><label>Search designers<input {...listPage.searchProps} placeholder="Name, employee ID or email" /></label></Filters>
+          <QueryState query={designers} label="the designers">{page => <><FeedbackTable<Designer> totalCount={page.totalCount} rows={page.items} Icon={Icon} label="Designers" onOpen={row => place.go("", row.id)} columns={[
             { key: "name", label: "Name", value: row => row.name, render: row => <strong className="table-record-name">{row.name}</strong> },
             { key: "employee", label: "Employee ID", value: row => row.employeeId ?? "" },
             { key: "email", label: "Email", value: row => row.email ?? "" },
             { key: "areas", label: "Work areas", value: row => row.workAreas.map(item => item.label).join(", ") },
             { key: "status", label: "Status", value: row => row.status, render: row => <Status value={row.status} /> },
-          ]} />}</QueryState>
+          ]} />
+            <ListPager list={listPage} total={page.totalCount} label="designers" busy={designers.isPlaceholderData} /></>}</QueryState>
         </>}
   </section>
 }

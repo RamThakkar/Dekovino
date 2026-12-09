@@ -1,5 +1,5 @@
 import { useBanners, useCatalogueMutation, type Banner, type BannerInput, type BannerState, type PublicationStatus } from "@dekovino/api-client"
-import { FILE_RULES, QueryState, fileProblem, useApi, useSession } from "@dekovino/app-shell"
+import { FILE_RULES, QueryState, fileProblem, useApi, useListPage, useSession } from "@dekovino/app-shell"
 import { FeedbackTable } from "@dekovino/portal-kit/FeedbackTable"
 import { FileUpload } from "@dekovino/portal-kit/FileUpload"
 import { ModuleTitle } from "@dekovino/portal-kit/ModuleTitle"
@@ -10,7 +10,7 @@ import "@dekovino/portal-kit/record-toolbar.css"
 import { useState, type FormEvent } from "react"
 import "./admin-console.css"
 import { can } from "./permissions"
-import { AccessRestricted, ConfirmRemove, Facts, InputError, formatDate, optional, text, today, useHashPlace, useRun, type IconType } from "./shared"
+import { AccessRestricted, ConfirmRemove, Facts, formatDate, InputError, ListPager, optional, text, today, useHashPlace, useRun, type IconType } from "./shared"
 
 export interface BannerConsoleProps {
   Icon: IconType
@@ -35,13 +35,13 @@ export function BannerConsole({ Icon, area = "Admin" }: BannerConsoleProps) {
   const { run, error, setError } = useRun()
   const [editing, setEditing] = useState<Banner | "new" | null>(null)
   const [removing, setRemoving] = useState(false)
-  const [query, setQuery] = useState("")
   const [status, setStatus] = useState("")
   const place = useHashPlace("banners", () => { setEditing(null); setRemoving(false); setError("") })
-  const banners = useBanners(api.catalogue, { ...(query.trim() ? { search: query.trim() } : {}), ...(status ? { status: status as BannerState } : {}) })
+  const listPage = useListPage({ resetOn: [status] })
+  const banners = useBanners(api.catalogue, { search: listPage.search, ...listPage.page, ...(status ? { status: status as BannerState } : {}) })
   // The detail comes from the unfiltered list, so a saved banner shows even if it leaves the filter.
   const all = useBanners(api.catalogue)
-  const detail = place.record ? all.data?.items.find(item => item.id === place.record) : undefined
+  const detail = place.record ? (all.data?.items.find(item => item.id === place.record) ?? banners.data?.items.find(item => item.id === place.record)) : undefined
 
   const save = useCatalogueMutation(async ({ fields, image, previous }: { fields: BannerFields; image: File | null; previous: Banner | null }) => {
     const input: BannerInput = { ...fields, imageUploadKey: image ? await api.files.upload("banner-image", image) : null }
@@ -93,17 +93,18 @@ export function BannerConsole({ Icon, area = "Admin" }: BannerConsoleProps) {
       : <>
           <section className="record-toolbar" aria-label="Banner filters">
             <div className="record-toolbar-main catalogue-filters">
-              <label>Search banners<input type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Name or banner ID" /></label>
+              <label>Search banners<input {...listPage.searchProps} placeholder="Name or banner ID" /></label>
               <label>Status<SelectControl Icon={Icon} value={status} onChange={event => setStatus(event.target.value)}><option value="">All statuses</option>{states.map(value => <option key={value}>{value}</option>)}</SelectControl></label>
             </div>
           </section>
-          <QueryState query={banners} label="the banners">{page => <FeedbackTable<Banner> rows={page.items} Icon={Icon} label="Banners" initialSort="order" onOpen={row => place.go("", row.id)} columns={[
+          <QueryState query={banners} label="the banners">{page => <><FeedbackTable<Banner> totalCount={page.totalCount} rows={page.items} Icon={Icon} label="Banners" initialSort="order" onOpen={row => place.go("", row.id)} columns={[
             { key: "name", label: "Banner", value: row => row.name, render: row => <span className="catalogue-row-name"><img src={row.imageUrl} alt="" loading="lazy" /><strong>{row.name}</strong></span> },
             { key: "order", label: "Display order", value: row => String(row.sequence).padStart(4, "0"), render: row => String(row.sequence) },
             { key: "status", label: "Status", value: row => row.status, render: row => <span className="table-status" data-status={row.status}>{row.status}</span> },
             { key: "expires", label: "Expires", value: row => row.expiresOn ?? "", render: row => row.expiresOn ? formatDate(row.expiresOn) : "No expiry" },
             { key: "link", label: "Link", value: row => row.link ?? "" },
-          ]} />}</QueryState>
+          ]} />
+            <ListPager list={listPage} total={page.totalCount} label="banners" busy={banners.isPlaceholderData} /></>}</QueryState>
         </>}
   </section>
 }

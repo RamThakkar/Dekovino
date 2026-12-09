@@ -1,10 +1,10 @@
 import { useAdminOrder, useAdminOrders, useClients, useOperationsMutation, type OrderRoute, type OrderStatus, type OrderSummary } from "@dekovino/api-client"
-import { QueryState, isMoney, useApi, useSession } from "@dekovino/app-shell"
+import { QueryState, isMoney, useApi, useListPage, useSession } from "@dekovino/app-shell"
 import { FeedbackTable } from "@dekovino/portal-kit/FeedbackTable"
 import { SelectControl } from "@dekovino/portal-kit/SelectControl"
 import { useState } from "react"
 import { can } from "./permissions"
-import { AccessRestricted, Facts, Filters, Heading, InputError, Status, formatDate, money, optional, useHashPlace, useRun, words, type IconType } from "./shared"
+import { AccessRestricted, Facts, Filters, formatDate, Heading, InputError, ListPager, money, optional, Status, useHashPlace, useRun, words, type IconType } from "./shared"
 
 const statuses: OrderStatus[] = ["Placed", "Confirmed", "PaymentDone", "OutForDelivery", "Delivered"]
 const statusLabel = (status: OrderStatus) => (status === "PaymentDone" ? "Payment done" : words(status))
@@ -23,12 +23,12 @@ export function OrderConsole({ Icon, area = "Admin" }: { Icon: IconType; area?: 
   const [status, setStatus] = useState("")
   const [clientId, setClientId] = useState("")
   const [overdue, setOverdue] = useState(false)
-  const [query, setQuery] = useState("")
   const place = useHashPlace("orders", () => setError(""))
   const clients = useClients(api.partners, { pageSize: 100 })
+  const listPage = useListPage({ resetOn: [route, status, clientId, overdue] })
   const orders = useAdminOrders(api.operations, {
     ...(route ? { route } : {}), ...(status ? { status: status as OrderStatus } : {}), ...(clientId ? { clientId } : {}),
-    ...(overdue ? { overdue } : {}), ...(query.trim() ? { search: query.trim() } : {}),
+    ...(overdue ? { overdue } : {}), search: listPage.search, ...listPage.page,
   })
   const order = useAdminOrder(api.operations, place.record || undefined)
   const quote = useOperationsMutation(({ id, total }: { id: string; total: number }) => api.operations.setQuote(id, total))
@@ -86,13 +86,13 @@ export function OrderConsole({ Icon, area = "Admin" }: { Icon: IconType; area?: 
       </article>}</QueryState>
       : <>
           <Filters label="Order filters">
-            <label>Search orders<input type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Order, customer, product or design code" /></label>
+            <label>Search orders<input {...listPage.searchProps} placeholder="Order, customer, product or design code" /></label>
             <label>Route<SelectControl Icon={Icon} value={route} onChange={event => setRoute(event.target.value as OrderRoute | "")}><option value="">Dealer and direct</option><option>Dealer</option><option>Direct</option></SelectControl></label>
             <label>Status<SelectControl Icon={Icon} value={status} onChange={event => setStatus(event.target.value)}><option value="">All statuses</option>{statuses.map(value => <option key={value} value={value}>{statusLabel(value)}</option>)}</SelectControl></label>
             <label>Client<SelectControl Icon={Icon} value={clientId} onChange={event => setClientId(event.target.value)}><option value="">All clients</option>{clients.data?.items.map(client => <option key={client.id} value={client.id}>{client.name}</option>)}</SelectControl></label>
             <label className="feedback-check"><input type="checkbox" checked={overdue} onChange={event => setOverdue(event.target.checked)} /> Overdue only</label>
           </Filters>
-          <QueryState query={orders} label="the orders">{page => <FeedbackTable<OrderSummary> rows={page.items} Icon={Icon} label="Orders" initialSort="placed" initialDirection="desc" onOpen={row => place.go("", row.id)} columns={[
+          <QueryState query={orders} label="the orders">{page => <><FeedbackTable<OrderSummary> totalCount={page.totalCount} rows={page.items} Icon={Icon} label="Orders" initialSort="placed" initialDirection="desc" onOpen={row => place.go("", row.id)} columns={[
             { key: "code", label: "Order", value: row => row.code, render: row => <strong className="table-record-name">{row.code}</strong> },
             { key: "route", label: "Route", value: row => row.route },
             { key: "client", label: "Client", value: row => row.client.name ?? "" },
@@ -101,7 +101,8 @@ export function OrderConsole({ Icon, area = "Admin" }: { Icon: IconType; area?: 
             { key: "total", label: "Total", value: row => String(row.total ?? 0).padStart(12, "0"), render: row => money(row.total, row.currency) },
             { key: "status", label: "Status", value: row => row.status, render: row => <span><Status value={statusLabel(row.status)} />{row.isOverdue && <small className="order-overdue"> Overdue</small>}</span> },
             { key: "placed", label: "Placed", value: row => row.placedAtUtc, render: row => formatDate(row.placedAtUtc) },
-          ]} />}</QueryState>
+          ]} />
+            <ListPager list={listPage} total={page.totalCount} label="orders" busy={orders.isPlaceholderData} /></>}</QueryState>
         </>}
   </section>
 }

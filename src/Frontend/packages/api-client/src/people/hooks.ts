@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import type { PageParams } from '../paging';
 import type { PeopleApi } from './api';
 
 export const peopleKeys = {
@@ -14,11 +15,11 @@ export const peopleKeys = {
 const listed = { placeholderData: <T,>(prev: T) => prev };
 const options = { staleTime: 5 * 60_000 };
 export const useUserOptions = (api: PeopleApi) => useQuery({ queryKey: peopleKeys.userOptions, queryFn: api.userOptions, ...options });
-export const useManagedUsers = (api: PeopleApi, p: { search?: string; role?: string } = {}) => useQuery({ queryKey: peopleKeys.users(p), queryFn: () => api.users(p), ...listed });
+export const useManagedUsers = (api: PeopleApi, p: { search?: string; role?: string } & PageParams = {}) => useQuery({ queryKey: peopleKeys.users(p), queryFn: () => api.users(p), ...listed });
 export const useWorkAreas = (api: PeopleApi) => useQuery({ queryKey: peopleKeys.workAreas, queryFn: api.workAreas, ...options });
-export const useDesigners = (api: PeopleApi, p: { search?: string } = {}) => useQuery({ queryKey: peopleKeys.designers(p), queryFn: () => api.designers(p), ...listed });
+export const useDesigners = (api: PeopleApi, p: { search?: string } & PageParams = {}) => useQuery({ queryKey: peopleKeys.designers(p), queryFn: () => api.designers(p), ...listed });
 export const useDashboards = (api: PeopleApi) => useQuery({ queryKey: peopleKeys.dashboards, queryFn: api.dashboards, ...options });
-export const useDashboardGrants = (api: PeopleApi, p: { search?: string; clientId?: string; status?: 'Active' | 'Expired' } = {}) =>
+export const useDashboardGrants = (api: PeopleApi, p: { search?: string; clientId?: string; status?: 'Active' | 'Expired' } & PageParams = {}) =>
   useQuery({ queryKey: peopleKeys.grants(p), queryFn: () => api.dashboardGrants(p), ...listed });
 
 /** A change to a user, designer or grant refreshes every people list. Forms show their own errors. */

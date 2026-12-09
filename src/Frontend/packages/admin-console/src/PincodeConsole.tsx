@@ -1,10 +1,10 @@
 import { pincodeKeys, useSearchPincodes, type ServiceablePincode } from "@dekovino/api-client"
-import { QueryState, useApi, useSession } from "@dekovino/app-shell"
+import { QueryState, useApi, useListPage, useSession } from "@dekovino/app-shell"
 import { FeedbackTable } from "@dekovino/portal-kit/FeedbackTable"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { useState, type FormEvent } from "react"
 import { can } from "./permissions"
-import { AccessRestricted, ConfirmRemove, Filters, Heading, InputError, Status, text, useRun, type IconType } from "./shared"
+import { AccessRestricted, ConfirmRemove, Filters, Heading, InputError, ListPager, Status, text, useRun, type IconType } from "./shared"
 
 /**
  * Serviceable pincodes on the API: where the storefront delivers. Register a pincode with its
@@ -19,9 +19,9 @@ export function PincodeConsole({ Icon }: { Icon: IconType }) {
   const { run, error, setError } = useRun()
   const [adding, setAdding] = useState(false)
   const [removing, setRemoving] = useState("")
-  const [query, setQuery] = useState("")
   const [serviceableOnly, setServiceableOnly] = useState(false)
-  const pincodes = useSearchPincodes(api.pincodes, { ...(query.trim() ? { search: query.trim() } : {}), ...(serviceableOnly ? { serviceableOnly } : {}), pageSize: 100 })
+  const listPage = useListPage({ resetOn: [serviceableOnly] })
+  const pincodes = useSearchPincodes(api.pincodes, { search: listPage.search, ...listPage.page, ...(serviceableOnly ? { serviceableOnly } : {}) })
   const change = useMutation({
     mutationFn: (work: () => Promise<unknown>) => work(),
     meta: { notifyOnError: false },
@@ -59,12 +59,12 @@ export function PincodeConsole({ Icon }: { Icon: IconType }) {
       </form>
       : <>
           <Filters label="Pincode filters">
-            <label>Search pincodes<input type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Pincode or region" /></label>
+            <label>Search pincodes<input {...listPage.searchProps} placeholder="Pincode or region" /></label>
             <label className="feedback-check"><input type="checkbox" checked={serviceableOnly} onChange={event => setServiceableOnly(event.target.checked)} /> Delivering only</label>
           </Filters>
           {removing && <ConfirmRemove name={`pincode ${removing}`} busy={change.isPending} onCancel={() => setRemoving("")}
             onConfirm={() => void run(() => change.mutateAsync(() => api.pincodes.remove(removing)), () => `Pincode ${removing} removed.`).then(() => setRemoving(""))} />}
-          <QueryState query={pincodes} label="the pincodes">{page => <FeedbackTable<ServiceablePincode> rows={page.items} Icon={Icon} label="Pincodes"
+          <QueryState query={pincodes} label="the pincodes">{page => <><FeedbackTable<ServiceablePincode> totalCount={page.totalCount} rows={page.items} Icon={Icon} label="Pincodes"
             onOpen={row => { if (canEdit) setRemoving(row.code) }} columns={[
               { key: "code", label: "Pincode", value: row => row.code, render: row => <strong className="table-record-name">{row.code}</strong> },
               { key: "region", label: "Region", value: row => row.region },
@@ -73,7 +73,8 @@ export function PincodeConsole({ Icon }: { Icon: IconType }) {
                 ? <button type="button" disabled={change.isPending} onClick={() => void run(() => change.mutateAsync(() => api.pincodes.setServiceable(row.code, !row.isServiceable)),
                     () => `Pincode ${row.code} ${row.isServiceable ? "is switched off" : "delivers again"}.`)}>{row.isServiceable ? "Switch off" : "Switch on"}</button>
                 : "" },
-            ]} />}</QueryState>
+            ]} />
+            <ListPager list={listPage} total={page.totalCount} label="pincodes" busy={pincodes.isPlaceholderData} /></>}</QueryState>
         </>}
   </section>
 }

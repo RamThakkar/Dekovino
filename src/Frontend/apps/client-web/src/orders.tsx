@@ -1,6 +1,7 @@
 import { useClientActions, useClientOrder, useClientOrders, type OrderStatus, type OrderSummary } from "@dekovino/api-client"
-import { QueryState, fieldError, formError, isMoney, useApi, useNotify, useSession } from "@dekovino/app-shell"
+import { QueryState, fieldError, formError, isMoney, useApi, useListPage, useNotify, useSession } from "@dekovino/app-shell"
 import { LocalIcon } from "@dekovino/portal-kit/LocalIcon"
+import { Pagination } from "@dekovino/portal-kit/Pagination"
 import { useState, type FormEvent } from "react"
 import { Boundary, DetailShell, Empty, Facts, PageHead, RecordList, Status, go, money, when, type Section } from "./ui"
 
@@ -80,7 +81,8 @@ function OrderDetail({ id, section }: { id: string; section: Section }) {
 export function Orders({ route, selected }: { route: "Dealer" | "Direct"; selected: string | null }) {
   const api = useApi()
   const section: Section = route === "Dealer" ? "dealer-orders" : "direct-orders"
-  const query = useClientOrders(api.client, { route, pageSize: 100 })
+  const list = useListPage({ resetOn: [route] })
+  const query = useClientOrders(api.client, { route, ...list.page })
   if (selected) return <OrderDetail id={selected} section={section} />
   const copy = route === "Dealer"
     ? { eyebrow: "Dealer fulfilment watch", title: "Dealer orders", body: "Orders your dealers fulfil. Follow up when one waits for the dealer.", icon: "ClipboardList" }
@@ -88,6 +90,7 @@ export function Orders({ route, selected }: { route: "Dealer" | "Direct"; select
 
   return <><PageHead eyebrow={copy.eyebrow} title={copy.title} body={copy.body} />
     <section className="panel list-panel"><QueryState query={query} label={copy.title.toLowerCase()}>{page => page.items.length
-      ? <RecordList>{page.items.map(order => <button className="record-row" key={order.id} onClick={() => go(section, order.id)}><span className="record-icon"><LocalIcon name={copy.icon} size={20} /></span><span className="record-copy"><strong>{order.code} · {order.productName}</strong><small>{route === "Dealer" ? order.dealer?.name ?? "No dealer" : order.customerName ?? "Customer"} · {order.quantity} sheets</small><em>{money(order.total, order.currency)} · {when(order.placedAtUtc)}</em></span><span className="record-meta"><Status warning={warn(order)}>{label(order)}</Status><LocalIcon name="ChevronRight" size={18} /></span></button>)}</RecordList>
+      ? <><RecordList>{page.items.map(order => <button className="record-row" key={order.id} onClick={() => go(section, order.id)}><span className="record-icon"><LocalIcon name={copy.icon} size={20} /></span><span className="record-copy"><strong>{order.code} · {order.productName}</strong><small>{route === "Dealer" ? order.dealer?.name ?? "No dealer" : order.customerName ?? "Customer"} · {order.quantity} sheets</small><em>{money(order.total, order.currency)} · {when(order.placedAtUtc)}</em></span><span className="record-meta"><Status warning={warn(order)}>{label(order)}</Status><LocalIcon name="ChevronRight" size={18} /></span></button>)}</RecordList>
+        <Pagination label="orders" pageNumber={list.pageNumber} pageSize={list.pageSize} totalCount={page.totalCount} onPage={list.setPage} onPageSize={list.setPageSize} busy={query.isPlaceholderData} /></>
       : <Empty icon="ClipboardCheck" title={`No ${copy.title.toLowerCase()}`} body="New orders for your brands will appear here." />}</QueryState></section></>
 }

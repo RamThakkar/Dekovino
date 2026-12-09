@@ -12,7 +12,7 @@ import {
   type ProductInput,
   type PublicationStatus,
 } from "@dekovino/api-client"
-import { FILE_RULES, QueryState, fileProblem, isMoney, useApi, useSession } from "@dekovino/app-shell"
+import { FILE_RULES, QueryState, fileProblem, isMoney, useApi, useListPage, useSession } from "@dekovino/app-shell"
 import { FeedbackTable } from "@dekovino/portal-kit/FeedbackTable"
 import { FileUpload } from "@dekovino/portal-kit/FileUpload"
 import { ModuleTitle } from "@dekovino/portal-kit/ModuleTitle"
@@ -23,7 +23,7 @@ import "@dekovino/portal-kit/record-toolbar.css"
 import { useState, type FormEvent } from "react"
 import "./admin-console.css"
 import { can } from "./permissions"
-import { AccessRestricted, ClientDirectory, ConfirmRemove, Facts, InputError, formatDate, list, optional, text, useHashPlace, useRun, type IconType } from "./shared"
+import { AccessRestricted, ClientDirectory, ConfirmRemove, Facts, formatDate, InputError, list, ListPager, optional, text, useHashPlace, useRun, type IconType } from "./shared"
 
 export interface ProductConsoleProps {
   Icon: IconType
@@ -50,13 +50,13 @@ export function ProductConsole({ Icon, area = "Admin" }: ProductConsoleProps) {
   const { run, error, setError } = useRun()
   const [editing, setEditing] = useState<Product | "new" | null>(null)
   const [removing, setRemoving] = useState(false)
-  const [query, setQuery] = useState("")
   const [status, setStatus] = useState("")
   const [categoryId, setCategoryId] = useState("")
   const place = useHashPlace("products", () => { setEditing(null); setRemoving(false); setError("") })
 
   const client = useClient(api.partners, place.client || undefined)
-  const params = { ...(query.trim() ? { search: query.trim() } : {}), ...(status ? { status: status as PublicationStatus } : {}), ...(categoryId ? { categoryId } : {}), pageSize: 100 }
+  const listPage = useListPage({ resetOn: [status, categoryId, place.client] })
+  const params = { search: listPage.search, ...listPage.page, ...(status ? { status: status as PublicationStatus } : {}), ...(categoryId ? { categoryId } : {}) }
   const products = useProducts(api.catalogue, place.client || undefined, params)
   const product = useProduct(api.catalogue, place.record || undefined)
   const categories = useCategories(api.catalogue)
@@ -119,12 +119,12 @@ export function ProductConsole({ Icon, area = "Admin" }: ProductConsoleProps) {
       : <>
           <section className="record-toolbar" aria-label="Product filters">
             <div className="record-toolbar-main catalogue-filters">
-              <label>Search products<input type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Name, design code or group" /></label>
+              <label>Search products<input {...listPage.searchProps} placeholder="Name, design code or group" /></label>
               <label>Status<SelectControl Icon={Icon} value={status} onChange={event => setStatus(event.target.value)}><option value="">All statuses</option>{statuses.map(value => <option key={value}>{value}</option>)}</SelectControl></label>
               <label>Category<SelectControl Icon={Icon} value={categoryId} onChange={event => setCategoryId(event.target.value)}><option value="">All categories</option>{categories.data?.map(category => <option key={category.id} value={category.id}>{category.name}</option>)}</SelectControl></label>
             </div>
           </section>
-          <QueryState query={products} label="the products">{page => <FeedbackTable<Product> rows={page.items} Icon={Icon} label="Products" onOpen={row => place.go(place.client, row.id)} columns={[
+          <QueryState query={products} label="the products">{page => <><FeedbackTable<Product> totalCount={page.totalCount} rows={page.items} Icon={Icon} label="Products" onOpen={row => place.go(place.client, row.id)} columns={[
             { key: "name", label: "Product", value: row => row.name, render: row => <span className="catalogue-row-name"><img src={row.thumbnailUrl ?? row.imageUrl} alt="" loading="lazy" /><strong>{row.name}</strong></span> },
             { key: "design", label: "Design code", value: row => row.designCode },
             { key: "category", label: "Category", value: row => row.category?.name ?? "" },
@@ -132,7 +132,8 @@ export function ProductConsole({ Icon, area = "Admin" }: ProductConsoleProps) {
             { key: "group", label: "Surface group", value: row => row.group },
             { key: "status", label: "Status", value: row => row.status, render: row => <span className="table-status" data-status={row.status}>{row.status}</span> },
             { key: "updated", label: "Updated", value: row => row.updatedAtUtc, render: row => formatDate(row.updatedAtUtc) },
-          ]} />}</QueryState>
+          ]} />
+            <ListPager list={listPage} total={page.totalCount} label="products" busy={products.isPlaceholderData} /></>}</QueryState>
         </>}
   </section>
 }

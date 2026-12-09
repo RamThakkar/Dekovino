@@ -10,7 +10,7 @@ const one = (kind: PromotionKind, id: string) => `${base(kind)}/${encodeURICompo
 export function createMarketingApi(http: HttpClient) {
   return {
     promotions: async (kind: PromotionKind, params: PromotionSearchParams = {}) =>
-      pagedPromotions.parse(await http.get<unknown>(base(kind), { query: { ...params, pageSize: 100 } })),
+      pagedPromotions.parse(await http.get<unknown>(base(kind), { query: { pageSize: 100, ...params } })),
     getPromotion: async (kind: PromotionKind, id: string): Promise<Promotion> => promotionSchema.parse(await http.get<unknown>(one(kind, id))),
     createPromotion: async (kind: PromotionKind, input: PromotionInput): Promise<Promotion> =>
       promotionSchema.parse(await http.post<unknown>(base(kind), input)),

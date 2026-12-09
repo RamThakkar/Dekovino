@@ -32,8 +32,8 @@ export const useClientOrders = (api: ClientPortalApi, p: ClientOrdersParams = {}
   useQuery({ queryKey: clientKeys.orders(p), queryFn: () => api.orders(p), placeholderData: (prev) => prev });
 export const useClientOrder = (api: ClientPortalApi, id: string | undefined) =>
   useQuery({ queryKey: clientKeys.order(id ?? ''), queryFn: () => api.order(id ?? ''), enabled: !!id });
-export const useClientNotifications = (api: ClientPortalApi, p: { pendingOnly?: boolean; pageSize?: number } = {}) =>
-  useQuery({ queryKey: clientKeys.notifications(p), queryFn: () => api.notifications(p) });
+export const useClientNotifications = (api: ClientPortalApi, p: { pendingOnly?: boolean; pageNumber?: number; pageSize?: number } = {}) =>
+  useQuery({ queryKey: clientKeys.notifications(p), queryFn: () => api.notifications(p), placeholderData: (prev) => prev });
 export const useClientRequestKinds = (api: ClientPortalApi) =>
   useQuery({ queryKey: clientKeys.requestKinds(), queryFn: () => api.requestKinds(), staleTime: 10 * 60_000 });
 

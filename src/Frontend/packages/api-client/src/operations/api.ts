@@ -11,18 +11,18 @@ const designs = '/api/engagement/design-requests';
 /** Super Admin work queues: orders, customer enquiries and custom design requests. */
 export function createOperationsApi(http: HttpClient) {
   return {
-    orders: async (params: AdminOrderParams = {}) => pagedOrdersSchema.parse(await http.get<unknown>(orders, { query: { ...params, pageSize: 100 } })),
+    orders: async (params: AdminOrderParams = {}) => pagedOrdersSchema.parse(await http.get<unknown>(orders, { query: { pageSize: 100, ...params } })),
     getOrder: async (id: string): Promise<OrderDetail> => orderDetailSchema.parse(await http.get<unknown>(`${orders}/${enc(id)}`)),
     setQuote: async (id: string, total: number): Promise<OrderDetail> => orderDetailSchema.parse(await http.put<unknown>(`${orders}/${enc(id)}/quote`, { total })),
     changeOrderStatus: async (id: string, status: OrderStatus, note: string | null): Promise<OrderDetail> =>
       orderDetailSchema.parse(await http.post<unknown>(`${orders}/${enc(id)}/status`, { status, note })),
 
-    enquiries: async (params: AdminEnquiryParams = {}) => pagedEnquiriesSchema.parse(await http.get<unknown>(enquiries, { query: { ...params, pageSize: 100 } })),
+    enquiries: async (params: AdminEnquiryParams = {}) => pagedEnquiriesSchema.parse(await http.get<unknown>(enquiries, { query: { pageSize: 100, ...params } })),
     getEnquiry: async (id: string): Promise<Enquiry> => enquirySchema.parse(await http.get<unknown>(`${enquiries}/${enc(id)}`)),
     replyEnquiry: async (id: string, answer: string): Promise<Enquiry> => enquirySchema.parse(await http.post<unknown>(`${enquiries}/${enc(id)}/reply`, { answer })),
     closeEnquiry: async (id: string): Promise<Enquiry> => enquirySchema.parse(await http.post<unknown>(`${enquiries}/${enc(id)}/close`)),
 
-    designRequests: async (params: AdminDesignParams = {}) => pagedDesignRequestsSchema.parse(await http.get<unknown>(designs, { query: { ...params, pageSize: 100 } })),
+    designRequests: async (params: AdminDesignParams = {}) => pagedDesignRequestsSchema.parse(await http.get<unknown>(designs, { query: { pageSize: 100, ...params } })),
     getDesignRequest: async (id: string): Promise<DesignRequest> => designRequestSchema.parse(await http.get<unknown>(`${designs}/${enc(id)}`)),
     assignDesigner: async (id: string, designerId: string): Promise<DesignRequest> =>
       designRequestSchema.parse(await http.put<unknown>(`${designs}/${enc(id)}/designer`, { designerId })),

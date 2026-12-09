@@ -66,7 +66,7 @@ test("ADM-PRT-001 Manage clients lists the clients the API returns", async () =>
   const data = (await (await listed).json()) as Paged<{ code: string }>
 
   const table = page.getByRole("region", { name: "Clients", exact: true })
-  await expect(table).toContainText(`${data.items.length} ${data.items.length === 1 ? "record" : "records"}`)
+  await expect(table).toContainText(`${data.totalCount} ${data.totalCount === 1 ? "record" : "records"}`)
   for (const item of data.items.slice(0, 5)) await expect(table).toContainText(item.code)
   await expect(page.getByRole("note")).toHaveCount(0)
 })

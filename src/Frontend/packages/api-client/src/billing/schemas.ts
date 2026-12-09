@@ -45,3 +45,7 @@ export type Payment = z.infer<typeof paymentSchema>;
 
 /** The order billing queue's filter (BillingFilter). */
 export type BillingQueueFilter = 'All' | 'QuotesPending' | 'PaymentActivity';
+
+/** All paid online payments: how many, and the amount collected. */
+export const paymentSummarySchema = z.object({ paidCount: z.number(), collected: z.number(), currency: z.string() });
+export type PaymentSummary = z.infer<typeof paymentSummarySchema>;

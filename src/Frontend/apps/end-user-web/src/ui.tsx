@@ -1,6 +1,6 @@
-import { describeError } from "@dekovino/app-shell"
+import { SEARCH_DELAY_MS, SEARCH_MAX_LENGTH, describeError } from "@dekovino/app-shell"
 import { LocalIcon } from "@dekovino/portal-kit/LocalIcon"
-import { useEffect, useRef, useState, type ReactNode } from "react"
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from "react"
 
 export const Icon = LocalIcon
 
@@ -22,10 +22,69 @@ export function usePlace(): Place {
   const [place, setPlace] = useState(readPlace)
   useEffect(() => {
     const update = () => { setPlace(readPlace()); scrollTo({ top: 0 }) }
+    // A live search rewrites the address without a new page: no scroll, no history entry.
+    const refine = () => setPlace(readPlace())
     addEventListener("hashchange", update)
-    return () => removeEventListener("hashchange", update)
+    addEventListener(PLACE_REFINED, refine)
+    return () => { removeEventListener("hashchange", update); removeEventListener(PLACE_REFINED, refine) }
   }, [])
   return place
+}
+
+const PLACE_REFINED = "dekovino:place-refined"
+
+/** Replaces the address (the same page, refined) without adding a history entry. */
+export function replacePlace(hash: string) {
+  history.replaceState(history.state, "", hash.startsWith("#") ? hash : `#${hash}`)
+  dispatchEvent(new Event(PLACE_REFINED))
+}
+
+/**
+ * A search box that searches as you type, like most shops: the address's `?q=` follows the
+ * text once typing pauses (300 ms; at once on Enter or when cleared), starting from
+ * `minLength` characters, and the results go back to page 1. Back and forward, or a link,
+ * put their own text in the box.
+ */
+export function useLiveSearch(place: Place, { key = "q", minLength = 2 }: { key?: string; minLength?: number } = {}) {
+  const term = place.query.get(key) ?? ""
+  const [value, setValue] = useState(term)
+  const [written, setWritten] = useState(term)
+  const [seen, setSeen] = useState(term)
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  useEffect(() => () => clearTimeout(timer.current), [])
+
+  // The address changed from outside (not by this box): show its text.
+  if (term !== seen) {
+    setSeen(term)
+    if (term !== written) { setValue(term); setWritten(term) }
+  }
+
+  function apply(text: string) {
+    const next = text.trim().slice(0, SEARCH_MAX_LENGTH)
+    if (next && next.length < minLength) return
+    const now = readPlace()
+    if ((now.query.get(key) ?? "") === next) return
+    setWritten(next)
+    replacePlace(withQuery(now, { [key]: next || null, page: null }))
+  }
+
+  return {
+    value,
+    inputProps: {
+      type: "search" as const,
+      value,
+      maxLength: SEARCH_MAX_LENGTH,
+      autoComplete: "off",
+      onChange: (event: ChangeEvent<HTMLInputElement>) => {
+        const text = event.target.value
+        setValue(text)
+        clearTimeout(timer.current)
+        timer.current = setTimeout(() => apply(text), text.trim() ? SEARCH_DELAY_MS : 0)
+      },
+    },
+    /** Search now (Enter or the Search button). */
+    submit: (event?: FormEvent) => { event?.preventDefault(); clearTimeout(timer.current); apply(value) },
+  }
 }
 
 export const go = (hash: string) => { location.hash = hash.replace(/^#/, "") }

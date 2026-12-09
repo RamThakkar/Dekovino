@@ -1,20 +1,21 @@
 import type { EnquiryStatus, OrderRoute, OrderStatus } from '../client/schemas';
 import type { DesignRequestStatus } from '../designs/schemas';
+import type { PageParams } from '../paging';
 
 /** The Super Admin order, enquiry and design-request lists (the shapes are shared with the portals). */
-export interface AdminOrderParams {
+export interface AdminOrderParams extends PageParams {
   route?: OrderRoute;
   clientId?: string;
   status?: OrderStatus;
   overdue?: boolean;
   search?: string;
 }
-export interface AdminEnquiryParams {
+export interface AdminEnquiryParams extends PageParams {
   clientId?: string;
   status?: EnquiryStatus;
   search?: string;
 }
-export interface AdminDesignParams {
+export interface AdminDesignParams extends PageParams {
   status?: DesignRequestStatus;
   designerId?: string;
   unassigned?: boolean;

@@ -1,5 +1,6 @@
-import { myNotificationKeys, overviewKeys, useDesignRequestActions, useMyDesignRequests, type DesignRequest } from "@dekovino/api-client"
-import { QueryState, useApi, useNotify, useSession } from "@dekovino/app-shell"
+import { myNotificationKeys, overviewKeys, useDesignRequestActions, useMyDesignRequest, useMyDesignRequests, type DesignRequest } from "@dekovino/api-client"
+import { QueryState, useApi, useNotify, useSession, useListPage } from "@dekovino/app-shell"
+import { Pagination } from "@dekovino/portal-kit/Pagination"
 import { LocalIcon } from "@dekovino/portal-kit/LocalIcon"
 import { SelectControl } from "@dekovino/portal-kit/SelectControl"
 import { useEffect, useState, type ChangeEvent } from "react"
@@ -77,7 +78,10 @@ export function DesignBoard() {
   const api = useApi()
   const [sort, setSort] = useState<"desc" | "asc">("desc")
   const [selectedId, setSelectedId] = useState(requestFromHash)
-  const query = useMyDesignRequests(api.designerRequests, { oldestFirst: sort === "asc", pageSize: 100 })
+  const list = useListPage({ resetOn: [sort] })
+  const query = useMyDesignRequests(api.designerRequests, { oldestFirst: sort === "asc", ...list.page })
+  // A request opened by link may be on another page: load it on its own.
+  const opened = useMyDesignRequest(api.designerRequests, selectedId || undefined)
   useEffect(() => {
     const sync = () => setSelectedId(requestFromHash())
     addEventListener("hashchange", sync); addEventListener("popstate", sync)
@@ -92,12 +96,13 @@ export function DesignBoard() {
   return <>
     <PageHeading eyebrow="Custom design console" title="Request board" text="Keep the customer brief, final image and handoff state in one working view." />
     <QueryState query={query} label="your design requests">{page => {
-      const selected = page.items.find(item => item.id === selectedId) ?? page.items[0]
+      const selected = page.items.find(item => item.id === selectedId) ?? (selectedId ? opened.data : undefined) ?? page.items[0]
       if (!selected) return <EmptyState icon="Inbox" title="No design requests" text="Requests assigned to you will appear here." />
       return <div className="request-layout">
         <aside className="request-list" aria-label="Design requests">
           <label>Sort Raised on<SelectControl Icon={LocalIcon} aria-label="Sort Raised on" value={sort} onChange={event => setSort(event.target.value as "desc" | "asc")}><option value="desc">Newest first</option><option value="asc">Oldest first</option></SelectControl></label>
           {page.items.map(request => { const stage = designStage(request); return <button key={request.id} aria-current={request.id === selected.id ? "true" : undefined} onClick={() => select(request.id)}><span className={statusClass(stage)}>{stage}</span><strong>{request.title}</strong><small>{request.code} · {request.customerName}</small><small>Raised on: {formatDate(request.raisedAtUtc)}</small></button> })}
+          <Pagination label="requests" pageNumber={list.pageNumber} pageSize={list.pageSize} totalCount={page.totalCount} onPage={list.setPage} busy={query.isPlaceholderData} />
         </aside>
         <RequestDetail key={selected.id} request={selected} />
       </div>

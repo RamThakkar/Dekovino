@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using Dekovino.BuildingBlocks.Abstractions.Entities;
 using Dekovino.BuildingBlocks.Abstractions.Paging;
 using Dekovino.BuildingBlocks.Abstractions.Specifications;
@@ -54,6 +55,12 @@ public interface IReadRepository<T, in TId>
 
     Task<int> CountAsync(
         ISpecification<T> specification,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>Sum of <paramref name="selector"/> over every entity matching the specification (0 when none), computed by the database.</summary>
+    Task<decimal> SumAsync(
+        ISpecification<T> specification,
+        Expression<Func<T, decimal>> selector,
         CancellationToken cancellationToken = default);
 
     Task<bool> AnyAsync(

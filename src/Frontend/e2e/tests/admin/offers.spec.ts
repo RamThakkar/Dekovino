@@ -83,7 +83,7 @@ test("ADM-OFR-001 Promo codes lists the promo codes the API returns", async () =
   await open("offers")
   const listed = await json<Paged<{ code: string }>>("/api/marketing/promo-codes?pageSize=100")
   const table = page.getByRole("region", { name: "Promo codes", exact: true })
-  await expect(table).toContainText(`${listed.items.length} ${listed.items.length === 1 ? "record" : "records"}`)
+  await expect(table).toContainText(`${listed.totalCount} ${listed.totalCount === 1 ? "record" : "records"}`)
   for (const item of listed.items.slice(0, 5)) await expect(table).toContainText(item.code)
   await expect(page.getByRole("note")).toHaveCount(0)
 })

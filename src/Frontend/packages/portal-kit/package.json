@@ -35,6 +35,11 @@
     "./FileUpload": "./src/FileUpload.tsx",
     "./LocalIcon": "./src/LocalIcon.tsx",
     "./ModuleTitle": "./src/ModuleTitle.tsx",
+    "./Pagination": "./src/Pagination.tsx",
+    "./pagination.css": {
+      "style": "./src/pagination.css",
+      "default": "./src/pagination.css"
+    },
     "./PasswordInput": "./src/PasswordInput.tsx",
     "./persona-foundations.css": {
       "style": "./src/persona-foundations.css",
@@ -58,8 +63,8 @@
       "default": "./src/record-toolbar.css"
     },
     "./RecordActions": "./src/RecordActions.tsx",
-    "./room-scene": "./src/room-scene.ts",
     "./RecordToolbar": "./src/RecordToolbar.tsx",
+    "./room-scene": "./src/room-scene.ts",
     "./select-control.css": {
       "style": "./src/select-control.css",
       "default": "./src/select-control.css"

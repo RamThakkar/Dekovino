@@ -1,8 +1,8 @@
 import { useClientActions, useClientDealer, useClientDealers, type ClientDealer } from "@dekovino/api-client"
-import { QueryState, useApi, useNotify, useSession } from "@dekovino/app-shell"
+import { QueryState, useApi, useListPage, useNotify, useSession } from "@dekovino/app-shell"
 import { LocalIcon } from "@dekovino/portal-kit/LocalIcon"
+import { Pagination } from "@dekovino/portal-kit/Pagination"
 import { ProofViewer } from "@dekovino/portal-kit/ProofViewer"
-import { useState } from "react"
 import { Boundary, DetailShell, Empty, Facts, PageHead, RecordList, Status, day, go, when } from "./ui"
 
 const statusLabel = (dealer: ClientDealer) => dealer.status === "Active" ? (dealer.isAccessExpired ? "Access expired" : "Active") : dealer.status === "Revoked" ? "Access revoked" : "Pending activation"
@@ -27,15 +27,17 @@ function DealerDetail({ id }: { id: string }) {
 /** The company's dealers: search, open one, remind those who haven't activated. */
 export function Dealers({ selected }: { selected: string | null }) {
   const api = useApi()
-  const [search, setSearch] = useState("")
-  const query = useClientDealers(api.client, { search: search.trim() || undefined, pageSize: 100 })
+  const list = useListPage()
+  const search = list.search
+  const query = useClientDealers(api.client, { search, ...list.page })
   if (selected) return <DealerDetail id={selected} />
 
   return <><PageHead eyebrow="Assigned network" title="Dealer activation" body="Your company's dealers. Remind those who haven't activated their account yet." />
     <section className="panel list-panel">
-      <div className="list-toolbar"><label>Search dealers<input type="search" value={search} placeholder="Name, code or mobile" onChange={event => setSearch(event.target.value)} /></label></div>
+      <div className="list-toolbar"><label>Search dealers<input {...list.searchProps} placeholder="Name, code or mobile" /></label></div>
       <QueryState query={query} label="your dealers">{page => page.items.length
-        ? <RecordList>{page.items.map(dealer => <button className="record-row" key={dealer.id} onClick={() => go("dealers", dealer.id)}><span className="record-icon"><LocalIcon name="Store" size={20} /></span><span className="record-copy"><strong>{dealer.name}</strong><small>{dealer.code} · {dealer.brands.map(brand => brand.name).join(", ")} · {dealer.servicePincodes.slice(0, 3).join(", ")}</small><em>Onboarded {day(dealer.onboardedOn)}</em></span><span className="record-meta"><Status warning={dealer.status !== "Active"}>{statusLabel(dealer)}</Status><LocalIcon name="ChevronRight" size={18} /></span></button>)}</RecordList>
+        ? <><RecordList>{page.items.map(dealer => <button className="record-row" key={dealer.id} onClick={() => go("dealers", dealer.id)}><span className="record-icon"><LocalIcon name="Store" size={20} /></span><span className="record-copy"><strong>{dealer.name}</strong><small>{dealer.code} · {dealer.brands.map(brand => brand.name).join(", ")} · {dealer.servicePincodes.slice(0, 3).join(", ")}</small><em>Onboarded {day(dealer.onboardedOn)}</em></span><span className="record-meta"><Status warning={dealer.status !== "Active"}>{statusLabel(dealer)}</Status><LocalIcon name="ChevronRight" size={18} /></span></button>)}</RecordList>
+          <Pagination label="dealers" pageNumber={list.pageNumber} pageSize={list.pageSize} totalCount={page.totalCount} onPage={list.setPage} onPageSize={list.setPageSize} busy={query.isPlaceholderData} /></>
         : <Empty icon="Store" title={search ? "No matching dealers" : "No dealers yet"} body={search ? "Try another name, code or mobile number." : "Dealers the platform onboards for your brands will appear here."} />}</QueryState>
     </section></>
 }

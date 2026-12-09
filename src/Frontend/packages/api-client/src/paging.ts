@@ -11,6 +11,12 @@ export function pagedSchema<T extends ZodType>(item: T) {
   });
 }
 
+/** The page a list request asks for (the API's PageRequest): 1-based, at most 100 rows. */
+export interface PageParams {
+  pageNumber?: number;
+  pageSize?: number;
+}
+
 export interface Paged<T> {
   items: T[];
   totalCount: number;

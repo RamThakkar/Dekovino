@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { pagedSchema } from '../paging';
+import { pagedSchema, type PageParams } from '../paging';
 
 /** Mirrors NoticeDto (Notifications). */
 export const noticeSchema = z.object({
@@ -52,7 +52,7 @@ export const deliverySchema = z.object({
 });
 export type Delivery = z.infer<typeof deliverySchema>;
 
-export interface AdminNoticeParams {
+export interface AdminNoticeParams extends PageParams {
   recipient?: RecipientKind;
   kind?: string;
   search?: string;

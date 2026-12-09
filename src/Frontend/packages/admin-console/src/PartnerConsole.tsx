@@ -14,7 +14,7 @@ import {
   type PartnerStatus,
 } from "@dekovino/api-client"
 import type { UseQueryResult } from "@tanstack/react-query"
-import { FILE_RULES, QueryState, fileProblem, isEmail, isGstin, isPhone, isPincode, passwordProblem, useApi, useSession } from "@dekovino/app-shell"
+import { FILE_RULES, QueryState, fileProblem, isEmail, isGstin, isPhone, isPincode, passwordProblem, formError, useApi, useListPage, useSession } from "@dekovino/app-shell"
 import { downloadCSV, parseCSV } from "@dekovino/portal-kit/csv"
 import { FeedbackTable } from "@dekovino/portal-kit/FeedbackTable"
 import { FileUpload } from "@dekovino/portal-kit/FileUpload"
@@ -28,7 +28,7 @@ import "@dekovino/portal-kit/feedback.css"
 import "./admin-console.css"
 import { useEffect, useState, type FormEvent } from "react"
 import { can } from "./permissions"
-import { AccessRestricted, ClientDirectory, Facts, InputError, hashParams, list, optional, text, today, useRun, type IconType } from "./shared"
+import { AccessRestricted, ClientDirectory, Facts, InputError, ListPager, hashParams, list, optional, text, today, useRun, type IconType } from "./shared"
 
 type Kind = "clients" | "dealers"
 type Detail = ClientDetail | DealerDetail
@@ -90,12 +90,13 @@ export function PartnerConsole({ kind, Icon, area = "Admin", onboard = false }: 
   const [clientId, setClientId] = useState(() => hashParams().get("client") ?? "")
   const [selected, setSelected] = useState(() => hashParams().get("record") ?? "")
   const [editing, setEditing] = useState<Detail | "new" | null>(onboard ? "new" : null)
-  const [query, setQuery] = useState("")
   const [statusLabel, setStatusLabel] = useState("all")
   const [action, setAction] = useState<Action>("")
 
   const status = (Object.keys(statusLabels) as PartnerStatus[]).find(key => statusLabels[key] === statusLabel)
-  const search = { ...(query.trim() ? { search: query.trim() } : {}), ...(status ? { status } : {}), pageSize: 100 }
+  const listPage = useListPage({ resetOn: [statusLabel, clientId] })
+  const filters = { search: listPage.search, ...(status ? { status } : {}) }
+  const search = { ...filters, ...listPage.page }
   const clients = useClients(api.partners, search)
   const dealers = useDealers(api.partners, kind === "dealers" ? clientId || undefined : undefined, search)
   const client = useClient(api.partners, kind === "dealers" && clientId ? clientId : kind === "clients" ? selected || undefined : undefined)
@@ -112,7 +113,7 @@ export function PartnerConsole({ kind, Icon, area = "Admin", onboard = false }: 
       setSelected(params.get("record") ?? "")
       setEditing(onboard ? "new" : null)
       setAction("")
-      setQuery("")
+      listPage.setQuery("")
       setStatusLabel("all")
       setError("")
     }
@@ -130,7 +131,7 @@ export function PartnerConsole({ kind, Icon, area = "Admin", onboard = false }: 
     setSelected(nextRecord)
     setEditing(null)
     setAction("")
-    setQuery("")
+    listPage.setQuery("")
     setStatusLabel("all")
     setError("")
   }
@@ -204,10 +205,21 @@ export function PartnerConsole({ kind, Icon, area = "Admin", onboard = false }: 
     void run(() => importRows.mutateAsync(file), result => `Imported ${result.created} ${kind}: ${result.codes.join(", ")}.`)
   }
 
-  function exportFile() {
+  /** Every row matching the search and status, not just the page on screen (100 a request). */
+  async function allRows<T>(fetchPage: (pageNumber: number) => Promise<{ items: T[]; totalPages: number }>) {
+    const rows: T[] = []
+    for (let pageNumber = 1; ; pageNumber++) {
+      const page = await fetchPage(pageNumber)
+      rows.push(...page.items)
+      if (pageNumber >= page.totalPages) return rows
+    }
+  }
+
+  async function exportFile() {
+    const all = { ...filters, pageSize: 100 }
     const rows: Record<string, string>[] = kind === "clients"
-      ? (clients.data?.items ?? []).map(row => ({ name: row.name, email: row.email ?? "", onboarded: row.onboardedOn, validTill: row.accessValidTill ?? "" }))
-      : (dealers.data?.items ?? []).map(row => ({
+      ? (await allRows(pageNumber => api.partners.searchClients({ ...all, pageNumber }))).map(row => ({ name: row.name, email: row.email ?? "", onboarded: row.onboardedOn, validTill: row.accessValidTill ?? "" }))
+      : (await allRows(pageNumber => api.partners.searchDealers(clientId, { ...all, pageNumber }))).map(row => ({
         name: row.name, brand: row.brands.map(brand => brand.name).join("; "), mobile: row.mobile, email: row.email ?? "", code: row.referenceCode ?? "",
         pincodes: row.servicePincodes.join(" "), onboarded: row.onboardedOn, validTill: row.accessValidTill ?? "",
       }))
@@ -284,26 +296,28 @@ export function PartnerConsole({ kind, Icon, area = "Admin", onboard = false }: 
               </form>}
             </article>}</QueryState>
           : <>
-              <RecordToolbar label={kind} Icon={Icon} query={query} onQuery={setQuery} status={statusLabel} onStatus={setStatusLabel}
-                statuses={Object.values(statusLabels)} onImport={canAdd ? importFile : undefined} onExport={exportFile}
+              <RecordToolbar label={kind} Icon={Icon} query={listPage.query} onQuery={listPage.setQuery} onSearchNow={listPage.searchNow} status={statusLabel} onStatus={setStatusLabel}
+                statuses={Object.values(statusLabels)} onImport={canAdd ? importFile : undefined} onExport={() => { setError(""); exportFile().catch((caught: unknown) => setError(formError(caught))) }}
                 help={kind === "clients" ? "Required columns: name, email. Optional: gst, enquiryMobile, salesMobile, onboarded, validTill (yyyy-mm-dd)." : "Required columns: name, brand (brand names, separated by ;), mobile, pincodes. Optional: email, code, address, gst, onboarded, validTill (yyyy-mm-dd)."} />
               {kind === "clients"
-                ? <QueryState query={clients} label="the clients">{page => <FeedbackTable<ClientSummary> rows={page.items} Icon={Icon} label="Clients" onOpen={row => navigate("", row.id)} columns={[
+                ? <QueryState query={clients} label="the clients">{page => <><FeedbackTable<ClientSummary> totalCount={page.totalCount} rows={page.items} Icon={Icon} label="Clients" onOpen={row => navigate("", row.id)} columns={[
                     { key: "name", label: "Client name", value: row => row.name },
                     { key: "code", label: "Client ID", value: row => row.code },
                     { key: "email", label: "Login email", value: row => row.email ?? "" },
                     { key: "status", label: "Status", value: statusOf, render: row => <span className="table-status" data-status={statusOf(row)}>{statusOf(row)}</span> },
                     { key: "validTill", label: "Access end date", value: row => row.accessValidTill ?? "" },
                     { key: "count", label: "No. of Dealers", value: row => String(row.dealerCount) },
-                  ]} />}</QueryState>
-                : <QueryState query={dealers} label="the dealers">{page => <FeedbackTable<DealerSummary> rows={page.items} Icon={Icon} label="Dealers" onOpen={row => navigate(clientId, row.id)} columns={[
+                  ]} />
+                  <ListPager list={listPage} total={page.totalCount} label="clients" busy={clients.isPlaceholderData} /></>}</QueryState>
+                : <QueryState query={dealers} label="the dealers">{page => <><FeedbackTable<DealerSummary> totalCount={page.totalCount} rows={page.items} Icon={Icon} label="Dealers" onOpen={row => navigate(clientId, row.id)} columns={[
                     { key: "name", label: "Dealer name", value: row => row.name, render: row => <strong className="table-record-name">{row.name}</strong> },
                     { key: "code", label: "Dealer ID", value: row => row.code },
                     { key: "status", label: "Activation Status", value: statusOf, render: row => <span className="table-status" data-status={statusOf(row)}>{statusOf(row)}</span> },
                     { key: "validTill", label: "Access end date", value: row => row.accessValidTill ?? "" },
                     { key: "brand", label: "Brand(s)", value: row => row.brands.map(brand => brand.name).join(", "), render: row => <div className="table-brand-list">{row.brands.map(brand => <span key={brand.id}>{brand.name}<small>Brand ID: {brand.code}</small></span>)}</div> },
                     { key: "onboarded", label: "Onboard Date", value: row => row.onboardedOn },
-                  ]} />}</QueryState>}
+                  ]} />
+                  <ListPager list={listPage} total={page.totalCount} label="dealers" busy={dealers.isPlaceholderData} /></>}</QueryState>}
             </>}
   </section>
 }

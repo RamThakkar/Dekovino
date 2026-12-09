@@ -727,6 +727,22 @@ def _(t):
         t.check(all(p["purpose"] == purpose for p in f.items), f"purpose filter {purpose}", f.json)
 
 
+@S.case("The payment summary counts and sums every paid payment", priority=P2, needs=("order_paid",),
+        expected="paidCount equals the paid list's totalCount; collected equals the sum of their amounts")
+def _(t):
+    s = t.status(t.get("/api/billing/payments/summary", "admin"), 200)
+    paid, page = [], 1
+    while True:
+        r = t.status(t.get(f"/api/billing/payments?status=Paid&pageSize=100&pageNumber={page}", "admin"), 200)
+        paid += r.items
+        if page >= r.field("totalPages", default=1):
+            break
+        page += 1
+    t.check(s.field("paidCount") == len(paid) and s.field("paidCount") >= 1, "paid count", s.json)
+    t.check(abs(s.field("collected") - sum(p["amount"] for p in paid)) < 0.01, "collected amount", s.json)
+    t.check(s.field("currency") == "INR", "currency", s.json)
+
+
 @S.case("The billing queue lists orders to collect", priority=P2, needs=("tokens",), expected="200 with orders")
 def _(t):
     r = t.status(t.get("/api/billing/queue?pageSize=100", "admin"), 200)
