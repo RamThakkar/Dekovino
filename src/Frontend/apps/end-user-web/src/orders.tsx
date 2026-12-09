@@ -7,7 +7,7 @@ import { Pagination } from "@dekovino/portal-kit/Pagination"
 import { useState, type FormEvent } from "react"
 import { useCustomer } from "./customer"
 import { InvoiceLink, readInvoiceChoice, TaxInvoiceFields, useInvoiceChoice } from "./invoices"
-import { completePayment, PaymentCancelled } from "./payments"
+import { completePayment, PaymentCancelled, payOnce } from "./payments"
 import { day, Empty, EmptyPage, FormError, go, Icon, LoadError, Loading, Stepper, Title, money, type Place } from "./ui"
 
 /** Asks guests to sign in before showing their own pages. */
@@ -222,8 +222,10 @@ function PayPanel({ order }: { order: CustomerOrder }) {
     if (!accepted) { setError("Accept the confirmed quantity and the terms to pay."); return }
     setError("")
     try {
-      const payment = await pay.mutateAsync(invoice)
+      const payment = await payOnce(() => pay.mutateAsync(invoice))
+      if (!payment) return // a second tap while the first payment is open
       if (payment.status === "Paid") notify.success(`Payment ${payment.code} received. Thank you.`)
+      else if (payment.status === "Refunded") notify.info(payment.failureReason ?? "This was already paid; the extra payment is refunded.")
       else setError(payment.failureReason ?? "The payment did not go through. Try again.")
     } catch (caught) {
       if (caught instanceof PaymentCancelled) notify.info(caught.message)

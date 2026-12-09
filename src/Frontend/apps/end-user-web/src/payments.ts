@@ -52,6 +52,22 @@ async function signTestCheckout(orderId: string, paymentId: string) {
   return [...new Uint8Array(signature)].map(byte => byte.toString(16).padStart(2, "0")).join("")
 }
 
+let paying = false
+
+/**
+ * One payment at a time for the whole app: a second tap while a payment is starting or its
+ * window is open does nothing (undefined), so a double tap can't open two checkouts.
+ */
+export async function payOnce<T>(work: () => Promise<T>): Promise<T | undefined> {
+  if (paying) return undefined
+  paying = true
+  try {
+    return await work()
+  } finally {
+    paying = false
+  }
+}
+
 /**
  * Takes the payment for a session the API opened: Razorpay's checkout window, then the API
  * checks the signature and marks the order or package paid. The test gateway is completed

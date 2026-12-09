@@ -58,6 +58,11 @@ internal sealed class InvoiceForPaymentSpec : Specification<Invoice>
     public InvoiceForPaymentSpec(Guid paymentId) => AddCriteria(i => i.PaymentId == paymentId);
 }
 
+internal sealed class InvoiceForRelatedSpec : Specification<Invoice>
+{
+    public InvoiceForRelatedSpec(string purpose, Guid relatedId) => AddCriteria(i => i.Purpose == purpose && i.RelatedId == relatedId);
+}
+
 internal sealed class CustomerInvoiceSpec : Specification<Invoice>
 {
     public CustomerInvoiceSpec(Guid customerUserId, Guid id)
@@ -203,7 +208,9 @@ public sealed partial class InvoiceService
         Invoice invoice;
         try
         {
-            if (await _invoices.AnyAsync(new InvoiceForPaymentSpec(payment.Id), cancellationToken).ConfigureAwait(false))
+            // One invoice per payment, and one per order or purchase (never two for the same thing).
+            if (await _invoices.AnyAsync(new InvoiceForPaymentSpec(payment.Id), cancellationToken).ConfigureAwait(false)
+                || await _invoices.AnyAsync(new InvoiceForRelatedSpec(payment.Purpose, payment.RelatedId), cancellationToken).ConfigureAwait(false))
             {
                 return;
             }

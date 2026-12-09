@@ -101,7 +101,7 @@ export type PaymentSession = z.infer<typeof paymentSessionSchema>;
 
 export const customerPaymentSchema = z.object({
   id: z.guid(), code: z.string(), purpose: z.string(), relatedId: z.guid(), reference: z.string(), amount: z.number(), currency: z.string(),
-  status: z.enum(['Pending', 'Paid', 'Failed']), gateway: z.string(), method: z.string().nullable(), failureReason: z.string().nullable(),
+  status: z.enum(['Pending', 'Paid', 'Failed', 'Refunded']), gateway: z.string(), method: z.string().nullable(), failureReason: z.string().nullable(),
   createdAtUtc: z.string(), paidAtUtc: z.string().nullable(),
 });
 export type CustomerPayment = z.infer<typeof customerPaymentSchema>;

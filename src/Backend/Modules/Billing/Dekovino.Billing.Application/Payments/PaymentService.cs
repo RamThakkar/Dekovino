@@ -54,6 +54,18 @@ internal sealed class PaidPaymentSpec : Specification<Payment>
         AddCriteria(p => p.Purpose == purpose && p.RelatedId == relatedId && p.Status == PaymentStatus.Paid);
 }
 
+/// <summary>Another payment for the same thing, captured before this one (this one is then a duplicate).</summary>
+internal sealed class EarlierPaymentSpec : Specification<Payment>
+{
+    public EarlierPaymentSpec(Payment payment)
+    {
+        var (id, purpose, relatedId, paidAt) = (payment.Id, payment.Purpose, payment.RelatedId, payment.PaidAtUtc);
+        AddCriteria(p => p.Purpose == purpose && p.RelatedId == relatedId && p.Id != id && p.Status == PaymentStatus.Paid
+            && (p.PaidAtUtc < paidAt || (p.PaidAtUtc == paidAt && p.FulfilledAtUtc != null)));
+        ApplyNoTracking();
+    }
+}
+
 internal sealed class AllPaidPaymentsSpec : Specification<Payment>
 {
     public AllPaidPaymentsSpec()
@@ -193,7 +205,7 @@ public sealed partial class PaymentService : IPayments
     {
         ArgumentNullException.ThrowIfNull(request);
         var payment = await LoadForCustomerAsync(customerUserId, id, cancellationToken).ConfigureAwait(false);
-        if (payment.Status != PaymentStatus.Paid)
+        if (payment.Status is PaymentStatus.Pending or PaymentStatus.Failed)
         {
             if (!string.Equals(request.GatewayOrderId, payment.GatewayOrderId, StringComparison.Ordinal))
             {
@@ -289,6 +301,13 @@ public sealed partial class PaymentService : IPayments
             return;
         }
 
+        // Paid twice for the same thing (a double tap, two tabs): the later one is given back, not recorded.
+        if (await _payments.AnyAsync(new EarlierPaymentSpec(payment), cancellationToken).ConfigureAwait(false))
+        {
+            await RefundDuplicateAsync(payment, cancellationToken).ConfigureAwait(false);
+            return;
+        }
+
         var target = _targets.FirstOrDefault(t => t.Purpose == payment.Purpose)
             ?? throw new InvalidOperationException($"No module takes payments for '{payment.Purpose}'.");
         try
@@ -324,6 +343,26 @@ public sealed partial class PaymentService : IPayments
 
     private static string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
+    private async Task RefundDuplicateAsync(Payment payment, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var refund = await Gateway().RefundAsync(
+                new RefundRequest(payment.GatewayPaymentId ?? string.Empty, MinorUnits.From(payment.Amount), $"dup-{payment.Code}",
+                    $"Paid twice for {payment.Reference}"),
+                cancellationToken).ConfigureAwait(false);
+            payment.MarkRefunded(
+                $"Paid twice for {payment.Reference}: this extra payment was refunded automatically (refund {refund.GatewayRefundId}).", _clock.UtcNow);
+            await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+            LogDuplicateRefunded(_logger, payment.Code, payment.Purpose, payment.Reference, payment.Amount);
+        }
+        catch (PaymentGatewayException ex)
+        {
+            // Kept as paid and not recorded: the next verification or webhook tries the refund again.
+            LogDuplicateRefundFailed(_logger, ex, payment.Code, payment.Reference);
+        }
+    }
+
     private IPaymentGateway Gateway() =>
         _gateway ?? throw new ConflictException("Online payment is not set up yet.", BillingErrors.PaymentsOff);
 
@@ -351,6 +390,12 @@ public sealed partial class PaymentService : IPayments
 
     [LoggerMessage(EventId = 4006, Level = LogLevel.Warning, Message = "Webhook for unknown gateway order {GatewayOrderId} ignored.")]
     private static partial void LogUnknownOrder(ILogger logger, string gatewayOrderId);
+
+    [LoggerMessage(EventId = 4008, Level = LogLevel.Warning, Message = "Payment {Code} paid {Purpose} {Reference} a second time: {Amount} refunded automatically.")]
+    private static partial void LogDuplicateRefunded(ILogger logger, string code, string purpose, string reference, decimal amount);
+
+    [LoggerMessage(EventId = 4009, Level = LogLevel.Error, Message = "Payment {Code} paid {Reference} a second time and could not be refunded; it will be tried again (or refund it in the gateway).")]
+    private static partial void LogDuplicateRefundFailed(ILogger logger, Exception exception, string code, string reference);
 
     [LoggerMessage(EventId = 4007, Level = LogLevel.Information, Message = "Webhook event {Type} for payment {Code} needs no action.")]
     private static partial void LogUnhandledEvent(ILogger logger, string code, PaymentEventType type);

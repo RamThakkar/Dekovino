@@ -22,7 +22,8 @@ export interface PackageInput {
   isActive: boolean;
 }
 
-export const paymentStatusSchema = z.enum(['Pending', 'Paid', 'Failed']);
+/** Refunded: paid twice for the same thing; the extra payment was given back automatically. */
+export const paymentStatusSchema = z.enum(['Pending', 'Paid', 'Failed', 'Refunded']);
 export type PaymentStatus = z.infer<typeof paymentStatusSchema>;
 
 /** PaymentDto: one online payment through the gateway (a customer order or a design package). */

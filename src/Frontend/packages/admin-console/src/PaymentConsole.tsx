@@ -49,7 +49,7 @@ export function PaymentConsole({ Icon }: { Icon: IconType }) {
     {tab === "payments" ? <>
         <Filters label="Payment filters">
           <label>Search payments<input {...paymentList.searchProps} placeholder="Payment code or reference" /></label>
-          <label>Status<SelectControl Icon={Icon} value={status} onChange={event => setStatus(event.target.value)}><option value="">All statuses</option><option>Paid</option><option>Pending</option><option>Failed</option></SelectControl></label>
+          <label>Status<SelectControl Icon={Icon} value={status} onChange={event => setStatus(event.target.value)}><option value="">All statuses</option><option>Paid</option><option>Pending</option><option>Failed</option><option>Refunded</option></SelectControl></label>
           <label>For<SelectControl Icon={Icon} value={purpose} onChange={event => setPurpose(event.target.value)}><option value="">Orders and packages</option>{Object.entries(purposes).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</SelectControl></label>
         </Filters>
         <QueryState query={payments} label="the payments">{page => <><FeedbackTable<Payment> totalCount={page.totalCount} rows={page.items} Icon={Icon} label="Payments" initialSort="created" initialDirection="desc"
