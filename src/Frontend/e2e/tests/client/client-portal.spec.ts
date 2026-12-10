@@ -13,7 +13,7 @@ const stamp = Date.now()
 const subject = `E2E kitchen question ${stamp}`
 let enquiry = { id: "", code: "" }
 let order = { id: "", code: "" }
-const signInHeading = () => page.getByRole("heading", { name: "Sign in" })
+const signInHeading = () => page.getByRole("heading", { name: "Sign in to the Client workspace" })
 const detail = () => page.locator(".detail-card")
 
 test.beforeAll(async ({ browser }) => {

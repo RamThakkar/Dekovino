@@ -52,12 +52,16 @@ export function serverLogErrors(): string[] {
  * Fills in and sends the sign-in form. The API allows a few sign-ins per minute per address;
  * when a run comes straight after the API tests it may be told to wait, so it waits once.
  */
-export async function signIn(page: Page, email: string, password: string, identifierLabel = "Email"): Promise<void> {
+// The admin app's shared sign-in card, and the client and designer apps' own designed screens.
+const identifierLabels = /^(Email|Company email|Work email)$/
+const signInButtons = /^(Sign in|Open designer workspace)$/
+
+export async function signIn(page: Page, email: string, password: string, identifierLabel: string | RegExp = identifierLabels): Promise<void> {
   for (let attempt = 0; attempt < 2; attempt++) {
     await page.getByLabel(identifierLabel).fill(email)
-    await page.getByLabel("Password").fill(password)
+    await page.getByLabel("Password", { exact: true }).fill(password)
     const answer = page.waitForResponse(r => r.url().endsWith("/api/auth/login"))
-    await page.getByRole("button", { name: "Sign in" }).click()
+    await page.getByRole("button", { name: signInButtons }).click()
     if ((await answer).status() !== 429) {
       return
     }

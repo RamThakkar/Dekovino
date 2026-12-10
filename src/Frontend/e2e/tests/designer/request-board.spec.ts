@@ -10,7 +10,7 @@ let admin: APIRequestContext
 let requestId = ""
 let code = ""
 const title = `E2E feature wall ${Date.now()}`
-const signInHeading = () => page.getByRole("heading", { name: "Sign in" })
+const signInHeading = () => page.getByRole("heading", { name: "Sign in to your desk" })
 const board = () => page.getByRole("region", { name: `Request ${code}` })
 const asAdmin = async () => (await (await admin.get(`/api/engagement/design-requests/${requestId}`)).json()) as {
   status: string; isReadyToReturn: boolean; hasResultImage: boolean; startedAtUtc: string | null
