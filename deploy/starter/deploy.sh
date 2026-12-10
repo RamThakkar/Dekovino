@@ -99,7 +99,10 @@ for attempt in $(seq 1 30); do
 done
 
 echo "== Web apps"
-aws s3 sync "s3://$bucket/site/$tag/" site/ --delete --only-show-errors
+# --exact-timestamps: by default a download sync skips a file of the same size, so a new
+# index.html as long as the old one (only the asset hashes differ) would stay old while --delete
+# removes the assets it points to: a blank page.
+aws s3 sync "s3://$bucket/site/$tag/" site/ --delete --exact-timestamps --only-show-errors
 chmod -R a+rX site
 
 echo "== Clean up old images"
