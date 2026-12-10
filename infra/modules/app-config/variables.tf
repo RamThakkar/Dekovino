@@ -2,6 +2,12 @@ variable "name_prefix" { type = string }
 variable "kms_key_arn" { type = string }
 variable "region" { type = string }
 
+variable "secret_recovery_days" {
+  description = "Days a deleted secret can still be restored (7-30), or 0 to delete it at once (staging)."
+  type        = number
+  default     = 30
+}
+
 variable "redis_connection_string" {
   description = "StackExchange.Redis connection string with the auth token (kept in the generated secret)."
   type        = string

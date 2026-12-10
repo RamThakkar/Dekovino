@@ -437,6 +437,7 @@ module "app_config" {
   region      = var.region
   # Redis runs next to the API on the server, inside the private container network.
   redis_connection_string = "redis:6379,abortConnect=false"
+  secret_recovery_days    = var.app_environment == "Staging" ? 0 : 30 # staging: gone at once, so a rebuild can reuse the names
   assets_kms_key_arn      = ""
   jwt_issuer              = local.site_url
   settings                = var.app_settings
@@ -589,9 +590,16 @@ resource "aws_iam_role_policy" "server" {
   policy = data.aws_iam_policy_document.server.json
 }
 
+# A new profile gets a new name and is attached before the old one goes: EC2 links a
+# server to a profile's id, so a profile re-created under the same name would leave the
+# server without permissions.
 resource "aws_iam_instance_profile" "server" {
-  name = "${local.name_prefix}-server"
-  role = aws_iam_role.server.name
+  name_prefix = "${local.name_prefix}-server-"
+  role        = aws_iam_role.server.name
+
+  lifecycle {
+    create_before_destroy = true
+  }
 }
 
 resource "aws_cloudwatch_log_group" "app" {

@@ -498,31 +498,22 @@ If you're stuck, copy the failing step's log (it holds no passwords) and share i
 - **Data:** a separate server for live is the safer choice. Ask before reusing this one,
   because staging data would become live data.
 
-## Removing everything (only if you want to stop paying)
+## Removing everything (a clean restart, or to stop paying)
 
-The database and image repositories are protected against accidental deletion. To remove
-them all, do the following in CloudShell:
+GitHub → **Actions** → **Destroy starter on AWS** → **Run workflow** → branch `main` → type
+`destroy` in the box → **Run workflow**. It takes about 15 minutes.
 
-1. **Install the same Terraform version as the deploy.** Open a deploy run → "Run
-   hashicorp/setup-terraform" step → it shows the version, for example `1.x.y`:
+It deletes, for good:
+- the server, the database and all its data (no final copy is kept);
+- the uploaded files and the Docker images;
+- the secrets (Gmail app password, Razorpay keys), the logs and the alarms.
 
-   ```bash
-   V=1.x.y   # CHANGE-ME to that version
-   curl -fsSLo tf.zip "https://releases.hashicorp.com/terraform/${V}/terraform_${V}_linux_amd64.zip"
-   unzip -o tf.zip && mkdir -p ~/bin && mv terraform ~/bin/ && terraform version
-   ```
+It keeps the Terraform state bucket, the deploy role (Part B) and the GitHub settings. Run
+**Deploy starter to AWS** afterwards to build everything again from scratch.
 
-2. **Get the code and the settings:**
+> **The server gets a new IP address.** After a rebuild:
+> 1. Update the two A records at GoDaddy (Part F) to the new IP, which is shown in the
+>    deploy's summary and under EC2 → Elastic IPs.
+> 2. Put the passwords in again (Part E).
 
-   ```bash
-   git clone https://github.com/RamThakkar/Dekovino.git && cd Dekovino/infra/environments/starter
-   nano starter.tfvars   # paste the TFVARS text, add the line: deletion_protection = false
-   terraform init -backend-config="bucket=dekovino-tfstate-starter" -backend-config="region=ap-south-1"
-   terraform apply -var-file=starter.tfvars    # turns the protection off; type yes
-   terraform destroy -var-file=starter.tfvars  # removes everything; type yes
-   ```
-
-   A final database snapshot is not kept when protection is off. Download anything you need
-   first.
-3. **Remove the DNS records** (`staging`, `www.staging`). Optionally delete the state bucket
-   and the `dekovino-github-deploy` role.
+Also remove the DNS records if you're stopping for good.
