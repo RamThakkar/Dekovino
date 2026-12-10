@@ -54,6 +54,8 @@ test.afterEach(async ({}, testInfo) => {
 test("CUS-UI-001 A guest sees the storefront and every product category", async () => {
   const categories = (await (await admin.get("/api/store/categories")).json()) as { name: string }[]
   await page.goto("./")
+  // The first home visit offers to register (the approved design); the guest carries on.
+  await page.getByRole("dialog", { name: "Register or continue as guest" }).getByRole("button", { name: "Continue as Guest" }).click()
   await expect(page.getByRole("heading", { name: "Explore Products" })).toBeVisible()
   await page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: "Explore Products" }).click()
   const directory = page.locator(".category-directory")
@@ -66,16 +68,15 @@ test("CUS-UI-002 A guest opens a design and signs in with a mobile code to add i
   // The design's own button (related designs below have their own).
   await page.locator(".pdp-purchase").getByRole("button", { name: "Add to cart" }).click()
 
-  const sheet = page.getByRole("dialog", { name: "Sign in or register" })
+  const sheet = page.getByRole("dialog", { name: "Register or continue as guest" })
   await sheet.getByLabel("Mobile number").fill(mobile)
-  await sheet.getByRole("button", { name: /Send code/ }).click()
-  await sheet.getByLabel("Code").fill("123456")
+  await sheet.getByLabel("Address pincode").fill(pincode)
+  await sheet.getByLabel("Name", { exact: true }).fill(name)
   await sheet.getByRole("checkbox", { name: /terms/ }).check()
-  await sheet.getByRole("button", { name: /^Sign in/ }).click()
-
-  const profile = page.getByRole("dialog", { name: "Tell us your name" })
-  await profile.getByLabel("Name", { exact: true }).fill(name)
-  await profile.getByRole("button", { name: /Continue/ }).click()
+  await sheet.getByRole("button", { name: /^Register/ }).click()
+  const code = page.getByRole("dialog", { name: "Enter the code" })
+  await code.getByLabel("Code").fill("123456")
+  await code.getByRole("button", { name: /^Continue/ }).click()
   await expect(page.getByLabel("Cart with 1 items")).toBeVisible()
 })
 

@@ -285,8 +285,8 @@ confirms it through the API and the customer pays on the test (`Fake`) gateway.
 
 | Case | Checks |
 |---|---|
-| CUS-UI-001 | A guest sees the storefront and every category from `GET /api/store/categories` |
-| CUS-UI-002 | Add to cart asks a guest to sign in by mobile code (terms, then name); the design is then in the cart |
+| CUS-UI-001 | A guest sees the storefront (the first visit offers "Register or continue as guest"; Continue as Guest closes it) and every category from `GET /api/store/categories` |
+| CUS-UI-002 | Add to cart opens "Register or continue as guest" (mobile, pincode, name, terms), then the code; the design is then in the cart |
 | CUS-UI-003 | Checkout to a new address places a `Direct` order (the API confirms) |
 | CUS-UI-004 | After the company confirms, the customer picks the state for the GST invoice and pays online; the order is `PaymentDone`; the tax invoice opens in the PDF viewer |
 | CUS-UI-005 | A question about the design shows in My enquiries |
