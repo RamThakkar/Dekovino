@@ -50,3 +50,6 @@
 .action-toast .toast-dismiss{display:inline-flex;align-items:center;justify-content:center;flex:none;width:44px;height:44px;margin-left:auto;padding:0;border:0;background:transparent;color:inherit;border-radius:50%}
 .action-toast .toast-dismiss:hover{background:#ffffff20}
 @media(max-width:600px){.space-section{margin-top:32px}.space-saved-grid{grid-template-columns:1fr;gap:16px}.space-saved-link{padding:20px}.space-saved-heading strong{font-size:1rem}.space-support-links{display:grid;grid-template-columns:1fr 1fr;gap:8px 16px}.action-toast{max-width:none;gap:4px 12px}.action-toast>span{flex-basis:calc(100% - 60px);order:0}.action-toast .toast-dismiss{order:1}.action-toast>a{order:2}.account-menu-identity strong{font-weight:600}}
+/* Icons render inside a span.local-icon, not as a bare svg: keep them their own size. */
+.space-saved-heading>.local-icon:last-child{margin-left:auto;flex:none}
+.space-activity-list>a>.local-icon{flex:none}

@@ -41,17 +41,17 @@ export function Account({ place }: { place: Place }) {
     <a href={href}><Icon name={icon} size={22} /><span><strong>{name} <span className="space-count">{count ?? 0}</span></strong><small>{text}</small></span><Icon name="ChevronRight" size={20} /></a>
 
   return <section className="wrap section my-space">
-    <h1>My space.</h1>
+    <Title back="#home">My space.</Title>
     <p className="space-intro">{customer.profile?.name ? `Hello, ${customer.profile.name}. ` : ""}Find your saved ideas and pick up where you left off.</p>
     <section className="space-section" aria-labelledby="space-saved-title"><h2 id="space-saved-title">Saved ideas</h2><div className="space-saved-grid">
       {savedLink("Wishlist", "#saved", saved.length, saved.length ? "Revisit your saved products." : "Save products with the heart while you browse.", "Heart", saved.map(item => item.thumbnailUrl).slice(-3))}
       {savedLink("Saved visualizations", "#visuals", visuals.length, visuals.length ? "Return to your saved room designs." : "Save a room design from the visualizer.", "ScanEye", visuals.flatMap(item => { const image = roomLookup.find(item.roomId)?.image; return image ? [image] : [] }).slice(-3))}
     </div></section>
-    {customer.signedIn && <section className="space-section" aria-labelledby="space-activity-title"><h2 id="space-activity-title">Your activity</h2><div className="space-activity-list">
+    <section className="space-section" aria-labelledby="space-activity-title"><h2 id="space-activity-title">Your activity</h2><div className="space-activity-list">
       {activity("Orders", "#orders", "Package", orders.data?.totalCount, latestOrder ? `Latest order ${latestOrder.code} · ${orderStatusLabel(latestOrder)}` : "No orders yet. Your orders and their status will appear here.")}
       {activity("Enquiries", "#enquiries", "MessageCircle", enquiries.data?.length, latestEnquiry ? `Latest enquiry ${latestEnquiry.code} · ${enquiryStatus[latestEnquiry.status]}` : "No enquiries yet. Ask a question from a product page.")}
       {activity("Custom designs", "#custom", "Palette", designs.data?.length, latestDesign ? `Latest request ${latestDesign.code} · ${designStatus[latestDesign.status]}` : "Get a designer to plan your room with our surfaces.")}
-    </div></section>}
+    </div></section>
     <section className="space-section" aria-labelledby="space-support-title"><h2 id="space-support-title">Account & support</h2>
       <div className="space-support-links">
         {[["UserRound", "Account details", "#account-details"], ["Bell", "Notifications", "#notifications"], ["CircleHelp", "Help", "#help"], ["ShieldCheck", "Data protection", "#help"]].map(([icon, name, href]) => <a key={name} href={href}><Icon name={icon!} size={18} />{name}</a>)}
@@ -204,7 +204,7 @@ export function Saved() {
   const api = useApi()
   const customer = useCustomer()
   const wishlist = useWishlist(api.customer, customer.signedIn)
-  if (!customer.signedIn) return <SignInFirst title="Keep an idea for later." body="Sign in to save designs to your wishlist." />
+  if (!customer.signedIn) return <SignInFirst eyebrow="Your wishlist" heading="Saved designs." title="Keep an idea for later." body="Sign in to save designs to your wishlist." />
   return <section className="wrap section">
     <div className="eyebrow">Your wishlist</div><Title back="#account">Saved designs.</Title>
     {wishlist.isPending ? <Loading label="your wishlist" /> : wishlist.isError ? <LoadError error={wishlist.error} retry={() => void wishlist.refetch()} />
@@ -217,7 +217,7 @@ export function Enquiries() {
   const api = useApi()
   const customer = useCustomer()
   const enquiries = useCustomerEnquiries(api.customer, customer.signedIn)
-  if (!customer.signedIn) return <SignInFirst title="My enquiries" body="Sign in to see your questions and their answers." />
+  if (!customer.signedIn) return <SignInFirst eyebrow="My enquiries" heading="Questions, kept together." title="No enquiries yet." body="Sign in to see your questions and their answers." />
   return <section className="wrap section">
     <div className="eyebrow">My enquiries</div><Title back="#account">Questions, kept together.</Title>
     {enquiries.isPending ? <Loading label="enquiries" /> : enquiries.isError ? <LoadError error={enquiries.error} retry={() => void enquiries.refetch()} />
@@ -354,7 +354,7 @@ export function Notifications() {
   const list = useListPage()
   const notices = useMyNotifications(api.myNotifications, list.page)
   const acknowledge = useAcknowledgeNotification(api.myNotifications)
-  if (!customer.signedIn) return <SignInFirst title="Notifications" body="Sign in to see updates about your orders, enquiries and designs." />
+  if (!customer.signedIn) return <SignInFirst eyebrow="Updates" heading="Notifications." title="Nothing new yet." body="Sign in to see updates about your orders, enquiries and designs." />
   const link = (type: string | null, id: string | null) => {
     if (!id) return null
     if (type?.includes("Order")) return `#order/${id}`
