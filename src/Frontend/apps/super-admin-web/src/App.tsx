@@ -8,7 +8,7 @@ import { ModuleTitle } from "@dekovino/portal-kit/ModuleTitle"
 import { useEffect, useState, type ReactNode } from "react"
 import { LocalIcon } from "@dekovino/portal-kit/LocalIcon"
 import { useUnreadNotificationCount } from "@dekovino/api-client"
-import { useApi, useSession, useTheme } from "@dekovino/app-shell"
+import { ErrorPage, isUnknownPage, useApi, useSession, useTheme } from "@dekovino/app-shell"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { modules, primaryNavigation, type ModuleId } from "./navigation"
@@ -85,6 +85,7 @@ function App() {
       <main id="main" className="main-content" tabIndex={-1}>
         {message && <div className="feedback" role="status"><LocalIcon name="CircleCheck" size={18} /><span>{message}</span><Button variant="ghost" size="icon-sm" aria-label="Dismiss message" onClick={() => setMessage("")}><LocalIcon name="X" size={16} /></Button></div>}
         {secondaryNavigation()}
+        {isUnknownPage(id => modules.some(item => item.id === id)) && <ErrorPage code={404} home="#overview" primary={{ label: "Back to Dashboard", href: "#overview" }} secondary={{ label: "Go to the Storefront", href: appLinks.customer }} />}
         {section === "overview" ? overview() : <ApiScreen section={section} />}
       </main>
     </div>

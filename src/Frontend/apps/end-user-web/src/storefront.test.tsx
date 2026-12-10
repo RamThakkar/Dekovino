@@ -235,6 +235,14 @@ describe("Customer storefront", () => {
     expect(await screen.findByRole("heading", { level: 1, name: "Waiting for dealer confirmation." })).toBeInTheDocument()
   })
 
+  it("shows the 404 page for an address that isn't a page", async () => {
+    backend()
+    open("#no-such-page")
+    expect(await screen.findByRole("heading", { name: "Looks like you opened the wrong door." })).toBeInTheDocument()
+    expect(screen.getByRole("link", { name: /Back to Homepage/ })).toHaveAttribute("href", "#home")
+    expect(screen.getByRole("link", { name: "Browse Catalogues" })).toHaveAttribute("href", "#catalogues")
+  })
+
   it("pays a confirmed order with a promo code", async () => {
     const calls = backend({ current: order({ status: "Confirmed", awaiting: "Customer", confirmedQuantity: 3, deliveryDays: 5, total: 9000 }) })
     const { user } = open(`#order/${id(40)}`, true)

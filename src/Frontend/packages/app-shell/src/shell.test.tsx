@@ -124,7 +124,8 @@ describe('app providers', () => {
 
     renderInApp(<Crash />);
 
-    expect(screen.getByRole('heading', { name: 'Something went wrong' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Oops—a hinge came loose.' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Refresh Page/ })).toBeInTheDocument();
     expect(error).toHaveBeenCalledWith('The page crashed while rendering', expect.any(Error), expect.objectContaining({ source: 'react-error-boundary' }));
     error.mockRestore();
     consoleError.mockRestore();

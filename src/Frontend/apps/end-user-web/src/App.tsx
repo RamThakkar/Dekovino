@@ -1,5 +1,5 @@
 import { useUnreadNotificationCount } from "@dekovino/api-client"
-import { useApi, useSession, useTheme } from "@dekovino/app-shell"
+import { ErrorPage, useApi, useSession, useTheme } from "@dekovino/app-shell"
 import { useEffect, useState, type MouseEvent, type ReactNode } from "react"
 import { Account, AccountDetails, CustomDesigns, Enquiries, Help, Notifications, PinSheet, Saved } from "./account"
 import { CategoryBrandPage, CategoryPage, Catalogues, Categories, Designs, Home, ProductPage } from "./browse"
@@ -107,7 +107,8 @@ function Page({ place }: { place: Place }): ReactNode {
     case "account-details": return <AccountDetails />
     case "notifications": return <Notifications />
     case "help": return <Help />
-    default: return <Home pin={customer.pin} />
+    default: return <ErrorPage code={404} home="#home" primary={{ label: "Back to Homepage", href: "#home" }} secondary={{ label: "Browse Catalogues", href: "#catalogues" }}
+      links={[{ label: "Need assistance? Contact Support", href: "#help" }, { label: "Search Finish Collections", href: "#designs" }, { label: "Request a Custom Design", href: "#custom" }]} />
   }
 }
 

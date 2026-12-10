@@ -1,4 +1,5 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
+import { ErrorPage } from '../errors/ErrorPage';
 import { logger } from './logger';
 
 interface Props {
@@ -36,12 +37,8 @@ export class ErrorBoundary extends Component<Props, State> {
     if (this.state.hasError) {
       return (
         this.props.fallback ?? (
-          <div role="alert" className="dk-crash">
-            <h1>Something went wrong</h1>
-            <p>The problem has been reported. Reload the page to continue.</p>
-            <button type="button" onClick={() => window.location.reload()}>
-              Reload
-            </button>
+          <div role="alert">
+            <ErrorPage code={500} secondary={{ label: 'Back to Homepage', href: '/' }} />
           </div>
         )
       );

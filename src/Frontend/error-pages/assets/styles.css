@@ -143,3 +143,31 @@ h1 {
   padding-left: var(--links-gap, 14px);
   border-left: 1px solid #cfd3cd;
 }
+
+/* Phones, portrait tablets and narrow windows: the fixed stage would be too small to read,
+   so the same content is stacked and the page scrolls. (Added to the delivered design.) */
+@media (max-width: 760px), (max-aspect-ratio: 4/3) {
+  body { overflow: auto; }
+  .viewport { position: static; min-height: 100%; padding: 32px 20px 40px; }
+  .stage {
+    width: 100%;
+    max-width: 560px;
+    height: auto;
+    transform: none;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+    text-align: center;
+  }
+  .stage > * { position: static; transform: none; white-space: normal; }
+  .logo { width: 160px; height: auto; }
+  .logo img { height: auto; }
+  .art { width: 100%; max-width: 480px; }
+  h1 { font-size: clamp(26px, 7vw, var(--h1-size, 33.5px)); line-height: 1.15; }
+  .lead { font-size: 15px; line-height: 1.5; }
+  .lead br { display: none; }
+  .actions { flex-wrap: wrap; justify-content: center; }
+  .btn { height: 44px; font-size: 15px; padding: 0 18px; }
+  .links { flex-wrap: wrap; justify-content: center; gap: 10px 0; font-size: 13px; }
+}
