@@ -47,7 +47,7 @@ Open the storefront: the home page shows "Find the finish that makes the room.",
 Explore Products shows the 10 categories with their brands. To confirm in the logs:
 CloudWatch → Log groups → `/dekovino-starter/api` → search for `Sample data`. You should see
 
-`Sample data 'prototype' loaded: 5 clients, 231 products, 10 orders, … files uploaded.`
+`Sample data loaded (prototype): 5 clients, 231 products, 10 orders, … files uploaded.`
 
 If it says **`Sample data skipped: the database already has clients`**, the database wasn't
 empty: run the deploy again with `RESET`.

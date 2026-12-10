@@ -170,7 +170,7 @@ public static partial class SampleDataSeeder
     [LoggerMessage(Level = LogLevel.Critical, Message = "Sample data failed to load; the database now holds part of it. Fix the error, drop the database and start again.")]
     private static partial void LogFailed(ILogger logger, Exception exception);
 
-    [LoggerMessage(Level = LogLevel.Information, Message = "Sample data '{Set}' loaded: {Clients} clients, {Products} products, {Orders} orders, {Files} files uploaded.")]
+    [LoggerMessage(Level = LogLevel.Information, Message = "Sample data loaded ({Set}): {Clients} clients, {Products} products, {Orders} orders, {Files} files uploaded.")]
     private static partial void LogSeeded(ILogger logger, string set, int clients, int products, int orders, int files);
 
     /// <summary>One seeding run: creates records in dependency order and remembers their ids.</summary>
