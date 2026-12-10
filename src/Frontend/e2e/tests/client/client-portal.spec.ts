@@ -57,7 +57,7 @@ test("CLT-UI-001 A signed-out visitor sees the client sign-in", async () => {
   await page.goto("./")
 
   await expect(signInHeading()).toBeVisible()
-  await expect(page.getByText("Dekovino Client")).toBeVisible()
+  await expect(page.getByText("CLIENT", { exact: true })).toBeVisible()
 })
 
 test("CLT-UI-002 The company signs in and the overview shows the API's live counts", async () => {

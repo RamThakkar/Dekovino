@@ -62,7 +62,7 @@ test("DSG-UI-001 A signed-out visitor sees the designer sign-in", async () => {
   await page.goto("./")
 
   await expect(signInHeading()).toBeVisible()
-  await expect(page.getByText("Dekovino Designer")).toBeVisible()
+  await expect(page.getByText("DESIGNER WORKSPACE", { exact: true })).toBeVisible()
 })
 
 test("DSG-UI-002 The designer signs in and the work desk shows the API's live counts", async () => {
