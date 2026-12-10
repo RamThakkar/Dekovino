@@ -16,7 +16,7 @@ describe("Pagination", () => {
   it("shows where the user is and moves between pages", async () => {
     const onPage = vi.fn()
     render(<Pagination label="orders" pageNumber={2} pageSize={20} totalCount={134} onPage={onPage} onPageSize={vi.fn()} />)
-    expect(screen.getByRole("navigation", { name: "orders pages" })).toHaveTextContent("Showing 21–40 of 134 orders")
+    expect(screen.getByRole("navigation", { name: "orders pages" })).toHaveTextContent("21–40 of 134 ordersPer page")
     expect(screen.getByRole("button", { name: "Page 2" })).toHaveAttribute("aria-current", "page")
     await userEvent.click(screen.getByRole("button", { name: "Next page" }))
     await userEvent.click(screen.getByRole("button", { name: "Page 7" }))
@@ -24,7 +24,7 @@ describe("Pagination", () => {
     expect(onPage.mock.calls).toEqual([[3], [7]])
   })
 
-  it("is hidden when everything fits on the smallest page", () => {
+  it("is hidden when everything fits on one page and there is no page-size choice", () => {
     render(<Pagination label="orders" pageNumber={1} pageSize={20} totalCount={8} onPage={vi.fn()} />)
     expect(screen.queryByRole("navigation")).not.toBeInTheDocument()
   })

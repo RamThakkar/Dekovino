@@ -109,7 +109,7 @@ describe("Products", () => {
     await user.selectOptions(screen.getByLabelText("Filter by status"), "Draft")
     await user.selectOptions(screen.getByLabelText("Sort products"), "Name A–Z")
     const scope = `categoryId=${decorative.id}&brandId=${gloss.id}`
-    await waitFor(() => expect(calls).toContain(`GET products ?${scope}&pageNumber=1&pageSize=20&status=Draft&sort=Name`))
+    await waitFor(() => expect(calls).toContain(`GET products ?${scope}&pageNumber=1&pageSize=12&status=Draft&sort=Name`))
     await user.click(screen.getByRole("button", { name: "Gallery view" }))
     expect(await screen.findByRole("button", { name: "Edit Woodgrain Oak" })).toBeInTheDocument()
   })

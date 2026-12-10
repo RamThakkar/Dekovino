@@ -67,10 +67,15 @@ test("ADM-CAT-001 Products lists the client's products from the API, with their 
   await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible()
 
   await open("products")
+  // Client > category > brand, as in the approved design.
+  const category = brand.categories.find(item => item.isActive)!
   await page.getByLabel("Choose client").getByRole("button", { name: new RegExp(client.name) }).click()
-  const listed = await json<Paged<{ designCode: string }>>(`/api/catalogue/clients/${client.id}/products?pageSize=100`)
+  await page.getByLabel("Choose category").getByRole("button", { name: new RegExp(category.name) }).click()
+  await page.getByLabel("Choose brand").getByRole("button", { name: new RegExp(brand.code) }).click()
+  await expect(page.getByRole("heading", { name: `${brand.name} products` })).toBeVisible()
+  const listed = await json<Paged<{ designCode: string }>>(`/api/catalogue/clients/${client.id}/products?categoryId=${category.id}&brandId=${brand.id}&pageSize=12`)
   const table = page.getByRole("region", { name: "Products", exact: true })
-  await expect(table).toContainText(`${listed.totalCount} ${listed.totalCount === 1 ? "record" : "records"}`)
+  await expect(page.getByText("surfaces in your catalogue")).toContainText(String(listed.totalCount))
   for (const item of listed.items.slice(0, 5)) await expect(table).toContainText(item.designCode)
   if (listed.items.length) await loaded(table.locator("img").first())
   await expect(page.getByRole("note")).toHaveCount(0)
@@ -106,7 +111,7 @@ test("ADM-CAT-003 Edit product publishes it", async () => {
 
 test("ADM-CAT-004 A taken design code is refused with the API's message", async () => {
   const category = brand.categories.find(item => item.isActive)!
-  await open(`products?client=${client.id}`)
+  await open(`products?client=${client.id}&category=${category.id}&brand=${brand.id}`)
   await page.getByRole("button", { name: "Add product" }).click()
   await page.getByLabel("Product name").fill(`${product.name} copy`)
   await page.getByLabel("Design code").fill(product.designCode)
@@ -122,7 +127,8 @@ test("ADM-CAT-004 A taken design code is refused with the API's message", async 
 })
 
 test("ADM-CAT-005 Remove product takes it out of the client's catalogue", async () => {
-  await open(`products?client=${client.id}&record=${productId}`)
+  const category = brand.categories.find(item => item.isActive)!
+  await open(`products?client=${client.id}&category=${category.id}&brand=${brand.id}&record=${productId}`)
   await page.getByRole("button", { name: "Remove product" }).click()
   await page.getByRole("button", { name: "Confirm removal" }).click()
 
