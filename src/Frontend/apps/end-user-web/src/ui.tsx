@@ -1,8 +1,15 @@
 import { SEARCH_DELAY_MS, SEARCH_MAX_LENGTH, describeError } from "@dekovino/app-shell"
 import { LocalIcon } from "@dekovino/portal-kit/LocalIcon"
-import { useEffect, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from "react"
+import { useEffect, useRef, useState, type ChangeEvent, type ComponentProps, type FormEvent, type ReactNode } from "react"
 
-export const Icon = LocalIcon
+/**
+ * The storefront icon. The approved CSS styles icons as `.ui-icon` children (`.select-control >
+ * .ui-icon` places the dropdown chevron inside the field, and so on); our icon is a span around
+ * the svg, so the span carries `ui-icon` too and the svg inside it fills the span.
+ */
+export function Icon({ className, ...props }: ComponentProps<typeof LocalIcon>) {
+  return <LocalIcon {...props} className={`ui-icon${className ? ` ${className}` : ""}`} />
+}
 
 /** The hash route: `#route/segment/segment?query`, like the approved storefront. */
 export interface Place {

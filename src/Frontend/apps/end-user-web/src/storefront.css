@@ -46,3 +46,12 @@
 .tax-invoice-business{margin-top:8px}
 .tax-invoice-business textarea{min-height:72px}
 .invoice-link{display:inline-flex;align-items:center;gap:8px;min-height:44px;background:none;border:0;padding:0;cursor:pointer;font:inherit}
+/* The svg inside a .ui-icon span (see Icon in ui.tsx): the span takes the approved .ui-icon
+   rules (position, margins); the svg keeps only its size, so nothing applies twice. */
+.local-icon.ui-icon > svg.ui-icon { position: static; inset: auto; transform: none; margin: 0; }
+.local-icon.ui-icon { align-items: center; justify-content: center; }
+.select-control > .local-icon.ui-icon { pointer-events: none; }
+.studio-empty > .local-icon { color: var(--brand-primary); }
+.studio-room-thumbnails button > .local-icon { display: none; }
+.studio-editing .select-control > .local-icon { width: 14px; height: 14px; right: 0; }
+.filters .chip.chip-labelled { width: auto; min-width: 0; padding: 0 14px; gap: 6px; white-space: nowrap; }

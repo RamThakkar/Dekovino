@@ -293,7 +293,7 @@ export function Designs({ place }: { place: Place }) {
       <Select id="group-filter" label="Surface style" hidden value={params.group ?? ""} onChange={set("group")}><option value="">All styles</option>{filters.data?.groups.map(item => <option key={item}>{item}</option>)}</Select>
       <Select id="finish-filter" label="Finish" hidden value={params.finish ?? ""} onChange={set("finish")}><option value="">All finishes</option>{filters.data?.finishes.map(item => <option key={item}>{item}</option>)}</Select>
       <Select id="sort-filter" label="Sort" hidden value={params.sort ?? ""} onChange={set("sort")}><option value="">Featured</option>{sorts.map(item => <option key={item.value} value={item.value}>{item.label}</option>)}</Select>
-      <button type="button" className="chip" aria-pressed={!!params.discountedOnly} onClick={() => go(withQuery(place, { offers: params.discountedOnly ? null : "1", page: null }))}><Icon name="BadgePercent" size={16} /> On offer</button>
+      <button type="button" className="chip chip-labelled" aria-pressed={!!params.discountedOnly} onClick={() => go(withQuery(place, { offers: params.discountedOnly ? null : "1", page: null }))}><Icon name="BadgePercent" size={16} /> On offer</button>
       <a className="chip" href="#designs">Clear filters</a>
       <button type="button" className="chip" aria-label={`Switch to ${list ? "grid" : "list"} view`} onClick={() => go(withQuery(place, { view: list ? null : "list" }))}><Icon name={list ? "LayoutGrid" : "List"} /></button>
     </div></div>
