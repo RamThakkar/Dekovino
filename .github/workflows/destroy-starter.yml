@@ -1,7 +1,8 @@
 name: Destroy starter on AWS
 
 # Removes the whole starter environment (infra/environments/starter): server, database and its
-# data, uploaded files, images, secrets, logs and alarms. For staging rebuilds only. It keeps
+# data, uploaded files, images, secrets, logs and alarms. For staging rebuilds only. Safe to run
+# again: it only deletes, whatever is left (also after a cancelled run). It keeps
 # the Terraform state bucket, the GitHub deploy role and the GitHub settings, so a run of
 # "Deploy starter to AWS" afterwards builds everything again. Type "destroy" to confirm.
 on:
@@ -56,11 +57,42 @@ jobs:
           terraform -chdir="$TF_DIR" init -input=false \
             -backend-config="bucket=dekovino-tfstate-starter" -backend-config="region=$AWS_REGION"
 
-      - name: Turn off the deletion protection
+      - name: Clear a lock left by a cancelled run
         run: |
-          # Only the database and the image repositories: no final snapshot, images go too.
-          terraform -chdir="$TF_DIR" apply -input=false -auto-approve -lock-timeout=120s -var-file=starter.tfvars \
-            -var deletion_protection=false -target=aws_db_instance.postgres -target=aws_ecr_repository.app
+          # Runs never overlap (concurrency group above), so a lock file now is a leftover.
+          lock="starter/terraform.tfstate.tflock"
+          if aws s3api head-object --bucket dekovino-tfstate-starter --key "$lock" >/dev/null 2>&1; then
+            aws s3api delete-object --bucket dekovino-tfstate-starter --key "$lock"
+            echo "Removed a leftover state lock."
+          fi
+
+      - name: Delete the database and the image repositories
+        run: |
+          # Done here, not by Terraform, so it works whatever the state holds: protected, half
+          # created by a cancelled run, or already gone. Nothing is created. No final snapshot.
+          db=dekovino-starter-postgres
+          if aws rds describe-db-instances --db-instance-identifier "$db" >/dev/null 2>&1; then
+            echo "Waiting until $db can be changed (a database still being created must finish first)..."
+            aws rds wait db-instance-available --db-instance-identifier "$db" || true
+            aws rds modify-db-instance --db-instance-identifier "$db" --no-deletion-protection --apply-immediately >/dev/null || true
+            aws rds delete-db-instance --db-instance-identifier "$db" --skip-final-snapshot --delete-automated-backups >/dev/null
+            echo "Deleting $db (5-10 minutes)..."
+            aws rds wait db-instance-deleted --db-instance-identifier "$db"
+            echo "$db deleted."
+          else
+            echo "No database to delete."
+          fi
+          for repo in api worker; do
+            aws ecr delete-repository --repository-name "dekovino-starter-$repo" --force >/dev/null 2>&1 \
+              && echo "Repository dekovino-starter-$repo deleted" || true
+          done
+          # Terraform no longer has to delete them.
+          for address in aws_db_instance.postgres 'aws_ecr_repository.app["api"]' 'aws_ecr_repository.app["worker"]' \
+            'aws_ecr_lifecycle_policy.app["api"]' 'aws_ecr_lifecycle_policy.app["worker"]'; do
+            if terraform -chdir="$TF_DIR" state list 2>/dev/null | grep -qxF "$address"; then
+              terraform -chdir="$TF_DIR" state rm -lock-timeout=120s "$address" >/dev/null && echo "Forgot $address"
+            fi
+          done
 
       - name: Empty the uploads buckets (every version)
         run: |
@@ -85,6 +117,7 @@ jobs:
 
       - name: Terraform destroy
         run: |
+          if [ -z "$(terraform -chdir="$TF_DIR" state list 2>/dev/null)" ]; then echo "Nothing left in the Terraform state."; exit 0; fi
           terraform -chdir="$TF_DIR" destroy -input=false -auto-approve -lock-timeout=120s -var-file=starter.tfvars -var deletion_protection=false
 
       - name: Remove what Terraform no longer tracks
@@ -127,5 +160,23 @@ jobs:
               done
               aws iam delete-role --role-name "$role" && echo "Role $role deleted" || true
             fi
+          done
+          # A network created by a cancelled run that never reached the state.
+          aws rds delete-db-subnet-group --db-subnet-group-name dekovino-starter-db-subnets 2>/dev/null && echo "DB subnet group deleted" || true
+          for vpc in $(aws ec2 describe-vpcs --filters Name=tag:Name,Values=dekovino-starter-vpc --query 'Vpcs[].VpcId' --output text); do
+            echo "Removing the leftover network $vpc"
+            for sg in $(aws ec2 describe-security-groups --filters Name=vpc-id,Values=$vpc --query "SecurityGroups[?GroupName!='default'].GroupId" --output text); do
+              aws ec2 delete-security-group --group-id "$sg" || true
+            done
+            for subnet in $(aws ec2 describe-subnets --filters Name=vpc-id,Values=$vpc --query 'Subnets[].SubnetId' --output text); do
+              aws ec2 delete-subnet --subnet-id "$subnet" || true
+            done
+            for table in $(aws ec2 describe-route-tables --filters Name=vpc-id,Values=$vpc --query 'RouteTables[?!(Associations[?Main])].RouteTableId' --output text); do
+              aws ec2 delete-route-table --route-table-id "$table" || true
+            done
+            for igw in $(aws ec2 describe-internet-gateways --filters Name=attachment.vpc-id,Values=$vpc --query 'InternetGateways[].InternetGatewayId' --output text); do
+              aws ec2 detach-internet-gateway --internet-gateway-id "$igw" --vpc-id "$vpc" && aws ec2 delete-internet-gateway --internet-gateway-id "$igw" || true
+            done
+            aws ec2 delete-vpc --vpc-id "$vpc" && echo "Network $vpc deleted" || true
           done
           echo "The starter environment is removed. Run \"Deploy starter to AWS\" to build it again; the server gets a new IP address." >> "$GITHUB_STEP_SUMMARY"
