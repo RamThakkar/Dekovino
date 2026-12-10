@@ -1,0 +1,131 @@
+name: Destroy starter on AWS
+
+# Removes the whole starter environment (infra/environments/starter): server, database and its
+# data, uploaded files, images, secrets, logs and alarms. For staging rebuilds only. It keeps
+# the Terraform state bucket, the GitHub deploy role and the GitHub settings, so a run of
+# "Deploy starter to AWS" afterwards builds everything again. Type "destroy" to confirm.
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: 'Type "destroy" to delete the starter server, database, files and secrets for good'
+        required: true
+
+permissions:
+  id-token: write # OIDC: assume the AWS deploy role without stored keys
+  contents: read
+
+concurrency:
+  group: deploy-starter # never at the same time as a deploy
+  cancel-in-progress: false
+
+jobs:
+  destroy:
+    name: Destroy starter
+    runs-on: ubuntu-latest
+    environment: starter
+    timeout-minutes: 60
+    env:
+      AWS_REGION: ${{ vars.AWS_REGION || 'ap-south-1' }}
+      TF_DIR: infra/environments/starter
+    steps:
+      - name: Check the confirmation
+        env:
+          CONFIRM: ${{ inputs.confirm }}
+        run: |
+          if [ "$CONFIRM" != "destroy" ]; then echo "::error::Type destroy to confirm. Nothing was changed."; exit 1; fi
+
+      - uses: actions/checkout@v7
+
+      - name: AWS credentials (OIDC)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION || 'ap-south-1' }}
+
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_wrapper: false
+
+      - name: Terraform init
+        env:
+          TFVARS: ${{ secrets.TFVARS }}
+        run: |
+          if [ -z "$TFVARS" ]; then echo "::error::Set the TFVARS secret of the starter environment."; exit 1; fi
+          printf '%s\n' "$TFVARS" > "$TF_DIR/starter.tfvars"
+          terraform -chdir="$TF_DIR" init -input=false \
+            -backend-config="bucket=dekovino-tfstate-starter" -backend-config="region=$AWS_REGION"
+
+      - name: Turn off the deletion protection
+        run: |
+          # Only the database and the image repositories: no final snapshot, images go too.
+          terraform -chdir="$TF_DIR" apply -input=false -auto-approve -lock-timeout=120s -var-file=starter.tfvars \
+            -var deletion_protection=false -target=aws_db_instance.postgres -target=aws_ecr_repository.app
+
+      - name: Empty the uploads buckets (every version)
+        run: |
+          account=$(aws sts get-caller-identity --query Account --output text)
+          empty() {
+            bucket="$1"
+            aws s3api head-bucket --bucket "$bucket" 2>/dev/null || { echo "$bucket: not there"; return 0; }
+            echo "Emptying $bucket"
+            while :; do
+              aws s3api list-object-versions --bucket "$bucket" --max-items 500 --output json > page.json
+              jq '{Objects: ([(.Versions // [])[], (.DeleteMarkers // [])[]] | map({Key, VersionId})), Quiet: true}' page.json > batch.json
+              count=$(jq '.Objects | length' batch.json)
+              [ "$count" -gt 0 ] || break
+              aws s3api delete-objects --bucket "$bucket" --delete file://batch.json >/dev/null
+              echo "  removed $count"
+            done
+          }
+          for product in dekovino decovino; do
+            empty "$product-starter-assets-$account"
+            empty "$product-starter-releases-$account"
+          done
+
+      - name: Terraform destroy
+        run: |
+          terraform -chdir="$TF_DIR" destroy -input=false -auto-approve -lock-timeout=120s -var-file=starter.tfvars -var deletion_protection=false
+
+      - name: Remove what Terraform no longer tracks
+        run: |
+          # Secrets waiting in their recovery window block a rebuild; leftovers of the "decovino"
+          # name mistake (10 Dec 2026) are not in the Terraform state. Each step may find nothing.
+          account=$(aws sts get-caller-identity --query Account --output text)
+          for product in dekovino decovino; do
+            p="$product-starter"
+            for secret in providers generated sample-data; do
+              aws secretsmanager delete-secret --secret-id "$p/$secret" --force-delete-without-recovery >/dev/null 2>&1 \
+                && echo "Secret $p/$secret deleted" || true
+            done
+            [ "$product" = decovino ] || continue
+            for bucket in "$p-assets-$account" "$p-releases-$account"; do
+              aws s3api delete-bucket --bucket "$bucket" 2>/dev/null && echo "Bucket $bucket deleted" || true
+            done
+            for repo in api worker; do
+              aws ecr delete-repository --repository-name "$p-$repo" --force >/dev/null 2>&1 && echo "Repository $p-$repo deleted" || true
+            done
+            for group in api worker web; do
+              aws logs delete-log-group --log-group-name "/$p/$group" 2>/dev/null && echo "Log group /$p/$group deleted" || true
+            done
+            alarms=$(aws cloudwatch describe-alarms --alarm-name-prefix "$p-" --query 'MetricAlarms[].AlarmName' --output text)
+            [ -n "$alarms" ] && aws cloudwatch delete-alarms --alarm-names $alarms && echo "Alarms deleted: $alarms" || true
+            aws sns delete-topic --topic-arn "arn:aws:sns:$AWS_REGION:$account:$p-alerts" 2>/dev/null && echo "Topic $p-alerts deleted" || true
+            for profile in $(aws iam list-instance-profiles --query "InstanceProfiles[?starts_with(InstanceProfileName, '$p-server')].InstanceProfileName" --output text); do
+              for role in $(aws iam get-instance-profile --instance-profile-name "$profile" --query 'InstanceProfile.Roles[].RoleName' --output text); do
+                aws iam remove-role-from-instance-profile --instance-profile-name "$profile" --role-name "$role" || true
+              done
+              aws iam delete-instance-profile --instance-profile-name "$profile" && echo "Instance profile $profile deleted" || true
+            done
+            role="$p-server"
+            if aws iam get-role --role-name "$role" >/dev/null 2>&1; then
+              for policy in $(aws iam list-role-policies --role-name "$role" --query 'PolicyNames[]' --output text); do
+                aws iam delete-role-policy --role-name "$role" --policy-name "$policy" || true
+              done
+              for arn in $(aws iam list-attached-role-policies --role-name "$role" --query 'AttachedPolicies[].PolicyArn' --output text); do
+                aws iam detach-role-policy --role-name "$role" --policy-arn "$arn" || true
+              done
+              aws iam delete-role --role-name "$role" && echo "Role $role deleted" || true
+            fi
+          done
+          echo "The starter environment is removed. Run \"Deploy starter to AWS\" to build it again; the server gets a new IP address." >> "$GITHUB_STEP_SUMMARY"

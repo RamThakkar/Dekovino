@@ -61,10 +61,11 @@ locals {
 }
 
 resource "aws_secretsmanager_secret" "providers" {
-  name        = "${var.name_prefix}/providers"
-  description = "Provider credentials (Razorpay, SMTP, MSG91/Gupshup, WhatsApp) and the first admin's password. Values set out of band."
-  kms_key_id  = var.kms_key_arn
-  tags        = var.tags
+  name                    = "${var.name_prefix}/providers"
+  recovery_window_in_days = var.secret_recovery_days
+  description             = "Provider credentials (Razorpay, SMTP, MSG91/Gupshup, WhatsApp) and the first admin's password. Values set out of band."
+  kms_key_id              = var.kms_key_arn
+  tags                    = var.tags
 }
 
 resource "aws_secretsmanager_secret_version" "providers" {
@@ -83,10 +84,11 @@ resource "random_password" "jwt" {
 }
 
 resource "aws_secretsmanager_secret" "generated" {
-  name        = "${var.name_prefix}/generated"
-  description = "Values Terraform generates: JWT signing key, Redis connection string."
-  kms_key_id  = var.kms_key_arn
-  tags        = var.tags
+  name                    = "${var.name_prefix}/generated"
+  recovery_window_in_days = var.secret_recovery_days
+  description             = "Values Terraform generates: JWT signing key, Redis connection string."
+  kms_key_id              = var.kms_key_arn
+  tags                    = var.tags
 }
 
 resource "aws_secretsmanager_secret_version" "generated" {
