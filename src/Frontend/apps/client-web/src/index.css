@@ -45,13 +45,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .icon-button:hover { background: var(--surface-2); }
 .topbar-actions .icon-button i { position: absolute; top: 0; right: 0; display: grid; width: 18px; height: 18px; place-items: center; border: 2px solid var(--surface); border-radius: 50%; background: var(--warning); color: white; font-size: 9px; font-style: normal; font-weight: 900; }
 .menu-button { display: none; }
-.persona-switch { position: relative; }
-.persona-switch summary { display: flex; min-height: var(--ds-control-size); align-items: center; gap: var(--ds-space-icon-label); padding: 7px 12px; border: 1px solid var(--line); border-radius: 999px; cursor: pointer; font-size: 13px; list-style: none; white-space: nowrap; }
-.persona-switch summary::-webkit-details-marker { display: none; }
-.persona-switch summary:hover, .persona-switch[open] summary { background: var(--surface-2); }
-.persona-switch > div { position: absolute; top: calc(100% + 8px); right: 0; display: grid; width: 170px; padding: 7px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); box-shadow: var(--shadow); }
-.persona-switch a { display: flex; min-height: var(--ds-control-size); align-items: center; padding: 9px 10px; border-radius: var(--ds-radius-control); color: var(--ink); text-decoration: none; }
-.persona-switch a:hover, .persona-switch a[aria-current="page"] { background: var(--green-soft); color: var(--green-dark); }
+
 main#main { width: min(1180px, 100%); margin: 0 auto; padding: 34px 38px 80px; outline: none; }
 .feedback { display: flex; align-items: center; gap: 10px; margin-bottom: 20px; padding: 12px 14px; border: 1px solid color-mix(in srgb, var(--green) 35%, var(--line)); border-radius: 10px; background: var(--green-soft); color: var(--green-dark); font-size: 13px; font-weight: 800; }
 .feedback .icon-button { width: var(--ds-control-size); height: var(--ds-control-size); margin-left: auto; }
@@ -193,8 +187,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid color-mix(in srgb, va
   .topbar { min-height: 62px; padding: 8px 12px; }
   .topbar-title small { display: none; }
   .topbar-title strong { max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .persona-switch summary { max-width: 112px; overflow: hidden; white-space: nowrap; }
-  .persona-switch .persona-prefix { display: none; }
+
   main#main { padding: 24px 16px 96px; }
   .page-heading { flex-direction: column; margin-bottom: 20px; }
   .page-heading .button { width: 100%; }

@@ -139,8 +139,8 @@ test("ADM-UI-008 Signing out ends the session, also after a reload", async () =>
 test("ADM-UI-009 A client account is turned away from the admin app", async () => {
   await signIn(page, accounts.client, samplePassword)
 
-  await expect(page.getByRole("heading", { name: "This account can't use this app" })).toBeVisible()
-  await page.getByRole("button", { name: "Sign out" }).click()
+  await expect(page.getByRole("heading", { name: "This door is locked." })).toBeVisible()
+  await page.getByRole("button", { name: "Sign In with Another Account" }).click()
   await expect(signInHeading()).toBeVisible()
 })
 

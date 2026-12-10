@@ -1,0 +1,173 @@
+/* Dekovino error pages — shared styles.
+   Layout is drawn on a 1360 x 765 stage (the size of the source designs)
+   and scaled to fit the window by assets/fit.js. */
+*,
+*::before,
+*::after { box-sizing: border-box; }
+
+html, body { height: 100%; margin: 0; }
+
+body {
+  background: var(--page-bg, #f8f8f3);
+  color: #2f3a34;
+  font-family: "Inter", "Helvetica Neue", Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+}
+
+.viewport {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.stage {
+  position: relative;
+  flex: none;
+  width: 1360px;
+  height: 765px;
+  transform: scale(var(--fit, 1));
+  transform-origin: center center;
+}
+
+.stage > * {
+  position: absolute;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  margin: 0;
+  white-space: nowrap;
+}
+
+.logo { top: 85px; width: 200px; height: 41px; }
+.logo img { display: block; width: 100%; height: 100%; }
+
+.code {
+  top: var(--code-y);
+  font-size: var(--code-size, 14.5px);
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  color: var(--code-color, #5d6f66);
+}
+
+.art {
+  top: var(--art-y);
+  width: var(--art-w);
+  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 3%, #000 97%, transparent 100%),
+                      linear-gradient(to bottom, transparent 0, #000 4%, #000 95%, transparent 100%);
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(to right, transparent 0, #000 3%, #000 97%, transparent 100%),
+              linear-gradient(to bottom, transparent 0, #000 4%, #000 95%, transparent 100%);
+  mask-composite: intersect;
+}
+.art img { display: block; width: 100%; height: auto; }
+
+.pill {
+  top: var(--pill-y);
+  height: var(--pill-h, 25px);
+  padding: 0 var(--pill-px, 11px);
+  display: flex;
+  align-items: center;
+  border-radius: 999px;
+  border: 1px solid var(--pill-border, #b9d3c2);
+  background: var(--pill-bg, #e2ede5);
+  color: var(--pill-color, #3f7a5a);
+  font-size: var(--pill-size, 12.2px);
+  font-weight: var(--pill-weight, 500);
+  letter-spacing: var(--pill-ls, 0);
+}
+
+h1 {
+  top: var(--h1-y);
+  font-family: var(--h1-font, "Newsreader", Georgia, serif);
+  font-size: var(--h1-size, 33.5px);
+  font-weight: var(--h1-weight, 600);
+  letter-spacing: var(--h1-ls, -0.01em);
+  line-height: 1;
+  color: var(--h1-color, #163626);
+}
+
+.lead {
+  top: var(--lead-y);
+  text-align: center;
+  font-size: var(--lead-size, 14.1px);
+  line-height: var(--lead-lh, 20.5px);
+  color: var(--lead-color, #3b4540);
+}
+
+.actions {
+  top: var(--btn-y);
+  display: flex;
+  gap: var(--btn-gap, 14px);
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: var(--btn-h, 39px);
+  padding: 0 var(--btn-px, 14px);
+  border-radius: 7px;
+  border: 1.5px solid var(--btn-bg, #164126);
+  font: inherit;
+  font-size: var(--btn-size, 15px);
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color .15s ease, color .15s ease, box-shadow .15s ease;
+}
+.btn svg { width: var(--icon, 1.1em); height: var(--icon, 1.1em); flex: none; }
+.btn-primary {
+  background: var(--btn-bg, #164126);
+  color: #fff;
+  box-shadow: 0 1px 2px rgba(22, 65, 38, .25);
+}
+.btn-primary:hover { background: var(--btn-bg-hover, #0f3320); }
+.btn-outline { background: #fff; color: var(--btn-bg, #164126); }
+.btn-outline:hover { background: #eef4ef; }
+.btn:focus-visible { outline: 2px solid #3f7a5a; outline-offset: 2px; }
+
+.links {
+  top: var(--links-y);
+  display: flex;
+  align-items: center;
+  font-size: var(--links-size, 11.3px);
+  color: #6b716d;
+}
+.links a { color: inherit; text-decoration: none; }
+.links a:hover { color: #164126; text-decoration: underline; }
+.links a + a {
+  margin-left: var(--links-gap, 14px);
+  padding-left: var(--links-gap, 14px);
+  border-left: 1px solid #cfd3cd;
+}
+
+/* Phones, portrait tablets and narrow windows: the fixed stage would be too small to read,
+   so the same content is stacked and the page scrolls. (Added to the delivered design.) */
+@media (max-width: 760px), (max-aspect-ratio: 4/3) {
+  body { overflow: auto; }
+  .viewport { position: static; min-height: 100%; padding: 32px 20px 40px; }
+  .stage {
+    width: 100%;
+    max-width: 560px;
+    height: auto;
+    transform: none;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+    text-align: center;
+  }
+  .stage > * { position: static; transform: none; white-space: normal; }
+  .logo { width: 160px; height: auto; }
+  .logo img { height: auto; }
+  .art { width: 100%; max-width: 480px; }
+  h1 { font-size: clamp(26px, 7vw, var(--h1-size, 33.5px)); line-height: 1.15; }
+  .lead { font-size: 15px; line-height: 1.5; }
+  .lead br { display: none; }
+  .actions { flex-wrap: wrap; justify-content: center; }
+  .btn { height: 44px; font-size: 15px; padding: 0 18px; }
+  .links { flex-wrap: wrap; justify-content: center; gap: 10px 0; font-size: 13px; }
+}

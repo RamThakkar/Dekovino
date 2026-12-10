@@ -54,5 +54,8 @@ for (const { app } of layout) {
   walk(pub)
 }
 
+// 3) the client's error pages, shown by the web server (Caddy) for its own errors: /errors/404.html ...
+cpSync(join(root, "error-pages"), join(out, "errors"), { recursive: true, filter: (from) => !from.endsWith("README.md") && !from.endsWith("favicon.ico") })
+
 if (conflicts.length) console.warn("build-demo-bundle: differing files with the same path (last app wins):\n  " + conflicts.join("\n  "))
 console.log(`build-demo-bundle: wrote ${out}\nServe it with:  node scripts/serve-demo.mjs   (http://localhost:8765)`)

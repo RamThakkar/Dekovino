@@ -1,6 +1,7 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { ApiError } from '@dekovino/api-client';
 import { describeError, fieldError, type ErrorDescription } from '../errors/describeError';
+import { ErrorPage } from '../errors/ErrorPage';
 import { passwordProblem } from '../validation/rules';
 import { useSession } from './SessionProvider';
 
@@ -163,36 +164,28 @@ export function SessionLoading({ options }: { options: SessionScreenOptions }): 
   );
 }
 
-export function SessionProblem({ options, error, retry }: { options: SessionScreenOptions; error: unknown; retry: () => void }): ReactNode {
+/** The account couldn't load: the server is down or being updated (503), or failed (500). */
+export function SessionProblem({ error, retry }: { options: SessionScreenOptions; error: unknown; retry: () => void }): ReactNode {
   const { signOut } = useSession();
+  const unreachable = error instanceof ApiError && (error.status === 0 || error.status === 502 || error.status === 503 || error.status === 504);
   return (
-    <Card options={options} heading="We couldn't load your account">
-      <ErrorText error={describeError(error)} />
-      <div className="dk-session-form">
-        <button type="button" onClick={retry}>
-          Try again
-        </button>
-        <button type="button" className="dk-session-secondary" onClick={() => void signOut()}>
-          Sign out
-        </button>
-      </div>
-    </Card>
+    <ErrorPage
+      code={unreachable ? 503 : 500}
+      primary={{ label: 'Try Again', onClick: retry }}
+      secondary={{ label: 'Sign Out', onClick: () => void signOut() }}
+    />
   );
 }
 
+/** Signed in, but this account has no access to this app (403). */
 export function NoAccessPage({ options }: { options: SessionScreenOptions }): ReactNode {
   const { user, signOut } = useSession();
   return (
-    <Card options={options} heading="This account can't use this app">
-      <p className="dk-session-text">
-        {user?.email ?? 'This account'} is signed in, but it has no access to {options.title}. Sign out and use an
-        account that does.
-      </p>
-      <div className="dk-session-form">
-        <button type="button" onClick={() => void signOut()}>
-          Sign out
-        </button>
-      </div>
-    </Card>
+    <ErrorPage
+      code={403}
+      primary={{ label: 'Sign In with Another Account', onClick: () => void signOut() }}
+      secondary={{ label: 'Go to the Storefront', href: '/' }}
+      links={[{ label: `Signed in as ${user?.email ?? 'this account'}, which can't use ${options.title}` }]}
+    />
   );
 }

@@ -32,5 +32,8 @@ export {
 } from './validation/rules';
 export { GST_STATES, guessGstState, gstStateCode, gstStateName } from './validation/gst-states';
 
+// The client's error pages (403, 404, 500, 503) inside the apps
+export { ErrorPage, isUnknownPage, type ErrorAction, type ErrorCode, type ErrorPageProps } from './errors/ErrorPage';
+
 // Theme
 export { ThemeProvider, useTheme, type Theme } from './theme/ThemeProvider';

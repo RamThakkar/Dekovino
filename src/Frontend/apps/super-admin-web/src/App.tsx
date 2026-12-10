@@ -8,7 +8,7 @@ import { ModuleTitle } from "@dekovino/portal-kit/ModuleTitle"
 import { useEffect, useState, type ReactNode } from "react"
 import { LocalIcon } from "@dekovino/portal-kit/LocalIcon"
 import { useUnreadNotificationCount } from "@dekovino/api-client"
-import { useApi, useSession, useTheme } from "@dekovino/app-shell"
+import { ErrorPage, isUnknownPage, useApi, useSession, useTheme } from "@dekovino/app-shell"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { modules, primaryNavigation, type ModuleId } from "./navigation"
@@ -80,11 +80,12 @@ function App() {
     <div className="main-column">
       <header className="topbar">
         <div className="topbar-left"><Button variant="ghost" size="icon" className="mobile-menu" aria-label={mobileNav ? "Close category menu" : "Open category menu"} onClick={() => setMobileNav(!mobileNav)}><LocalIcon name={mobileNav ? "X" : "Menu"} size={20} /></Button><div><small>DEKOVINO / ADMIN</small><strong>{module.group === "Workspace" || module.group === "Notifications" || module.group === module.label ? module.label : `${module.group} / ${module.label}`}</strong></div></div>
-        <div className="topbar-actions"><Button variant="ghost" size="icon" className="notification-trigger" aria-label={`Notifications, ${unread} unread`} aria-current={section === "notifications" ? "page" : undefined} onClick={() => go("notifications")}><LocalIcon name="Bell" size={19} />{unread > 0 && <span className="notification-count">{unread}</span>}</Button><Button variant="ghost" size="icon" aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`} onClick={() => setTheme(theme === "dark" ? "light" : "dark")}><LocalIcon name={theme === "dark" ? "Sun" : "Moon"} size={19} /></Button><details className="persona-switch"><summary><span>View as: <strong>Admin</strong></span><LocalIcon name="ChevronDown" size={16} /></summary><div className="persona-menu"><a href={appLinks.customer}>Customer</a><a href="./" aria-current="page">Admin</a><a href={appLinks.designer}>Designer</a><a href={appLinks.client}>Client</a></div></details><AccountMenu name={user?.fullName || user?.email || "Signed in"} role={user?.roles.join(", ") || "Admin"} Icon={LocalIcon} note={null} onSignOut={() => void signOut()} /></div>
+        <div className="topbar-actions"><Button variant="ghost" size="icon" className="notification-trigger" aria-label={`Notifications, ${unread} unread`} aria-current={section === "notifications" ? "page" : undefined} onClick={() => go("notifications")}><LocalIcon name="Bell" size={19} />{unread > 0 && <span className="notification-count">{unread}</span>}</Button><Button variant="ghost" size="icon" aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`} onClick={() => setTheme(theme === "dark" ? "light" : "dark")}><LocalIcon name={theme === "dark" ? "Sun" : "Moon"} size={19} /></Button><AccountMenu name={user?.fullName || user?.email || "Signed in"} role={user?.roles.join(", ") || "Admin"} Icon={LocalIcon} note={null} onSignOut={() => void signOut()} /></div>
       </header>
       <main id="main" className="main-content" tabIndex={-1}>
         {message && <div className="feedback" role="status"><LocalIcon name="CircleCheck" size={18} /><span>{message}</span><Button variant="ghost" size="icon-sm" aria-label="Dismiss message" onClick={() => setMessage("")}><LocalIcon name="X" size={16} /></Button></div>}
         {secondaryNavigation()}
+        {isUnknownPage(id => modules.some(item => item.id === id)) && <ErrorPage code={404} home="#overview" primary={{ label: "Back to Dashboard", href: "#overview" }} secondary={{ label: "Go to the Storefront", href: appLinks.customer }} />}
         {section === "overview" ? overview() : <ApiScreen section={section} />}
       </main>
     </div>
