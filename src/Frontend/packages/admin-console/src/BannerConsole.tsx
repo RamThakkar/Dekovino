@@ -1,6 +1,5 @@
 import { useBanners, useCatalogueMutation, type Banner, type BannerInput, type BannerState, type PublicationStatus } from "@dekovino/api-client"
 import { FILE_RULES, QueryState, fileProblem, useApi, useListPage, useSession } from "@dekovino/app-shell"
-import { FeedbackTable } from "@dekovino/portal-kit/FeedbackTable"
 import { FileUpload } from "@dekovino/portal-kit/FileUpload"
 import { ModuleTitle } from "@dekovino/portal-kit/ModuleTitle"
 import { SelectControl } from "@dekovino/portal-kit/SelectControl"
@@ -10,7 +9,7 @@ import "@dekovino/portal-kit/record-toolbar.css"
 import { useState, type FormEvent } from "react"
 import "./admin-console.css"
 import { can } from "./permissions"
-import { AccessRestricted, ConfirmRemove, Facts, formatDate, InputError, ListPager, optional, text, today, useHashPlace, useRun, type IconType } from "./shared"
+import { AccessRestricted, ConfirmRemove, formatDate, InputError, ListPager, optional, text, today, useHashPlace, useRun, type IconType } from "./shared"
 
 export interface BannerConsoleProps {
   Icon: IconType
@@ -67,7 +66,7 @@ export function BannerConsole({ Icon, area = "Admin" }: BannerConsoleProps) {
       <div>
         <p className="eyebrow">{area} / Catalogue</p>
         <ModuleTitle Icon={Icon} onBack={back} label={place.record ? "Back to banners" : "Back to dashboard"}>Banners</ModuleTitle>
-        <p>Set banner images, display order, links and expiry dates for the storefront.</p>
+        <p>Manage storefront imagery, display order and visibility.</p>
       </div>
       {!place.record && !editing && canAdd && <button type="button" className="catalogue-button" onClick={() => { setEditing("new"); setError("") }}><Icon name="Plus" size={18} />Add banner</button>}
     </header>
@@ -75,36 +74,37 @@ export function BannerConsole({ Icon, area = "Admin" }: BannerConsoleProps) {
 
     {editing ? <BannerForm Icon={Icon} editing={editing} busy={save.isPending} onError={setError}
         onSubmit={(fields, image, previous) => void submit(fields, image, previous)} onCancel={() => { setEditing(null); setError("") }} />
-      : place.record ? <QueryState query={all} label="the banner">{() => detail ? <article className="feedback-panel catalogue-record">
-          <img className="catalogue-record-image catalogue-banner-image" src={detail.imageUrl} alt={`${detail.name} banner`} />
-          <h2>{detail.name}</h2>
-          <Facts label="Banner details" facts={[
-            ["Banner ID", detail.code], ["Status", detail.status], ["Display order", String(detail.sequence)],
-            ["Expires", detail.expiresOn ? formatDate(detail.expiresOn) : "No expiry"], ["Link", detail.link ?? "None"],
-            ["Button label", detail.actionLabel], ["Description", detail.description ?? "Not provided"], ["Updated", formatDate(detail.updatedAtUtc)],
-          ]} />
-          {canEdit && <div className="feedback-actions">
-            <button type="button" className="catalogue-button" onClick={() => { setEditing(detail); setError("") }}><Icon name="Pencil" size={18} />Edit banner</button>
-            <button type="button" onClick={() => setRemoving(true)}><Icon name="Trash2" size={18} />Remove banner</button>
-          </div>}
-          {canEdit && removing && <ConfirmRemove name={detail.name} busy={remove.isPending} onCancel={() => setRemoving(false)}
-            onConfirm={() => void run(() => remove.mutateAsync(detail.id), () => `${detail.name} removed.`).then(result => { if (result.ok) place.go() })} />}
+      : place.record ? <QueryState query={all} label="the banner">{() => detail ? <article className="catalogue-detail" aria-label={`Banner ${detail.code}`}>
+          <img src={detail.imageUrl} alt={`${detail.name} banner`} />
+          <div>
+            <p>{detail.status} · {detail.code}</p>
+            <h2>{detail.name}</h2>
+            {detail.description && <p>{detail.description}</p>}
+            <p>Sequence: {detail.sequence}</p>
+            <p>Destination: {detail.link ?? "None"}{detail.link ? ` (${detail.actionLabel})` : ""}</p>
+            <p>Expiry date: {detail.expiresOn ? formatDate(detail.expiresOn) : "No expiry"}</p>
+            {canEdit && <div className="catalogue-actions">
+              <button type="button" className="catalogue-button" onClick={() => { setEditing(detail); setError("") }}><Icon name="Pencil" size={18} />Edit banner</button>
+              <button type="button" onClick={() => setRemoving(true)}><Icon name="Trash2" size={18} />Remove banner</button>
+            </div>}
+            {canEdit && removing && <ConfirmRemove name={detail.name} busy={remove.isPending} onCancel={() => setRemoving(false)}
+              onConfirm={() => void run(() => remove.mutateAsync(detail.id), () => `${detail.name} removed.`).then(result => { if (result.ok) place.go() })} />}
+          </div>
         </article> : <p>This banner no longer exists.</p>}</QueryState>
       : <>
-          <section className="record-toolbar" aria-label="Banner filters">
-            <div className="record-toolbar-main catalogue-filters">
-              <label>Search banners<input {...listPage.searchProps} placeholder="Name or banner ID" /></label>
-              <label>Status<SelectControl Icon={Icon} value={status} onChange={event => setStatus(event.target.value)}><option value="">All statuses</option>{states.map(value => <option key={value}>{value}</option>)}</SelectControl></label>
-            </div>
-          </section>
-          <QueryState query={banners} label="the banners">{page => <><FeedbackTable<Banner> totalCount={page.totalCount} rows={page.items} Icon={Icon} label="Banners" initialSort="order" onOpen={row => place.go("", row.id)} columns={[
-            { key: "name", label: "Banner", value: row => row.name, render: row => <span className="catalogue-row-name"><img src={row.imageUrl} alt="" loading="lazy" /><strong>{row.name}</strong></span> },
-            { key: "order", label: "Display order", value: row => String(row.sequence).padStart(4, "0"), render: row => String(row.sequence) },
-            { key: "status", label: "Status", value: row => row.status, render: row => <span className="table-status" data-status={row.status}>{row.status}</span> },
-            { key: "expires", label: "Expires", value: row => row.expiresOn ?? "", render: row => row.expiresOn ? formatDate(row.expiresOn) : "No expiry" },
-            { key: "link", label: "Link", value: row => row.link ?? "" },
-          ]} />
-            <ListPager list={listPage} total={page.totalCount} label="banners" busy={banners.isPlaceholderData} /></>}</QueryState>
+          <div className="banner-filters">
+            <label className="catalogue-search">Search banners<input {...listPage.searchProps} placeholder="Name or banner ID" /></label>
+            <label className="catalogue-search">Status<SelectControl Icon={Icon} value={status} onChange={event => setStatus(event.target.value)}><option value="">All statuses</option>{states.map(value => <option key={value}>{value}</option>)}</SelectControl></label>
+          </div>
+          <QueryState query={banners} label="the banners">{page => <section aria-label="Banners">
+            <p role="status">{page.totalCount} {page.totalCount === 1 ? "banner" : "banners"}</p>
+            {page.items.length ? <div className="catalogue-items">{page.items.map(row => <button key={row.id} type="button" onClick={() => place.go("", row.id)}>
+              <img src={row.imageUrl} alt="" loading="lazy" />
+              <span><strong>{row.name}</strong><small>{row.code} · {row.status}{row.expiresOn ? ` · until ${formatDate(row.expiresOn)}` : ""}</small></span>
+              <Icon name="ChevronRight" size={18} />
+            </button>)}</div> : <p>No matching banners. Change your search or add a banner.</p>}
+            <ListPager list={listPage} total={page.totalCount} label="banners" busy={banners.isPlaceholderData} />
+          </section>}</QueryState>
         </>}
   </section>
 }

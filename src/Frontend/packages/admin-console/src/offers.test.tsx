@@ -76,8 +76,7 @@ describe("Promo codes", () => {
     const { user } = renderInApp(<PromotionConsole kind="promo-codes" Icon={Icon} />, signedIn)
 
     const table = await screen.findByRole("region", { name: "Promo codes" })
-    expect(within(table).getByText("PRM-0001")).toBeInTheDocument()
-    expect(within(table).getByText("10%")).toBeInTheDocument()
+    expect(within(table).getByText(/PRM-0001 · .* · 10%/)).toBeInTheDocument()
     await user.selectOptions(screen.getByLabelText("Status"), "Expired")
     await user.selectOptions(screen.getByLabelText("Client"), "Alpha Laminates")
     await waitFor(() => expect(calls.at(-1)).toBe(`GET list ?pageSize=20&pageNumber=1&status=Expired&clientId=${clientId}`))

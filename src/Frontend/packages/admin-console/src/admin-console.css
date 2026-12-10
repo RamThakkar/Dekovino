@@ -79,3 +79,22 @@
 .split-table { display:grid; gap:12px; min-width:0; }
 .split-card:has(> .split-detail-footer) { padding-bottom:0; }
 .split-card > .split-detail-footer { padding:20px; border-top:1px solid var(--line,var(--border)); border-radius:0 0 12px 12px; background:color-mix(in srgb,var(--foreground,#1f2a24) 3%,transparent); }
+.banner-filters { display:grid; grid-template-columns:minmax(0,360px) 200px; gap:16px; } @media(max-width:640px) { .banner-filters { grid-template-columns:1fr; } }
+.record-count { margin:0 0 12px; color:var(--muted,var(--muted-foreground)); font-size:13px; }
+.notice-filters { grid-template-columns:minmax(0,1fr) 180px 180px; }
+@media(max-width:760px) { .notice-filters { grid-template-columns:1fr; } }
+.notice-list { display:grid; margin:0; padding:0 20px; list-style:none; }
+.notice-list > li + li { border-top:1px solid var(--line,var(--border)); }
+.shared-catalogue .notice-list button { display:flex; align-items:center; justify-content:flex-start; gap:12px; width:100%; padding:14px 4px; border:0; border-radius:0; background:transparent; text-align:left; }
+.shared-catalogue .notice-list button:hover { background:var(--green-soft,var(--accent)); }
+.notice-mark { display:grid; flex:none; place-items:center; width:34px; height:34px; border-radius:9px; background:var(--green-soft,var(--accent)); color:var(--green,var(--primary)); }
+.notice-copy { display:grid; flex:1; gap:4px; min-width:0; }
+.notice-copy strong { font-size:14px; font-weight:600; line-height:1.35; }
+.notice-copy small { color:var(--muted,var(--muted-foreground)); font-size:12px; }
+.billing-summary { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); margin-bottom:16px; border:1px solid var(--line,var(--border)); border-radius:12px; background:var(--ds-color-surface,var(--card)); }
+.billing-summary > div { display:grid; align-content:start; gap:4px; min-width:0; padding:18px 22px; }
+.billing-summary > div + div { border-left:1px solid var(--line,var(--border)); }
+.billing-summary span { color:var(--muted,var(--muted-foreground)); font-size:13px; font-weight:600; }
+.billing-summary strong { font:600 29px/1.15 var(--ds-font-display,"Lora",serif); font-variant-numeric:tabular-nums; }
+.billing-summary small { color:var(--muted,var(--muted-foreground)); font-size:12px; }
+@media(max-width:700px) { .billing-summary { grid-template-columns:1fr; } .billing-summary > div + div { border-left:0; border-top:1px solid var(--line,var(--border)); } }

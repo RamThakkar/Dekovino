@@ -37,12 +37,13 @@ export function PaymentConsole({ Icon }: { Icon: IconType }) {
 
   return <section className="shared-catalogue feedback-console">
     <Heading Icon={Icon} eyebrow="Admin / Payments & subscriptions" title="Payments & subscriptions"
-      description="Online payments through the gateway, their tax invoices, orders waiting for a quote or payment, and package prices."
-      back={() => { location.hash = "overview" }} backLabel="Back to dashboard" />
-    <div className="payment-summary" aria-label="Payment summary">
-      <article><small>Collected online</small><strong>{money(summary.data?.collected ?? 0, summary.data?.currency)}</strong><span>{summary.data?.paidCount ?? 0} paid payments</span></article>
-      <article><small>Quotes pending</small><strong>{quotes.data?.totalCount ?? 0}</strong><span>orders waiting for a price</span></article>
-      <article><small>Active packages</small><strong>{packages.data?.totalCount ?? 0}</strong><a href="#packages">Manage prices</a></article>
+      description="Review orders before payment, payments collected online, their tax invoices and package prices."
+      back={() => { location.hash = "overview" }} backLabel="Back to dashboard"
+      action={<button type="button" onClick={() => { location.hash = "orders" }}><Icon name="ShoppingBag" size={18} />Open buy orders</button>} />
+    <div className="billing-summary" aria-label="Payment summary">
+      <div><span>Collected online</span><strong>{money(summary.data?.collected ?? 0, summary.data?.currency)}</strong><small>{summary.data?.paidCount ?? 0} paid payments</small></div>
+      <div><span>Quotes pending</span><strong>{String(quotes.data?.totalCount ?? 0).padStart(2, "0")}</strong><small>Amount not confirmed yet</small></div>
+      <div><span>Package prices</span><strong>{String(packages.data?.totalCount ?? 0).padStart(2, "0")}</strong><small><a href="#packages">Configured under Platform</a></small></div>
     </div>
     <div className="feedback-tabs" role="tablist" aria-label="Payment views">{tabs.map(item =>
       <button key={item.key} type="button" role="tab" aria-selected={tab === item.key} onClick={() => setTab(item.key)}>{item.label}</button>)}</div>

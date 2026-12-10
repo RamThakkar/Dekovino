@@ -223,7 +223,7 @@ describe("E-catalogues", () => {
     const { user } = renderInApp(<ECatalogueConsole Icon={Icon} />, signedIn)
 
     const table = await screen.findByRole("region", { name: "E-catalogues" })
-    const open = within(table).getByRole("button", { name: "Open · 2.4 MB" })
+    const open = within(table).getByRole("button", { name: /Open PDF · 2.4 MB/ })
     await user.click(open)
     const viewer = await screen.findByRole("dialog", { name: pdf.name })
     expect(await within(viewer).findByText(`Pages of ${pdf.name}`)).toBeInTheDocument()

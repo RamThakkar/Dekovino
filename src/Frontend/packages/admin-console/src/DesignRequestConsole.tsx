@@ -42,7 +42,7 @@ export function DesignRequestConsole({ Icon }: { Icon: IconType }) {
       back={() => { if (place.record) place.go(); else location.hash = "overview" }} backLabel={place.record ? "Back to list" : "Back to dashboard"} />
     {error && <p role="alert" className="catalogue-error">{error}</p>}
     <SplitLayout stacked>
-      <SplitList label="Custom designs" title="Custom designs" count={requests.data?.totalCount} noun={["design request", "design requests"]} filters={<>
+      <SplitList label="Custom designs list" title="Custom designs" count={requests.data?.totalCount} noun={["design request", "design requests"]} filters={<>
         <label>Search design requests<input {...listPage.searchProps} placeholder="Search by name or ID" /></label>
         <label>Status<SelectControl Icon={Icon} value={status} onChange={event => setStatus(event.target.value)}><option value="">All statuses</option>{statuses.map(value => <option key={value} value={value}>{words(value)}</option>)}</SelectControl></label>
       </>}>

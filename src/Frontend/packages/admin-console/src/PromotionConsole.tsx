@@ -14,7 +14,6 @@ import {
   type PromotionState,
 } from "@dekovino/api-client"
 import { QueryState, isMoney, useApi, useListPage, useSession } from "@dekovino/app-shell"
-import { FeedbackTable } from "@dekovino/portal-kit/FeedbackTable"
 import { ModuleTitle } from "@dekovino/portal-kit/ModuleTitle"
 import { SelectControl } from "@dekovino/portal-kit/SelectControl"
 import "@dekovino/portal-kit/catalogue-console.css"
@@ -117,16 +116,14 @@ export function PromotionConsole({ kind, Icon, area = "Admin", section }: Promot
               <label>Client<SelectControl Icon={Icon} value={clientId} onChange={event => setClientId(event.target.value)}><option value="">All clients</option>{clients.data?.items.map(client => <option key={client.id} value={client.id}>{client.name}</option>)}</SelectControl></label>
             </div>
           </section>
-          <QueryState query={promotions} label={labels.title.toLowerCase()}>{page => <><FeedbackTable<Promotion> totalCount={page.totalCount} rows={page.items} Icon={Icon} label={labels.title} initialSort="expires" onOpen={row => place.go("", row.id)} columns={[
-            { key: "name", label: "Name", value: row => row.name, render: row => <strong className="table-record-name">{row.name}</strong> },
-            { key: "code", label: "Code", value: row => row.code },
-            { key: "client", label: "Client", value: row => row.client.name ?? "" },
-            { key: "product", label: "Product", value: row => row.product.name ?? "" },
-            { key: "discount", label: "Discount", value: row => `${row.discountType}${String(row.discountValue).padStart(10, "0")}`, render: row => discountText(row.discountType, row.discountValue) },
-            { key: "expires", label: "Expiry date", value: row => row.validTill, render: row => formatDate(row.validTill) },
-            { key: "status", label: "Status", value: row => row.status, render: row => <span className="table-status" data-status={row.status}>{row.status}</span> },
-          ]} />
-            <ListPager list={listPage} total={page.totalCount} label={labels.title.toLowerCase()} busy={promotions.isPlaceholderData} /></>}</QueryState>
+          <QueryState query={promotions} label={labels.title.toLowerCase()}>{page => <section aria-label={labels.title}>
+            <p className="record-count" role="status">{page.totalCount} {labels.one}{page.totalCount === 1 ? "" : "s"}</p>
+            {page.items.length ? <div className="feedback-records">{page.items.map(row => <button key={row.id} type="button" onClick={() => place.go("", row.id)}>
+              <span><strong>{row.name}</strong><small>{[row.code, row.status, formatDate(row.validTill), discountText(row.discountType, row.discountValue), row.client.name, row.product.name].filter(Boolean).join(" · ")}</small></span>
+              <Icon name="ChevronRight" size={18} />
+            </button>)}</div> : <p>No matching {labels.title.toLowerCase()}. Change your search or add one.</p>}
+            <ListPager list={listPage} total={page.totalCount} label={labels.title.toLowerCase()} busy={promotions.isPlaceholderData} />
+          </section>}</QueryState>
         </>}
   </section>
 }

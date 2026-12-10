@@ -1,10 +1,10 @@
-import { useAdminNotices, useLogRequest, useNoticeDeliveries, useRequestKinds, type Delivery, type Notice, type RecipientKind } from "@dekovino/api-client"
+import { useAdminNotices, useLogRequest, useNoticeDeliveries, useRequestKinds, type Delivery, type RecipientKind } from "@dekovino/api-client"
 import { QueryState, useApi, useListPage, useSession } from "@dekovino/app-shell"
-import { FeedbackTable } from "@dekovino/portal-kit/FeedbackTable"
 import { SelectControl } from "@dekovino/portal-kit/SelectControl"
 import { useState, type FormEvent } from "react"
 import { can } from "./permissions"
-import { AccessRestricted, Facts, Filters, formatDate, Heading, InputError, ListPager, optional, Status, text, useHashPlace, useRun, type IconType } from "./shared"
+import { AccessRestricted, Facts, Heading, InputError, ListPager, optional, Status, text, useHashPlace, useRun, type IconType } from "./shared"
+import { Pill } from "./split"
 
 const recipients: RecipientKind[] = ["Admin", "Client", "Dealer", "Designer", "Customer"]
 const channelLabels: Record<Delivery["channel"], string> = { Email: "Email", Sms: "SMS", WhatsApp: "WhatsApp", Push: "App notification" }
@@ -49,7 +49,7 @@ export function NotificationConsole({ Icon }: { Icon: IconType }) {
   }
 
   return <section className="shared-catalogue feedback-console">
-    <Heading Icon={Icon} eyebrow="Admin workspace" title="Notifications" description="Order alerts, reminders and requests the platform sent, and how each one was delivered."
+    <Heading Icon={Icon} eyebrow="Admin workspace" title="Notifications" description="Review order alerts and follow-up requests recorded in this workspace."
       back={() => { if (adding) setAdding(false); else if (place.record) place.go(); else location.hash = "overview" }} backLabel={adding || place.record ? "Back to notifications" : "Back to dashboard"}
       action={!adding && !place.record && canAdd ? <button type="button" className="catalogue-button" onClick={() => { setAdding(true); setError("") }}><Icon name="Plus" size={18} />Log a request</button> : undefined} />
     {error && <p role="alert" className="catalogue-error">{error}</p>}
@@ -82,20 +82,23 @@ export function NotificationConsole({ Icon }: { Icon: IconType }) {
                 </tr>)}</tbody></table>
             : <p>Shown in the app only (no email, SMS or WhatsApp for this kind, or no contact details).</p>}</QueryState>
         </article> : <p>This notification no longer exists.</p>}</QueryState>
-      : <>
-          <Filters label="Notification filters">
+      : <section className="split-card" aria-label="Notifications">
+          <header className="split-card-header"><h2>Recent activity</h2>
+            <p>{notices.data ? `${notices.data.totalCount} ${notices.data.totalCount === 1 ? "item" : "items"} recorded` : "Loading…"}</p></header>
+          <div className="split-filters notice-filters" role="group" aria-label="Notification filters">
             <label>Search notifications<input {...listPage.searchProps} placeholder="Text or subject" /></label>
             <label>Recipient<SelectControl Icon={Icon} value={recipient} onChange={event => setRecipient(event.target.value)}><option value="">Everyone</option>{recipients.map(item => <option key={item}>{item}</option>)}</SelectControl></label>
             <label>Kind<SelectControl Icon={Icon} value={kind} onChange={event => setKind(event.target.value)}><option value="">All kinds</option>{kinds.data?.map(item => <option key={item.key} value={item.key}>{item.label}</option>)}</SelectControl></label>
-          </Filters>
-          <QueryState query={notices} label="the notifications">{page => <><FeedbackTable<Notice> totalCount={page.totalCount} rows={page.items} Icon={Icon} label="Notifications" initialSort="sent" initialDirection="desc" onOpen={row => place.go("", row.id)} columns={[
-            { key: "kind", label: "Kind", value: row => row.kindLabel, render: row => <strong className="table-record-name">{row.kindLabel}</strong> },
-            { key: "text", label: "Message", value: row => row.text },
-            { key: "to", label: "To", value: row => `${row.recipient} ${row.recipientName ?? ""}`, render: row => `${row.recipientName ?? "—"} (${row.recipient})` },
-            { key: "sent", label: "Sent", value: row => row.createdAtUtc, render: row => formatDate(row.createdAtUtc) },
-            { key: "read", label: "Read", value: row => row.acknowledgedAtUtc ?? "", render: row => <Status value={row.acknowledgedAtUtc ? "Read" : "Unread"} /> },
-          ]} />
-            <ListPager list={listPage} total={page.totalCount} label="notifications" busy={notices.isPlaceholderData} /></>}</QueryState>
-        </>}
+          </div>
+          <QueryState query={notices} label="the notifications">{page => <>
+            {page.items.length ? <ul className="notice-list">{page.items.map(row => <li key={row.id}><button type="button" onClick={() => place.go("", row.id)}>
+              <span className="notice-mark"><Icon name="Bell" size={17} /></span>
+              <span className="notice-copy"><strong>{row.text}</strong><small>For: {row.recipientName ? `${row.recipientName} (${row.recipient})` : row.recipient} · {row.kindLabel} · {when(row.createdAtUtc)}</small></span>
+              <Pill value={row.acknowledgedAtUtc ? "Read" : "Unread"} />
+              <Icon name="ChevronRight" size={18} />
+            </button></li>)}</ul> : <p className="split-empty">No notifications match these filters.</p>}
+            <ListPager list={listPage} total={page.totalCount} label="notifications" busy={notices.isPlaceholderData} />
+          </>}</QueryState>
+        </section>}
   </section>
 }
