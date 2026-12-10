@@ -1,3 +1,4 @@
+/// <reference path="./assets.d.ts" />
 import { useEffect, useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react';
 import art403 from '../../../../error-pages/assets/403-illustration.jpg';
 import art404 from '../../../../error-pages/assets/404-illustration.jpg';
