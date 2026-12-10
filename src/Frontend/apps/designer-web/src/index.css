@@ -58,10 +58,6 @@ input,select,textarea { width:100%; min-height:44px; padding:9px 11px; border:1p
 textarea { resize:vertical; }
 label { font-size:12px; font-weight:800; }
 .form-error { display:flex; align-items:flex-start; gap:8px; margin:7px 0 0; padding:11px; border-radius:8px; background:var(--warning-soft); color:var(--warning); font-size:12px; font-weight:800; }
-.demo-credentials { display:grid; grid-template-columns:auto 1fr; gap:3px 14px; margin:22px 0 0; padding-top:18px; border-top:1px solid var(--line); font-size:12px; }
-.demo-credentials dt { color:var(--muted); }
-.demo-credentials dd { margin:0; font-weight:800; overflow-wrap:anywhere; }
-.boundary { display:flex; align-items:flex-start; gap:8px; margin:18px 0 0!important; font-size:11px; }
 
 /* App chrome */
 .app-shell { min-height:100vh; }

@@ -38,9 +38,12 @@
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
   </ItemGroup>
 
-  <!-- Development sample data (loaded only when Database:SeedSampleData is true). -->
+  <!-- Sample data (loaded only when Database:SeedSampleData is true): sample-data.json for
+       development and CI, prototype/ (the approved prototype's data, images and PDFs) for staging. -->
   <ItemGroup>
     <Content Update="Database\SampleData\sample-data.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Update="Database\SampleData\prototype\prototype-data.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Update="Database\SampleData\prototype\files\**\*" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

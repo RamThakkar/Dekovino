@@ -1,4 +1,4 @@
-import { useState, type FormEvent, type ReactNode } from 'react';
+import { useState, type ComponentType, type FormEvent, type ReactNode } from 'react';
 import { ApiError } from '@dekovino/api-client';
 import { describeError, fieldError, type ErrorDescription } from '../errors/describeError';
 import { ErrorPage } from '../errors/ErrorPage';
@@ -12,6 +12,8 @@ export interface SessionScreenOptions {
   logoSrc?: string;
   /** What the user signs in with: an email (default) or a mobile number (dealers). */
   identifier?: 'email' | 'mobile';
+  /** The app's own designed sign-in screen (it uses useSignIn); the shared card otherwise. */
+  SignInScreen?: ComponentType;
 }
 
 function Card({ options, heading, children }: { options: SessionScreenOptions; heading: string; children: ReactNode }): ReactNode {
@@ -48,24 +50,40 @@ function signInError(error: unknown, identifier: 'email' | 'mobile' = 'email'): 
   return field ? { message: field } : describeError(error);
 }
 
-export function SignInPage({ options }: { options: SessionScreenOptions }): ReactNode {
+/**
+ * Signing in, for any sign-in screen: `submit(identifier, password)`, whether it's `busy`,
+ * and the `error` to show (one wording for a wrong email or password).
+ */
+export function useSignIn(identifier: 'email' | 'mobile' = 'email'): {
+  submit: (login: string, password: string) => Promise<void>;
+  busy: boolean;
+  error: ErrorDescription | undefined;
+} {
   const { signIn } = useSession();
-  const byMobile = options.identifier === 'mobile';
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<ErrorDescription>();
-
-  async function submit(event: FormEvent<HTMLFormElement>): Promise<void> {
-    event.preventDefault();
+  async function submit(login: string, password: string): Promise<void> {
     setBusy(true);
     setError(undefined);
     try {
-      await signIn(byMobile ? { mobile: email } : email, password);
+      await signIn(identifier === 'mobile' ? { mobile: login } : login, password);
     } catch (caught) {
-      setError(signInError(caught, byMobile ? 'mobile' : 'email'));
+      setError(signInError(caught, identifier));
       setBusy(false);
     }
+  }
+  return { submit, busy, error };
+}
+
+export function SignInPage({ options }: { options: SessionScreenOptions }): ReactNode {
+  const byMobile = options.identifier === 'mobile';
+  const { submit: signIn, busy, error } = useSignIn(byMobile ? 'mobile' : 'email');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+
+  async function submit(event: FormEvent<HTMLFormElement>): Promise<void> {
+    event.preventDefault();
+    await signIn(email, password);
   }
 
   return (

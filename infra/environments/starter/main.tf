@@ -462,10 +462,12 @@ locals {
     Backup__DbInstanceIdentifier            = aws_db_instance.postgres.identifier
   }, local.test_otp_setting, local.sample_data_setting)
 
-  # Staging only: the sample clients, brands, products, banners, catalogues, orders and accounts,
-  # loaded once into an empty database when the API starts (Database/SampleData in the API).
+  # Staging only: the approved prototype's data (clients, brands, products with their images,
+  # e-catalogue PDFs, visualizer rooms, orders, accounts; Database/SampleData/prototype in the API),
+  # loaded once into an empty database when the API starts. Deploy with "Reset staging data" to
+  # empty the database and files and load it again.
   load_sample_data    = var.app_environment == "Staging" && var.sample_data_password != ""
-  sample_data_setting = local.load_sample_data ? { Database__SeedSampleData = "true" } : {}
+  sample_data_setting = local.load_sample_data ? { Database__SeedSampleData = "true", SampleData__Set = "prototype" } : {}
 
   # Staging only: one fixed customer sign-in code, for testing before SMS is set up.
   test_otp_setting = {

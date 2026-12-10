@@ -122,7 +122,7 @@ export function Home({ pin }: { pin: string }) {
         <h1>{banner?.link ? <a href={banner.link}>{banner.name}</a> : banner?.name ?? "Thoughtful surfaces for spaces that feel like home."}</h1>
         <p>{banner?.description ?? "Browse laminates and surfaces from trusted brands, and try them in a room."}</p>
         <a className={banner ? "promotion-link" : "btn"} href={banner?.link ?? "#categories"}>{banner?.actionLabel ?? "Explore Products"} <Icon name="ArrowRight" /></a>
-        {slides.length > 1 && <div className="hero-controls">
+        {slides.length > 0 && <div className="hero-controls">
           <button type="button" aria-label="Previous banner" onClick={() => setSlide(value => value + slides.length - 1)}><Icon name="ArrowLeft" size={18} /></button>
           <span className="hero-count">{(slide % slides.length) + 1} / {slides.length}</span>
           <button type="button" aria-label="Next banner" onClick={() => setSlide(value => value + 1)}><Icon name="ArrowRight" size={18} /></button>
@@ -293,7 +293,7 @@ export function Designs({ place }: { place: Place }) {
       <Select id="group-filter" label="Surface style" hidden value={params.group ?? ""} onChange={set("group")}><option value="">All styles</option>{filters.data?.groups.map(item => <option key={item}>{item}</option>)}</Select>
       <Select id="finish-filter" label="Finish" hidden value={params.finish ?? ""} onChange={set("finish")}><option value="">All finishes</option>{filters.data?.finishes.map(item => <option key={item}>{item}</option>)}</Select>
       <Select id="sort-filter" label="Sort" hidden value={params.sort ?? ""} onChange={set("sort")}><option value="">Featured</option>{sorts.map(item => <option key={item.value} value={item.value}>{item.label}</option>)}</Select>
-      <button type="button" className="chip" aria-pressed={!!params.discountedOnly} onClick={() => go(withQuery(place, { offers: params.discountedOnly ? null : "1", page: null }))}><Icon name="BadgePercent" size={16} /> On offer</button>
+      <button type="button" className="chip chip-labelled" aria-pressed={!!params.discountedOnly} onClick={() => go(withQuery(place, { offers: params.discountedOnly ? null : "1", page: null }))}><Icon name="BadgePercent" size={16} /> On offer</button>
       <a className="chip" href="#designs">Clear filters</a>
       <button type="button" className="chip" aria-label={`Switch to ${list ? "grid" : "list"} view`} onClick={() => go(withQuery(place, { view: list ? null : "list" }))}><Icon name={list ? "LayoutGrid" : "List"} /></button>
     </div></div>

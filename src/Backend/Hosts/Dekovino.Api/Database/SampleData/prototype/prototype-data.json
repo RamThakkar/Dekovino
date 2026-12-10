@@ -1,0 +1,6133 @@
+{
+ "categories": [
+  {
+   "slug": "laminates",
+   "name": "Laminates"
+  },
+  {
+   "slug": "pvc-doors",
+   "name": "PVC Doors"
+  },
+  {
+   "slug": "door-skins",
+   "name": "Door Skins"
+  },
+  {
+   "slug": "wpc-doors",
+   "name": "WPC Doors"
+  },
+  {
+   "slug": "door-frames",
+   "name": "Door Frames"
+  },
+  {
+   "slug": "plywood-mdf-boards",
+   "name": "Plywood & MDF Boards"
+  },
+  {
+   "slug": "decorative-veneers",
+   "name": "Decorative Veneers"
+  },
+  {
+   "slug": "pvc-wpc-wall-panels",
+   "name": "PVC/WPC Wall Panels"
+  },
+  {
+   "slug": "acrylic-sheets",
+   "name": "Acrylic Sheets"
+  },
+  {
+   "slug": "edge-banding",
+   "name": "Edge Banding"
+  }
+ ],
+ "pincodes": [
+  {
+   "code": "600001",
+   "region": "Chennai (Parrys)",
+   "serviceable": true
+  },
+  {
+   "code": "600004",
+   "region": "Chennai (Mylapore)",
+   "serviceable": true
+  },
+  {
+   "code": "600017",
+   "region": "Chennai (T Nagar)",
+   "serviceable": true
+  },
+  {
+   "code": "600018",
+   "region": "Chennai (Alwarpet)",
+   "serviceable": true
+  },
+  {
+   "code": "600020",
+   "region": "Chennai (Adyar)",
+   "serviceable": true
+  },
+  {
+   "code": "600028",
+   "region": "Chennai (Raja Annamalai Puram)",
+   "serviceable": true
+  },
+  {
+   "code": "600042",
+   "region": "Chennai (Velachery)",
+   "serviceable": true
+  },
+  {
+   "code": "560038",
+   "region": "Bengaluru (Indiranagar)",
+   "serviceable": true
+  },
+  {
+   "code": "382418",
+   "region": "Ahmedabad (Naroda)",
+   "serviceable": true
+  }
+ ],
+ "clients": [
+  {
+   "key": "sample-surface",
+   "name": "Sample Surface Co.",
+   "email": "client@example.invalid",
+   "gst": null,
+   "enquiryMobile": "0000000000",
+   "salesMobile": "0000000000",
+   "onboardedDaysAgo": 16,
+   "validForDays": 349,
+   "withIdProof": false,
+   "brands": [
+    {
+     "name": "Supplied samples",
+     "categories": [
+      "laminates"
+     ],
+     "validForDays": 365,
+     "activate": true,
+     "colour": "#8A6E4B",
+     "catalogues": [
+      {
+       "name": "Acralico marble and stone collection Full Sheet",
+       "category": "laminates",
+       "file": "supplied/acralico-marble-and-stone-collection-full-sheet.pdf"
+      },
+      {
+       "name": "Acralico wooden collction Full Sheet",
+       "category": "laminates",
+       "file": "supplied/acralico-wooden-collction-full-sheet.pdf"
+      }
+     ],
+     "thumbnail": "supplied/101-thumb.jpg"
+    },
+    {
+     "name": "Bravia",
+     "categories": [
+      "laminates"
+     ],
+     "validForDays": 365,
+     "activate": true,
+     "colour": "#8A6E4B",
+     "catalogues": [
+      {
+       "name": "Bravia Acrylic",
+       "category": "laminates",
+       "file": "catalogues/bravia-acrylic.pdf"
+      }
+     ],
+     "thumbnail": "supplied/104-thumb.jpg"
+    },
+    {
+     "name": "Greenlam",
+     "categories": [
+      "laminates",
+      "decorative-veneers"
+     ],
+     "validForDays": 365,
+     "activate": true,
+     "colour": "#8A6E4B",
+     "catalogues": [],
+     "thumbnail": "verified/greenlam-laminates.jpg"
+    },
+    {
+     "name": "Merino",
+     "categories": [
+      "laminates"
+     ],
+     "validForDays": 365,
+     "activate": true,
+     "colour": "#8A6E4B",
+     "catalogues": [],
+     "thumbnail": "verified/merino-laminates.jpg"
+    },
+    {
+     "name": "CenturyPly",
+     "categories": [
+      "laminates",
+      "plywood-mdf-boards",
+      "decorative-veneers"
+     ],
+     "validForDays": 365,
+     "activate": true,
+     "colour": "#8A6E4B",
+     "catalogues": [],
+     "thumbnail": "verified/centuryply-laminates.jpg"
+    },
+    {
+     "name": "Virgo",
+     "categories": [
+      "laminates",
+      "door-skins"
+     ],
+     "validForDays": 365,
+     "activate": true,
+     "colour": "#8A6E4B",
+     "catalogues": [],
+     "thumbnail": "verified/virgo-laminates.jpg"
+    },
+    {
+     "name": "Ogaan",
+     "categories": [
+      "laminates",
+      "door-skins",
+      "acrylic-sheets"
+     ],
+     "validForDays": 365,
+     "activate": true,
+     "colour": "#8A6E4B",
+     "catalogues": [],
+     "thumbnail": "verified/laminates.jpg"
+    },
+    {
+     "name": "Polywood",
+     "categories": [
+      "pvc-doors",
+      "pvc-wpc-wall-panels"
+     ],
+     "validForDays": 365,
+     "activate": true,
+     "colour": "#8A6E4B",
+     "catalogues": [],
+     "thumbnail": "verified/pvc-doors.jpg"
+    },
+    {
+     "name": "Greenply",
+     "categories": [
+      "pvc-doors",
+      "plywood-mdf-boards",
+      "decorative-veneers",
+      "wpc-doors",
+      "door-frames"
+     ],
+     "validForDays": 365,
+     "activate": true,
+     "colour": "#8A6E4B",
+     "catalogues": [],
+     "thumbnail": "verified/pvc-doors.jpg"
+    },
+    {
+     "name": "Action TESA",
+     "categories": [
+      "door-skins",
+      "plywood-mdf-boards"
+     ],
+     "validForDays": 365,
+     "activate": true,
+     "colour": "#8A6E4B",
+     "catalogues": [],
+     "thumbnail": "verified/door-skins.jpg"
+    },
+    {
+     "name": "Alstone",
+     "categories": [
+      "wpc-doors",
+      "door-frames",
+      "pvc-wpc-wall-panels"
+     ],
+     "validForDays": 365,
+     "activate": true,
+     "colour": "#8A6E4B",
+     "catalogues": [],
+     "thumbnail": "verified/wpc-doors.jpg"
+    },
+    {
+     "name": "Ecoste",
+     "categories": [
+      "wpc-doors",
+      "door-frames",
+      "pvc-wpc-wall-panels"
+     ],
+     "validForDays": 365,
+     "activate": true,
+     "colour": "#8A6E4B",
+     "catalogues": [],
+     "thumbnail": "verified/wpc-doors.jpg"
+    },
+    {
+     "name": "Silken",
+     "categories": [
+      "door-frames",
+      "wpc-doors"
+     ],
+     "validForDays": 365,
+     "activate": true,
+     "colour": "#8A6E4B",
+     "catalogues": [],
+     "thumbnail": "verified/door-frames.jpg"
+    },
+    {
+     "name": "Greenpanel",
+     "categories": [
+      "plywood-mdf-boards"
+     ],
+     "validForDays": 365,
+     "activate": true,
+     "colour": "#8A6E4B",
+     "catalogues": [],
+     "thumbnail": "verified/plywood-mdf-boards.jpg"
+    },
+    {
+     "name": "ASTARIGLAS",
+     "categories": [
+      "acrylic-sheets"
+     ],
+     "validForDays": 365,
+     "activate": true,
+     "colour": "#8A6E4B",
+     "catalogues": [],
+     "thumbnail": "verified/acrylic-sheets.jpg"
+    },
+    {
+     "name": "Royale Touche",
+     "categories": [
+      "acrylic-sheets",
+      "decorative-veneers"
+     ],
+     "validForDays": 365,
+     "activate": true,
+     "colour": "#8A6E4B",
+     "catalogues": [],
+     "thumbnail": "verified/acrylic-sheets.jpg"
+    },
+    {
+     "name": "Dorby",
+     "categories": [
+      "acrylic-sheets",
+      "edge-banding"
+     ],
+     "validForDays": 365,
+     "activate": true,
+     "colour": "#8A6E4B",
+     "catalogues": [],
+     "thumbnail": "verified/acrylic-sheets.jpg"
+    },
+    {
+     "name": "REHAU",
+     "categories": [
+      "edge-banding"
+     ],
+     "validForDays": 365,
+     "activate": true,
+     "colour": "#8A6E4B",
+     "catalogues": [],
+     "thumbnail": "verified/edge-banding.jpg"
+    },
+    {
+     "name": "Pegasus",
+     "categories": [
+      "edge-banding"
+     ],
+     "validForDays": 365,
+     "activate": true,
+     "colour": "#8A6E4B",
+     "catalogues": [],
+     "thumbnail": "verified/edge-banding.jpg"
+    },
+    {
+     "name": "Veenus",
+     "categories": [
+      "pvc-doors",
+      "pvc-wpc-wall-panels"
+     ],
+     "validForDays": 365,
+     "activate": true,
+     "colour": "#8A6E4B",
+     "catalogues": [],
+     "thumbnail": "verified/pvc-doors.jpg"
+    },
+    {
+     "name": "Eureka Doors",
+     "categories": [
+      "pvc-doors"
+     ],
+     "validForDays": 365,
+     "activate": true,
+     "colour": "#8A6E4B",
+     "catalogues": [],
+     "thumbnail": "verified/eureka-door.jpg"
+    },
+    {
+     "name": "HiTech",
+     "categories": [
+      "pvc-doors"
+     ],
+     "validForDays": 365,
+     "activate": true,
+     "colour": "#8A6E4B",
+     "catalogues": [],
+     "thumbnail": "verified/hitech-door-0.jpg"
+    },
+    {
+     "name": "Plasopan",
+     "categories": [
+      "pvc-doors"
+     ],
+     "validForDays": 365,
+     "activate": true,
+     "colour": "#8A6E4B",
+     "catalogues": [],
+     "thumbnail": "verified/pvc-doors.jpg"
+    },
+    {
+     "name": "Dyna",
+     "categories": [
+      "door-skins"
+     ],
+     "validForDays": 365,
+     "activate": true,
+     "colour": "#8A6E4B",
+     "catalogues": [],
+     "thumbnail": "verified/dyna-door-0.jpg"
+    },
+    {
+     "name": "Manilam",
+     "categories": [
+      "door-skins"
+     ],
+     "validForDays": 365,
+     "activate": true,
+     "colour": "#8A6E4B",
+     "catalogues": [],
+     "thumbnail": "verified/door-skins.jpg"
+    },
+    {
+     "name": "Maruti PVC",
+     "categories": [
+      "wpc-doors"
+     ],
+     "validForDays": 365,
+     "activate": true,
+     "colour": "#8A6E4B",
+     "catalogues": [],
+     "thumbnail": "verified/wpc-doors.jpg"
+    },
+    {
+     "name": "Terra Plastwood",
+     "categories": [
+      "door-frames",
+      "pvc-wpc-wall-panels"
+     ],
+     "validForDays": 365,
+     "activate": true,
+     "colour": "#8A6E4B",
+     "catalogues": [],
+     "thumbnail": "verified/terra-frame.jpg"
+    },
+    {
+     "name": "E3 Group",
+     "categories": [
+      "plywood-mdf-boards",
+      "edge-banding"
+     ],
+     "validForDays": 365,
+     "activate": true,
+     "colour": "#8A6E4B",
+     "catalogues": [],
+     "thumbnail": "verified/plywood-mdf-boards.jpg"
+    },
+    {
+     "name": "Durian",
+     "categories": [
+      "decorative-veneers"
+     ],
+     "validForDays": 365,
+     "activate": true,
+     "colour": "#8A6E4B",
+     "catalogues": [],
+     "thumbnail": "verified/decorative-veneers.jpg"
+    },
+    {
+     "name": "Duroply",
+     "categories": [
+      "decorative-veneers"
+     ],
+     "validForDays": 365,
+     "activate": true,
+     "colour": "#8A6E4B",
+     "catalogues": [],
+     "thumbnail": "verified/decorative-veneers.jpg"
+    },
+    {
+     "name": "SurajWood",
+     "categories": [
+      "acrylic-sheets"
+     ],
+     "validForDays": 365,
+     "activate": true,
+     "colour": "#8A6E4B",
+     "catalogues": [],
+     "thumbnail": "verified/suraj-acrylic-0.jpg"
+    },
+    {
+     "name": "4OR by Orient",
+     "categories": [
+      "edge-banding"
+     ],
+     "validForDays": 365,
+     "activate": true,
+     "colour": "#8A6E4B",
+     "catalogues": [],
+     "thumbnail": "verified/edge-banding.jpg"
+    },
+    {
+     "name": "Sample collection",
+     "categories": [
+      "laminates"
+     ],
+     "validForDays": 365,
+     "activate": true,
+     "colour": "#8A6E4B",
+     "catalogues": [],
+     "thumbnail": null
+    }
+   ],
+   "dealers": [
+    {
+     "name": "Sample Dealer",
+     "mobile": "0000000000",
+     "email": "dealer@example.invalid",
+     "code": "SAMPLE-D01",
+     "address": "Sample showroom address",
+     "brands": [
+      "Sample collection"
+     ],
+     "pincodes": [
+      "600001"
+     ],
+     "validForDays": null,
+     "gst": null
+    }
+   ],
+   "products": [
+    {
+     "name": "Warm woodgrain",
+     "designCode": "SAMPLE-W01",
+     "brand": "Sample collection",
+     "category": "laminates",
+     "catalogue": null,
+     "group": null,
+     "description": "Warm oak-inspired woodgrain with a matt finish.",
+     "dimensions": "8 × 4 ft",
+     "finishes": [
+      "Matt"
+     ],
+     "quantity": 120,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Draft",
+     "colour": "#C9B79C",
+     "image": "supplied/607.jpg",
+     "thumbnail": "supplied/607-thumb.jpg"
+    },
+    {
+     "name": "Soft stone",
+     "designCode": "SAMPLE-S02",
+     "brand": "Sample collection",
+     "category": "laminates",
+     "catalogue": null,
+     "group": null,
+     "description": "Soft stone texture with a suede finish.",
+     "dimensions": "8 × 4 ft",
+     "finishes": [
+      "Suede"
+     ],
+     "quantity": 64,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Draft",
+     "colour": "#C9B79C",
+     "image": "supplied/b-506.jpg",
+     "thumbnail": "supplied/b-506-thumb.jpg"
+    },
+    {
+     "name": "Sample 101",
+     "designCode": "101",
+     "brand": "Supplied samples",
+     "category": "laminates",
+     "catalogue": null,
+     "group": "Supplied samples",
+     "description": "Original supplied surface sample. Confirm specifications and availability.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#C9B79C",
+     "image": "supplied/101.jpg",
+     "thumbnail": "supplied/101-thumb.jpg"
+    },
+    {
+     "name": "Sample 102",
+     "designCode": "102",
+     "brand": "Supplied samples",
+     "category": "laminates",
+     "catalogue": null,
+     "group": "Supplied samples",
+     "description": "Original supplied surface sample. Confirm specifications and availability.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#C9B79C",
+     "image": "supplied/102.jpg",
+     "thumbnail": "supplied/102-thumb.jpg"
+    },
+    {
+     "name": "Sample 103",
+     "designCode": "103",
+     "brand": "Supplied samples",
+     "category": "laminates",
+     "catalogue": null,
+     "group": "Supplied samples",
+     "description": "Original supplied surface sample. Confirm specifications and availability.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#C9B79C",
+     "image": "supplied/103.jpg",
+     "thumbnail": "supplied/103-thumb.jpg"
+    },
+    {
+     "name": "Pale neutral",
+     "designCode": "104",
+     "brand": "Bravia",
+     "category": "laminates",
+     "catalogue": null,
+     "group": "Solid colours",
+     "description": "Original supplied surface sample. Confirm specifications and availability.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#C9B79C",
+     "image": "supplied/104.jpg",
+     "thumbnail": "supplied/104-thumb.jpg"
+    },
+    {
+     "name": "Sample 106",
+     "designCode": "106",
+     "brand": "Supplied samples",
+     "category": "laminates",
+     "catalogue": null,
+     "group": "Supplied samples",
+     "description": "Original supplied surface sample. Confirm specifications and availability.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#C9B79C",
+     "image": "supplied/106.jpg",
+     "thumbnail": "supplied/106-thumb.jpg"
+    },
+    {
+     "name": "Sample 107",
+     "designCode": "107",
+     "brand": "Supplied samples",
+     "category": "laminates",
+     "catalogue": null,
+     "group": "Supplied samples",
+     "description": "Original supplied surface sample. Confirm specifications and availability.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#C9B79C",
+     "image": "supplied/107.jpg",
+     "thumbnail": "supplied/107-thumb.jpg"
+    },
+    {
+     "name": "Sample 108",
+     "designCode": "108",
+     "brand": "Supplied samples",
+     "category": "laminates",
+     "catalogue": null,
+     "group": "Supplied samples",
+     "description": "Original supplied surface sample. Confirm specifications and availability.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#C9B79C",
+     "image": "supplied/108.jpg",
+     "thumbnail": "supplied/108-thumb.jpg"
+    },
+    {
+     "name": "Sample 109",
+     "designCode": "109",
+     "brand": "Supplied samples",
+     "category": "laminates",
+     "catalogue": null,
+     "group": "Supplied samples",
+     "description": "Original supplied surface sample. Confirm specifications and availability.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#C9B79C",
+     "image": "supplied/109.jpg",
+     "thumbnail": "supplied/109-thumb.jpg"
+    },
+    {
+     "name": "Sample 110",
+     "designCode": "110",
+     "brand": "Supplied samples",
+     "category": "laminates",
+     "catalogue": null,
+     "group": "Supplied samples",
+     "description": "Original supplied surface sample. Confirm specifications and availability.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#C9B79C",
+     "image": "supplied/110.jpg",
+     "thumbnail": "supplied/110-thumb.jpg"
+    },
+    {
+     "name": "Sample 111",
+     "designCode": "111",
+     "brand": "Supplied samples",
+     "category": "laminates",
+     "catalogue": null,
+     "group": "Supplied samples",
+     "description": "Original supplied surface sample. Confirm specifications and availability.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#C9B79C",
+     "image": "supplied/111.jpg",
+     "thumbnail": "supplied/111-thumb.jpg"
+    },
+    {
+     "name": "Sample 114",
+     "designCode": "114",
+     "brand": "Supplied samples",
+     "category": "laminates",
+     "catalogue": null,
+     "group": "Supplied samples",
+     "description": "Original supplied surface sample. Confirm specifications and availability.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#C9B79C",
+     "image": "supplied/114.jpg",
+     "thumbnail": "supplied/114-thumb.jpg"
+    },
+    {
+     "name": "Sample 115",
+     "designCode": "115",
+     "brand": "Supplied samples",
+     "category": "laminates",
+     "catalogue": null,
+     "group": "Supplied samples",
+     "description": "Original supplied surface sample. Confirm specifications and availability.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#C9B79C",
+     "image": "supplied/115.jpg",
+     "thumbnail": "supplied/115-thumb.jpg"
+    },
+    {
+     "name": "Sample 116",
+     "designCode": "116",
+     "brand": "Supplied samples",
+     "category": "laminates",
+     "catalogue": null,
+     "group": "Supplied samples",
+     "description": "Original supplied surface sample. Confirm specifications and availability.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#C9B79C",
+     "image": "supplied/116.jpg",
+     "thumbnail": "supplied/116-thumb.jpg"
+    },
+    {
+     "name": "Sample 117",
+     "designCode": "117",
+     "brand": "Supplied samples",
+     "category": "laminates",
+     "catalogue": null,
+     "group": "Supplied samples",
+     "description": "Original supplied surface sample. Confirm specifications and availability.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#C9B79C",
+     "image": "supplied/117.jpg",
+     "thumbnail": "supplied/117-thumb.jpg"
+    },
+    {
+     "name": "Sample 118",
+     "designCode": "118",
+     "brand": "Supplied samples",
+     "category": "laminates",
+     "catalogue": null,
+     "group": "Supplied samples",
+     "description": "Original supplied surface sample. Confirm specifications and availability.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#C9B79C",
+     "image": "supplied/118.jpg",
+     "thumbnail": "supplied/118-thumb.jpg"
+    },
+    {
+     "name": "Sample 119",
+     "designCode": "119",
+     "brand": "Supplied samples",
+     "category": "laminates",
+     "catalogue": null,
+     "group": "Supplied samples",
+     "description": "Original supplied surface sample. Confirm specifications and availability.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#C9B79C",
+     "image": "supplied/119.jpg",
+     "thumbnail": "supplied/119-thumb.jpg"
+    },
+    {
+     "name": "Sample 120",
+     "designCode": "120",
+     "brand": "Supplied samples",
+     "category": "laminates",
+     "catalogue": null,
+     "group": "Supplied samples",
+     "description": "Original supplied surface sample. Confirm specifications and availability.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#C9B79C",
+     "image": "supplied/120.jpg",
+     "thumbnail": "supplied/120-thumb.jpg"
+    },
+    {
+     "name": "Sample 123",
+     "designCode": "123",
+     "brand": "Supplied samples",
+     "category": "laminates",
+     "catalogue": null,
+     "group": "Supplied samples",
+     "description": "Original supplied surface sample. Confirm specifications and availability.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#C9B79C",
+     "image": "supplied/123.jpg",
+     "thumbnail": "supplied/123-thumb.jpg"
+    },
+    {
+     "name": "Sample 124",
+     "designCode": "124",
+     "brand": "Supplied samples",
+     "category": "laminates",
+     "catalogue": null,
+     "group": "Supplied samples",
+     "description": "Original supplied surface sample. Confirm specifications and availability.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#C9B79C",
+     "image": "supplied/124.jpg",
+     "thumbnail": "supplied/124-thumb.jpg"
+    },
+    {
+     "name": "Sample 125",
+     "designCode": "125",
+     "brand": "Supplied samples",
+     "category": "laminates",
+     "catalogue": null,
+     "group": "Supplied samples",
+     "description": "Original supplied surface sample. Confirm specifications and availability.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#C9B79C",
+     "image": "supplied/125.jpg",
+     "thumbnail": "supplied/125-thumb.jpg"
+    },
+    {
+     "name": "Sample 127",
+     "designCode": "127",
+     "brand": "Supplied samples",
+     "category": "laminates",
+     "catalogue": null,
+     "group": "Supplied samples",
+     "description": "Original supplied surface sample. Confirm specifications and availability.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#C9B79C",
+     "image": "supplied/127.jpg",
+     "thumbnail": "supplied/127-thumb.jpg"
+    },
+    {
+     "name": "Sample 128",
+     "designCode": "128",
+     "brand": "Supplied samples",
+     "category": "laminates",
+     "catalogue": null,
+     "group": "Supplied samples",
+     "description": "Original supplied surface sample. Confirm specifications and availability.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#C9B79C",
+     "image": "supplied/128.jpg",
+     "thumbnail": "supplied/128-thumb.jpg"
+    },
+    {
+     "name": "Sample 131",
+     "designCode": "131",
+     "brand": "Supplied samples",
+     "category": "laminates",
+     "catalogue": null,
+     "group": "Supplied samples",
+     "description": "Original supplied surface sample. Confirm specifications and availability.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#C9B79C",
+     "image": "supplied/131.jpg",
+     "thumbnail": "supplied/131-thumb.jpg"
+    },
+    {
+     "name": "Sample 132",
+     "designCode": "132",
+     "brand": "Supplied samples",
+     "category": "laminates",
+     "catalogue": null,
+     "group": "Supplied samples",
+     "description": "Original supplied surface sample. Confirm specifications and availability.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#C9B79C",
+     "image": "supplied/132.jpg",
+     "thumbnail": "supplied/132-thumb.jpg"
+    },
+    {
+     "name": "Sample 133",
+     "designCode": "133",
+     "brand": "Supplied samples",
+     "category": "laminates",
+     "catalogue": null,
+     "group": "Supplied samples",
+     "description": "Original supplied surface sample. Confirm specifications and availability.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#C9B79C",
+     "image": "supplied/133.jpg",
+     "thumbnail": "supplied/133-thumb.jpg"
+    },
+    {
+     "name": "Sample 134",
+     "designCode": "134",
+     "brand": "Supplied samples",
+     "category": "laminates",
+     "catalogue": null,
+     "group": "Supplied samples",
+     "description": "Original supplied surface sample. Confirm specifications and availability.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#C9B79C",
+     "image": "supplied/134.jpg",
+     "thumbnail": "supplied/134-thumb.jpg"
+    },
+    {
+     "name": "Sample 135",
+     "designCode": "135",
+     "brand": "Supplied samples",
+     "category": "laminates",
+     "catalogue": null,
+     "group": "Supplied samples",
+     "description": "Original supplied surface sample. Confirm specifications and availability.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#C9B79C",
+     "image": "supplied/135.jpg",
+     "thumbnail": "supplied/135-thumb.jpg"
+    },
+    {
+     "name": "Sample 136",
+     "designCode": "136",
+     "brand": "Supplied samples",
+     "category": "laminates",
+     "catalogue": null,
+     "group": "Supplied samples",
+     "description": "Original supplied surface sample. Confirm specifications and availability.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#C9B79C",
+     "image": "supplied/136.jpg",
+     "thumbnail": "supplied/136-thumb.jpg"
+    },
+    {
+     "name": "Sample 137",
+     "designCode": "137",
+     "brand": "Supplied samples",
+     "category": "laminates",
+     "catalogue": null,
+     "group": "Supplied samples",
+     "description": "Original supplied surface sample. Confirm specifications and availability.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#C9B79C",
+     "image": "supplied/137.jpg",
+     "thumbnail": "supplied/137-thumb.jpg"
+    },
+    {
+     "name": "Sample 138",
+     "designCode": "138",
+     "brand": "Supplied samples",
+     "category": "laminates",
+     "catalogue": null,
+     "group": "Supplied samples",
+     "description": "Original supplied surface sample. Confirm specifications and availability.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#C9B79C",
+     "image": "supplied/138.jpg",
+     "thumbnail": "supplied/138-thumb.jpg"
+    },
+    {
+     "name": "Sample 142",
+     "designCode": "142",
+     "brand": "Supplied samples",
+     "category": "laminates",
+     "catalogue": null,
+     "group": "Supplied samples",
+     "description": "Original supplied surface sample. Confirm specifications and availability.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#C9B79C",
+     "image": "supplied/142.jpg",
+     "thumbnail": "supplied/142-thumb.jpg"
+    },
+    {
+     "name": "Sample 143",
+     "designCode": "143",
+     "brand": "Supplied samples",
+     "category": "laminates",
+     "catalogue": null,
+     "group": "Supplied samples",
+     "description": "Original supplied surface sample. Confirm specifications and availability.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#C9B79C",
+     "image": "supplied/143.jpg",
+     "thumbnail": "supplied/143-thumb.jpg"
+    },
+    {
+     "name": "Sample 144",
+     "designCode": "144",
+     "brand": "Supplied samples",
+     "category": "laminates",
+     "catalogue": null,
+     "group": "Supplied samples",
+     "description": "Original supplied surface sample. Confirm specifications and availability.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#C9B79C",
+     "image": "supplied/144.jpg",
+     "thumbnail": "supplied/144-thumb.jpg"
+    },
+    {
+     "name": "Sample 145",
+     "designCode": "145",
+     "brand": "Supplied samples",
+     "category": "laminates",
+     "catalogue": null,
+     "group": "Supplied samples",
+     "description": "Original supplied surface sample. Confirm specifications and availability.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#C9B79C",
+     "image": "supplied/145.jpg",
+     "thumbnail": "supplied/145-thumb.jpg"
+    },
+    {
+     "name": "Sample 146",
+     "designCode": "146",
+     "brand": "Supplied samples",
+     "category": "laminates",
+     "catalogue": null,
+     "group": "Supplied samples",
+     "description": "Original supplied surface sample. Confirm specifications and availability.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#C9B79C",
+     "image": "supplied/146.jpg",
+     "thumbnail": "supplied/146-thumb.jpg"
+    },
+    {
+     "name": "Sample 147",
+     "designCode": "147",
+     "brand": "Supplied samples",
+     "category": "laminates",
+     "catalogue": null,
+     "group": "Supplied samples",
+     "description": "Original supplied surface sample. Confirm specifications and availability.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#C9B79C",
+     "image": "supplied/147.jpg",
+     "thumbnail": "supplied/147-thumb.jpg"
+    },
+    {
+     "name": "Sample 148",
+     "designCode": "148",
+     "brand": "Supplied samples",
+     "category": "laminates",
+     "catalogue": null,
+     "group": "Supplied samples",
+     "description": "Original supplied surface sample. Confirm specifications and availability.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#C9B79C",
+     "image": "supplied/148.jpg",
+     "thumbnail": "supplied/148-thumb.jpg"
+    },
+    {
+     "name": "Sample 149",
+     "designCode": "149",
+     "brand": "Supplied samples",
+     "category": "laminates",
+     "catalogue": null,
+     "group": "Supplied samples",
+     "description": "Original supplied surface sample. Confirm specifications and availability.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#C9B79C",
+     "image": "supplied/149.jpg",
+     "thumbnail": "supplied/149-thumb.jpg"
+    },
+    {
+     "name": "Sample 201",
+     "designCode": "201",
+     "brand": "Supplied samples",
+     "category": "laminates",
+     "catalogue": null,
+     "group": "Supplied samples",
+     "description": "Original supplied surface sample. Confirm specifications and availability.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#C9B79C",
+     "image": "supplied/201.jpg",
+     "thumbnail": "supplied/201-thumb.jpg"
+    },
+    {
+     "name": "Sample 202",
+     "designCode": "202",
+     "brand": "Supplied samples",
+     "category": "laminates",
+     "catalogue": null,
+     "group": "Supplied samples",
+     "description": "Original supplied surface sample. Confirm specifications and availability.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#C9B79C",
+     "image": "supplied/202.jpg",
+     "thumbnail": "supplied/202-thumb.jpg"
+    },
+    {
+     "name": "Sample 203",
+     "designCode": "203",
+     "brand": "Supplied samples",
+     "category": "laminates",
+     "catalogue": null,
+     "group": "Supplied samples",
+     "description": "Original supplied surface sample. Confirm specifications and availability.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#C9B79C",
+     "image": "supplied/203.jpg",
+     "thumbnail": "supplied/203-thumb.jpg"
+    },
+    {
+     "name": "Sample 206",
+     "designCode": "206",
+     "brand": "Supplied samples",
+     "category": "laminates",
+     "catalogue": null,
+     "group": "Supplied samples",
+     "description": "Original supplied surface sample. Confirm specifications and availability.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#C9B79C",
+     "image": "supplied/206.jpg",
+     "thumbnail": "supplied/206-thumb.jpg"
+    },
+    {
+     "name": "Sample 208",
+     "designCode": "208",
+     "brand": "Supplied samples",
+     "category": "laminates",
+     "catalogue": null,
+     "group": "Supplied samples",
+     "description": "Original supplied surface sample. Confirm specifications and availability.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#C9B79C",
+     "image": "supplied/208.jpg",
+     "thumbnail": "supplied/208-thumb.jpg"
+    },
+    {
+     "name": "Sample 214",
+     "designCode": "214",
+     "brand": "Supplied samples",
+     "category": "laminates",
+     "catalogue": null,
+     "group": "Supplied samples",
+     "description": "Original supplied surface sample. Confirm specifications and availability.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#C9B79C",
+     "image": "supplied/214.jpg",
+     "thumbnail": "supplied/214-thumb.jpg"
+    },
+    {
+     "name": "Sample 215",
+     "designCode": "215",
+     "brand": "Supplied samples",
+     "category": "laminates",
+     "catalogue": null,
+     "group": "Supplied samples",
+     "description": "Original supplied surface sample. Confirm specifications and availability.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#C9B79C",
+     "image": "supplied/215.jpg",
+     "thumbnail": "supplied/215-thumb.jpg"
+    },
+    {
+     "name": "Woven neutral",
+     "designCode": "216",
+     "brand": "Bravia",
+     "category": "laminates",
+     "catalogue": null,
+     "group": "Abstract & fabric",
+     "description": "Original supplied surface sample. Confirm specifications and availability.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#C9B79C",
+     "image": "supplied/216.jpg",
+     "thumbnail": "supplied/216-thumb.jpg"
+    },
+    {
+     "name": "Sample 219",
+     "designCode": "219",
+     "brand": "Supplied samples",
+     "category": "laminates",
+     "catalogue": null,
+     "group": "Supplied samples",
+     "description": "Original supplied surface sample. Confirm specifications and availability.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#C9B79C",
+     "image": "supplied/219.jpg",
+     "thumbnail": "supplied/219-thumb.jpg"
+    },
+    {
+     "name": "Sample 220",
+     "designCode": "220",
+     "brand": "Supplied samples",
+     "category": "laminates",
+     "catalogue": null,
+     "group": "Supplied samples",
+     "description": "Original supplied surface sample. Confirm specifications and availability.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#C9B79C",
+     "image": "supplied/220.jpg",
+     "thumbnail": "supplied/220-thumb.jpg"
+    },
+    {
+     "name": "Sample 221",
+     "designCode": "221",
+     "brand": "Supplied samples",
+     "category": "laminates",
+     "catalogue": null,
+     "group": "Supplied samples",
+     "description": "Original supplied surface sample. Confirm specifications and availability.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#C9B79C",
+     "image": "supplied/221.jpg",
+     "thumbnail": "supplied/221-thumb.jpg"
+    },
+    {
+     "name": "Sample 222",
+     "designCode": "222",
+     "brand": "Supplied samples",
+     "category": "laminates",
+     "catalogue": null,
+     "group": "Supplied samples",
+     "description": "Original supplied surface sample. Confirm specifications and availability.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#C9B79C",
+     "image": "supplied/222.jpg",
+     "thumbnail": "supplied/222-thumb.jpg"
+    },
+    {
+     "name": "Sample 224",
+     "designCode": "224",
+     "brand": "Supplied samples",
+     "category": "laminates",
+     "catalogue": null,
+     "group": "Supplied samples",
+     "description": "Original supplied surface sample. Confirm specifications and availability.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#C9B79C",
+     "image": "supplied/224.jpg",
+     "thumbnail": "supplied/224-thumb.jpg"
+    },
+    {
+     "name": "Sample 225",
+     "designCode": "225",
+     "brand": "Supplied samples",
+     "category": "laminates",
+     "catalogue": null,
+     "group": "Supplied samples",
+     "description": "Original supplied surface sample. Confirm specifications and availability.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#C9B79C",
+     "image": "supplied/225.jpg",
+     "thumbnail": "supplied/225-thumb.jpg"
+    },
+    {
+     "name": "Sample 226",
+     "designCode": "226",
+     "brand": "Supplied samples",
+     "category": "laminates",
+     "catalogue": null,
+     "group": "Supplied samples",
+     "description": "Original supplied surface sample. Confirm specifications and availability.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#C9B79C",
+     "image": "supplied/226.jpg",
+     "thumbnail": "supplied/226-thumb.jpg"
+    },
+    {
+     "name": "Sample 227",
+     "designCode": "227",
+     "brand": "Supplied samples",
+     "category": "laminates",
+     "catalogue": null,
+     "group": "Supplied samples",
+     "description": "Original supplied surface sample. Confirm specifications and availability.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#C9B79C",
+     "image": "supplied/227.jpg",
+     "thumbnail": "supplied/227-thumb.jpg"
+    },
+    {
+     "name": "Sample 231",
+     "designCode": "231",
+     "brand": "Supplied samples",
+     "category": "laminates",
+     "catalogue": null,
+     "group": "Supplied samples",
+     "description": "Original supplied surface sample. Confirm specifications and availability.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#C9B79C",
+     "image": "supplied/231.jpg",
+     "thumbnail": "supplied/231-thumb.jpg"
+    },
+    {
+     "name": "Sample 507",
+     "designCode": "507",
+     "brand": "Supplied samples",
+     "category": "laminates",
+     "catalogue": null,
+     "group": "Supplied samples",
+     "description": "Original supplied surface sample. Confirm specifications and availability.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#C9B79C",
+     "image": "supplied/507.jpg",
+     "thumbnail": "supplied/507-thumb.jpg"
+    },
+    {
+     "name": "Warm woodgrain",
+     "designCode": "607",
+     "brand": "Bravia",
+     "category": "laminates",
+     "catalogue": null,
+     "group": "Woodgrains",
+     "description": "Original supplied surface sample. Confirm specifications and availability.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#C9B79C",
+     "image": "supplied/607.jpg",
+     "thumbnail": "supplied/607-thumb.jpg"
+    },
+    {
+     "name": "Sample B 303",
+     "designCode": "B 303",
+     "brand": "Supplied samples",
+     "category": "laminates",
+     "catalogue": null,
+     "group": "Supplied samples",
+     "description": "Original supplied surface sample. Confirm specifications and availability.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#C9B79C",
+     "image": "supplied/b-303.jpg",
+     "thumbnail": "supplied/b-303-thumb.jpg"
+    },
+    {
+     "name": "Sample B 309",
+     "designCode": "B 309",
+     "brand": "Supplied samples",
+     "category": "laminates",
+     "catalogue": null,
+     "group": "Supplied samples",
+     "description": "Original supplied surface sample. Confirm specifications and availability.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#C9B79C",
+     "image": "supplied/b-309.jpg",
+     "thumbnail": "supplied/b-309-thumb.jpg"
+    },
+    {
+     "name": "Sample B 310",
+     "designCode": "B 310",
+     "brand": "Supplied samples",
+     "category": "laminates",
+     "catalogue": null,
+     "group": "Supplied samples",
+     "description": "Original supplied surface sample. Confirm specifications and availability.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#C9B79C",
+     "image": "supplied/b-310.jpg",
+     "thumbnail": "supplied/b-310-thumb.jpg"
+    },
+    {
+     "name": "Sample B 311",
+     "designCode": "B 311",
+     "brand": "Supplied samples",
+     "category": "laminates",
+     "catalogue": null,
+     "group": "Supplied samples",
+     "description": "Original supplied surface sample. Confirm specifications and availability.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#C9B79C",
+     "image": "supplied/b-311.jpg",
+     "thumbnail": "supplied/b-311-thumb.jpg"
+    },
+    {
+     "name": "Sample B 312",
+     "designCode": "B 312",
+     "brand": "Supplied samples",
+     "category": "laminates",
+     "catalogue": null,
+     "group": "Supplied samples",
+     "description": "Original supplied surface sample. Confirm specifications and availability.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#C9B79C",
+     "image": "supplied/b-312.jpg",
+     "thumbnail": "supplied/b-312-thumb.jpg"
+    },
+    {
+     "name": "Sample B 501",
+     "designCode": "B 501",
+     "brand": "Supplied samples",
+     "category": "laminates",
+     "catalogue": null,
+     "group": "Supplied samples",
+     "description": "Original supplied surface sample. Confirm specifications and availability.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#C9B79C",
+     "image": "supplied/b-501.jpg",
+     "thumbnail": "supplied/b-501-thumb.jpg"
+    },
+    {
+     "name": "Sample B 502",
+     "designCode": "B 502",
+     "brand": "Supplied samples",
+     "category": "laminates",
+     "catalogue": null,
+     "group": "Supplied samples",
+     "description": "Original supplied surface sample. Confirm specifications and availability.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#C9B79C",
+     "image": "supplied/b-502.jpg",
+     "thumbnail": "supplied/b-502-thumb.jpg"
+    },
+    {
+     "name": "Sample B 504",
+     "designCode": "B 504",
+     "brand": "Supplied samples",
+     "category": "laminates",
+     "catalogue": null,
+     "group": "Supplied samples",
+     "description": "Original supplied surface sample. Confirm specifications and availability.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#C9B79C",
+     "image": "supplied/b-504.jpg",
+     "thumbnail": "supplied/b-504-thumb.jpg"
+    },
+    {
+     "name": "Blue mineral",
+     "designCode": "B 506",
+     "brand": "Bravia",
+     "category": "laminates",
+     "catalogue": null,
+     "group": "Stone & marble",
+     "description": "Original supplied surface sample. Confirm specifications and availability.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#C9B79C",
+     "image": "supplied/b-506.jpg",
+     "thumbnail": "supplied/b-506-thumb.jpg"
+    },
+    {
+     "name": "Sample B 606",
+     "designCode": "B 606",
+     "brand": "Supplied samples",
+     "category": "laminates",
+     "catalogue": null,
+     "group": "Supplied samples",
+     "description": "Original supplied surface sample. Confirm specifications and availability.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#C9B79C",
+     "image": "supplied/b-606.jpg",
+     "thumbnail": "supplied/b-606-thumb.jpg"
+    },
+    {
+     "name": "Sample B 607",
+     "designCode": "B 607",
+     "brand": "Supplied samples",
+     "category": "laminates",
+     "catalogue": null,
+     "group": "Supplied samples",
+     "description": "Original supplied surface sample. Confirm specifications and availability.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#C9B79C",
+     "image": "supplied/b-607.jpg",
+     "thumbnail": "supplied/b-607-thumb.jpg"
+    },
+    {
+     "name": "Basalt Gray AFX",
+     "designCode": "GREENLAM-LAMINA-01",
+     "brand": "Greenlam",
+     "category": "laminates",
+     "catalogue": null,
+     "group": "Laminates",
+     "description": "Greenlam laminates range, listed on greenlam.co.in. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/greenlam-laminates.jpg",
+     "thumbnail": null
+    },
+    {
+     "name": "White X AFX",
+     "designCode": "GREENLAM-LAMINA-02",
+     "brand": "Greenlam",
+     "category": "laminates",
+     "catalogue": null,
+     "group": "Laminates",
+     "description": "Greenlam laminates range, listed on greenlam.co.in. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/greenlam-laminates.jpg",
+     "thumbnail": null
+    },
+    {
+     "name": "Eden Grey AFX",
+     "designCode": "GREENLAM-LAMINA-03",
+     "brand": "Greenlam",
+     "category": "laminates",
+     "catalogue": null,
+     "group": "Laminates",
+     "description": "Greenlam laminates range, listed on greenlam.co.in. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/greenlam-laminates.jpg",
+     "thumbnail": null
+    },
+    {
+     "name": "Anthracite AFX",
+     "designCode": "GREENLAM-LAMINA-04",
+     "brand": "Greenlam",
+     "category": "laminates",
+     "catalogue": null,
+     "group": "Laminates",
+     "description": "Greenlam laminates range, listed on greenlam.co.in. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/greenlam-laminates.jpg",
+     "thumbnail": null
+    },
+    {
+     "name": "Black X AFX",
+     "designCode": "GREENLAM-LAMINA-05",
+     "brand": "Greenlam",
+     "category": "laminates",
+     "catalogue": null,
+     "group": "Laminates",
+     "description": "Greenlam laminates range, listed on greenlam.co.in. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/greenlam-laminates.jpg",
+     "thumbnail": null
+    },
+    {
+     "name": "Merinolam",
+     "designCode": "MERINO-LAMINA-01",
+     "brand": "Merino",
+     "category": "laminates",
+     "catalogue": null,
+     "group": "Laminates",
+     "description": "Merino laminates range, listed on merinolaminates.com. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/merino-laminates.jpg",
+     "thumbnail": null
+    },
+    {
+     "name": "Merino Acrolam",
+     "designCode": "MERINO-LAMINA-02",
+     "brand": "Merino",
+     "category": "laminates",
+     "catalogue": null,
+     "group": "Laminates",
+     "description": "Merino laminates range, listed on merinolaminates.com. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/merino-laminates.jpg",
+     "thumbnail": null
+    },
+    {
+     "name": "Merino Metalam",
+     "designCode": "MERINO-LAMINA-03",
+     "brand": "Merino",
+     "category": "laminates",
+     "catalogue": null,
+     "group": "Laminates",
+     "description": "Merino laminates range, listed on merinolaminates.com. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/merino-laminates.jpg",
+     "thumbnail": null
+    },
+    {
+     "name": "CenturyLaminates Symphony",
+     "designCode": "CENTURYPLY-LAMINA-01",
+     "brand": "CenturyPly",
+     "category": "laminates",
+     "catalogue": null,
+     "group": "Laminates",
+     "description": "CenturyPly laminates range, listed on centuryply.com. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/centuryply-laminates.jpg",
+     "thumbnail": null
+    },
+    {
+     "name": "CenturyLaminates Starline",
+     "designCode": "CENTURYPLY-LAMINA-02",
+     "brand": "CenturyPly",
+     "category": "laminates",
+     "catalogue": null,
+     "group": "Laminates",
+     "description": "CenturyPly laminates range, listed on centuryply.com. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/centuryply-laminates.jpg",
+     "thumbnail": null
+    },
+    {
+     "name": "CenturyLaminates Liner Pro",
+     "designCode": "CENTURYPLY-LAMINA-03",
+     "brand": "CenturyPly",
+     "category": "laminates",
+     "catalogue": null,
+     "group": "Laminates",
+     "description": "CenturyPly laminates range, listed on centuryply.com. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/centuryply-laminates.jpg",
+     "thumbnail": null
+    },
+    {
+     "name": "Virgo Laminates",
+     "designCode": "VIRGO-LAMINA-01",
+     "brand": "Virgo",
+     "category": "laminates",
+     "catalogue": null,
+     "group": "Laminates",
+     "description": "Virgo laminates range, listed on virgolam.com. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/virgo-laminates.jpg",
+     "thumbnail": null
+    },
+    {
+     "name": "Virgo PVC Laminates",
+     "designCode": "VIRGO-LAMINA-02",
+     "brand": "Virgo",
+     "category": "laminates",
+     "catalogue": null,
+     "group": "Laminates",
+     "description": "Virgo laminates range, listed on virgolam.com. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/virgo-laminates.jpg",
+     "thumbnail": null
+    },
+    {
+     "name": "Ogaan 1mm Laminates",
+     "designCode": "OGAAN-LAMINA-01",
+     "brand": "Ogaan",
+     "category": "laminates",
+     "catalogue": null,
+     "group": "Laminates",
+     "description": "Ogaan laminates range, listed on ogaanlam.com. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/laminates.jpg",
+     "thumbnail": null
+    },
+    {
+     "name": "Ogaan 0.8mm Laminates",
+     "designCode": "OGAAN-LAMINA-02",
+     "brand": "Ogaan",
+     "category": "laminates",
+     "catalogue": null,
+     "group": "Laminates",
+     "description": "Ogaan laminates range, listed on ogaanlam.com. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/laminates.jpg",
+     "thumbnail": null
+    },
+    {
+     "name": "Ogaan Digital Laminates",
+     "designCode": "OGAAN-LAMINA-03",
+     "brand": "Ogaan",
+     "category": "laminates",
+     "catalogue": null,
+     "group": "Laminates",
+     "description": "Ogaan laminates range, listed on ogaanlam.com. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/laminates.jpg",
+     "thumbnail": null
+    },
+    {
+     "name": "Modern Laminated PVC Door",
+     "designCode": "POLYWOOD-PVC-DO-01",
+     "brand": "Polywood",
+     "category": "pvc-doors",
+     "catalogue": null,
+     "group": "PVC Doors",
+     "description": "Polywood pvc doors range, listed on polywood.co.in. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/pvc-doors.jpg",
+     "thumbnail": null
+    },
+    {
+     "name": "PVC Plain Door",
+     "designCode": "POLYWOOD-PVC-DO-02",
+     "brand": "Polywood",
+     "category": "pvc-doors",
+     "catalogue": null,
+     "group": "PVC Doors",
+     "description": "Polywood pvc doors range, listed on polywood.co.in. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/pvc-doors.jpg",
+     "thumbnail": null
+    },
+    {
+     "name": "PVC Color Door",
+     "designCode": "POLYWOOD-PVC-DO-03",
+     "brand": "Polywood",
+     "category": "pvc-doors",
+     "catalogue": null,
+     "group": "PVC Doors",
+     "description": "Polywood pvc doors range, listed on polywood.co.in. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/pvc-doors.jpg",
+     "thumbnail": null
+    },
+    {
+     "name": "Decorative Wet Area Doors",
+     "designCode": "POLYWOOD-PVC-DO-04",
+     "brand": "Polywood",
+     "category": "pvc-doors",
+     "catalogue": null,
+     "group": "PVC Doors",
+     "description": "Polywood pvc doors range, listed on polywood.co.in. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/pvc-doors.jpg",
+     "thumbnail": null
+    },
+    {
+     "name": "Greenply PVC Doors",
+     "designCode": "GREENPLY-PVC-DO-01",
+     "brand": "Greenply",
+     "category": "pvc-doors",
+     "catalogue": null,
+     "group": "PVC Doors",
+     "description": "Greenply pvc doors range, listed on greenply.com. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/pvc-doors.jpg",
+     "thumbnail": null
+    },
+    {
+     "name": "Virgo Door Printed",
+     "designCode": "VIRGO-DOOR-S-01",
+     "brand": "Virgo",
+     "category": "door-skins",
+     "catalogue": null,
+     "group": "Door Skins",
+     "description": "Virgo door skins range, listed on virgolam.com. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/door-skins.jpg",
+     "thumbnail": null
+    },
+    {
+     "name": "Looks Door Skin",
+     "designCode": "VIRGO-DOOR-S-02",
+     "brand": "Virgo",
+     "category": "door-skins",
+     "catalogue": null,
+     "group": "Door Skins",
+     "description": "Virgo door skins range, listed on virgolam.com. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/door-skins.jpg",
+     "thumbnail": null
+    },
+    {
+     "name": "Croma Door",
+     "designCode": "VIRGO-DOOR-S-03",
+     "brand": "Virgo",
+     "category": "door-skins",
+     "catalogue": null,
+     "group": "Door Skins",
+     "description": "Virgo door skins range, listed on virgolam.com. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/door-skins.jpg",
+     "thumbnail": null
+    },
+    {
+     "name": "Virgo Door Digital",
+     "designCode": "VIRGO-DOOR-S-04",
+     "brand": "Virgo",
+     "category": "door-skins",
+     "catalogue": null,
+     "group": "Door Skins",
+     "description": "Virgo door skins range, listed on virgolam.com. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/door-skins.jpg",
+     "thumbnail": null
+    },
+    {
+     "name": "MPD 475 (2) · Dual Tone Teakwood",
+     "designCode": "OGAAN-DOOR-S-01",
+     "brand": "Ogaan",
+     "category": "door-skins",
+     "catalogue": null,
+     "group": "Door Skins",
+     "description": "Ogaan door skins range, listed on ogaanlam.com. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/ogaan-door-0.jpg",
+     "thumbnail": null
+    },
+    {
+     "name": "MPD 465 (2) · Dual Tone Teakwood",
+     "designCode": "OGAAN-DOOR-S-02",
+     "brand": "Ogaan",
+     "category": "door-skins",
+     "catalogue": null,
+     "group": "Door Skins",
+     "description": "Ogaan door skins range, listed on ogaanlam.com. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/ogaan-door-1.jpg",
+     "thumbnail": null
+    },
+    {
+     "name": "MPD 447 (2) · Dark Walnut",
+     "designCode": "OGAAN-DOOR-S-03",
+     "brand": "Ogaan",
+     "category": "door-skins",
+     "catalogue": null,
+     "group": "Door Skins",
+     "description": "Ogaan door skins range, listed on ogaanlam.com. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/ogaan-door-2.jpg",
+     "thumbnail": null
+    },
+    {
+     "name": "TESA Primed Door Skin",
+     "designCode": "ACTION-TESA-DOOR-S-01",
+     "brand": "Action TESA",
+     "category": "door-skins",
+     "catalogue": null,
+     "group": "Door Skins",
+     "description": "Action TESA door skins range, listed on actiontesa.com. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/door-skins.jpg",
+     "thumbnail": null
+    },
+    {
+     "name": "TESA Melamine Moulded Door Skin",
+     "designCode": "ACTION-TESA-DOOR-S-02",
+     "brand": "Action TESA",
+     "category": "door-skins",
+     "catalogue": null,
+     "group": "Door Skins",
+     "description": "Action TESA door skins range, listed on actiontesa.com. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/door-skins.jpg",
+     "thumbnail": null
+    },
+    {
+     "name": "Alstone WPC Solid Door",
+     "designCode": "ALSTONE-WPC-DO-01",
+     "brand": "Alstone",
+     "category": "wpc-doors",
+     "catalogue": null,
+     "group": "WPC Doors",
+     "description": "Alstone wpc doors range, listed on alstoneindia.in. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/wpc-doors.jpg",
+     "thumbnail": null
+    },
+    {
+     "name": "Alstone WPC Decorative Door",
+     "designCode": "ALSTONE-WPC-DO-02",
+     "brand": "Alstone",
+     "category": "wpc-doors",
+     "catalogue": null,
+     "group": "WPC Doors",
+     "description": "Alstone wpc doors range, listed on alstoneindia.in. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/wpc-doors.jpg",
+     "thumbnail": null
+    },
+    {
+     "name": "Alstone WPC Pre-Laminated Solid Door",
+     "designCode": "ALSTONE-WPC-DO-03",
+     "brand": "Alstone",
+     "category": "wpc-doors",
+     "catalogue": null,
+     "group": "WPC Doors",
+     "description": "Alstone wpc doors range, listed on alstoneindia.in. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/wpc-doors.jpg",
+     "thumbnail": null
+    },
+    {
+     "name": "Ecoste WPC Door ED-2001",
+     "designCode": "ECOSTE-WPC-DO-01",
+     "brand": "Ecoste",
+     "category": "wpc-doors",
+     "catalogue": null,
+     "group": "WPC Doors",
+     "description": "Ecoste wpc doors range, listed on ecoste.in. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/wpc-doors.jpg",
+     "thumbnail": null
+    },
+    {
+     "name": "Ecoste WPC Door ED-2002",
+     "designCode": "ECOSTE-WPC-DO-02",
+     "brand": "Ecoste",
+     "category": "wpc-doors",
+     "catalogue": null,
+     "group": "WPC Doors",
+     "description": "Ecoste wpc doors range, listed on ecoste.in. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/wpc-doors.jpg",
+     "thumbnail": null
+    },
+    {
+     "name": "Ecoste WPC Door ED-2003",
+     "designCode": "ECOSTE-WPC-DO-03",
+     "brand": "Ecoste",
+     "category": "wpc-doors",
+     "catalogue": null,
+     "group": "WPC Doors",
+     "description": "Ecoste wpc doors range, listed on ecoste.in. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/wpc-doors.jpg",
+     "thumbnail": null
+    },
+    {
+     "name": "Ecoste WPC Door ED-2004",
+     "designCode": "ECOSTE-WPC-DO-04",
+     "brand": "Ecoste",
+     "category": "wpc-doors",
+     "catalogue": null,
+     "group": "WPC Doors",
+     "description": "Ecoste wpc doors range, listed on ecoste.in. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/wpc-doors.jpg",
+     "thumbnail": null
+    },
+    {
+     "name": "Ecoste WPC Door ED-2005",
+     "designCode": "ECOSTE-WPC-DO-05",
+     "brand": "Ecoste",
+     "category": "wpc-doors",
+     "catalogue": null,
+     "group": "WPC Doors",
+     "description": "Ecoste wpc doors range, listed on ecoste.in. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/wpc-doors.jpg",
+     "thumbnail": null
+    },
+    {
+     "name": "Alstone WPC Door Frame",
+     "designCode": "ALSTONE-DOOR-F-01",
+     "brand": "Alstone",
+     "category": "door-frames",
+     "catalogue": null,
+     "group": "Door Frames",
+     "description": "Alstone door frames range, listed on alstoneindia.in. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/door-frames.jpg",
+     "thumbnail": null
+    },
+    {
+     "name": "Alstone WPC Window Frame",
+     "designCode": "ALSTONE-DOOR-F-02",
+     "brand": "Alstone",
+     "category": "door-frames",
+     "catalogue": null,
+     "group": "Door Frames",
+     "description": "Alstone door frames range, listed on alstoneindia.in. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/door-frames.jpg",
+     "thumbnail": null
+    },
+    {
+     "name": "Alstone ADF Door Frame",
+     "designCode": "ALSTONE-DOOR-F-03",
+     "brand": "Alstone",
+     "category": "door-frames",
+     "catalogue": null,
+     "group": "Door Frames",
+     "description": "Alstone door frames range, listed on alstoneindia.in. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/door-frames.jpg",
+     "thumbnail": null
+    },
+    {
+     "name": "Ecoste WPC Frame 75 × 45mm",
+     "designCode": "ECOSTE-DOOR-F-01",
+     "brand": "Ecoste",
+     "category": "door-frames",
+     "catalogue": null,
+     "group": "Door Frames",
+     "description": "Ecoste door frames range, listed on ecoste.in. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/door-frames.jpg",
+     "thumbnail": null
+    },
+    {
+     "name": "Ecoste WPC Frame 100 × 50mm",
+     "designCode": "ECOSTE-DOOR-F-02",
+     "brand": "Ecoste",
+     "category": "door-frames",
+     "catalogue": null,
+     "group": "Door Frames",
+     "description": "Ecoste door frames range, listed on ecoste.in. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/door-frames.jpg",
+     "thumbnail": null
+    },
+    {
+     "name": "Ecoste WPC Frame 125 × 63mm",
+     "designCode": "ECOSTE-DOOR-F-03",
+     "brand": "Ecoste",
+     "category": "door-frames",
+     "catalogue": null,
+     "group": "Door Frames",
+     "description": "Ecoste door frames range, listed on ecoste.in. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/door-frames.jpg",
+     "thumbnail": null
+    },
+    {
+     "name": "Silken WPC Frame 75 × 50mm",
+     "designCode": "SILKEN-DOOR-F-01",
+     "brand": "Silken",
+     "category": "door-frames",
+     "catalogue": null,
+     "group": "Door Frames",
+     "description": "Silken door frames range, listed on silkenpvc.in. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/door-frames.jpg",
+     "thumbnail": null
+    },
+    {
+     "name": "Silken WPC Frame 100 × 50mm",
+     "designCode": "SILKEN-DOOR-F-02",
+     "brand": "Silken",
+     "category": "door-frames",
+     "catalogue": null,
+     "group": "Door Frames",
+     "description": "Silken door frames range, listed on silkenpvc.in. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/door-frames.jpg",
+     "thumbnail": null
+    },
+    {
+     "name": "Silken WPC Frame 100 × 65mm",
+     "designCode": "SILKEN-DOOR-F-03",
+     "brand": "Silken",
+     "category": "door-frames",
+     "catalogue": null,
+     "group": "Door Frames",
+     "description": "Silken door frames range, listed on silkenpvc.in. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/door-frames.jpg",
+     "thumbnail": null
+    },
+    {
+     "name": "Silken WPC Frame 125 × 65mm",
+     "designCode": "SILKEN-DOOR-F-04",
+     "brand": "Silken",
+     "category": "door-frames",
+     "catalogue": null,
+     "group": "Door Frames",
+     "description": "Silken door frames range, listed on silkenpvc.in. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/door-frames.jpg",
+     "thumbnail": null
+    },
+    {
+     "name": "Green Platinum Plywood",
+     "designCode": "GREENPLY-PLYWOO-01",
+     "brand": "Greenply",
+     "category": "plywood-mdf-boards",
+     "catalogue": null,
+     "group": "Plywood & MDF Boards",
+     "description": "Greenply plywood & mdf boards range, listed on greenply.com. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/plywood-mdf-boards.jpg",
+     "thumbnail": null
+    },
+    {
+     "name": "Green Club 700 Plywood",
+     "designCode": "GREENPLY-PLYWOO-02",
+     "brand": "Greenply",
+     "category": "plywood-mdf-boards",
+     "catalogue": null,
+     "group": "Plywood & MDF Boards",
+     "description": "Greenply plywood & mdf boards range, listed on greenply.com. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/plywood-mdf-boards.jpg",
+     "thumbnail": null
+    },
+    {
+     "name": "Green Club 500 Plywood",
+     "designCode": "GREENPLY-PLYWOO-03",
+     "brand": "Greenply",
+     "category": "plywood-mdf-boards",
+     "catalogue": null,
+     "group": "Plywood & MDF Boards",
+     "description": "Greenply plywood & mdf boards range, listed on greenply.com. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/plywood-mdf-boards.jpg",
+     "thumbnail": null
+    },
+    {
+     "name": "Greenpanel Interior MDF",
+     "designCode": "GREENPANEL-PLYWOO-01",
+     "brand": "Greenpanel",
+     "category": "plywood-mdf-boards",
+     "catalogue": null,
+     "group": "Plywood & MDF Boards",
+     "description": "Greenpanel plywood & mdf boards range, listed on greenpanel.com. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/greenpanel-mdf-0.jpg",
+     "thumbnail": null
+    },
+    {
+     "name": "Greenpanel Exterior MDF",
+     "designCode": "GREENPANEL-PLYWOO-02",
+     "brand": "Greenpanel",
+     "category": "plywood-mdf-boards",
+     "catalogue": null,
+     "group": "Plywood & MDF Boards",
+     "description": "Greenpanel plywood & mdf boards range, listed on greenpanel.com. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/greenpanel-mdf-1.jpg",
+     "thumbnail": null
+    },
+    {
+     "name": "Greenpanel HDWR",
+     "designCode": "GREENPANEL-PLYWOO-03",
+     "brand": "Greenpanel",
+     "category": "plywood-mdf-boards",
+     "catalogue": null,
+     "group": "Plywood & MDF Boards",
+     "description": "Greenpanel plywood & mdf boards range, listed on greenpanel.com. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/greenpanel-mdf-2.jpg",
+     "thumbnail": null
+    },
+    {
+     "name": "Greenpanel BoilBLACK BWP HDF",
+     "designCode": "GREENPANEL-PLYWOO-04",
+     "brand": "Greenpanel",
+     "category": "plywood-mdf-boards",
+     "catalogue": null,
+     "group": "Plywood & MDF Boards",
+     "description": "Greenpanel plywood & mdf boards range, listed on greenpanel.com. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/plywood-mdf-boards.jpg",
+     "thumbnail": null
+    },
+    {
+     "name": "CenturyPly Club Prime",
+     "designCode": "CENTURYPLY-PLYWOO-01",
+     "brand": "CenturyPly",
+     "category": "plywood-mdf-boards",
+     "catalogue": null,
+     "group": "Plywood & MDF Boards",
+     "description": "CenturyPly plywood & mdf boards range, listed on centuryply.com. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/plywood-mdf-boards.jpg",
+     "thumbnail": null
+    },
+    {
+     "name": "CenturyPly Sainik 710",
+     "designCode": "CENTURYPLY-PLYWOO-02",
+     "brand": "CenturyPly",
+     "category": "plywood-mdf-boards",
+     "catalogue": null,
+     "group": "Plywood & MDF Boards",
+     "description": "CenturyPly plywood & mdf boards range, listed on centuryply.com. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/plywood-mdf-boards.jpg",
+     "thumbnail": null
+    },
+    {
+     "name": "CenturyPly Architect Ply",
+     "designCode": "CENTURYPLY-PLYWOO-03",
+     "brand": "CenturyPly",
+     "category": "plywood-mdf-boards",
+     "catalogue": null,
+     "group": "Plywood & MDF Boards",
+     "description": "CenturyPly plywood & mdf boards range, listed on centuryply.com. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/plywood-mdf-boards.jpg",
+     "thumbnail": null
+    },
+    {
+     "name": "Action TESA MDF",
+     "designCode": "ACTION-TESA-PLYWOO-01",
+     "brand": "Action TESA",
+     "category": "plywood-mdf-boards",
+     "catalogue": null,
+     "group": "Plywood & MDF Boards",
+     "description": "Action TESA plywood & mdf boards range, listed on actiontesa.com. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/plywood-mdf-boards.jpg",
+     "thumbnail": null
+    },
+    {
+     "name": "Action TESA HDHMR Board",
+     "designCode": "ACTION-TESA-PLYWOO-02",
+     "brand": "Action TESA",
+     "category": "plywood-mdf-boards",
+     "catalogue": null,
+     "group": "Plywood & MDF Boards",
+     "description": "Action TESA plywood & mdf boards range, listed on actiontesa.com. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/plywood-mdf-boards.jpg",
+     "thumbnail": null
+    },
+    {
+     "name": "Action TESA BOILO BWP HDF Board",
+     "designCode": "ACTION-TESA-PLYWOO-03",
+     "brand": "Action TESA",
+     "category": "plywood-mdf-boards",
+     "catalogue": null,
+     "group": "Plywood & MDF Boards",
+     "description": "Action TESA plywood & mdf boards range, listed on actiontesa.com. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/plywood-mdf-boards.jpg",
+     "thumbnail": null
+    },
+    {
+     "name": "Sapele Pommeli",
+     "designCode": "GREENPLY-DECORA-01",
+     "brand": "Greenply",
+     "category": "decorative-veneers",
+     "catalogue": null,
+     "group": "Decorative Veneers",
+     "description": "Greenply decorative veneers range, listed on greenply.com. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/greenply-veneer-0.jpg",
+     "thumbnail": null
+    },
+    {
+     "name": "Dracon Ebony",
+     "designCode": "GREENPLY-DECORA-02",
+     "brand": "Greenply",
+     "category": "decorative-veneers",
+     "catalogue": null,
+     "group": "Decorative Veneers",
+     "description": "Greenply decorative veneers range, listed on greenply.com. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/greenply-veneer-1.jpg",
+     "thumbnail": null
+    },
+    {
+     "name": "Roasted Chillan Rosewood",
+     "designCode": "GREENPLY-DECORA-03",
+     "brand": "Greenply",
+     "category": "decorative-veneers",
+     "catalogue": null,
+     "group": "Decorative Veneers",
+     "description": "Greenply decorative veneers range, listed on greenply.com. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/greenply-veneer-2.jpg",
+     "thumbnail": null
+    },
+    {
+     "name": "Natzura Woods",
+     "designCode": "CENTURYPLY-DECORA-01",
+     "brand": "CenturyPly",
+     "category": "decorative-veneers",
+     "catalogue": null,
+     "group": "Decorative Veneers",
+     "description": "CenturyPly decorative veneers range, listed on centuryply.com. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/decorative-veneers.jpg",
+     "thumbnail": null
+    },
+    {
+     "name": "Senzura Styles",
+     "designCode": "CENTURYPLY-DECORA-02",
+     "brand": "CenturyPly",
+     "category": "decorative-veneers",
+     "catalogue": null,
+     "group": "Decorative Veneers",
+     "description": "CenturyPly decorative veneers range, listed on centuryply.com. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/decorative-veneers.jpg",
+     "thumbnail": null
+    },
+    {
+     "name": "Fluted Wall Panel",
+     "designCode": "POLYWOOD-PVC-WP-01",
+     "brand": "Polywood",
+     "category": "pvc-wpc-wall-panels",
+     "catalogue": null,
+     "group": "PVC/WPC Wall Panels",
+     "description": "Polywood pvc/wpc wall panels range, listed on polywood.co.in. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/pvc-wpc-wall-panels.jpg",
+     "thumbnail": null
+    },
+    {
+     "name": "PVC Panel Silver Line",
+     "designCode": "POLYWOOD-PVC-WP-02",
+     "brand": "Polywood",
+     "category": "pvc-wpc-wall-panels",
+     "catalogue": null,
+     "group": "PVC/WPC Wall Panels",
+     "description": "Polywood pvc/wpc wall panels range, listed on polywood.co.in. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/pvc-wpc-wall-panels.jpg",
+     "thumbnail": null
+    },
+    {
+     "name": "Polywood PVC Wall Fluted Panel",
+     "designCode": "POLYWOOD-PVC-WP-03",
+     "brand": "Polywood",
+     "category": "pvc-wpc-wall-panels",
+     "catalogue": null,
+     "group": "PVC/WPC Wall Panels",
+     "description": "Polywood pvc/wpc wall panels range, listed on polywood.co.in. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/pvc-wpc-wall-panels.jpg",
+     "thumbnail": null
+    },
+    {
+     "name": "Alstone Q ART WPC/PVC Art Panels",
+     "designCode": "ALSTONE-PVC-WP-01",
+     "brand": "Alstone",
+     "category": "pvc-wpc-wall-panels",
+     "catalogue": null,
+     "group": "PVC/WPC Wall Panels",
+     "description": "Alstone pvc/wpc wall panels range, listed on alstoneindia.in. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/pvc-wpc-wall-panels.jpg",
+     "thumbnail": null
+    },
+    {
+     "name": "ASTARIGLAS GP Cast Acrylic Sheet",
+     "designCode": "ASTARIGLAS-ACRYLI-01",
+     "brand": "ASTARIGLAS",
+     "category": "acrylic-sheets",
+     "catalogue": null,
+     "group": "Acrylic Sheets",
+     "description": "ASTARIGLAS acrylic sheets range, listed on astariglas.com. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/acrylic-sheets.jpg",
+     "thumbnail": null
+    },
+    {
+     "name": "ASTARIGLAS LED Sheet",
+     "designCode": "ASTARIGLAS-ACRYLI-02",
+     "brand": "ASTARIGLAS",
+     "category": "acrylic-sheets",
+     "catalogue": null,
+     "group": "Acrylic Sheets",
+     "description": "ASTARIGLAS acrylic sheets range, listed on astariglas.com. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/acrylic-sheets.jpg",
+     "thumbnail": null
+    },
+    {
+     "name": "ASTARIGLAS TESSEMATT",
+     "designCode": "ASTARIGLAS-ACRYLI-03",
+     "brand": "ASTARIGLAS",
+     "category": "acrylic-sheets",
+     "catalogue": null,
+     "group": "Acrylic Sheets",
+     "description": "ASTARIGLAS acrylic sheets range, listed on astariglas.com. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/acrylic-sheets.jpg",
+     "thumbnail": null
+    },
+    {
+     "name": "ASTARIGLAS XT Extruded Acrylic Sheet",
+     "designCode": "ASTARIGLAS-ACRYLI-04",
+     "brand": "ASTARIGLAS",
+     "category": "acrylic-sheets",
+     "catalogue": null,
+     "group": "Acrylic Sheets",
+     "description": "ASTARIGLAS acrylic sheets range, listed on astariglas.com. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/acrylic-sheets.jpg",
+     "thumbnail": null
+    },
+    {
+     "name": "Royale Touche Acrylic Sheets",
+     "designCode": "ROYALE-TOUCH-ACRYLI-01",
+     "brand": "Royale Touche",
+     "category": "acrylic-sheets",
+     "catalogue": null,
+     "group": "Acrylic Sheets",
+     "description": "Royale Touche acrylic sheets range, listed on royaletouche.com. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/acrylic-sheets.jpg",
+     "thumbnail": null
+    },
+    {
+     "name": "Dorby Acrylic Sheets",
+     "designCode": "DORBY-ACRYLI-01",
+     "brand": "Dorby",
+     "category": "acrylic-sheets",
+     "catalogue": null,
+     "group": "Acrylic Sheets",
+     "description": "Dorby acrylic sheets range, listed on dorbypanels.com. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/acrylic-sheets.jpg",
+     "thumbnail": null
+    },
+    {
+     "name": "Dorby Acrylic Mirror Sheets",
+     "designCode": "DORBY-ACRYLI-02",
+     "brand": "Dorby",
+     "category": "acrylic-sheets",
+     "catalogue": null,
+     "group": "Acrylic Sheets",
+     "description": "Dorby acrylic sheets range, listed on dorbypanels.com. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/acrylic-sheets.jpg",
+     "thumbnail": null
+    },
+    {
+     "name": "Dorby High Gloss Acrylic Sheets",
+     "designCode": "DORBY-ACRYLI-03",
+     "brand": "Dorby",
+     "category": "acrylic-sheets",
+     "catalogue": null,
+     "group": "Acrylic Sheets",
+     "description": "Dorby acrylic sheets range, listed on dorbypanels.com. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/acrylic-sheets.jpg",
+     "thumbnail": null
+    },
+    {
+     "name": "RAUKANTEX Edgeband",
+     "designCode": "REHAU-EDGE-B-01",
+     "brand": "REHAU",
+     "category": "edge-banding",
+     "catalogue": null,
+     "group": "Edge Banding",
+     "description": "REHAU edge banding range, listed on rehau.com. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/edge-banding.jpg",
+     "thumbnail": null
+    },
+    {
+     "name": "RAUPROJECT Edgeband",
+     "designCode": "REHAU-EDGE-B-02",
+     "brand": "REHAU",
+     "category": "edge-banding",
+     "catalogue": null,
+     "group": "Edge Banding",
+     "description": "REHAU edge banding range, listed on rehau.com. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/edge-banding.jpg",
+     "thumbnail": null
+    },
+    {
+     "name": "RAUCARP Edgeband",
+     "designCode": "REHAU-EDGE-B-03",
+     "brand": "REHAU",
+     "category": "edge-banding",
+     "catalogue": null,
+     "group": "Edge Banding",
+     "description": "REHAU edge banding range, listed on rehau.com. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/edge-banding.jpg",
+     "thumbnail": null
+    },
+    {
+     "name": "Pegasus Solid Series",
+     "designCode": "PEGASUS-EDGE-B-01",
+     "brand": "Pegasus",
+     "category": "edge-banding",
+     "catalogue": null,
+     "group": "Edge Banding",
+     "description": "Pegasus edge banding range, listed on edgeband.in. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/pegasus-edge-0.jpg",
+     "thumbnail": null
+    },
+    {
+     "name": "Pegasus Wooden Series",
+     "designCode": "PEGASUS-EDGE-B-02",
+     "brand": "Pegasus",
+     "category": "edge-banding",
+     "catalogue": null,
+     "group": "Edge Banding",
+     "description": "Pegasus edge banding range, listed on edgeband.in. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/pegasus-edge-1.jpg",
+     "thumbnail": null
+    },
+    {
+     "name": "Pegasus Super Matt Series",
+     "designCode": "PEGASUS-EDGE-B-03",
+     "brand": "Pegasus",
+     "category": "edge-banding",
+     "catalogue": null,
+     "group": "Edge Banding",
+     "description": "Pegasus edge banding range, listed on edgeband.in. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/pegasus-edge-2.jpg",
+     "thumbnail": null
+    },
+    {
+     "name": "Pegasus Acrylic Edge Band",
+     "designCode": "PEGASUS-EDGE-B-04",
+     "brand": "Pegasus",
+     "category": "edge-banding",
+     "catalogue": null,
+     "group": "Edge Banding",
+     "description": "Pegasus edge banding range, listed on edgeband.in. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/edge-banding.jpg",
+     "thumbnail": null
+    },
+    {
+     "name": "Dorby Edge Bands",
+     "designCode": "DORBY-EDGE-B-01",
+     "brand": "Dorby",
+     "category": "edge-banding",
+     "catalogue": null,
+     "group": "Edge Banding",
+     "description": "Dorby edge banding range, listed on dorbypanels.com. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/edge-banding.jpg",
+     "thumbnail": null
+    },
+    {
+     "name": "Dorby Textured Edge Bands",
+     "designCode": "DORBY-EDGE-B-02",
+     "brand": "Dorby",
+     "category": "edge-banding",
+     "catalogue": null,
+     "group": "Edge Banding",
+     "description": "Dorby edge banding range, listed on dorbypanels.com. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/edge-banding.jpg",
+     "thumbnail": null
+    },
+    {
+     "name": "Veenus PVC Door VD-1525 to VD-1544",
+     "designCode": "VEENUS-PVC-DO-01",
+     "brand": "Veenus",
+     "category": "pvc-doors",
+     "catalogue": null,
+     "group": "PVC Doors",
+     "description": "Veenus pvc doors range, listed on veenuspvcprofiles.in. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/pvc-doors.jpg",
+     "thumbnail": null
+    },
+    {
+     "name": "Veenus PVC Door VD-1545 to VD-1569",
+     "designCode": "VEENUS-PVC-DO-02",
+     "brand": "Veenus",
+     "category": "pvc-doors",
+     "catalogue": null,
+     "group": "PVC Doors",
+     "description": "Veenus pvc doors range, listed on veenuspvcprofiles.in. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/pvc-doors.jpg",
+     "thumbnail": null
+    },
+    {
+     "name": "Veenus PVC Door VD-1570 to VD-1594",
+     "designCode": "VEENUS-PVC-DO-03",
+     "brand": "Veenus",
+     "category": "pvc-doors",
+     "catalogue": null,
+     "group": "PVC Doors",
+     "description": "Veenus pvc doors range, listed on veenuspvcprofiles.in. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/pvc-doors.jpg",
+     "thumbnail": null
+    },
+    {
+     "name": "PVC Flush Door Ivory SPVCFD-01",
+     "designCode": "EUREKA-DOORS-PVC-DO-01",
+     "brand": "Eureka Doors",
+     "category": "pvc-doors",
+     "catalogue": null,
+     "group": "PVC Doors",
+     "description": "Eureka Doors pvc doors range, listed on eurekaindia.com. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/eureka-door.jpg",
+     "thumbnail": null
+    },
+    {
+     "name": "PVC Flush Door Ivory SPVCFD-02",
+     "designCode": "EUREKA-DOORS-PVC-DO-02",
+     "brand": "Eureka Doors",
+     "category": "pvc-doors",
+     "catalogue": null,
+     "group": "PVC Doors",
+     "description": "Eureka Doors pvc doors range, listed on eurekaindia.com. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/eureka-door.jpg",
+     "thumbnail": null
+    },
+    {
+     "name": "PVC Flush Door Ivory SPVCFD-03",
+     "designCode": "EUREKA-DOORS-PVC-DO-03",
+     "brand": "Eureka Doors",
+     "category": "pvc-doors",
+     "catalogue": null,
+     "group": "PVC Doors",
+     "description": "Eureka Doors pvc doors range, listed on eurekaindia.com. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/eureka-door.jpg",
+     "thumbnail": null
+    },
+    {
+     "name": "PVC Panel Door Brown With Ivory SPVCD-04",
+     "designCode": "EUREKA-DOORS-PVC-DO-04",
+     "brand": "Eureka Doors",
+     "category": "pvc-doors",
+     "catalogue": null,
+     "group": "PVC Doors",
+     "description": "Eureka Doors pvc doors range, listed on eurekaindia.com. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/eureka-door.jpg",
+     "thumbnail": null
+    },
+    {
+     "name": "HiTech Premium Door HW-07",
+     "designCode": "HITECH-PVC-DO-01",
+     "brand": "HiTech",
+     "category": "pvc-doors",
+     "catalogue": null,
+     "group": "PVC Doors",
+     "description": "HiTech pvc doors range, listed on hitechindia.co.in. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/hitech-door-0.jpg",
+     "thumbnail": null
+    },
+    {
+     "name": "HiTech Premium Door HW-08",
+     "designCode": "HITECH-PVC-DO-02",
+     "brand": "HiTech",
+     "category": "pvc-doors",
+     "catalogue": null,
+     "group": "PVC Doors",
+     "description": "HiTech pvc doors range, listed on hitechindia.co.in. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/hitech-door-1.jpg",
+     "thumbnail": null
+    },
+    {
+     "name": "HiTech Embossed Door ERD-07",
+     "designCode": "HITECH-PVC-DO-03",
+     "brand": "HiTech",
+     "category": "pvc-doors",
+     "catalogue": null,
+     "group": "PVC Doors",
+     "description": "HiTech pvc doors range, listed on hitechindia.co.in. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/hitech-door-2.jpg",
+     "thumbnail": null
+    },
+    {
+     "name": "HiTech Economy Door RETRO-14",
+     "designCode": "HITECH-PVC-DO-04",
+     "brand": "HiTech",
+     "category": "pvc-doors",
+     "catalogue": null,
+     "group": "PVC Doors",
+     "description": "HiTech pvc doors range, listed on hitechindia.co.in. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/hitech-door-3.jpg",
+     "thumbnail": null
+    },
+    {
+     "name": "Plasopan PVC DPE Series Doors",
+     "designCode": "PLASOPAN-PVC-DO-01",
+     "brand": "Plasopan",
+     "category": "pvc-doors",
+     "catalogue": null,
+     "group": "PVC Doors",
+     "description": "Plasopan pvc doors range, listed on plasopan.com. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/pvc-doors.jpg",
+     "thumbnail": null
+    },
+    {
+     "name": "Plasopan PVC DPC Series Doors",
+     "designCode": "PLASOPAN-PVC-DO-02",
+     "brand": "Plasopan",
+     "category": "pvc-doors",
+     "catalogue": null,
+     "group": "PVC Doors",
+     "description": "Plasopan pvc doors range, listed on plasopan.com. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/pvc-doors.jpg",
+     "thumbnail": null
+    },
+    {
+     "name": "Plasopan PVC DPL Series Doors",
+     "designCode": "PLASOPAN-PVC-DO-03",
+     "brand": "Plasopan",
+     "category": "pvc-doors",
+     "catalogue": null,
+     "group": "PVC Doors",
+     "description": "Plasopan pvc doors range, listed on plasopan.com. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/pvc-doors.jpg",
+     "thumbnail": null
+    },
+    {
+     "name": "GT-1025 Premium Door Skin",
+     "designCode": "DYNA-DOOR-S-01",
+     "brand": "Dyna",
+     "category": "door-skins",
+     "catalogue": null,
+     "group": "Door Skins",
+     "description": "Dyna door skins range, listed on dynaexim.in. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/dyna-door-0.jpg",
+     "thumbnail": null
+    },
+    {
+     "name": "GT-1026 Premium Door Skin",
+     "designCode": "DYNA-DOOR-S-02",
+     "brand": "Dyna",
+     "category": "door-skins",
+     "catalogue": null,
+     "group": "Door Skins",
+     "description": "Dyna door skins range, listed on dynaexim.in. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/dyna-door-1.jpg",
+     "thumbnail": null
+    },
+    {
+     "name": "RM-701 Regular Door Skin",
+     "designCode": "DYNA-DOOR-S-03",
+     "brand": "Dyna",
+     "category": "door-skins",
+     "catalogue": null,
+     "group": "Door Skins",
+     "description": "Dyna door skins range, listed on dynaexim.in. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/dyna-door-2.jpg",
+     "thumbnail": null
+    },
+    {
+     "name": "WG-2001 Wood Grain Door Skin",
+     "designCode": "DYNA-DOOR-S-04",
+     "brand": "Dyna",
+     "category": "door-skins",
+     "catalogue": null,
+     "group": "Door Skins",
+     "description": "Dyna door skins range, listed on dynaexim.in. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/dyna-door-3.jpg",
+     "thumbnail": null
+    },
+    {
+     "name": "Manilam Door Skin Collection",
+     "designCode": "MANILAM-DOOR-S-01",
+     "brand": "Manilam",
+     "category": "door-skins",
+     "catalogue": null,
+     "group": "Door Skins",
+     "description": "Manilam door skins range, listed on manilam.com. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/door-skins.jpg",
+     "thumbnail": null
+    },
+    {
+     "name": "SILKEN Plain WPC Door",
+     "designCode": "SILKEN-WPC-DO-01",
+     "brand": "Silken",
+     "category": "wpc-doors",
+     "catalogue": null,
+     "group": "WPC Doors",
+     "description": "Silken wpc doors range, listed on silkenpvc.in. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/wpc-doors.jpg",
+     "thumbnail": null
+    },
+    {
+     "name": "SILKEN Decorative WPC Door",
+     "designCode": "SILKEN-WPC-DO-02",
+     "brand": "Silken",
+     "category": "wpc-doors",
+     "catalogue": null,
+     "group": "WPC Doors",
+     "description": "Silken wpc doors range, listed on silkenpvc.in. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/wpc-doors.jpg",
+     "thumbnail": null
+    },
+    {
+     "name": "Greenply WPC Doors",
+     "designCode": "GREENPLY-WPC-DO-01",
+     "brand": "Greenply",
+     "category": "wpc-doors",
+     "catalogue": null,
+     "group": "WPC Doors",
+     "description": "Greenply wpc doors range, listed on greenply.com. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/wpc-doors.jpg",
+     "thumbnail": null
+    },
+    {
+     "name": "Maruti WPC Doors",
+     "designCode": "MARUTI-PVC-WPC-DO-01",
+     "brand": "Maruti PVC",
+     "category": "wpc-doors",
+     "catalogue": null,
+     "group": "WPC Doors",
+     "description": "Maruti PVC wpc doors range, listed on marutipvcprofile.com. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/wpc-doors.jpg",
+     "thumbnail": null
+    },
+    {
+     "name": "Terra WPC Door Frame 3 × 2 in",
+     "designCode": "TERRA-PLASTW-DOOR-F-01",
+     "brand": "Terra Plastwood",
+     "category": "door-frames",
+     "catalogue": null,
+     "group": "Door Frames",
+     "description": "Terra Plastwood door frames range, listed on wpcdoorframe.in. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/terra-frame.jpg",
+     "thumbnail": null
+    },
+    {
+     "name": "Terra WPC Door Frame 4 × 2 in",
+     "designCode": "TERRA-PLASTW-DOOR-F-02",
+     "brand": "Terra Plastwood",
+     "category": "door-frames",
+     "catalogue": null,
+     "group": "Door Frames",
+     "description": "Terra Plastwood door frames range, listed on wpcdoorframe.in. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/terra-frame.jpg",
+     "thumbnail": null
+    },
+    {
+     "name": "Terra WPC Door Frame 4 × 2.5 in",
+     "designCode": "TERRA-PLASTW-DOOR-F-03",
+     "brand": "Terra Plastwood",
+     "category": "door-frames",
+     "catalogue": null,
+     "group": "Door Frames",
+     "description": "Terra Plastwood door frames range, listed on wpcdoorframe.in. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/terra-frame.jpg",
+     "thumbnail": null
+    },
+    {
+     "name": "Terra WPC Door Frame 5 × 2.5 in",
+     "designCode": "TERRA-PLASTW-DOOR-F-04",
+     "brand": "Terra Plastwood",
+     "category": "door-frames",
+     "catalogue": null,
+     "group": "Door Frames",
+     "description": "Terra Plastwood door frames range, listed on wpcdoorframe.in. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/terra-frame.jpg",
+     "thumbnail": null
+    },
+    {
+     "name": "Greenply WPC Frames",
+     "designCode": "GREENPLY-DOOR-F-01",
+     "brand": "Greenply",
+     "category": "door-frames",
+     "catalogue": null,
+     "group": "Door Frames",
+     "description": "Greenply door frames range, listed on greenply.com. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/door-frames.jpg",
+     "thumbnail": null
+    },
+    {
+     "name": "E3 Delta Plywood",
+     "designCode": "E3-GROUP-PLYWOO-01",
+     "brand": "E3 Group",
+     "category": "plywood-mdf-boards",
+     "catalogue": null,
+     "group": "Plywood & MDF Boards",
+     "description": "E3 Group plywood & mdf boards range, listed on e3groupindia.com. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/plywood-mdf-boards.jpg",
+     "thumbnail": null
+    },
+    {
+     "name": "E3 Energy Plywood",
+     "designCode": "E3-GROUP-PLYWOO-02",
+     "brand": "E3 Group",
+     "category": "plywood-mdf-boards",
+     "catalogue": null,
+     "group": "Plywood & MDF Boards",
+     "description": "E3 Group plywood & mdf boards range, listed on e3groupindia.com. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/plywood-mdf-boards.jpg",
+     "thumbnail": null
+    },
+    {
+     "name": "E3 Turbo Ply",
+     "designCode": "E3-GROUP-PLYWOO-03",
+     "brand": "E3 Group",
+     "category": "plywood-mdf-boards",
+     "catalogue": null,
+     "group": "Plywood & MDF Boards",
+     "description": "E3 Group plywood & mdf boards range, listed on e3groupindia.com. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/plywood-mdf-boards.jpg",
+     "thumbnail": null
+    },
+    {
+     "name": "Mikasa Decowood Natural Veneers",
+     "designCode": "GREENLAM-DECORA-01",
+     "brand": "Greenlam",
+     "category": "decorative-veneers",
+     "catalogue": null,
+     "group": "Decorative Veneers",
+     "description": "Greenlam decorative veneers range, listed on greenlam.co.in. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/decorative-veneers.jpg",
+     "thumbnail": null
+    },
+    {
+     "name": "Mikasa Decowood Teak Veneers",
+     "designCode": "GREENLAM-DECORA-02",
+     "brand": "Greenlam",
+     "category": "decorative-veneers",
+     "catalogue": null,
+     "group": "Decorative Veneers",
+     "description": "Greenlam decorative veneers range, listed on greenlam.co.in. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/decorative-veneers.jpg",
+     "thumbnail": null
+    },
+    {
+     "name": "Mikasa Decowood Engineered Veneers",
+     "designCode": "GREENLAM-DECORA-03",
+     "brand": "Greenlam",
+     "category": "decorative-veneers",
+     "catalogue": null,
+     "group": "Decorative Veneers",
+     "description": "Greenlam decorative veneers range, listed on greenlam.co.in. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/decorative-veneers.jpg",
+     "thumbnail": null
+    },
+    {
+     "name": "99121 · Oak Terra Classico",
+     "designCode": "ROYALE-TOUCH-DECORA-01",
+     "brand": "Royale Touche",
+     "category": "decorative-veneers",
+     "catalogue": null,
+     "group": "Decorative Veneers",
+     "description": "Royale Touche decorative veneers range, listed on royaletouche.com. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/decorative-veneers.jpg",
+     "thumbnail": null
+    },
+    {
+     "name": "99101 · Parma Goldline Ash",
+     "designCode": "ROYALE-TOUCH-DECORA-02",
+     "brand": "Royale Touche",
+     "category": "decorative-veneers",
+     "catalogue": null,
+     "group": "Decorative Veneers",
+     "description": "Royale Touche decorative veneers range, listed on royaletouche.com. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/decorative-veneers.jpg",
+     "thumbnail": null
+    },
+    {
+     "name": "99107 · Canaletto Light Oak",
+     "designCode": "ROYALE-TOUCH-DECORA-03",
+     "brand": "Royale Touche",
+     "category": "decorative-veneers",
+     "catalogue": null,
+     "group": "Decorative Veneers",
+     "description": "Royale Touche decorative veneers range, listed on royaletouche.com. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/decorative-veneers.jpg",
+     "thumbnail": null
+    },
+    {
+     "name": "99117 · Oak Sandrift Naturale",
+     "designCode": "ROYALE-TOUCH-DECORA-04",
+     "brand": "Royale Touche",
+     "category": "decorative-veneers",
+     "catalogue": null,
+     "group": "Decorative Veneers",
+     "description": "Royale Touche decorative veneers range, listed on royaletouche.com. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/decorative-veneers.jpg",
+     "thumbnail": null
+    },
+    {
+     "name": "Dyed Ash Crown Sand Grey",
+     "designCode": "DURIAN-DECORA-01",
+     "brand": "Durian",
+     "category": "decorative-veneers",
+     "catalogue": null,
+     "group": "Decorative Veneers",
+     "description": "Durian decorative veneers range, listed on durian.in. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/decorative-veneers.jpg",
+     "thumbnail": null
+    },
+    {
+     "name": "Dyed Ash Crown Ice White",
+     "designCode": "DURIAN-DECORA-02",
+     "brand": "Durian",
+     "category": "decorative-veneers",
+     "catalogue": null,
+     "group": "Decorative Veneers",
+     "description": "Durian decorative veneers range, listed on durian.in. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/decorative-veneers.jpg",
+     "thumbnail": null
+    },
+    {
+     "name": "Dyed Figured Sycamore Dusky Grey",
+     "designCode": "DURIAN-DECORA-03",
+     "brand": "Durian",
+     "category": "decorative-veneers",
+     "catalogue": null,
+     "group": "Decorative Veneers",
+     "description": "Durian decorative veneers range, listed on durian.in. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/decorative-veneers.jpg",
+     "thumbnail": null
+    },
+    {
+     "name": "Duro Woodveneers Bohemia",
+     "designCode": "DUROPLY-DECORA-01",
+     "brand": "Duroply",
+     "category": "decorative-veneers",
+     "catalogue": null,
+     "group": "Decorative Veneers",
+     "description": "Duroply decorative veneers range, listed on duroply.in. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/decorative-veneers.jpg",
+     "thumbnail": null
+    },
+    {
+     "name": "Ecoste CLAD-EX 3D Wall Panels",
+     "designCode": "ECOSTE-PVC-WP-01",
+     "brand": "Ecoste",
+     "category": "pvc-wpc-wall-panels",
+     "catalogue": null,
+     "group": "PVC/WPC Wall Panels",
+     "description": "Ecoste pvc/wpc wall panels range, listed on ecoste.in. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/pvc-wpc-wall-panels.jpg",
+     "thumbnail": null
+    },
+    {
+     "name": "Ecoste Deco Decorative Wall Panels",
+     "designCode": "ECOSTE-PVC-WP-02",
+     "brand": "Ecoste",
+     "category": "pvc-wpc-wall-panels",
+     "catalogue": null,
+     "group": "PVC/WPC Wall Panels",
+     "description": "Ecoste pvc/wpc wall panels range, listed on ecoste.in. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/pvc-wpc-wall-panels.jpg",
+     "thumbnail": null
+    },
+    {
+     "name": "Ecoste Ecomax Acoustic Wall Slats",
+     "designCode": "ECOSTE-PVC-WP-03",
+     "brand": "Ecoste",
+     "category": "pvc-wpc-wall-panels",
+     "catalogue": null,
+     "group": "PVC/WPC Wall Panels",
+     "description": "Ecoste pvc/wpc wall panels range, listed on ecoste.in. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/pvc-wpc-wall-panels.jpg",
+     "thumbnail": null
+    },
+    {
+     "name": "Terra WPC Wall Panel",
+     "designCode": "TERRA-PLASTW-PVC-WP-01",
+     "brand": "Terra Plastwood",
+     "category": "pvc-wpc-wall-panels",
+     "catalogue": null,
+     "group": "PVC/WPC Wall Panels",
+     "description": "Terra Plastwood pvc/wpc wall panels range, listed on wpcdoorframe.in. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/terra-wall.jpg",
+     "thumbnail": null
+    },
+    {
+     "name": "Veenus PVC Wall Panels",
+     "designCode": "VEENUS-PVC-WP-01",
+     "brand": "Veenus",
+     "category": "pvc-wpc-wall-panels",
+     "catalogue": null,
+     "group": "PVC/WPC Wall Panels",
+     "description": "Veenus pvc/wpc wall panels range, listed on veenuspvcprofiles.in. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/pvc-wpc-wall-panels.jpg",
+     "thumbnail": null
+    },
+    {
+     "name": "Veenus PVC Louvers 20mm",
+     "designCode": "VEENUS-PVC-WP-02",
+     "brand": "Veenus",
+     "category": "pvc-wpc-wall-panels",
+     "catalogue": null,
+     "group": "PVC/WPC Wall Panels",
+     "description": "Veenus pvc/wpc wall panels range, listed on veenuspvcprofiles.in. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/pvc-wpc-wall-panels.jpg",
+     "thumbnail": null
+    },
+    {
+     "name": "Veenus PVC Louvers 22mm",
+     "designCode": "VEENUS-PVC-WP-03",
+     "brand": "Veenus",
+     "category": "pvc-wpc-wall-panels",
+     "catalogue": null,
+     "group": "PVC/WPC Wall Panels",
+     "description": "Veenus pvc/wpc wall panels range, listed on veenuspvcprofiles.in. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/pvc-wpc-wall-panels.jpg",
+     "thumbnail": null
+    },
+    {
+     "name": "ACRYLUX · Signal Red 1301",
+     "designCode": "SURAJWOOD-ACRYLI-01",
+     "brand": "SurajWood",
+     "category": "acrylic-sheets",
+     "catalogue": null,
+     "group": "Acrylic Sheets",
+     "description": "SurajWood acrylic sheets range, listed on surajwood.com. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/suraj-acrylic-0.jpg",
+     "thumbnail": null
+    },
+    {
+     "name": "ACRYSILK · Cuprous Silk 5006",
+     "designCode": "SURAJWOOD-ACRYLI-02",
+     "brand": "SurajWood",
+     "category": "acrylic-sheets",
+     "catalogue": null,
+     "group": "Acrylic Sheets",
+     "description": "SurajWood acrylic sheets range, listed on surajwood.com. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/suraj-acrylic-1.jpg",
+     "thumbnail": null
+    },
+    {
+     "name": "ACRYMATTE · Anthracite 3322",
+     "designCode": "SURAJWOOD-ACRYLI-03",
+     "brand": "SurajWood",
+     "category": "acrylic-sheets",
+     "catalogue": null,
+     "group": "Acrylic Sheets",
+     "description": "SurajWood acrylic sheets range, listed on surajwood.com. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/suraj-acrylic-2.jpg",
+     "thumbnail": null
+    },
+    {
+     "name": "1032 · Jet Black Acrylic Laminate",
+     "designCode": "OGAAN-ACRYLI-01",
+     "brand": "Ogaan",
+     "category": "acrylic-sheets",
+     "catalogue": null,
+     "group": "Acrylic Sheets",
+     "description": "Ogaan acrylic sheets range, listed on ogaanlam.com. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/ogaan-acrylic-0.jpg",
+     "thumbnail": null
+    },
+    {
+     "name": "1026 · Carbon Grey Acrylic Laminate",
+     "designCode": "OGAAN-ACRYLI-02",
+     "brand": "Ogaan",
+     "category": "acrylic-sheets",
+     "catalogue": null,
+     "group": "Acrylic Sheets",
+     "description": "Ogaan acrylic sheets range, listed on ogaanlam.com. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/ogaan-acrylic-1.jpg",
+     "thumbnail": null
+    },
+    {
+     "name": "1023 · Whisper Grey Acrylic Laminate",
+     "designCode": "OGAAN-ACRYLI-03",
+     "brand": "Ogaan",
+     "category": "acrylic-sheets",
+     "catalogue": null,
+     "group": "Acrylic Sheets",
+     "description": "Ogaan acrylic sheets range, listed on ogaanlam.com. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/ogaan-acrylic-2.jpg",
+     "thumbnail": null
+    },
+    {
+     "name": "4OR Solid Range",
+     "designCode": "4OR-BY-ORIEN-EDGE-B-01",
+     "brand": "4OR by Orient",
+     "category": "edge-banding",
+     "catalogue": null,
+     "group": "Edge Banding",
+     "description": "4OR by Orient edge banding range, listed on edgebandindia.com. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/edge-banding.jpg",
+     "thumbnail": null
+    },
+    {
+     "name": "4OR Wooden Range",
+     "designCode": "4OR-BY-ORIEN-EDGE-B-02",
+     "brand": "4OR by Orient",
+     "category": "edge-banding",
+     "catalogue": null,
+     "group": "Edge Banding",
+     "description": "4OR by Orient edge banding range, listed on edgebandindia.com. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/edge-banding.jpg",
+     "thumbnail": null
+    },
+    {
+     "name": "4OR Acrylic Range",
+     "designCode": "4OR-BY-ORIEN-EDGE-B-03",
+     "brand": "4OR by Orient",
+     "category": "edge-banding",
+     "catalogue": null,
+     "group": "Edge Banding",
+     "description": "4OR by Orient edge banding range, listed on edgebandindia.com. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/edge-banding.jpg",
+     "thumbnail": null
+    },
+    {
+     "name": "4OR Metallic Range",
+     "designCode": "4OR-BY-ORIEN-EDGE-B-04",
+     "brand": "4OR by Orient",
+     "category": "edge-banding",
+     "catalogue": null,
+     "group": "Edge Banding",
+     "description": "4OR by Orient edge banding range, listed on edgebandindia.com. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/edge-banding.jpg",
+     "thumbnail": null
+    },
+    {
+     "name": "E3 Solid Edge Banding",
+     "designCode": "E3-GROUP-EDGE-B-01",
+     "brand": "E3 Group",
+     "category": "edge-banding",
+     "catalogue": null,
+     "group": "Edge Banding",
+     "description": "E3 Group edge banding range, listed on e3groupindia.com. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/edge-banding.jpg",
+     "thumbnail": null
+    },
+    {
+     "name": "E3 Wooden Edge Banding",
+     "designCode": "E3-GROUP-EDGE-B-02",
+     "brand": "E3 Group",
+     "category": "edge-banding",
+     "catalogue": null,
+     "group": "Edge Banding",
+     "description": "E3 Group edge banding range, listed on e3groupindia.com. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/edge-banding.jpg",
+     "thumbnail": null
+    },
+    {
+     "name": "E3 Metallic Edge Banding",
+     "designCode": "E3-GROUP-EDGE-B-03",
+     "brand": "E3 Group",
+     "category": "edge-banding",
+     "catalogue": null,
+     "group": "Edge Banding",
+     "description": "E3 Group edge banding range, listed on e3groupindia.com. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/edge-banding.jpg",
+     "thumbnail": null
+    },
+    {
+     "name": "E3 Fabric Edge Banding",
+     "designCode": "E3-GROUP-EDGE-B-04",
+     "brand": "E3 Group",
+     "category": "edge-banding",
+     "catalogue": null,
+     "group": "Edge Banding",
+     "description": "E3 Group edge banding range, listed on e3groupindia.com. Confirm specifications, price and availability with the brand.",
+     "dimensions": null,
+     "finishes": [
+      "To be confirmed"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#B8A58A",
+     "image": "verified/edge-banding.jpg",
+     "thumbnail": null
+    }
+   ]
+  },
+  {
+   "key": "alpha-design",
+   "name": "Alpha Design",
+   "email": "alpha-design@example.invalid",
+   "gst": null,
+   "enquiryMobile": null,
+   "salesMobile": null,
+   "onboardedDaysAgo": 16,
+   "validForDays": 349,
+   "withIdProof": false,
+   "brands": [
+    {
+     "name": "Catalogue Alpha",
+     "categories": [
+      "laminates"
+     ],
+     "validForDays": 365,
+     "activate": true,
+     "colour": "#8A6E4B",
+     "catalogues": [],
+     "thumbnail": null
+    },
+    {
+     "name": "Catalogue Beta",
+     "categories": [
+      "laminates"
+     ],
+     "validForDays": 365,
+     "activate": true,
+     "colour": "#8A6E4B",
+     "catalogues": [],
+     "thumbnail": null
+    },
+    {
+     "name": "Catalogue Gamma",
+     "categories": [
+      "laminates"
+     ],
+     "validForDays": 365,
+     "activate": true,
+     "colour": "#8A6E4B",
+     "catalogues": [],
+     "thumbnail": null
+    },
+    {
+     "name": "Catalogue Delta",
+     "categories": [
+      "laminates"
+     ],
+     "validForDays": 365,
+     "activate": true,
+     "colour": "#8A6E4B",
+     "catalogues": [],
+     "thumbnail": null
+    },
+    {
+     "name": "Catalogue Epsilon",
+     "categories": [
+      "laminates"
+     ],
+     "validForDays": 365,
+     "activate": true,
+     "colour": "#8A6E4B",
+     "catalogues": [],
+     "thumbnail": null
+    }
+   ],
+   "dealers": [],
+   "products": [
+    {
+     "name": "Woodgrain Oak",
+     "designCode": "ALP-001",
+     "brand": "Catalogue Alpha",
+     "category": "laminates",
+     "catalogue": null,
+     "group": "Natural Woodgrain",
+     "description": "Natural oak-inspired woodgrain design with realistic texture.",
+     "dimensions": "8 ft × 4 ft",
+     "finishes": [
+      "Matte"
+     ],
+     "quantity": null,
+     "discountType": "Percentage",
+     "discountValue": 10,
+     "status": "Draft",
+     "colour": "#C9B79C",
+     "image": "supplied/607.jpg",
+     "thumbnail": "supplied/607-thumb.jpg"
+    },
+    {
+     "name": "Natural Walnut",
+     "designCode": "ALP-002",
+     "brand": "Catalogue Alpha",
+     "category": "laminates",
+     "catalogue": null,
+     "group": "Woodgrain",
+     "description": "Rich walnut finish with warm brown tones and elegant grain patterns.",
+     "dimensions": "8 ft × 4 ft",
+     "finishes": [
+      "Suede"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Draft",
+     "colour": "#C9B79C",
+     "image": "supplied/607.jpg",
+     "thumbnail": "supplied/607-thumb.jpg"
+    },
+    {
+     "name": "Classic Teak",
+     "designCode": "ALP-003",
+     "brand": "Catalogue Alpha",
+     "category": "laminates",
+     "catalogue": null,
+     "group": "Woodgrain",
+     "description": "Classic teak-inspired design suitable for furniture and interior applications.",
+     "dimensions": "8 ft × 4 ft",
+     "finishes": [
+      "Textured"
+     ],
+     "quantity": null,
+     "discountType": "Amount",
+     "discountValue": 150,
+     "status": "Draft",
+     "colour": "#C9B79C",
+     "image": "supplied/607.jpg",
+     "thumbnail": "supplied/607-thumb.jpg"
+    },
+    {
+     "name": "Ash Grey",
+     "designCode": "ALP-004",
+     "brand": "Catalogue Alpha",
+     "category": "laminates",
+     "catalogue": null,
+     "group": "Solid Colour",
+     "description": "Contemporary grey shade for modern and minimal interior spaces.",
+     "dimensions": "8 ft × 4 ft",
+     "finishes": [
+      "Matte"
+     ],
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Draft",
+     "colour": "#C9B79C",
+     "image": "supplied/104.jpg",
+     "thumbnail": "supplied/104-thumb.jpg"
+    },
+    {
+     "name": "Ivory Marble",
+     "designCode": "ALP-005",
+     "brand": "Catalogue Alpha",
+     "category": "laminates",
+     "catalogue": null,
+     "group": "Marble",
+     "description": "Elegant ivory marble pattern with subtle natural-looking veins.",
+     "dimensions": "8 ft × 4 ft",
+     "finishes": [
+      "High Gloss"
+     ],
+     "quantity": null,
+     "discountType": "Percentage",
+     "discountValue": 15,
+     "status": "Draft",
+     "colour": "#C9B79C",
+     "image": "supplied/b-506.jpg",
+     "thumbnail": "supplied/b-506-thumb.jpg"
+    }
+   ]
+  },
+  {
+   "key": "arbor",
+   "name": "Arbor Surfaces",
+   "email": "kavya@arbor.example.invalid",
+   "gst": null,
+   "enquiryMobile": null,
+   "salesMobile": null,
+   "onboardedDaysAgo": 259,
+   "validForDays": 409,
+   "withIdProof": false,
+   "brands": [
+    {
+     "name": "Nordic Living",
+     "categories": [
+      "laminates"
+     ],
+     "validForDays": 365,
+     "activate": true,
+     "colour": "#8A6E4B",
+     "catalogues": [],
+     "thumbnail": null
+    },
+    {
+     "name": "Arbor Studio",
+     "categories": [
+      "laminates"
+     ],
+     "validForDays": 365,
+     "activate": true,
+     "colour": "#8A6E4B",
+     "catalogues": [],
+     "thumbnail": null
+    }
+   ],
+   "dealers": [
+    {
+     "name": "Mitra Decor",
+     "mobile": "+91 90000 21001",
+     "email": "mitra-decor@example.invalid",
+     "code": "DEMO-DLR-081",
+     "address": "25, Demo Avenue, Bengaluru",
+     "brands": [
+      "Nordic Living"
+     ],
+     "pincodes": [
+      "560038"
+     ],
+     "validForDays": 44,
+     "gst": null
+    }
+   ],
+   "products": [
+    {
+     "name": "Nordic Ash 611",
+     "designCode": "PRD-241",
+     "brand": "Nordic Living",
+     "category": "laminates",
+     "catalogue": null,
+     "group": null,
+     "description": null,
+     "dimensions": "1220 × 2440 mm",
+     "finishes": [
+      "Suede"
+     ],
+     "quantity": 84,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#C9B79C",
+     "image": "supplied/607.jpg",
+     "thumbnail": "supplied/607-thumb.jpg"
+    },
+    {
+     "name": "Ivory Linen",
+     "designCode": "PRD-252",
+     "brand": "Nordic Living",
+     "category": "laminates",
+     "catalogue": null,
+     "group": null,
+     "description": null,
+     "dimensions": null,
+     "finishes": null,
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#C9B79C",
+     "image": "supplied/216.jpg",
+     "thumbnail": "supplied/216-thumb.jpg"
+    }
+   ]
+  },
+  {
+   "key": "verde",
+   "name": "Verde Laminates",
+   "email": "verde-laminates@example.invalid",
+   "gst": null,
+   "enquiryMobile": null,
+   "salesMobile": null,
+   "onboardedDaysAgo": 219,
+   "validForDays": 409,
+   "withIdProof": false,
+   "brands": [
+    {
+     "name": "Wood Stories",
+     "categories": [
+      "laminates"
+     ],
+     "validForDays": 365,
+     "activate": true,
+     "colour": "#8A6E4B",
+     "catalogues": [],
+     "thumbnail": null
+    }
+   ],
+   "dealers": [
+    {
+     "name": "Studio Grain",
+     "mobile": "+91 90000 21002",
+     "email": "studio-grain@example.invalid",
+     "code": "DEMO-DLR-067",
+     "address": "26, Demo Avenue, Chennai",
+     "brands": [
+      "Wood Stories"
+     ],
+     "pincodes": [
+      "600020"
+     ],
+     "validForDays": null,
+     "gst": null
+    }
+   ],
+   "products": [
+    {
+     "name": "Forest Walnut 204",
+     "designCode": "PRD-237",
+     "brand": "Wood Stories",
+     "category": "laminates",
+     "catalogue": null,
+     "group": null,
+     "description": null,
+     "dimensions": "1220 × 2440 mm",
+     "finishes": [
+      "Natural"
+     ],
+     "quantity": 16,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Draft",
+     "colour": "#C9B79C",
+     "image": "supplied/607.jpg",
+     "thumbnail": "supplied/607-thumb.jpg"
+    }
+   ]
+  },
+  {
+   "key": "royal",
+   "name": "Royal Laminates Pvt. Ltd.",
+   "email": "royal-laminates-pvt-ltd@example.invalid",
+   "gst": null,
+   "enquiryMobile": null,
+   "salesMobile": null,
+   "onboardedDaysAgo": 77,
+   "validForDays": 288,
+   "withIdProof": false,
+   "brands": [
+    {
+     "name": "Royale Laminates",
+     "categories": [
+      "laminates"
+     ],
+     "validForDays": 365,
+     "activate": true,
+     "colour": "#8A6E4B",
+     "catalogues": [],
+     "thumbnail": null
+    },
+    {
+     "name": "Royale Studio",
+     "categories": [
+      "laminates"
+     ],
+     "validForDays": 365,
+     "activate": true,
+     "colour": "#8A6E4B",
+     "catalogues": [],
+     "thumbnail": null
+    }
+   ],
+   "dealers": [
+    {
+     "name": "Mahesh Décor Hub",
+     "mobile": "+91 90000 20004",
+     "email": "orders@maheshdecor.example",
+     "code": "DLR-204",
+     "address": null,
+     "brands": [
+      "Royale Laminates"
+     ],
+     "pincodes": [
+      "600042"
+     ],
+     "validForDays": null,
+     "gst": null
+    },
+    {
+     "name": "Greenline Surfaces",
+     "mobile": "+91 90000 20188",
+     "email": "sales@greenline.example",
+     "code": "DLR-188",
+     "address": null,
+     "brands": [
+      "Royale Laminates"
+     ],
+     "pincodes": [
+      "600017"
+     ],
+     "validForDays": 288,
+     "gst": null
+    },
+    {
+     "name": "Woodstory Chennai",
+     "mobile": "+91 90000 20176",
+     "email": "hello@woodstory.example",
+     "code": "DLR-176",
+     "address": null,
+     "brands": [
+      "Royale Studio"
+     ],
+     "pincodes": [
+      "600020"
+     ],
+     "validForDays": null,
+     "gst": null
+    }
+   ],
+   "products": [
+    {
+     "name": "Natural Walnut",
+     "designCode": "RW-218",
+     "brand": "Royale Laminates",
+     "category": "laminates",
+     "catalogue": null,
+     "group": null,
+     "description": null,
+     "dimensions": "8 × 4 ft",
+     "finishes": null,
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#C9B79C",
+     "image": "supplied/607.jpg",
+     "thumbnail": "supplied/607-thumb.jpg"
+    },
+    {
+     "name": "Ivory Travertine",
+     "designCode": "RS-044",
+     "brand": "Royale Studio",
+     "category": "laminates",
+     "catalogue": null,
+     "group": null,
+     "description": null,
+     "dimensions": "8 × 4 ft",
+     "finishes": null,
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#C9B79C",
+     "image": "supplied/b-506.jpg",
+     "thumbnail": "supplied/b-506-thumb.jpg"
+    },
+    {
+     "name": "Classic Teak",
+     "designCode": "CT-442",
+     "brand": "Royale Laminates",
+     "category": "laminates",
+     "catalogue": null,
+     "group": null,
+     "description": null,
+     "dimensions": "8 × 4 ft",
+     "finishes": null,
+     "quantity": null,
+     "discountType": null,
+     "discountValue": null,
+     "status": "Published",
+     "colour": "#C9B79C",
+     "image": "supplied/607.jpg",
+     "thumbnail": "supplied/607-thumb.jpg"
+    }
+   ]
+  }
+ ],
+ "banners": [
+  {
+   "name": "Find the finish that makes the room.",
+   "description": "Explore the supplied surface samples and picture them in your room.",
+   "action": "Browse supplied samples",
+   "link": "#designs",
+   "sequence": 1,
+   "expiresInDays": null,
+   "status": "Published",
+   "colour": "#2F4A5A",
+   "image": "interior.jpg"
+  }
+ ],
+ "packages": [
+  {
+   "name": "Room visualization",
+   "description": null,
+   "price": 499,
+   "validityDays": 30
+  },
+  {
+   "name": "Professional custom design",
+   "description": null,
+   "price": 1499,
+   "validityDays": 30
+  }
+ ],
+ "promotions": [
+  {
+   "kind": "PromoCode",
+   "client": "sample-surface",
+   "name": "Sample percentage offer",
+   "discountType": "Percentage",
+   "discountValue": 10,
+   "validForDays": 44,
+   "condition": "Demo offer: minimum 2 sheets; one offer per order.",
+   "product": "104",
+   "catalogue": "Bravia Acrylic"
+  },
+  {
+   "kind": "PromoCode",
+   "client": "sample-surface",
+   "name": "OAK10",
+   "discountType": "Percentage",
+   "discountValue": 10,
+   "validForDays": 11,
+   "condition": "Valid through 28 Nov · minimum order condition not defined",
+   "product": "104",
+   "catalogue": "Bravia Acrylic"
+  },
+  {
+   "kind": "DiscountedRange",
+   "client": "sample-surface",
+   "name": "Sample collection",
+   "discountType": "Percentage",
+   "discountValue": 10,
+   "validForDays": 409,
+   "condition": "Demo offer: minimum 2 sheets; one offer per order.",
+   "product": "104",
+   "catalogue": "Bravia Acrylic"
+  },
+  {
+   "kind": "DiscountedRange",
+   "client": "sample-surface",
+   "name": "Forest Walnut range",
+   "discountType": "Percentage",
+   "discountValue": 10,
+   "validForDays": 18,
+   "condition": "Expires 05 Dec",
+   "product": "104",
+   "catalogue": "Bravia Acrylic"
+  },
+  {
+   "kind": "PromoCode",
+   "client": "sample-surface",
+   "name": "SAMPLE10",
+   "discountType": "Percentage",
+   "discountValue": 10,
+   "validForDays": 90,
+   "condition": "10% off Greenlam laminates. Preview only. Not a live Greenlam promotion; this code cannot be redeemed.",
+   "product": "GREENLAM-LAMINA-01",
+   "catalogue": null
+  }
+ ],
+ "users": [
+  {
+   "name": "Sample Surface sales",
+   "role": "Client Sales",
+   "reference": "client:sample-surface",
+   "email": "sales@sample-surface.example.invalid",
+   "whatsApp": "+91 90000 30001",
+   "modules": [
+    {
+     "key": "overview",
+     "view": true,
+     "add": false,
+     "edit": false
+    }
+   ]
+  },
+  {
+   "name": "Verde sales",
+   "role": "Client Sales",
+   "reference": "client:verde",
+   "email": "sales@verde.example.invalid",
+   "whatsApp": "+91 90000 30002",
+   "modules": [
+    {
+     "key": "overview",
+     "view": true,
+     "add": false,
+     "edit": false
+    }
+   ]
+  }
+ ],
+ "designers": [
+  {
+   "name": "Sample Designer",
+   "employeeId": "SAMPLE-EMP-01",
+   "email": "designer@example.invalid",
+   "whatsApp": "0000000000",
+   "workAreas": [
+    "products"
+   ]
+  }
+ ],
+ "dashboardGrants": [
+  {
+   "userEmail": "sales@sample-surface.example.invalid",
+   "dashboard": "sales-overview",
+   "validForDays": 349
+  },
+  {
+   "userEmail": "sales@verde.example.invalid",
+   "dashboard": "sales-overview",
+   "validForDays": 44
+  }
+ ],
+ "orders": [
+  {
+   "client": "sample-surface",
+   "route": "Dealer",
+   "dealer": "0000000000",
+   "product": "SAMPLE-W01",
+   "quantity": 2,
+   "customer": "Sample Customer",
+   "mobile": null,
+   "address": "24, Demo Avenue, Chennai",
+   "pincode": "600001",
+   "total": 3700,
+   "steps": null
+  },
+  {
+   "client": "sample-surface",
+   "route": "Direct",
+   "dealer": null,
+   "product": "SAMPLE-S02",
+   "quantity": 1,
+   "customer": "Sample Customer",
+   "mobile": null,
+   "address": "24, Demo Avenue, Chennai",
+   "pincode": "600001",
+   "total": 1850,
+   "steps": null
+  },
+  {
+   "client": "royal",
+   "route": "Dealer",
+   "dealer": "+91 90000 20004",
+   "product": "RW-218",
+   "quantity": 12,
+   "customer": "Walk-in customer",
+   "mobile": null,
+   "address": "Fictional delivery address, Velachery, Chennai",
+   "pincode": "600042",
+   "total": 24680,
+   "steps": null
+  },
+  {
+   "client": "royal",
+   "route": "Dealer",
+   "dealer": "+91 90000 20188",
+   "product": "CT-442",
+   "quantity": 8,
+   "customer": "Walk-in customer",
+   "mobile": null,
+   "address": "Fictional delivery address, T Nagar, Chennai",
+   "pincode": "600017",
+   "total": 21760,
+   "steps": [
+    "Confirmed"
+   ]
+  },
+  {
+   "client": "royal",
+   "route": "Direct",
+   "dealer": null,
+   "product": "RS-044",
+   "quantity": 10,
+   "customer": "Meera Krishnan",
+   "mobile": null,
+   "address": "Fictional delivery address, Adyar, Chennai",
+   "pincode": "600020",
+   "total": 38500,
+   "steps": null
+  },
+  {
+   "client": "royal",
+   "route": "Direct",
+   "dealer": null,
+   "product": "RW-218",
+   "quantity": 6,
+   "customer": "Arjun Nair",
+   "mobile": null,
+   "address": "Fictional delivery address, Mylapore, Chennai",
+   "pincode": "600004",
+   "total": 12340,
+   "steps": [
+    "Confirmed"
+   ]
+  },
+  {
+   "client": "royal",
+   "route": "Direct",
+   "dealer": null,
+   "product": "CT-442",
+   "quantity": 4,
+   "customer": "Nila Raman",
+   "mobile": null,
+   "address": "Fictional delivery address, Alwarpet, Chennai",
+   "pincode": "600018",
+   "total": 10880,
+   "steps": [
+    "Confirmed",
+    "PaymentDone"
+   ]
+  },
+  {
+   "client": "arbor",
+   "route": "Dealer",
+   "dealer": "+91 90000 21001",
+   "product": "PRD-241",
+   "quantity": 18,
+   "customer": "Ananya Rao",
+   "mobile": null,
+   "address": "25, Demo Avenue, Bengaluru",
+   "pincode": "560038",
+   "total": null,
+   "steps": null
+  },
+  {
+   "client": "verde",
+   "route": "Dealer",
+   "dealer": "+91 90000 21002",
+   "product": "PRD-237",
+   "quantity": 10,
+   "customer": "Mira Kapoor",
+   "mobile": null,
+   "address": "26, Demo Avenue, Chennai",
+   "pincode": "600020",
+   "total": null,
+   "steps": null
+  },
+  {
+   "client": "arbor",
+   "route": "Dealer",
+   "dealer": "+91 90000 21001",
+   "product": "PRD-252",
+   "quantity": 6,
+   "customer": "Rohan Mehta",
+   "mobile": null,
+   "address": "25, Demo Avenue, Bengaluru",
+   "pincode": "560038",
+   "total": null,
+   "steps": [
+    "Confirmed"
+   ]
+  }
+ ],
+ "designRequests": [
+  {
+   "title": "Living room visualization",
+   "brief": null,
+   "customer": "Sample Customer",
+   "mobile": null,
+   "package": "Room visualization",
+   "designer": "SAMPLE-EMP-01",
+   "status": "InProgress",
+   "image": "requests/living-room.jpg"
+  },
+  {
+   "title": "Warm oak living room",
+   "brief": "Replace the feature wall with warm oak slats and retain the television console. Customer asked for a calm, low-contrast finish.",
+   "customer": "Ananya Rao",
+   "mobile": null,
+   "package": null,
+   "designer": "SAMPLE-EMP-01",
+   "status": "InProgress",
+   "image": "requests/living-room.jpg"
+  },
+  {
+   "title": "Sage kitchen refresh",
+   "brief": "Apply sage cabinetry and a light ash worktop to the supplied image. No acceptance criteria or revision rules are defined.",
+   "customer": "Rohan Mehta",
+   "mobile": null,
+   "package": null,
+   "designer": "SAMPLE-EMP-01",
+   "status": "InProgress",
+   "image": "requests/kitchen.jpg"
+  },
+  {
+   "title": "Walnut wardrobe study",
+   "brief": "Visualise fluted walnut panels on the central wardrobe shutters. Handoff recorded in this browser.",
+   "customer": "Mira Kapoor",
+   "mobile": null,
+   "package": null,
+   "designer": "SAMPLE-EMP-01",
+   "status": "InProgress",
+   "image": "requests/bedroom.jpg"
+  }
+ ],
+ "enquiries": [
+  {
+   "client": "sample-surface",
+   "subject": "Warm woodgrain enquiry",
+   "question": "Is a physical sample available?",
+   "customer": "Sample Customer",
+   "mobile": null,
+   "product": "SAMPLE-W01",
+   "reply": null
+  },
+  {
+   "client": "royal",
+   "subject": "Natural Walnut · RW-218",
+   "question": "Is this finish suitable for kitchen shutters near a hob?",
+   "customer": "Ananya Rao",
+   "mobile": "+91 90000 12345",
+   "product": "RW-218",
+   "reply": null
+  },
+  {
+   "client": "royal",
+   "subject": "Ivory Travertine · RS-044",
+   "question": "Can I see the closest matte alternative in the same colour?",
+   "customer": "Karthik Iyer",
+   "mobile": "+91 90000 33445",
+   "product": "RS-044",
+   "reply": null
+  },
+  {
+   "client": "royal",
+   "subject": "Classic Teak · CT-442",
+   "question": "What sheet size is available?",
+   "customer": "Sample Customer",
+   "mobile": "+91 90000 56789",
+   "product": "CT-442",
+   "reply": "The sample catalogue lists this design in the standard 8 × 4 ft sheet size. Please confirm availability with the assigned Dealer before purchase."
+  },
+  {
+   "client": "arbor",
+   "subject": "Finish availability",
+   "question": "Finish availability: which finishes and sheet sizes are available?",
+   "customer": "Customer",
+   "mobile": null,
+   "product": null,
+   "reply": null
+  }
+ ],
+ "notices": [
+  {
+   "kind": "dealer-follow-up",
+   "subject": "Order ORD-001 is overdue for dealer confirmation.",
+   "recipientName": "Admin",
+   "note": null,
+   "client": "sample-surface"
+  },
+  {
+   "kind": "client-account-created",
+   "subject": "Royale Studio onboarding verification",
+   "recipientName": "Royal Laminates Pvt. Ltd.",
+   "note": "A verification email was simulated for the company representative. Evidence, expiry, and decision owner are not defined in the source flow.",
+   "client": "royal"
+  },
+  {
+   "kind": "client-password-changed",
+   "subject": "Password change recorded",
+   "recipientName": "Royal Laminates Pvt. Ltd.",
+   "note": "This local event demonstrates the password-change notification context. No real account was changed.",
+   "client": "royal"
+  }
+ ],
+ "scenes": [
+  {
+   "name": "Sunlit living room",
+   "roomType": "Living room",
+   "image": "interior.jpg",
+   "hotspots": [
+    {
+     "id": "main",
+     "name": "wall",
+     "surfaceType": "wall",
+     "points": [
+      [
+       0.27,
+       0.23
+      ],
+      [
+       0.57,
+       0.237
+      ],
+      [
+       0.57,
+       0.58
+      ],
+      [
+       0.27,
+       0.552
+      ]
+     ]
+    },
+    {
+     "id": "side-panel",
+     "name": "sideboard panel",
+     "surfaceType": "sideboard panel",
+     "points": [
+      [
+       0.35,
+       0.55
+      ],
+      [
+       0.48,
+       0.55
+      ],
+      [
+       0.48,
+       0.63
+      ],
+      [
+       0.35,
+       0.63
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Soft neutral living room",
+   "roomType": "Living room",
+   "image": "rooms/living-neutral.jpg",
+   "hotspots": [
+    {
+     "id": "main",
+     "name": "wall panel",
+     "surfaceType": "wall panel",
+     "points": [
+      [
+       0.475,
+       0.255
+      ],
+      [
+       0.57,
+       0.255
+      ],
+      [
+       0.57,
+       0.495
+      ],
+      [
+       0.475,
+       0.495
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Garden bedroom",
+   "roomType": "Bedroom",
+   "image": "rooms/bedroom-suite.jpg",
+   "hotspots": [
+    {
+     "id": "main",
+     "name": "wall panel",
+     "surfaceType": "wall panel",
+     "points": [
+      [
+       0.65,
+       0.23
+      ],
+      [
+       0.77,
+       0.23
+      ],
+      [
+       0.77,
+       0.43
+      ],
+      [
+       0.65,
+       0.43
+      ]
+     ]
+    },
+    {
+     "id": "bed-frame",
+     "name": "bed frame",
+     "surfaceType": "bed frame",
+     "points": [
+      [
+       0.405,
+       0.8175
+      ],
+      [
+       1,
+       0.765
+      ],
+      [
+       1,
+       0.849
+      ],
+      [
+       0.405,
+       0.915
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Calm bedroom corner",
+   "roomType": "Bedroom",
+   "image": "rooms/bedroom.jpg",
+   "hotspots": [
+    {
+     "id": "main",
+     "name": "cabinet",
+     "surfaceType": "cabinet",
+     "points": [
+      [
+       0.53,
+       0.6
+      ],
+      [
+       0.71,
+       0.608
+      ],
+      [
+       0.71,
+       0.8
+      ],
+      [
+       0.53,
+       0.782
+      ]
+     ]
+    },
+    {
+     "id": "drawer",
+     "name": "drawer front",
+     "surfaceType": "drawer front",
+     "points": [
+      [
+       0.27,
+       0.55
+      ],
+      [
+       0.5,
+       0.5554
+      ],
+      [
+       0.5,
+       0.64
+      ],
+      [
+       0.27,
+       0.6328
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Classic upholstered bedroom",
+   "roomType": "Bedroom",
+   "image": "rooms/bedroom-neutral.jpg",
+   "hotspots": [
+    {
+     "id": "main",
+     "name": "left cabinet door",
+     "surfaceType": "left cabinet door",
+     "points": [
+      [
+       0.008,
+       0.45558
+      ],
+      [
+       0.083,
+       0.445
+      ],
+      [
+       0.083,
+       0.66825
+      ],
+      [
+       0.008,
+       0.68
+      ]
+     ]
+    },
+    {
+     "id": "right-door",
+     "name": "right cabinet door",
+     "surfaceType": "right cabinet door",
+     "points": [
+      [
+       0.089,
+       0.44075
+      ],
+      [
+       0.169,
+       0.435
+      ],
+      [
+       0.169,
+       0.6489
+      ],
+      [
+       0.089,
+       0.665
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Bright shaker kitchen",
+   "roomType": "Kitchen",
+   "image": "rooms/kitchen.jpg",
+   "hotspots": [
+    {
+     "id": "main",
+     "name": "cabinet",
+     "surfaceType": "cabinet",
+     "points": [
+      [
+       0.28,
+       0.145
+      ],
+      [
+       0.375,
+       0.1499
+      ],
+      [
+       0.375,
+       0.38755
+      ],
+      [
+       0.28,
+       0.38265
+      ]
+     ]
+    },
+    {
+     "id": "right-cabinet",
+     "name": "right cabinet",
+     "surfaceType": "right cabinet",
+     "points": [
+      [
+       0.84,
+       0.68
+      ],
+      [
+       0.97,
+       0.6848
+      ],
+      [
+       0.97,
+       0.92
+      ],
+      [
+       0.84,
+       0.8936
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Modern meeting room",
+   "roomType": "Office",
+   "image": "rooms/office.jpg",
+   "hotspots": [
+    {
+     "id": "main",
+     "name": "wall",
+     "surfaceType": "wall",
+     "points": [
+      [
+       0.65,
+       0.33
+      ],
+      [
+       0.715,
+       0.33
+      ],
+      [
+       0.715,
+       0.47
+      ],
+      [
+       0.65,
+       0.47
+      ]
+     ]
+    },
+    {
+     "id": "cabinet",
+     "name": "storage panel",
+     "surfaceType": "storage panel",
+     "points": [
+      [
+       0.51,
+       0.49
+      ],
+      [
+       0.63,
+       0.49
+      ],
+      [
+       0.63,
+       0.535
+      ],
+      [
+       0.51,
+       0.535
+      ]
+     ]
+    }
+   ]
+  }
+ ]
+}

@@ -101,6 +101,10 @@ export function Visualizer({ place }: { place: Place }) {
   // The photo covers the stage at its own proportions (the approved studio's fit): the scene
   // is sized in pixels so the surfaces, which are fractions of the photo, stay on the photo.
   const aspect = aspects[room.image] ?? 4 / 3
+  // The rooms may still be loading on the first render (no stage yet): size the stage once it
+  // is on screen, not only when the photo's shape changes (the sample living rooms are 4:3,
+  // the default, so that alone never happened and the stage stayed 0 × 0).
+  const loadingRooms = (roomId === null || roomId.startsWith("scene-")) && !sceneRoom && sceneRooms.pending
   useEffect(() => {
     const stage = stageRef.current, scene = sceneRef.current
     if (!stage || !scene) return
@@ -115,7 +119,7 @@ export function Visualizer({ place }: { place: Place }) {
     const observer = new ResizeObserver(fit)
     observer.observe(stage)
     return () => observer.disconnect()
-  }, [aspect])
+  }, [aspect, loadingRooms])
 
   useEffect(() => {
     const update = () => setFullscreen(!!document.fullscreenElement)
@@ -178,7 +182,7 @@ export function Visualizer({ place }: { place: Place }) {
 
   const type = types.find(item => item.images.some(image => image.id === room.id)) ?? types[0]!
   if (designId && !mine && myRooms.pending) return <section className="wrap section"><div className="loading" role="status" aria-label="Loading your room" /></section>
-  if ((roomId === null || roomId.startsWith("scene-")) && !sceneRoom && sceneRooms.pending) return <section className="wrap section"><div className="loading" role="status" aria-label="Loading the rooms" /></section>
+  if (loadingRooms) return <section className="wrap section"><div className="loading" role="status" aria-label="Loading the rooms" /></section>
   return <section className={`visualizer-studio ${materialsOpen ? "" : "materials-closed"} ${panels ? "" : "panels-hidden"}`} aria-label="Interactive room visualizer">
     <h1 className="sr-only">DEKOVINO room visualizer</h1>
     <div ref={stageRef} className="studio-stage"><div ref={sceneRef} className="studio-scene">

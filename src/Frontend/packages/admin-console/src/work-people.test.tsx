@@ -94,10 +94,14 @@ describe("Order console", () => {
     const calls = backend()
     const { user } = renderInApp(<OrderConsole Icon={Icon} />, signedIn)
 
-    const table = await screen.findByRole("region", { name: "Orders" })
-    expect(within(table).getByText("Quote pending")).toBeInTheDocument()
-    await user.click(within(table).getByRole("button", { name: "View details for ORD-0001" }))
-    expect(await screen.findByText(/Placed → Confirmed/)).toBeInTheDocument()
+    const list = await screen.findByRole("region", { name: "Orders" })
+    expect(await within(list).findByText("1 order · Select a row to view details")).toBeInTheDocument()
+    expect(within(list).getByText(/Quote pending/)).toBeInTheDocument()
+    expect(screen.getByText("Select a row")).toBeInTheDocument()
+    await user.click(within(list).getByRole("button", { name: /ORD-0001/ }))
+    const detail = await screen.findByRole("region", { name: "Order ORD-0001" })
+    expect(await within(detail).findByText(/Placed → Confirmed/)).toBeInTheDocument()
+    expect(within(list).getByRole("button", { name: /ORD-0001/ })).toHaveAttribute("aria-current", "true")
 
     await user.selectOptions(screen.getByLabelText("Move to"), "Payment done")
     await user.click(screen.getByRole("button", { name: "Update status" }))
@@ -110,6 +114,9 @@ describe("Order console", () => {
     await user.type(screen.getByLabelText("Note (optional)"), "Truck booked")
     await user.click(screen.getByRole("button", { name: "Update status" }))
     expect(await screen.findByText("ORD-0001 is now out for delivery.")).toBeInTheDocument()
+
+    await user.click(screen.getByRole("button", { name: "Close detail" }))
+    expect(await screen.findByText("Select a row")).toBeInTheDocument()
 
     expect(writes(calls)).toEqual([
       `POST /api/ordering/orders/${order.id}/status {"status":"PaymentDone","note":null}`,
@@ -196,7 +203,7 @@ describe("People", () => {
     const calls = backend()
     const { user } = renderInApp(<DashboardAccessConsole Icon={Icon} />, signedIn)
 
-    await user.click(await screen.findByRole("button", { name: "Grant access" }))
+    await user.click(await screen.findByRole("button", { name: "Add dashboard grant" }))
     await user.selectOptions(screen.getByLabelText("Client"), "Alpha Laminates")
     await waitFor(() => expect(screen.getByLabelText("User")).toBeEnabled())
     await user.selectOptions(screen.getByLabelText("User"), "Alpha Admin (alpha@sample.dekovino.local)")

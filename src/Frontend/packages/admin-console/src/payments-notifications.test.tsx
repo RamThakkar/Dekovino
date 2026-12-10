@@ -123,7 +123,7 @@ describe("Notifications", () => {
     backend()
     const { user } = renderInApp(<NotificationConsole Icon={Icon} />, signedIn)
 
-    await user.click(await screen.findByRole("button", { name: "View details for Dealer follow-up" }))
+    await user.click(await screen.findByRole("button", { name: /Dealer follow-up/ }))
     const deliveries = await screen.findByRole("table", { name: "Deliveries" })
     expect(within(deliveries).getByText("WhatsApp")).toBeInTheDocument()
     expect(within(deliveries).getByText("MSG91: Invalid flow")).toBeInTheDocument()

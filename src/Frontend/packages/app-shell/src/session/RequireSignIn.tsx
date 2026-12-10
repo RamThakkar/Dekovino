@@ -26,7 +26,7 @@ export function RequireSignIn({ options, children }: { options: SignInOptions; c
     return <SessionLoading options={options} />;
   }
   if (status === 'signedOut') {
-    return <SignInPage options={options} />;
+    return options.SignInScreen ? <options.SignInScreen /> : <SignInPage options={options} />;
   }
   if (userQuery.isError) {
     return <SessionProblem options={options} error={userQuery.error} retry={() => void userQuery.refetch()} />;

@@ -1,5 +1,5 @@
 import { vi } from "vitest"
-import { afterEach, beforeEach, describe, expect, it, http, HttpResponse, screen, setupMockServer, waitFor, within } from "@dekovino/testing"
+import { afterEach, beforeEach, delay, describe, expect, it, http, HttpResponse, screen, setupMockServer, waitFor, within } from "@dekovino/testing"
 import { fixtures, renderInApp, testApiBaseUrl as api } from "@dekovino/app-shell/testing"
 import { ThemeProvider } from "@dekovino/app-shell"
 import type { Cart, CustomerOrder, CustomerProfile, DesignLook, DesignRequest, StoreProduct } from "@dekovino/api-client"
@@ -51,6 +51,8 @@ async function hmac(secret: string, text: string) {
 function stubBrowser() {
   vi.stubGlobal("matchMedia", (query: string) => ({ matches: false, media: query, addEventListener: () => undefined, removeEventListener: () => undefined, addListener: () => undefined, removeListener: () => undefined, onchange: null, dispatchEvent: () => false }))
   vi.stubGlobal("scrollTo", () => undefined)
+  // The first home visit offers to register (tested on its own below).
+  sessionStorage.setItem("dk2-welcome-seen", "1")
   // jsdom has no object URLs (the invoice PDF opens from one).
   Object.assign(URL, { createObjectURL: () => "blob:invoice", revokeObjectURL: () => undefined })
 }
@@ -98,6 +100,8 @@ function backend({ cart: startCart = [] as Cart["lines"], current = order(), sce
       return HttpResponse.json({ ...fixtures.tokens(), isNewCustomer: false, profileComplete: true, termsVersion: "2026-01" })
     }),
     http.get(`${api}/api/customer/profile`, () => HttpResponse.json(profile())),
+    http.put(`${api}/api/customer/profile`, async ({ request }) => { calls.push(`profile ${JSON.stringify(await request.json())}`); return HttpResponse.json(profile()) }),
+    http.post(`${api}/api/customer/addresses`, async ({ request }) => { calls.push(`address ${JSON.stringify(await request.json())}`); return HttpResponse.json(profile()) }),
     http.get(`${api}/api/customer/wishlist`, () => HttpResponse.json([])),
     http.get(`${api}/api/customer/cart`, () => HttpResponse.json(cart())),
     http.put(`${api}/api/customer/cart/:id`, async ({ request }) => {
@@ -208,16 +212,24 @@ describe("Customer storefront", () => {
     await user.click(screen.getByRole("button", { name: "Increase quantity" }))
     await user.click(screen.getByRole("button", { name: /Add to cart/ }))
 
-    const sheet = await screen.findByRole("dialog", { name: "Sign in or register" })
+    const sheet = await screen.findByRole("dialog", { name: "Register or continue as guest" })
     await user.type(within(sheet).getByLabelText("Mobile number"), "98200 11001")
-    await user.click(within(sheet).getByRole("button", { name: /Send code/ }))
+    await user.clear(within(sheet).getByLabelText("Address pincode"))
+    await user.type(within(sheet).getByLabelText("Address pincode"), "380009")
+    await user.type(within(sheet).getByLabelText("Name"), "Asha Patel")
+    await user.type(within(sheet).getByLabelText("Address (optional)"), "12 MG Road, Ahmedabad")
+    await user.click(within(sheet).getByRole("button", { name: /^Register/ }))
+    expect(await within(sheet).findByRole("alert")).toHaveTextContent("Accept the terms")
+    await user.click(within(sheet).getByRole("checkbox", { name: /terms/ }))
+    await user.click(within(sheet).getByRole("button", { name: /^Register/ }))
     await user.type(await screen.findByLabelText("Code"), "123456")
-    await user.click(screen.getByRole("checkbox", { name: /terms/ }))
-    await user.click(screen.getByRole("button", { name: /^Sign in/ }))
+    await user.click(screen.getByRole("button", { name: /^Continue/ }))
 
     await waitFor(() => expect(calls).toContain(`cart ${JSON.stringify({ quantity: 2, finish: "Gloss" })}`))
     expect(calls).toContain("code +919820011001")
     expect(calls).toContain(`verify ${JSON.stringify({ mobile: "+919820011001", code: "123456", acceptTerms: true })}`)
+    expect(calls).toContain(`profile ${JSON.stringify({ name: "Asha Patel", email: null })}`)
+    expect(calls).toContain(`address ${JSON.stringify({ label: null, recipientName: "Asha Patel", recipientMobile: "9820011001", line: "12 MG Road, Ahmedabad", city: null, state: null, pincode: "380009", isDefault: true })}`)
     expect(await screen.findByLabelText("Cart with 2 items")).toBeInTheDocument()
   })
 
@@ -233,6 +245,33 @@ describe("Customer storefront", () => {
     await user.click(screen.getByRole("button", { name: /Place order request/ }))
     await waitFor(() => expect(calls).toContain(`checkout ${JSON.stringify({ addressId: address.id, address: null, acceptTerms: true })}`))
     expect(await screen.findByRole("heading", { level: 1, name: "Waiting for dealer confirmation." })).toBeInTheDocument()
+  })
+
+  it("closes the account menu on a click outside it, and signs out to the home page", async () => {
+    backend()
+    server.use(http.post(`${api}/api/auth/logout`, () => new HttpResponse(null, { status: 204 })))
+    const { user } = open("#orders", true)
+    const menu = (await screen.findByLabelText("Account menu")).closest("details")!
+    await user.click(screen.getByLabelText("Account menu"))
+    expect(menu).toHaveAttribute("open")
+    await user.click(document.body)
+    expect(menu).not.toHaveAttribute("open")
+
+    await user.click(screen.getByLabelText("Account menu"))
+    await user.click(await screen.findByRole("button", { name: "Sign out" }))
+    await waitFor(() => expect(location.hash).toBe("#home"))
+    expect(await screen.findByText("Signed out.")).toBeInTheDocument()
+  })
+
+  it("offers to register on the first home visit of a session, and Continue as Guest closes it", async () => {
+    backend()
+    sessionStorage.removeItem("dk2-welcome-seen")
+    const { user } = open("#home")
+    const sheet = await screen.findByRole("dialog", { name: "Register or continue as guest" })
+    expect(within(sheet).getByLabelText("Address pincode")).toBeInTheDocument()
+    await user.click(within(sheet).getByRole("button", { name: "Continue as Guest" }))
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
+    expect(sessionStorage.getItem("dk2-welcome-seen")).toBe("1")
   })
 
   it("shows the 404 page for an address that isn't a page", async () => {
@@ -327,6 +366,17 @@ describe("Customer storefront", () => {
     expect(await screen.findByRole("navigation", { name: "Room types" })).toBeInTheDocument()
     expect(screen.queryByText("Forest green kitchen")).not.toBeInTheDocument()
     expect(screen.queryByRole("button", { name: "Suggested" })).not.toBeInTheDocument()
+  })
+
+  it("sizes the room photo once the rooms have loaded (a slow scene list left the stage empty)", async () => {
+    backend({ scenes: [] })
+    server.use(http.get(`${api}/api/store/scenes`, async () => { await delay(100); return HttpResponse.json([]) }))
+    open("#visualizer")
+    expect(await screen.findByRole("status", { name: "Loading the rooms" })).toBeInTheDocument()
+    await screen.findByRole("navigation", { name: "Room types" })
+    const scene = document.querySelector<HTMLElement>(".studio-scene")!
+    expect(scene.style.width).not.toBe("")
+    expect(scene.style.height).not.toBe("")
   })
 
   it("opens the customer's own room with the designer's pick, and saves a version to the account", async () => {

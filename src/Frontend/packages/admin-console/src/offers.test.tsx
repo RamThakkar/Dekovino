@@ -76,8 +76,7 @@ describe("Promo codes", () => {
     const { user } = renderInApp(<PromotionConsole kind="promo-codes" Icon={Icon} />, signedIn)
 
     const table = await screen.findByRole("region", { name: "Promo codes" })
-    expect(within(table).getByText("PRM-0001")).toBeInTheDocument()
-    expect(within(table).getByText("10%")).toBeInTheDocument()
+    expect(within(table).getByText(/PRM-0001 · .* · 10%/)).toBeInTheDocument()
     await user.selectOptions(screen.getByLabelText("Status"), "Expired")
     await user.selectOptions(screen.getByLabelText("Client"), "Alpha Laminates")
     await waitFor(() => expect(calls.at(-1)).toBe(`GET list ?pageSize=20&pageNumber=1&status=Expired&clientId=${clientId}`))
@@ -183,8 +182,7 @@ describe("Package prices", () => {
     const { user } = renderInApp(<PackageConsole Icon={Icon} />, signedIn)
 
     const table = await screen.findByRole("region", { name: "Packages" })
-    expect(within(table).getByText("₹499")).toBeInTheDocument()
-    expect(within(table).getByText("30 days")).toBeInTheDocument()
+    expect(await within(table).findByText(/₹499 · 30 days/)).toBeInTheDocument()
 
     await user.click(screen.getByRole("button", { name: "Add package" }))
     await user.type(screen.getByLabelText("Package name"), "Pro design")
@@ -202,7 +200,7 @@ describe("Package prices", () => {
 
     history.replaceState(null, "", `#packages?record=${basic.id}`)
     window.dispatchEvent(new HashChangeEvent("hashchange"))
-    await user.click(await screen.findByRole("button", { name: "Edit package" }))
+    await user.click(await screen.findByRole("button", { name: "Edit details" }))
     await user.click(screen.getByLabelText(/^Active/))
     await user.click(screen.getByRole("button", { name: "Save package" }))
     expect(await screen.findByText("Room visualization saved.")).toBeInTheDocument()

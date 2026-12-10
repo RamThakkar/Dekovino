@@ -1,6 +1,5 @@
 import { useBillingMutation, usePackages, type Package, type PackageInput } from "@dekovino/api-client"
 import { QueryState, isMoney, useApi, useListPage, useSession } from "@dekovino/app-shell"
-import { FeedbackTable } from "@dekovino/portal-kit/FeedbackTable"
 import { ModuleTitle } from "@dekovino/portal-kit/ModuleTitle"
 import { SelectControl } from "@dekovino/portal-kit/SelectControl"
 import "@dekovino/portal-kit/catalogue-console.css"
@@ -9,7 +8,8 @@ import "@dekovino/portal-kit/record-toolbar.css"
 import { useState, type FormEvent } from "react"
 import "./admin-console.css"
 import { can } from "./permissions"
-import { AccessRestricted, ConfirmRemove, Facts, InputError, ListPager, optional, text, useHashPlace, useRun, type IconType } from "./shared"
+import { AccessRestricted, ConfirmRemove, InputError, ListPager, optional, text, useHashPlace, useRun, type IconType } from "./shared"
+import { InfoList, Pill, RecordRows, SplitDetail, SplitLayout, SplitList, SplitPlaceholder } from "./split"
 
 export const packagePrice = (item: Package) => item.price.toLocaleString("en-IN", { style: "currency", currency: item.currency, minimumFractionDigits: 0, maximumFractionDigits: 2 })
 
@@ -65,7 +65,7 @@ export function PackageConsole({ Icon }: { Icon: IconType }) {
         <p className="eyebrow">Admin / Platform</p>
         <ModuleTitle Icon={Icon} onBack={() => { if (editing) setEditing(null); else if (place.record) place.go(); else location.hash = "overview" }}
           label={place.record || editing ? "Back to packages" : "Back to dashboard"}>Package prices</ModuleTitle>
-        <p>Set prices and validity periods for custom design packages. Switch a package off to stop new purchases.</p>
+        <p>Set prices and validity periods for custom design packages.</p>
       </div>
       {!place.record && !editing && canAdd && <button type="button" className="catalogue-button" onClick={() => { setEditing("new"); setError("") }}><Icon name="Plus" size={18} />Add package</button>}
     </header>
@@ -83,34 +83,32 @@ export function PackageConsole({ Icon }: { Icon: IconType }) {
           <button type="button" onClick={() => { setEditing(null); setError("") }}>Cancel</button>
         </div>
       </form>
-      : place.record ? <QueryState query={all} label="the package">{() => detail ? <article className="feedback-panel">
-          <h2>{detail.name}</h2>
-          <Facts label="Package details" facts={[
-            ["Package ID", detail.code], ["Price", packagePrice(detail)], ["Valid for", `${detail.validityDays} days`],
-            ["Status", detail.isActive ? "Active" : "Inactive"], ["Description", detail.description ?? "Not provided"],
-          ]} />
-          {canEdit && <div className="feedback-actions">
-            <button type="button" className="catalogue-button" onClick={() => { setEditing(detail); setError("") }}><Icon name="Pencil" size={18} />Edit package</button>
-            <button type="button" onClick={() => setRemoving(true)}><Icon name="Trash2" size={18} />Remove package</button>
-          </div>}
-          {canEdit && removing && <ConfirmRemove name={detail.name} busy={remove.isPending} onCancel={() => setRemoving(false)}
-            onConfirm={() => void run(() => remove.mutateAsync(detail.id), () => `${detail.name} removed.`).then(result => { if (result.ok) place.go() })} />}
-        </article> : <p>This package no longer exists.</p>}</QueryState>
-      : <>
-          <section className="record-toolbar" aria-label="Package filters">
-            <div className="record-toolbar-main catalogue-filters">
-              <label>Search packages<input {...listPage.searchProps} placeholder="Name or package ID" /></label>
-              <label>Status<SelectControl Icon={Icon} value={active} onChange={event => setActive(event.target.value)}><option value="">All statuses</option><option>Active</option><option>Inactive</option></SelectControl></label>
-            </div>
-          </section>
-          <QueryState query={packages} label="the packages">{page => <><FeedbackTable<Package> totalCount={page.totalCount} rows={page.items} Icon={Icon} label="Packages" initialSort="price" onOpen={row => place.go("", row.id)} columns={[
-            { key: "name", label: "Package", value: row => row.name, render: row => <strong className="table-record-name">{row.name}</strong> },
-            { key: "code", label: "Package ID", value: row => row.code },
-            { key: "price", label: "Price", value: row => String(row.price).padStart(12, "0"), render: packagePrice },
-            { key: "days", label: "Valid for", value: row => String(row.validityDays).padStart(4, "0"), render: row => `${row.validityDays} days` },
-            { key: "status", label: "Status", value: row => (row.isActive ? "Active" : "Inactive"), render: row => <span className="table-status" data-status={row.isActive ? "Active" : "Inactive"}>{row.isActive ? "Active" : "Inactive"}</span> },
-          ]} />
-            <ListPager list={listPage} total={page.totalCount} label="packages" busy={packages.isPlaceholderData} /></>}</QueryState>
-        </>}
+      : <SplitLayout>
+          <SplitList label="Packages" title="Package prices" count={packages.data?.totalCount} noun={["package", "packages"]} filters={<>
+            <label>Search packages<input {...listPage.searchProps} placeholder="Search by name or ID" /></label>
+            <label>Status<SelectControl Icon={Icon} value={active} onChange={event => setActive(event.target.value)}><option value="">All statuses</option><option>Active</option><option>Inactive</option></SelectControl></label>
+          </>}>
+            <QueryState query={packages} label="the packages">{page => <>
+              <RecordRows Icon={Icon} selected={place.record} onOpen={id => place.go("", id)} empty="No packages match these filters." rows={page.items.map(row => ({
+                id: row.id, title: row.name, summary: [row.code, packagePrice(row), `${row.validityDays} days`].join(" · "),
+                status: <Pill value={row.isActive ? "Active" : "Inactive"} />,
+              }))} />
+              <ListPager list={listPage} total={page.totalCount} label="packages" busy={packages.isPlaceholderData} />
+            </>}</QueryState>
+          </SplitList>
+          {place.record ? <QueryState query={all} label="the package">{() => detail ? <SplitDetail Icon={Icon} label={`Package ${detail.code}`} title={detail.name} subtitle={detail.code}
+              status={<Pill value={detail.isActive ? "Active" : "Inactive"} />} onClose={() => place.go()}
+              footer={canEdit ? <div className="action-stack">
+                <button type="button" className="catalogue-button" onClick={() => { setEditing(detail); setError("") }}><Icon name="Pencil" size={18} />Edit details</button>
+                {removing ? <ConfirmRemove name={detail.name} busy={remove.isPending} onCancel={() => setRemoving(false)}
+                  onConfirm={() => void run(() => remove.mutateAsync(detail.id), () => `${detail.name} removed.`).then(result => { if (result.ok) place.go() })} />
+                  : <button type="button" onClick={() => setRemoving(true)}>Remove record</button>}
+              </div> : undefined}>
+              <InfoList label="Package details" rows={[
+                ["Price", packagePrice(detail)], ["Valid for", `${detail.validityDays} days`], ["Description", detail.description ?? "Not provided"],
+              ]} />
+            </SplitDetail> : <SplitPlaceholder Icon={Icon} />}</QueryState>
+            : <SplitPlaceholder Icon={Icon} />}
+        </SplitLayout>}
   </section>
 }

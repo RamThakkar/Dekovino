@@ -42,7 +42,7 @@ variable "hosted_zone_id" {
 }
 
 variable "sample_data_password" {
-  description = "Staging only: load the sample data (clients, brands, products, banners, catalogues, orders, accounts) into the empty database, with this password for every sample account. At least 12 characters with an upper-case and a lower-case letter, a digit and a symbol. Empty: no sample data."
+  description = "Staging only: load the approved prototype's data (clients, brands, products with photos, e-catalogue PDFs, rooms, orders, accounts) into the empty database, with this password for every sample account. At least 12 characters with an upper-case and a lower-case letter, a digit and a symbol. Empty: no sample data."
   type        = string
   default     = ""
   sensitive   = true

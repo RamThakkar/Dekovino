@@ -11,9 +11,13 @@ import { completePayment, PaymentCancelled, payOnce } from "./payments"
 import { day, Empty, EmptyPage, FormError, go, Icon, LoadError, Loading, Stepper, Title, money, type Place } from "./ui"
 
 /** Asks guests to sign in before showing their own pages. */
-export function SignInFirst({ title, body }: { title: string; body: string }) {
+/** A page for signed-in customers, shown to a guest: the page's own heading, then a prompt to sign in. */
+export function SignInFirst({ title, body, eyebrow, heading, back = "#account" }: { title: string; body: string; eyebrow?: string; heading?: string; back?: string }) {
   const customer = useCustomer()
-  return <section className="wrap section"><Empty icon="UserRound" title={title} body={body}><button type="button" className="btn" onClick={customer.openSignIn}>Register or sign in</button></Empty></section>
+  return <section className="wrap section">
+    {heading && <><div className="eyebrow">{eyebrow}</div><Title back={back}>{heading}</Title></>}
+    <div style={heading ? { marginTop: 24 } : undefined}><Empty icon="UserRound" title={title} body={body}><button type="button" className="btn" onClick={customer.openSignIn}>Register or sign in</button></Empty></div>
+  </section>
 }
 
 const steps: { status: OrderStatus; label: string }[] = [
@@ -81,7 +85,7 @@ export function CartPage() {
   const api = useApi()
   const customer = useCustomer()
   const cart = useCart(api.customer, customer.signedIn)
-  if (!customer.signedIn) return <SignInFirst title="Your cart is ready for ideas." body="Sign in with your mobile number to add designs and order them." />
+  if (!customer.signedIn) return <SignInFirst eyebrow="Your selection" heading="Cart." back="#home" title="Your cart is ready for ideas." body="Sign in with your mobile number to add designs and order them." />
   if (cart.isPending) return <section className="wrap section"><Loading label="your cart" /></section>
   if (cart.isError) return <section className="wrap section"><LoadError error={cart.error} retry={() => void cart.refetch()} /></section>
   const { lines } = cart.data
@@ -187,7 +191,7 @@ export function Orders() {
   const customer = useCustomer()
   const list = useListPage({ pageSize: 10 })
   const orders = useCustomerOrders(api.customer, customer.signedIn, list.page)
-  if (!customer.signedIn) return <SignInFirst title="Your orders" body="Sign in to see your orders and their status." />
+  if (!customer.signedIn) return <SignInFirst eyebrow="Your orders" heading="Order history." title="No orders yet." body="Sign in to see your orders and their status." />
   return <section className="wrap section">
     <div className="eyebrow">Your orders</div><Title back="#account">Order history.</Title>
     {orders.isPending ? <Loading label="orders" /> : orders.isError ? <LoadError error={orders.error} retry={() => void orders.refetch()} />
