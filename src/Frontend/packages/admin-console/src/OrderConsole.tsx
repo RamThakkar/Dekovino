@@ -1,18 +1,23 @@
-import { useAdminOrder, useAdminOrders, useClients, useOperationsMutation, type OrderRoute, type OrderStatus, type OrderSummary } from "@dekovino/api-client"
+import { useAdminOrder, useAdminOrders, useClients, useOperationsMutation, type OrderRoute, type OrderStatus } from "@dekovino/api-client"
 import { QueryState, isMoney, useApi, useListPage, useSession } from "@dekovino/app-shell"
-import { FeedbackTable } from "@dekovino/portal-kit/FeedbackTable"
 import { SelectControl } from "@dekovino/portal-kit/SelectControl"
-import { useState } from "react"
+import { useState, type ReactNode } from "react"
 import { can } from "./permissions"
-import { AccessRestricted, Facts, Filters, formatDate, Heading, InputError, ListPager, money, optional, Status, useHashPlace, useRun, words, type IconType } from "./shared"
+import { AccessRestricted, formatDate, Heading, InputError, ListPager, money, optional, Status, useHashPlace, useRun, words, type IconType } from "./shared"
 
 const statuses: OrderStatus[] = ["Placed", "Confirmed", "PaymentDone", "OutForDelivery", "Delivered"]
 const statusLabel = (status: OrderStatus) => (status === "PaymentDone" ? "Payment done" : words(status))
+const routes: { value: OrderRoute | ""; label: string }[] = [{ value: "", label: "All" }, { value: "Dealer", label: "Dealer" }, { value: "Direct", label: "Direct" }]
+
+function InfoRow({ label, value }: { label: string; value: ReactNode }) {
+  return <div className="split-info-row"><dt>{label}</dt><dd>{value || "—"}</dd></div>
+}
 
 /**
- * The order console on the API: dealer and direct orders, filtered by route, status, client
- * and overdue; an order's history; set the quoted total and move the order forward (the API
- * allows forward moves only, and payment needs a quote). Follows SuperAdmin.Orders.*.
+ * The order console on the API, laid out like the approved design: route tabs, a list card
+ * (search, status, client and overdue filters, one row per order) and the selected order in a
+ * detail card beside it, with its history and the quote and status actions. The API allows
+ * forward moves only, and payment needs a quote. Follows SuperAdmin.Orders.*.
  */
 export function OrderConsole({ Icon, area = "Admin" }: { Icon: IconType; area?: "Admin" | "Designer" }) {
   const api = useApi()
@@ -39,70 +44,93 @@ export function OrderConsole({ Icon, area = "Admin" }: { Icon: IconType; area?: 
 
   return <section className="shared-catalogue feedback-console">
     <Heading Icon={Icon} eyebrow={`${area} / Buy orders`} title="Order console" description="Track dealer and direct orders, quotes, payment and delivery."
-      back={() => { if (place.record) place.go(); else location.hash = "overview" }} backLabel={place.record ? "Back to orders" : "Back to dashboard"} />
+      back={() => { if (place.record) place.go(); else location.hash = "overview" }} backLabel={place.record ? "Back to list" : "Back to dashboard"} />
+    <div className="feedback-tabs" role="group" aria-label="Order route">{routes.map(item =>
+      <button key={item.label} type="button" aria-pressed={route === item.value} onClick={() => { setRoute(item.value); setStatus(""); place.go() }}>{item.label}</button>)}</div>
     {error && <p role="alert" className="catalogue-error">{error}</p>}
-    {place.record ? <QueryState query={order} label="the order">{() => detail && <article className="feedback-panel">
-        <h2>{detail.summary.code} · {detail.summary.productName}</h2>
-        <Facts label="Order details" facts={[
-          ["Route", detail.summary.route], ["Status", <Status key="s" value={statusLabel(detail.summary.status)} />],
-          ["Waiting for", detail.summary.awaiting === "None" ? "Nobody" : detail.summary.awaiting], ["Overdue", detail.summary.isOverdue ? "Yes" : "No"],
-          ["Client", detail.summary.client.name ?? "Unknown"], ["Dealer", detail.summary.dealer?.name ?? "Direct order"],
-          ["Customer", `${detail.summary.customerName ?? "Unknown"}${detail.customerMobile ? ` · ${detail.customerMobile}` : ""}`],
-          ["Delivery", `${detail.deliveryAddress ?? ""} ${detail.deliveryPincode}`.trim()],
-          ["Product", `${detail.summary.productName} (${detail.summary.designCode})${detail.finish ? ` · ${detail.finish}` : ""}`],
-          ["Quantity", String(detail.summary.confirmedQuantity ?? detail.summary.quantity)], ["Total", money(detail.summary.total, detail.summary.currency)],
-          ["Delivery days", detail.summary.deliveryDays === null ? "Not confirmed" : String(detail.summary.deliveryDays)],
-          ["Placed", formatDate(detail.summary.placedAtUtc)], ["Delivery challan", detail.challanUrl ? <a key="c" href={detail.challanUrl} target="_blank" rel="noreferrer">Open the challan</a> : "Not uploaded"],
-        ]} />
-        <h3>History</h3>
-        <ol className="order-history">{detail.history.map((step, index) => <li key={index}>
-          <strong>{statusLabel(step.from)} → {statusLabel(step.to)}</strong> <small>{formatDate(step.atUtc)}{step.by ? ` · ${step.by}` : ""}</small>{step.note && <p>{step.note}</p>}
-        </li>)}{!detail.history.length && <li>No changes yet.</li>}</ol>
-        {canEdit && detail.summary.status !== "Delivered" && <div className="feedback-grid order-actions">
-          <form className="feedback-confirm" noValidate onSubmit={event => {
-            event.preventDefault()
-            const typed = String(new FormData(event.currentTarget).get("total") ?? "").trim()
-            const total = Number(typed)
-            void run(async () => { if (!isMoney(typed) || !(total > 0)) throw new InputError("Enter a quoted total more than 0, up to ₹10 crore, with at most 2 decimals."); return quote.mutateAsync({ id: detail.summary.id, total }) },
-              () => `The quote for ${detail.summary.code} is saved.`)
-          }}>
-            <label>Quoted total (₹)<input name="total" inputMode="decimal" defaultValue={detail.summary.total ?? ""} /></label>
-            <button type="submit" className="catalogue-button" disabled={quote.isPending}>Save quote</button>
-          </form>
-          <form className="feedback-confirm" noValidate onSubmit={event => {
-            event.preventDefault()
-            const form = new FormData(event.currentTarget)
-            const to = String(form.get("to") ?? "") as OrderStatus
-            void run(async () => { if (!to) throw new InputError("Choose the new status."); return move.mutateAsync({ id: detail.summary.id, to, note: optional(String(form.get("note") ?? "").trim()) }) },
-              result => `${result.summary.code} is now ${statusLabel(result.summary.status).toLowerCase()}.`)
-          }}>
-            <label>Move to<SelectControl Icon={Icon} name="to" defaultValue=""><option value="">Choose the new status</option>
-              {statuses.filter(value => statuses.indexOf(value) > statuses.indexOf(detail.summary.status)).map(value => <option key={value} value={value}>{statusLabel(value)}</option>)}
-            </SelectControl></label>
-            <label>Note (optional)<input name="note" maxLength={500} /></label>
-            <button type="submit" className="catalogue-button" disabled={move.isPending}>Update status</button>
-          </form>
-        </div>}
-      </article>}</QueryState>
-      : <>
-          <Filters label="Order filters">
-            <label>Search orders<input {...listPage.searchProps} placeholder="Order, customer, product or design code" /></label>
-            <label>Route<SelectControl Icon={Icon} value={route} onChange={event => setRoute(event.target.value as OrderRoute | "")}><option value="">Dealer and direct</option><option>Dealer</option><option>Direct</option></SelectControl></label>
-            <label>Status<SelectControl Icon={Icon} value={status} onChange={event => setStatus(event.target.value)}><option value="">All statuses</option>{statuses.map(value => <option key={value} value={value}>{statusLabel(value)}</option>)}</SelectControl></label>
-            <label>Client<SelectControl Icon={Icon} value={clientId} onChange={event => setClientId(event.target.value)}><option value="">All clients</option>{clients.data?.items.map(client => <option key={client.id} value={client.id}>{client.name}</option>)}</SelectControl></label>
-            <label className="feedback-check"><input type="checkbox" checked={overdue} onChange={event => setOverdue(event.target.checked)} /> Overdue only</label>
-          </Filters>
-          <QueryState query={orders} label="the orders">{page => <><FeedbackTable<OrderSummary> totalCount={page.totalCount} rows={page.items} Icon={Icon} label="Orders" initialSort="placed" initialDirection="desc" onOpen={row => place.go("", row.id)} columns={[
-            { key: "code", label: "Order", value: row => row.code, render: row => <strong className="table-record-name">{row.code}</strong> },
-            { key: "route", label: "Route", value: row => row.route },
-            { key: "client", label: "Client", value: row => row.client.name ?? "" },
-            { key: "dealer", label: "Dealer", value: row => row.dealer?.name ?? "" },
-            { key: "product", label: "Product", value: row => `${row.productName} (${row.designCode})` },
-            { key: "total", label: "Total", value: row => String(row.total ?? 0).padStart(12, "0"), render: row => money(row.total, row.currency) },
-            { key: "status", label: "Status", value: row => row.status, render: row => <span><Status value={statusLabel(row.status)} />{row.isOverdue && <small className="order-overdue"> Overdue</small>}</span> },
-            { key: "placed", label: "Placed", value: row => row.placedAtUtc, render: row => formatDate(row.placedAtUtc) },
-          ]} />
-            <ListPager list={listPage} total={page.totalCount} label="orders" busy={orders.isPlaceholderData} /></>}</QueryState>
-        </>}
+    <div className="split-grid">
+      <section className="split-card" aria-label="Orders">
+        <header className="split-card-header">
+          <h2>Orders</h2>
+          <p>{orders.data ? `${orders.data.totalCount} ${orders.data.totalCount === 1 ? "order" : "orders"} · ` : ""}Select a row to view details</p>
+        </header>
+        <div className="split-filters" role="group" aria-label="Order filters">
+          <label>Search orders<input {...listPage.searchProps} placeholder="Search by order, customer, product or design code" /></label>
+          <label>Status<SelectControl Icon={Icon} value={status} onChange={event => setStatus(event.target.value)}><option value="">All statuses</option>{statuses.map(value => <option key={value} value={value}>{statusLabel(value)}</option>)}</SelectControl></label>
+          <label>Client<SelectControl Icon={Icon} value={clientId} onChange={event => setClientId(event.target.value)}><option value="">All clients</option>{clients.data?.items.map(client => <option key={client.id} value={client.id}>{client.name}</option>)}</SelectControl></label>
+          <label className="feedback-check"><input type="checkbox" checked={overdue} onChange={event => setOverdue(event.target.checked)} /> Overdue only</label>
+        </div>
+        <QueryState query={orders} label="the orders">{page => <>
+          {page.items.length ? <ul className="split-list">{page.items.map(row => <li key={row.id}>
+            <button type="button" className="split-row" data-selected={place.record === row.id} aria-current={place.record === row.id ? "true" : undefined} onClick={() => place.go("", row.id)}>
+              <span className="split-row-main"><strong>{row.code} · {row.productName}</strong>
+                <small>{[row.route, row.client.name, row.dealer?.name, row.customerName, money(row.total, row.currency)].filter(Boolean).join(" · ")}</small></span>
+              <span className="split-row-status"><Status value={statusLabel(row.status)} />{row.isOverdue && <small className="order-overdue">Overdue</small>}</span>
+              <Icon name="ChevronRight" size={18} />
+            </button></li>)}</ul>
+            : <p className="split-empty">No orders match these filters.</p>}
+          <ListPager list={listPage} total={page.totalCount} label="orders" busy={orders.isPlaceholderData} />
+        </>}</QueryState>
+      </section>
+
+      {place.record ? <QueryState query={order} label="the order">{() => detail && <section className="split-card split-detail" aria-label={`Order ${detail.summary.code}`}>
+          <header className="split-card-header split-detail-header">
+            <div><h2>{detail.summary.productName}</h2><p>{detail.summary.code}</p></div>
+            <button type="button" className="split-close" aria-label="Close detail" onClick={() => place.go()}><Icon name="X" size={18} /></button>
+          </header>
+          <div className="split-detail-body">
+            <Status value={statusLabel(detail.summary.status)} />
+            <hr />
+            <dl className="split-info-list" aria-label="Order details">
+              <InfoRow label="Route" value={detail.summary.route} />
+              <InfoRow label="Waiting for" value={detail.summary.awaiting === "None" ? "Nobody" : detail.summary.awaiting} />
+              <InfoRow label="Overdue" value={detail.summary.isOverdue ? "Yes" : "No"} />
+              <InfoRow label="Client" value={detail.summary.client.name ?? "Unknown"} />
+              <InfoRow label="Dealer" value={detail.summary.dealer?.name ?? "Direct order"} />
+              <InfoRow label="Customer" value={`${detail.summary.customerName ?? "Unknown"}${detail.customerMobile ? ` · ${detail.customerMobile}` : ""}`} />
+              <InfoRow label="Delivery address" value={`${detail.deliveryAddress ?? ""} ${detail.deliveryPincode}`.trim()} />
+              <InfoRow label="Product" value={`${detail.summary.productName} (${detail.summary.designCode})${detail.finish ? ` · ${detail.finish}` : ""}`} />
+              <InfoRow label="Quantity" value={String(detail.summary.confirmedQuantity ?? detail.summary.quantity)} />
+              <InfoRow label="Total amount" value={money(detail.summary.total, detail.summary.currency)} />
+              <InfoRow label="Delivery days" value={detail.summary.deliveryDays === null ? "Not confirmed" : String(detail.summary.deliveryDays)} />
+              <InfoRow label="Placed" value={formatDate(detail.summary.placedAtUtc)} />
+              <InfoRow label="Delivery challan" value={detail.challanUrl ? <a href={detail.challanUrl} target="_blank" rel="noreferrer">Open the challan</a> : "Not uploaded"} />
+            </dl>
+            <h3>History</h3>
+            <ol className="order-history">{detail.history.map((step, index) => <li key={index}>
+              <strong>{statusLabel(step.from)} → {statusLabel(step.to)}</strong> <small>{formatDate(step.atUtc)}{step.by ? ` · ${step.by}` : ""}</small>{step.note && <p>{step.note}</p>}
+            </li>)}{!detail.history.length && <li>No changes yet.</li>}</ol>
+          </div>
+          {canEdit && detail.summary.status !== "Delivered" && <footer className="split-detail-footer">
+            <form className="split-action" noValidate onSubmit={event => {
+              event.preventDefault()
+              const typed = String(new FormData(event.currentTarget).get("total") ?? "").trim()
+              const total = Number(typed)
+              void run(async () => { if (!isMoney(typed) || !(total > 0)) throw new InputError("Enter a quoted total more than 0, up to ₹10 crore, with at most 2 decimals."); return quote.mutateAsync({ id: detail.summary.id, total }) },
+                () => `The quote for ${detail.summary.code} is saved.`)
+            }}>
+              <label>Quoted total (₹)<input name="total" inputMode="decimal" defaultValue={detail.summary.total ?? ""} /></label>
+              <button type="submit" className="catalogue-button" disabled={quote.isPending}>Save quote</button>
+            </form>
+            <form className="split-action" noValidate onSubmit={event => {
+              event.preventDefault()
+              const form = new FormData(event.currentTarget)
+              const to = String(form.get("to") ?? "") as OrderStatus
+              void run(async () => { if (!to) throw new InputError("Choose the new status."); return move.mutateAsync({ id: detail.summary.id, to, note: optional(String(form.get("note") ?? "").trim()) }) },
+                result => `${result.summary.code} is now ${statusLabel(result.summary.status).toLowerCase()}.`)
+            }}>
+              <label>Move to<SelectControl Icon={Icon} name="to" defaultValue=""><option value="">Choose the new status</option>
+                {statuses.filter(value => statuses.indexOf(value) > statuses.indexOf(detail.summary.status)).map(value => <option key={value} value={value}>{statusLabel(value)}</option>)}
+              </SelectControl></label>
+              <label>Note (optional)<input name="note" maxLength={500} /></label>
+              <button type="submit" className="catalogue-button" disabled={move.isPending}>Update status</button>
+            </form>
+          </footer>}
+        </section>}</QueryState>
+        : <section className="split-card split-detail split-placeholder" aria-label="Details">
+            <header className="split-card-header"><h2>Details</h2><p>Choose a row to review its information and actions.</p></header>
+            <div className="split-placeholder-body"><span className="split-placeholder-icon"><Icon name="MousePointerClick" size={18} /></span><strong>Select a row</strong><small>Its details will appear here.</small></div>
+          </section>}
+    </div>
   </section>
 }
