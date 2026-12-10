@@ -1,14 +1,19 @@
 #!/usr/bin/env bash
 # Deploys one release on the starter server. The "Deploy starter to AWS" workflow runs it
 # through SSM after pushing the images and the web apps:
-#   sudo bash deploy.sh <releases-bucket> <image-tag>
+#   sudo bash deploy.sh <releases-bucket> <image-tag> [reset-data]
 # Steps: files and settings from S3, secrets from Secrets Manager, pull the images, migrate
 # the database (stops here if it fails, the old release keeps running), start the new
 # containers, wait for the API, publish the web apps.
+# reset-data (staging only): before the migration, stops the API and the worker, drops and
+# recreates both databases and deletes every uploaded file in the assets bucket. The API then
+# starts on an empty database, creates the first Super Admin again (SeedAdminPassword) and loads
+# the sample data.
 set -euo pipefail
 
 bucket="${1:?Usage: deploy.sh <releases-bucket> <image-tag>}"
-tag="${2:?Usage: deploy.sh <releases-bucket> <image-tag>}"
+tag="${2:?Usage: deploy.sh <releases-bucket> <image-tag> [reset-data]}"
+reset="${3:-}"
 dir=/opt/dekovino
 mkdir -p "$dir/site"
 cd "$dir"
@@ -42,6 +47,35 @@ chmod 600 secrets.env app.env .env
 echo "== Images $tag"
 aws ecr get-login-password --region "$REGION" | docker login --username AWS --password-stdin "$REGISTRY" >/dev/null
 docker compose pull --quiet api worker redis web
+
+if [ "$reset" = "reset-data" ]; then
+  echo "== Reset staging data"
+  setting() { grep -m1 "^$1=" "$2" | cut -d= -f2- || true; }
+  if [ "$(setting ASPNETCORE_ENVIRONMENT app.env)" != "Staging" ]; then
+    echo "Reset is for staging only; this server runs $(setting ASPNETCORE_ENVIRONMENT app.env)."
+    exit 1
+  fi
+  connection=$(setting ConnectionStrings__Default app.env)
+  db_host=$(sed -n 's/.*Host=\([^;]*\);.*/\1/p' <<< "$connection")
+  db_user=$(sed -n 's/.*Username=\([^;]*\);.*/\1/p' <<< "$connection")
+  db_password=$(setting Database__Password secrets.env)
+  assets=$(setting Storage__S3__BucketName app.env)
+  if [ -z "$db_host" ] || [ -z "$db_user" ] || [ -z "$db_password" ] || [ -z "$assets" ]; then
+    echo "Could not read the database or bucket settings; nothing was reset."
+    exit 1
+  fi
+  docker compose stop api worker || true
+  docker run --rm -e PGPASSWORD="$db_password" postgres:17-alpine \
+    psql "host=$db_host port=5432 dbname=postgres user=$db_user sslmode=require" -v ON_ERROR_STOP=1 \
+    -c 'DROP DATABASE IF EXISTS "Dekovino" WITH (FORCE);' \
+    -c 'DROP DATABASE IF EXISTS "Dekovino_Hangfire" WITH (FORCE);' \
+    -c 'CREATE DATABASE "Dekovino";' \
+    -c 'CREATE DATABASE "Dekovino_Hangfire";'
+  for prefix in public private tmp; do
+    aws s3 rm "s3://$assets/$prefix/" --recursive --only-show-errors
+  done
+  echo "Both databases are empty and the uploaded files are deleted."
+fi
 
 echo "== Database migration"
 docker compose up -d redis

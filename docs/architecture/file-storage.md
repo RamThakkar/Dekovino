@@ -13,7 +13,7 @@ Each kind of upload is a policy under `Storage:UploadPolicies:<purpose>`:
 | `product-image` | 12 MB | JPEG, PNG, WebP | public | `SuperAdmin.Products.Add`/`Edit`, `Client.Catalogue.Manage` |
 | `banner-image` | 12 MB | JPEG, PNG, WebP | public | `SuperAdmin.Banners.Add`/`Edit` |
 | `brand-thumbnail` | 5 MB | JPEG, PNG, WebP | public | `SuperAdmin.Brands.Add` |
-| `e-catalogue` | 10 MB | PDF | public | `SuperAdmin.Catalogues.Add`, `Client.Catalogue.Manage` |
+| `e-catalogue` | 20 MB | PDF | public | `SuperAdmin.Catalogues.Add`, `Client.Catalogue.Manage` |
 | `client-id-proof` | 5 MB | JPEG, PNG, WebP, PDF | private | `SuperAdmin.Clients.Add`/`Edit` |
 | `dealer-id-proof` | 5 MB | JPEG, PNG, WebP, PDF | private | `SuperAdmin.Dealers.Add`/`Edit` |
 

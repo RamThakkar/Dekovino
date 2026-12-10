@@ -14,6 +14,12 @@ name: Deploy starter to AWS
 #   secrets:   TFVARS (the contents of starter.tfvars)
 on:
   workflow_dispatch:
+    inputs:
+      reset_staging_data:
+        description: "Reset staging data: empty the database and uploaded files, then load the prototype data again (staging only; type RESET)"
+        required: false
+        default: ""
+        type: string
 
 permissions:
   id-token: write # OIDC: assume the AWS deploy role without stored keys
@@ -94,6 +100,8 @@ jobs:
           aws s3 sync dist-demo "s3://$bucket/site/$IMAGE_TAG/" --delete --only-show-errors
 
       - name: Deploy on the server
+        env:
+          RESET_INPUT: ${{ inputs.reset_staging_data }}
         run: |
           outputs="$RUNNER_TEMP/outputs.json"
           instance=$(jq -r '.server_instance_id.value' "$outputs")
@@ -108,10 +116,17 @@ jobs:
           done
           [ "$state" = "Online" ] || { echo "::error::The server is not reachable through SSM."; exit 1; }
 
-          commands=$(jq -cn --arg bucket "$bucket" --arg tag "$IMAGE_TAG" '{commands: [
+          # "RESET" in the run form empties the staging database and files first (deploy.sh reset-data).
+          reset=""
+          case "${RESET_INPUT:-}" in
+            "") ;;
+            RESET) reset="reset-data"; echo "::warning::Resetting the staging data: the database and uploaded files are emptied, then the prototype data is loaded." ;;
+            *) echo "::error::To reset the staging data, type RESET (in capitals); leave it empty for a normal deploy."; exit 1 ;;
+          esac
+          commands=$(jq -cn --arg bucket "$bucket" --arg tag "$IMAGE_TAG" --arg reset "$reset" '{commands: [
             "cloud-init status --wait >/dev/null || true",
             "aws s3 cp s3://\($bucket)/deploy/deploy.sh /opt/dekovino/deploy.sh --only-show-errors",
-            "bash /opt/dekovino/deploy.sh \($bucket) \($tag)"
+            "bash /opt/dekovino/deploy.sh \($bucket) \($tag) \($reset)"
           ], executionTimeout: ["1800"]}')
           id=$(aws ssm send-command --instance-ids "$instance" --document-name AWS-RunShellScript \
             --comment "Deploy $IMAGE_TAG" --timeout-seconds 600 --parameters "$commands" \

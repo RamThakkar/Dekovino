@@ -287,7 +287,7 @@ tenant can't use it.
   responses use `Draft`, `Published` or `Expired` (derived).
 
 **E-catalogues**
-- Upload the PDF (purpose `e-catalogue`, 10 MB), then `POST { categoryId, brandId, uploadKey, name? }`.
+- Upload the PDF (purpose `e-catalogue`, 20 MB), then `POST { categoryId, brandId, uploadKey, name? }`.
   `downloadUrl` downloads the file under its name; `productCount` is the Designs column.
 
 **Promo codes and discounted ranges** (one model, `kind` differs)

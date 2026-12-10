@@ -23,7 +23,8 @@ internal sealed record SampleData(
     List<SampleOrder> Orders,
     List<SampleDesignRequest> DesignRequests,
     List<SampleEnquiry> Enquiries,
-    List<SampleNotice> Notices);
+    List<SampleNotice> Notices,
+    List<SampleScene>? Scenes = null);
 
 internal sealed record SampleCategory(string Slug, string Name);
 
@@ -43,12 +44,16 @@ internal sealed record SampleClient(
     List<SampleDealer> Dealers,
     List<SampleProduct> Products);
 
-internal sealed record SampleBrand(string Name, List<string> Categories, int ValidForDays, bool Activate, string Colour, List<SampleCatalogue> Catalogues);
+// File paths (Thumbnail, File, Image) are under the data set's files/ folder; without one a
+// placeholder is generated (a coloured square, a one-page PDF).
 
-internal sealed record SampleCatalogue(string Name, string Category);
+internal sealed record SampleBrand(
+    string Name, List<string> Categories, int ValidForDays, bool Activate, string Colour, List<SampleCatalogue> Catalogues, string? Thumbnail = null);
+
+internal sealed record SampleCatalogue(string Name, string Category, string? File = null);
 
 internal sealed record SampleDealer(
-    string Name, string Mobile, string? Email, string? Code, string? Address, List<string> Brands, List<string> Pincodes, int? ValidForDays);
+    string Name, string Mobile, string? Email, string? Code, string? Address, List<string> Brands, List<string> Pincodes, int? ValidForDays, string? Gst = null);
 
 internal sealed record SampleProduct(
     string Name,
@@ -64,10 +69,12 @@ internal sealed record SampleProduct(
     DiscountType? DiscountType,
     decimal? DiscountValue,
     PublicationStatus Status,
-    string Colour);
+    string Colour,
+    string? Image = null,
+    string? Thumbnail = null);
 
 internal sealed record SampleBanner(
-    string Name, string? Description, string? Action, string? Link, int Sequence, int? ExpiresInDays, PublicationStatus Status, string Colour);
+    string Name, string? Description, string? Action, string? Link, int Sequence, int? ExpiresInDays, PublicationStatus Status, string Colour, string? Image = null);
 
 internal sealed record SamplePackage(string Name, string? Description, decimal Price, int ValidityDays);
 
@@ -102,9 +109,15 @@ internal sealed record SampleOrder(
     decimal? Total,
     List<OrderStatus>? Steps);
 
-internal sealed record SampleDesignRequest(string Title, string? Brief, string Customer, string? Mobile, string? Package, string? Designer, string? Status);
+internal sealed record SampleDesignRequest(
+    string Title, string? Brief, string Customer, string? Mobile, string? Package, string? Designer, string? Status, string? Image = null);
 
 internal sealed record SampleEnquiry(string Client, string Subject, string Question, string Customer, string? Mobile, string? Product, string? Reply);
 
 /// <summary>A logged notice; <see cref="Client"/> (a client key) links it to that client's portal.</summary>
 internal sealed record SampleNotice(string Kind, string Subject, string? RecipientName, string? Note, string? Client = null);
+
+/// <summary>A visualizer room: its photo and the surfaces marked on it (points are 0..1 of the photo), published.</summary>
+internal sealed record SampleScene(string Name, string RoomType, string Image, List<SampleHotspot> Hotspots);
+
+internal sealed record SampleHotspot(string Id, string Name, string? SurfaceType, List<double[]> Points);

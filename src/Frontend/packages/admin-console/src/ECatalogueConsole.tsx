@@ -105,7 +105,7 @@ function UploadForm({ Icon, clientId, onClient, canAdd, busy, onUpload, onError 
     <label>Brand<SelectControl Icon={Icon} value={brandId} onChange={event => setBrandId(event.target.value)}>
       <option value="">{categoryId && !brandChoices.length ? "No brand in this category" : "Choose a brand"}</option>{brandChoices.map(brand => <option key={brand.id} value={brand.id}>{brand.name} ({brand.code})</option>)}
     </SelectControl></label>
-    <label>Catalogue PDF<FileUpload Icon={Icon} aria-label="Catalogue PDF" accept="application/pdf" placeholder="Attach the PDF" helper="PDF only · maximum 10 MB." onChange={event => setFile(event.target.files?.[0] ?? null)} /></label>
+    <label>Catalogue PDF<FileUpload Icon={Icon} aria-label="Catalogue PDF" accept="application/pdf" placeholder="Attach the PDF" helper="PDF only · maximum 20 MB." onChange={event => setFile(event.target.files?.[0] ?? null)} /></label>
     <label>Catalogue name (optional)<input name="name" maxLength={200} placeholder="The file's name" /></label>
     {canAdd && <div className="full feedback-actions">
       <button type="submit" className="catalogue-button" disabled={busy}><Icon name="Upload" size={18} />{busy ? "Uploading…" : "Upload e-catalogue"}</button>

@@ -36,14 +36,18 @@ using Microsoft.Extensions.Options;
 namespace Dekovino.Api.Database.SampleData;
 
 /// <summary>
-/// Loads <c>Database/SampleData/sample-data.json</c> into an empty database (development,
-/// CI and the staging server) so every screen has data to try. It calls the same use-case
+/// Loads a sample data set into an empty database so every screen has data to try:
+/// <c>SampleData:Set</c> = <c>sample</c> (default; development and CI, <c>sample-data.json</c>, the
+/// accounts the API and e2e tests use) or <c>prototype</c> (staging: the approved prototype's
+/// clients, catalogue, rooms and orders with their real images and PDFs, <c>prototype/</c>, built by
+/// scripts/sample-data/build-prototype-data.mjs). It calls the same use-case
 /// services (and validators) the API uses, signed in as the seed Super Administrator, so
 /// sample data obeys every business rule and is audited.
 /// <para>
 /// Runs with <c>Database:SeedSampleData=true</c>, never in Production, and only when no
-/// client exists yet. Sample accounts use <c>SampleData:Password</c>. Files (thumbnails,
-/// product images, PDFs) are generated and uploaded to the configured storage (S3 on AWS).
+/// client exists yet. Sample accounts use <c>SampleData:Password</c>. Files (thumbnails, product
+/// images, PDFs, room photos) are the data set's own, or generated when a record names none, and are
+/// uploaded to the configured storage (S3 on AWS) through the same upload rules as the screens.
 /// The staging logins are listed in docs/guides/staging-logins.md.
 /// </para>
 /// </summary>
@@ -71,7 +75,14 @@ public static partial class SampleDataSeeder
             return;
         }
 
-        var path = Path.Combine(AppContext.BaseDirectory, "Database", "SampleData", "sample-data.json");
+        var set = app.Configuration["SampleData:Set"] ?? "sample";
+        var folder = set switch
+        {
+            "sample" => Path.Combine(AppContext.BaseDirectory, "Database", "SampleData"),
+            "prototype" => Path.Combine(AppContext.BaseDirectory, "Database", "SampleData", "prototype"),
+            _ => throw new InvalidOperationException($"SampleData:Set is '{set}'; use 'sample' or 'prototype'."),
+        };
+        var path = Path.Combine(folder, set == "prototype" ? "prototype-data.json" : "sample-data.json");
         await using var file = File.OpenRead(path);
         var data = await JsonSerializer.DeserializeAsync<SampleData>(file, Json).ConfigureAwait(false)
             ?? throw new InvalidOperationException($"{path} is empty.");
@@ -110,7 +121,7 @@ public static partial class SampleDataSeeder
                 return;
             }
 
-            var seeder = new Run(services, admin.Value, password);
+            var seeder = new Run(services, admin.Value, password, Path.Combine(folder, "files"));
             try
             {
                 await seeder.ExecuteAsync(data).ConfigureAwait(false);
@@ -122,7 +133,7 @@ public static partial class SampleDataSeeder
                 throw;
             }
 
-            LogSeeded(logger, data.Clients.Count, seeder.ProductCount, data.Orders.Count);
+            LogSeeded(logger, set, data.Clients.Count, seeder.ProductCount, data.Orders.Count, seeder.FileCount);
         }
         finally
         {
@@ -159,11 +170,11 @@ public static partial class SampleDataSeeder
     [LoggerMessage(Level = LogLevel.Critical, Message = "Sample data failed to load; the database now holds part of it. Fix the error, drop the database and start again.")]
     private static partial void LogFailed(ILogger logger, Exception exception);
 
-    [LoggerMessage(Level = LogLevel.Information, Message = "Sample data loaded: {Clients} clients, {Products} products, {Orders} orders.")]
-    private static partial void LogSeeded(ILogger logger, int clients, int products, int orders);
+    [LoggerMessage(Level = LogLevel.Information, Message = "Sample data '{Set}' loaded: {Clients} clients, {Products} products, {Orders} orders, {Files} files uploaded.")]
+    private static partial void LogSeeded(ILogger logger, string set, int clients, int products, int orders, int files);
 
     /// <summary>One seeding run: creates records in dependency order and remembers their ids.</summary>
-    private sealed class Run(IServiceProvider services, Guid adminId, string password)
+    private sealed class Run(IServiceProvider services, Guid adminId, string password, string filesRoot)
     {
         private readonly Dictionary<string, Guid> _categories = new(StringComparer.OrdinalIgnoreCase);
         private readonly Dictionary<string, (Guid Id, string Code)> _clients = new(StringComparer.OrdinalIgnoreCase);
@@ -178,6 +189,8 @@ public static partial class SampleDataSeeder
         private DateOnly Today => S<IBusinessCalendar>().Today;
 
         public int ProductCount => _products.Count;
+
+        public int FileCount { get; private set; }
 
         public async Task ExecuteAsync(SampleData data)
         {
@@ -200,7 +213,7 @@ public static partial class SampleDataSeeder
 
             foreach (var b in data.Banners)
             {
-                var image = await StageAsync(S<IOptions<CatalogueOptions>>().Value.BannerImagePurpose, SampleFiles.Png(b.Colour, 1200, 400), $"{b.Name}.png").ConfigureAwait(false);
+                var image = await StageAsync(S<IOptions<CatalogueOptions>>().Value.BannerImagePurpose, b.Image, () => SampleFiles.Png(b.Colour, 1200, 400), $"{b.Name}.png").ConfigureAwait(false);
                 await S<BannerService>().CreateAsync(Valid(new SaveBannerRequest(
                     b.Name, b.Description, b.Action, b.Link, b.Sequence, b.ExpiresInDays is { } d ? Today.AddDays(d) : null, b.Status, image))).ConfigureAwait(false);
             }
@@ -209,6 +222,11 @@ public static partial class SampleDataSeeder
             {
                 var dto = await S<PackageService>().CreateAsync(Valid(new SavePackageRequest(p.Name, p.Description, p.Price, p.ValidityDays))).ConfigureAwait(false);
                 _packages[p.Name] = dto.Id;
+            }
+
+            foreach (var scene in data.Scenes ?? [])
+            {
+                await SeedSceneAsync(scene).ConfigureAwait(false);
             }
 
             foreach (var p in data.Promotions)
@@ -289,7 +307,7 @@ public static partial class SampleDataSeeder
             var catalogue = S<IOptions<CatalogueOptions>>().Value;
             foreach (var b in c.Brands)
             {
-                var thumbnail = await StageAsync(catalogue.BrandThumbnailPurpose, SampleFiles.Png(b.Colour), $"{b.Name}.png").ConfigureAwait(false);
+                var thumbnail = await StageAsync(catalogue.BrandThumbnailPurpose, b.Thumbnail, () => SampleFiles.Png(b.Colour), $"{b.Name}.png").ConfigureAwait(false);
                 var brand = await S<BrandService>().RegisterAsync(client.Id, Valid(new RegisterBrandRequest(
                     b.Name, b.Categories.Select(s => _categories[s]).ToList(), onboarded, Today.AddDays(b.ValidForDays), thumbnail))).ConfigureAwait(false);
                 _brands[(client.Id, b.Name)] = brand.Id;
@@ -301,7 +319,7 @@ public static partial class SampleDataSeeder
 
                 foreach (var cat in b.Catalogues)
                 {
-                    var pdf = await StageAsync(catalogue.ECataloguePurpose, SampleFiles.Pdf(cat.Name), $"{cat.Name}.pdf", "application/pdf").ConfigureAwait(false);
+                    var pdf = await StageAsync(catalogue.ECataloguePurpose, cat.File, () => SampleFiles.Pdf(cat.Name), $"{cat.Name}.pdf", "application/pdf").ConfigureAwait(false);
                     var created = await S<ECatalogueService>().UploadAsync(client.Id, Valid(new UploadECatalogueRequest(
                         _categories[cat.Category], brand.Id, pdf, cat.Name))).ConfigureAwait(false);
                     _catalogues[(client.Id, cat.Name)] = created.Id;
@@ -311,7 +329,7 @@ public static partial class SampleDataSeeder
             foreach (var d in c.Dealers)
             {
                 var dealer = await S<DealerService>().OnboardAsync(client.Id, Valid(new OnboardDealerRequest(
-                    d.Name, d.Mobile, d.Email, d.Code, d.Address, null,
+                    d.Name, d.Mobile, d.Email, d.Code, d.Address, d.Gst,
                     d.Brands.Select(n => _brands[(client.Id, n)]).ToList(), d.Pincodes, onboarded,
                     d.ValidForDays is { } days2 ? Today.AddDays(days2) : null, password, null))).ConfigureAwait(false);
                 _dealers[d.Mobile] = (dealer.Id, dealer.Code);
@@ -319,11 +337,12 @@ public static partial class SampleDataSeeder
 
             foreach (var p in c.Products)
             {
-                var image = await StageAsync(catalogue.ProductImagePurpose, SampleFiles.Png(p.Colour, 600, 600), $"{p.DesignCode}.png").ConfigureAwait(false);
+                var image = await StageAsync(catalogue.ProductImagePurpose, p.Image, () => SampleFiles.Png(p.Colour, 600, 600), $"{p.DesignCode}.png").ConfigureAwait(false);
+                var thumbnail = p.Thumbnail is null ? null : await StageAsync(catalogue.ProductImagePurpose, p.Thumbnail, null, p.Thumbnail).ConfigureAwait(false);
                 var product = await S<ProductService>().CreateAsync(client.Id, Valid(new SaveProductRequest(
                     _categories[p.Category], _brands[(client.Id, p.Brand)], p.Catalogue is null ? null : _catalogues[(client.Id, p.Catalogue)],
                     p.Name, p.DesignCode, p.Group, p.Description, p.Dimensions, p.Finishes, p.Quantity, p.DiscountType, p.DiscountValue,
-                    p.Status, image, null))).ConfigureAwait(false);
+                    p.Status, image, thumbnail))).ConfigureAwait(false);
                 _products[(client.Id, p.DesignCode)] = product;
             }
         }
@@ -346,7 +365,7 @@ public static partial class SampleDataSeeder
         {
             var designs = S<DesignRequestService>();
             var reference = await StageAsync(
-                S<IOptions<EngagementOptions>>().Value.DesignReferencePurpose, SampleFiles.Png("#C9B79C"), $"{d.Title}.png").ConfigureAwait(false);
+                S<IOptions<EngagementOptions>>().Value.DesignReferencePurpose, d.Image, () => SampleFiles.Png("#C9B79C"), $"{d.Title}.png").ConfigureAwait(false);
             var request = await designs.RaiseAsync(Valid(new RaiseDesignRequest(
                 d.Title, d.Brief, d.Customer, d.Mobile, d.Package is null ? null : _packages[d.Package], reference))).ConfigureAwait(false);
 
@@ -361,11 +380,55 @@ public static partial class SampleDataSeeder
             }
         }
 
+        private async Task SeedSceneAsync(SampleScene s)
+        {
+            var scenes = S<RoomSceneService>();
+            var image = await StageAsync(S<IOptions<EngagementOptions>>().Value.SceneImagePurpose, s.Image, null, s.Image).ConfigureAwait(false);
+            var scene = await scenes.CreateAsync(Valid(new CreateRoomSceneRequest(s.Name, s.RoomType, image))).ConfigureAwait(false);
+            var hotspots = s.Hotspots
+                .Select(h => new Hotspot(h.Id, h.Name, h.Points.Select(p => new HotspotPoint(p[0], p[1])).ToList(), [], null, h.SurfaceType))
+                .ToList();
+            await scenes.SaveHotspotsAsync(scene.Id, Valid(new SaveHotspotsRequest(hotspots)), publish: true).ConfigureAwait(false);
+        }
+
+        /// <summary>
+        /// Stages the data set's file at <paramref name="path"/> (under files/), or the generated
+        /// placeholder when the record names none.
+        /// </summary>
+        private async Task<string> StageAsync(string purpose, string? path, Func<byte[]>? placeholder, string fileName, string contentType = "image/png")
+        {
+            if (path is null)
+            {
+                var bytes = placeholder?.Invoke() ?? throw new InvalidOperationException($"No file for {fileName}.");
+                return await StageAsync(purpose, bytes, fileName, contentType).ConfigureAwait(false);
+            }
+
+            var full = Path.GetFullPath(Path.Combine(filesRoot, path));
+            if (!full.StartsWith(Path.GetFullPath(filesRoot), StringComparison.Ordinal) || !File.Exists(full))
+            {
+                throw new FileNotFoundException($"The sample data file '{path}' is missing.", full);
+            }
+
+            await using var stream = File.OpenRead(full);
+            FileCount++;
+            return await S<IFileStorageService>().StageUploadAsync(purpose, stream, Path.GetFileName(full), ContentType(full), adminId.ToString()).ConfigureAwait(false);
+        }
+
         private async Task<string> StageAsync(string purpose, byte[] bytes, string fileName, string contentType = "image/png")
         {
             using var stream = new MemoryStream(bytes);
+            FileCount++;
             return await S<IFileStorageService>().StageUploadAsync(purpose, stream, fileName, contentType, adminId.ToString()).ConfigureAwait(false);
         }
+
+        private static string ContentType(string path) => Path.GetExtension(path).ToLowerInvariant() switch
+        {
+            ".jpg" or ".jpeg" => "image/jpeg",
+            ".png" => "image/png",
+            ".webp" => "image/webp",
+            ".pdf" => "application/pdf",
+            var other => throw new InvalidOperationException($"No content type for '{other}' files ({path})."),
+        };
 
         /// <summary>Runs the request's validator, as the endpoint filter would.</summary>
         private T Valid<T>(T request)

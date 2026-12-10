@@ -93,7 +93,7 @@ export const FILE_RULES = {
   image: { types: IMAGES, maxBytes: 12 * MB, label: "a JPG, PNG or WebP image up to 12 MB" },
   thumbnail: { types: IMAGES, maxBytes: 5 * MB, label: "a JPG, PNG or WebP image up to 5 MB" },
   idProof: { types: [...IMAGES, "application/pdf"], maxBytes: 5 * MB, label: "a JPG, PNG, WebP or PDF file up to 5 MB" },
-  pdf: { types: ["application/pdf"], maxBytes: 10 * MB, label: "a PDF up to 10 MB" },
+  pdf: { types: ["application/pdf"], maxBytes: 20 * MB, label: "a PDF up to 20 MB" },
 } as const satisfies Record<string, FileRule>
 
 /** The reason a chosen file is refused, or null when it fits the rule. */
