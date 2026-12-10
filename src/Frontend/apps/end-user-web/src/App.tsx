@@ -1,6 +1,6 @@
 import { useUnreadNotificationCount } from "@dekovino/api-client"
 import { ErrorPage, useApi, useSession, useTheme } from "@dekovino/app-shell"
-import { useEffect, useState, type MouseEvent, type ReactNode } from "react"
+import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react"
 import { Account, AccountDetails, CustomDesigns, Enquiries, Help, Notifications, PinSheet, Saved } from "./account"
 import { CategoryBrandPage, CategoryPage, Catalogues, Categories, Designs, Home, ProductPage } from "./browse"
 import { CustomerProvider, useCustomer } from "./customer"
@@ -41,6 +41,15 @@ function Header({ route, onPin }: { route: string; onPin: () => void }) {
   const customer = useCustomer()
   const { setTheme } = useTheme()
   const theme = useResolvedTheme()
+  // The account menu closes on a click or tap outside it, on Escape, and when the page changes.
+  const accountMenu = useRef<HTMLDetailsElement>(null)
+  useEffect(() => {
+    const outside = (event: PointerEvent) => { if (!accountMenu.current?.contains(event.target as Node)) accountMenu.current?.removeAttribute("open") }
+    const escape = (event: KeyboardEvent) => { if (event.key === "Escape" && accountMenu.current?.open) { accountMenu.current.open = false; accountMenu.current.querySelector("summary")?.focus() } }
+    const page = () => accountMenu.current?.removeAttribute("open")
+    document.addEventListener("pointerdown", outside); document.addEventListener("keydown", escape); addEventListener("hashchange", page)
+    return () => { document.removeEventListener("pointerdown", outside); document.removeEventListener("keydown", escape); removeEventListener("hashchange", page) }
+  }, [])
   const menu = (event: MouseEvent<HTMLElement>) => { if ((event.target as HTMLElement).closest("a,button")) (event.currentTarget.closest("details") as HTMLDetailsElement | null)?.removeAttribute("open") }
   return <header className="site-header">
     <div className="wrap header-main">
@@ -55,7 +64,7 @@ function Header({ route, onPin }: { route: string; onPin: () => void }) {
         <a href="#saved" className="icon-button desktop-only" aria-label="Wishlist" title="Wishlist"><Icon name="Heart" /></a>
         <a href="#cart" className="icon-button" aria-label={`Cart with ${customer.cartCount} items`}><Icon name="ShoppingBag" />{customer.cartCount > 0 && <span className="badge">{customer.cartCount}</span>}</a>
         <button type="button" className="icon-button" aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} theme`} onClick={() => setTheme(theme === "dark" ? "light" : "dark")}><Icon name={theme === "dark" ? "Sun" : "Moon"} /></button>
-        <details className="account-menu">
+        <details className="account-menu" ref={accountMenu}>
           <summary aria-label="Account menu" title="Account"><Icon name="UserRound" size={20} /></summary>
           <div className="account-menu-panel" onClick={menu}>
             <div className="account-menu-identity"><span><Icon name="UserRound" size={20} /></span><div><strong>{customer.profile?.name ?? (customer.signedIn ? customer.profile?.mobile ?? "Customer" : "Guest")}</strong><small>Customer</small></div></div>

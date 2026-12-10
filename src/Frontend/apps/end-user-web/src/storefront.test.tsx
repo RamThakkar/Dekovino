@@ -235,6 +235,22 @@ describe("Customer storefront", () => {
     expect(await screen.findByRole("heading", { level: 1, name: "Waiting for dealer confirmation." })).toBeInTheDocument()
   })
 
+  it("closes the account menu on a click outside it, and signs out to the home page", async () => {
+    backend()
+    server.use(http.post(`${api}/api/auth/logout`, () => new HttpResponse(null, { status: 204 })))
+    const { user } = open("#orders", true)
+    const menu = (await screen.findByLabelText("Account menu")).closest("details")!
+    await user.click(screen.getByLabelText("Account menu"))
+    expect(menu).toHaveAttribute("open")
+    await user.click(document.body)
+    expect(menu).not.toHaveAttribute("open")
+
+    await user.click(screen.getByLabelText("Account menu"))
+    await user.click(await screen.findByRole("button", { name: "Sign out" }))
+    await waitFor(() => expect(location.hash).toBe("#home"))
+    expect(await screen.findByText("Signed out.")).toBeInTheDocument()
+  })
+
   it("shows the 404 page for an address that isn't a page", async () => {
     backend()
     open("#no-such-page")

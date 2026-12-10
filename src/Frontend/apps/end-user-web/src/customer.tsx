@@ -1,7 +1,7 @@
 import { useCart, useCustomerMutation, useCustomerProfile, useWishlist, type CustomerProfile } from "@dekovino/api-client"
 import { fieldError, formError, isEmail, useApi, useNotify, useSession } from "@dekovino/app-shell"
 import { createContext, use, useCallback, useMemo, useState, type FormEvent, type ReactNode } from "react"
-import { FormError, Icon, Sheet } from "./ui"
+import { FormError, go, Icon, Sheet } from "./ui"
 
 const PIN_KEY = "dk2-pin"
 
@@ -57,7 +57,8 @@ export function CustomerProvider({ children }: { children: ReactNode }) {
     profile: profile.data,
     whenSignedIn,
     openSignIn: () => { setPending(null); setAsking(true) },
-    signOut: async () => { await session.signOut(); notify.success("Signed out.") },
+    // Back to the home page: the customer's own pages (orders, account) need a sign-in.
+    signOut: async () => { await session.signOut(); go("home"); window.scrollTo({ top: 0 }); notify.success("Signed out.") },
     pin,
     setPin: (next: string) => { localStorage.setItem(PIN_KEY, next); setPinState(next) },
     isSaved: (id: string) => !!wishlist.data?.some(item => item.productId === id),
