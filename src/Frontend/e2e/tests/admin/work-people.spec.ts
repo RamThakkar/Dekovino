@@ -76,7 +76,9 @@ test("ADM-OPS-001 The order console lists the orders the API returns", async () 
   await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible()
 
   await open("orders")
-  const listed = await json<Paged<{ code: string }>>("/api/ordering/orders?pageSize=100")
+  // The console opens on dealer orders; this run's order is a direct one.
+  await page.getByRole("button", { name: "Direct", exact: true }).click()
+  const listed = await json<Paged<{ code: string }>>("/api/ordering/orders?route=Direct&pageSize=100")
   const table = page.getByRole("region", { name: "Orders", exact: true })
   await expect(table).toContainText(`${listed.totalCount} ${listed.totalCount === 1 ? "order" : "orders"} · Select a row to view details`)
   await expect(table).toContainText(made.orderCode)
@@ -174,7 +176,7 @@ test("ADM-PPL-003 Dashboard access: grant the sample company a dashboard until n
   const clients = await json<Paged<{ id: string; name: string }>>("/api/partners/clients?pageSize=100")
 
   await open("access")
-  await page.getByRole("button", { name: "Grant access" }).click()
+  await page.getByRole("button", { name: "Add dashboard grant" }).click()
   await dropdown(/^Client/).selectOption({ label: clients.items.find(item => item.id === made.alphaClientId)!.name })
   await dropdown(/^User/).selectOption({ value: made.alphaUserId })
   await dropdown(/^Dashboard/).selectOption({ value: free!.key })

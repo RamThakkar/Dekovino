@@ -203,7 +203,7 @@ describe("People", () => {
     const calls = backend()
     const { user } = renderInApp(<DashboardAccessConsole Icon={Icon} />, signedIn)
 
-    await user.click(await screen.findByRole("button", { name: "Grant access" }))
+    await user.click(await screen.findByRole("button", { name: "Add dashboard grant" }))
     await user.selectOptions(screen.getByLabelText("Client"), "Alpha Laminates")
     await waitFor(() => expect(screen.getByLabelText("User")).toBeEnabled())
     await user.selectOptions(screen.getByLabelText("User"), "Alpha Admin (alpha@sample.dekovino.local)")

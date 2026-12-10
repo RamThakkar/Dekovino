@@ -1,10 +1,10 @@
 import { useDesigners, usePeopleMutation, useWorkAreas, type Designer, type DesignerInput } from "@dekovino/api-client"
 import { QueryState, isEmail, isPhone, passwordProblem, useApi, useListPage, useSession } from "@dekovino/app-shell"
-import { FeedbackTable } from "@dekovino/portal-kit/FeedbackTable"
 import { PasswordInput } from "@dekovino/portal-kit/PasswordInput"
 import { useState, type FormEvent } from "react"
 import { can } from "./permissions"
-import { AccessRestricted, ConfirmRemove, Facts, Filters, Heading, InputError, ListPager, optional, Status, text, useHashPlace, useRun, type IconType } from "./shared"
+import { AccessRestricted, ConfirmRemove, Heading, InputError, ListPager, optional, text, useHashPlace, useRun, type IconType } from "./shared"
+import { InfoList, Pill, RecordRows, SplitDetail, SplitLayout, SplitList, SplitPlaceholder } from "./split"
 
 /**
  * Designer access on the API: add designers, choose their work areas (each grants the admin
@@ -79,31 +79,33 @@ export function DesignerConsole({ Icon }: { Icon: IconType }) {
           <button type="button" onClick={() => { setEditing(null); setError("") }}>Cancel</button>
         </div>
       </form>
-      : place.record ? <QueryState query={all} label="the designer">{() => detail ? <article className="feedback-panel">
-          <h2>{detail.name}</h2>
-          <Facts label="Designer details" facts={[
-            ["Employee ID", detail.employeeId ?? "None"], ["Email", detail.email ?? "None (can't sign in)"], ["WhatsApp", detail.whatsApp ?? "None"],
-            ["Work areas", detail.workAreas.map(item => item.label).join(", ")], ["Status", <Status key="s" value={detail.status} />],
-          ]} />
-          {canEdit && <div className="feedback-actions">
-            <button type="button" className="catalogue-button" onClick={() => { setEditing(detail); setError("") }}><Icon name="Pencil" size={18} />Edit designer</button>
-            <button type="button" disabled={access.isPending} onClick={() => void run(() => access.mutateAsync({ id: detail.id, revoke: detail.status === "Active" }),
-              () => `${detail.name}'s access is ${detail.status === "Active" ? "revoked" : "restored"}.`)}>{detail.status === "Active" ? "Revoke access" : "Restore access"}</button>
-            <button type="button" onClick={() => setRemoving(true)}><Icon name="Trash2" size={18} />Remove designer</button>
-          </div>}
-          {canEdit && removing && <ConfirmRemove name={detail.name} busy={remove.isPending} onCancel={() => setRemoving(false)}
-            onConfirm={() => void run(() => remove.mutateAsync(detail.id), () => `${detail.name} removed.`).then(result => { if (result.ok) place.go() })} />}
-        </article> : <p>This designer no longer exists.</p>}</QueryState>
-      : <>
-          <Filters label="Designer filters"><label>Search designers<input {...listPage.searchProps} placeholder="Name, employee ID or email" /></label></Filters>
-          <QueryState query={designers} label="the designers">{page => <><FeedbackTable<Designer> totalCount={page.totalCount} rows={page.items} Icon={Icon} label="Designers" onOpen={row => place.go("", row.id)} columns={[
-            { key: "name", label: "Name", value: row => row.name, render: row => <strong className="table-record-name">{row.name}</strong> },
-            { key: "employee", label: "Employee ID", value: row => row.employeeId ?? "" },
-            { key: "email", label: "Email", value: row => row.email ?? "" },
-            { key: "areas", label: "Work areas", value: row => row.workAreas.map(item => item.label).join(", ") },
-            { key: "status", label: "Status", value: row => row.status, render: row => <Status value={row.status} /> },
-          ]} />
-            <ListPager list={listPage} total={page.totalCount} label="designers" busy={designers.isPlaceholderData} /></>}</QueryState>
-        </>}
+      : <SplitLayout>
+          <SplitList label="Designers" title="Designer access" count={designers.data?.totalCount} noun={["designer", "designers"]}
+            filters={<label className="split-filters-wide">Search designers<input {...listPage.searchProps} placeholder="Search by name or ID" /></label>}>
+            <QueryState query={designers} label="the designers">{page => <>
+              <RecordRows Icon={Icon} selected={place.record} onOpen={id => place.go("", id)} empty="No designers match this search." rows={page.items.map(row => ({
+                id: row.id, title: row.name, summary: [row.employeeId, row.email, row.workAreas.map(item => item.label).join(", ")].filter(Boolean).join(" · "),
+                status: <Pill value={row.status} />,
+              }))} />
+              <ListPager list={listPage} total={page.totalCount} label="designers" busy={designers.isPlaceholderData} />
+            </>}</QueryState>
+          </SplitList>
+          {place.record ? <QueryState query={all} label="the designer">{() => detail ? <SplitDetail Icon={Icon} label={`Designer ${detail.name}`} title={detail.name} subtitle={detail.employeeId ?? ""}
+              status={<Pill value={detail.status} />} onClose={() => place.go()}
+              footer={canEdit ? <div className="action-stack">
+                <button type="button" className="catalogue-button" onClick={() => { setEditing(detail); setError("") }}><Icon name="Pencil" size={18} />Edit details</button>
+                <button type="button" disabled={access.isPending} onClick={() => void run(() => access.mutateAsync({ id: detail.id, revoke: detail.status === "Active" }),
+                  () => `${detail.name}'s access is ${detail.status === "Active" ? "revoked" : "restored"}.`)}>{detail.status === "Active" ? "Revoke access" : "Restore access"}</button>
+                {removing ? <ConfirmRemove name={detail.name} busy={remove.isPending} onCancel={() => setRemoving(false)}
+                  onConfirm={() => void run(() => remove.mutateAsync(detail.id), () => `${detail.name} removed.`).then(result => { if (result.ok) place.go() })} />
+                  : <button type="button" onClick={() => setRemoving(true)}>Remove record</button>}
+              </div> : undefined}>
+              <InfoList label="Designer details" rows={[
+                ["Employee ID", detail.employeeId ?? "None"], ["Email", detail.email ?? "None (can't sign in)"], ["WhatsApp", detail.whatsApp ?? "None"],
+                ["Work areas", detail.workAreas.map(item => item.label).join(", ")],
+              ]} />
+            </SplitDetail> : <SplitPlaceholder Icon={Icon} />}</QueryState>
+            : <SplitPlaceholder Icon={Icon} />}
+        </SplitLayout>}
   </section>
 }
