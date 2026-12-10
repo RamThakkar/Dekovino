@@ -1,5 +1,5 @@
 /**
- * Targets for the demo "View as" persona switcher.
+ * Addresses of the other apps (e.g. "Go to the Storefront" on the error pages).
  *
  * - Built apps (`pnpm build:demo`): the client's original relative links, which work
  *   when all four builds are served from ONE origin (/, /admin/, /client/, ...).
