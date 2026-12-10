@@ -25,7 +25,10 @@ export function OrderConsole({ Icon, area = "Admin" }: { Icon: IconType; area?: 
   const [route, setRoute] = useState<OrderRoute>("Dealer")
   const [status, setStatus] = useState("")
   const listPage = useListPage({ resetOn: [route, status] })
-  const orders = useAdminOrders(api.operations, { route, ...(status ? { status: status as OrderStatus } : {}), search: listPage.search, ...listPage.page })
+  // The designer app's "Order watch" shows every order, without the Dealer and Direct tabs.
+  const watch = area === "Designer"
+  const title = watch ? "Order watch" : "Order console"
+  const orders = useAdminOrders(api.operations, { ...(watch ? {} : { route }), ...(status ? { status: status as OrderStatus } : {}), search: listPage.search, ...listPage.page })
   const order = useAdminOrder(api.operations, place.record || undefined)
   const quote = useOperationsMutation(({ id, total }: { id: string; total: number }) => api.operations.setQuote(id, total))
   const move = useOperationsMutation(({ id, to, note }: { id: string; to: OrderStatus; note: string | null }) => api.operations.changeOrderStatus(id, to, note))
@@ -34,13 +37,14 @@ export function OrderConsole({ Icon, area = "Admin" }: { Icon: IconType; area?: 
   const detail = place.record ? order.data : undefined
 
   return <section className="shared-catalogue feedback-console">
-    <Heading Icon={Icon} eyebrow={`${area} / Buy orders`} title="Order console" description="Track dealer and direct orders, overdue confirmations and follow-ups."
+    <Heading Icon={Icon} eyebrow={`${area} / ${watch ? "Orders" : "Buy orders"}`} title={title}
+      description={watch ? "Inspect status and follow up on dealer and direct orders." : "Track dealer and direct orders, overdue confirmations and follow-ups."}
       back={() => { if (place.record) place.go(); else location.hash = "overview" }} backLabel={place.record ? "Back to list" : "Back to dashboard"} />
-    <div className="feedback-tabs" role="group" aria-label="Order route">{routes.map(value =>
-      <button key={value} type="button" aria-pressed={route === value} onClick={() => { setRoute(value); setStatus(""); place.go() }}>{value}</button>)}</div>
+    {!watch && <div className="feedback-tabs" role="group" aria-label="Order route">{routes.map(value =>
+      <button key={value} type="button" aria-pressed={route === value} onClick={() => { setRoute(value); setStatus(""); place.go() }}>{value}</button>)}</div>}
     {error && <p role="alert" className="catalogue-error">{error}</p>}
     <SplitLayout>
-      <SplitList label="Orders" title="Order console" count={orders.data?.totalCount} noun={["order", "orders"]} filters={<>
+      <SplitList label="Orders" title={title} count={orders.data?.totalCount} noun={["order", "orders"]} filters={<>
         <label>Search orders<input {...listPage.searchProps} placeholder="Search by name or ID" /></label>
         <label>Status<SelectControl Icon={Icon} value={status} onChange={event => setStatus(event.target.value)}><option value="">All statuses</option>{statuses.map(value => <option key={value} value={value}>{statusLabel(value)}</option>)}</SelectControl></label>
       </>}>

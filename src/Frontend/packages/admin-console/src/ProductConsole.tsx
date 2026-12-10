@@ -88,11 +88,15 @@ export function ProductConsole({ Icon, area = "Admin" }: ProductConsoleProps) {
     <header className="catalogue-heading">
       <div>
         <p className="eyebrow">{area} / Catalogue</p>
-        <ModuleTitle Icon={Icon} onBack={back} label={place.record ? "Back to products" : place.client ? "Back to clients" : "Back to dashboard"}>{owner ? `${owner.name} products` : "Products"}</ModuleTitle>
+        <ModuleTitle Icon={Icon} onBack={back} label={place.record ? "Back to products" : place.client ? "Back to clients" : "Back to dashboard"}>{owner ? `${owner.name} products` : "Clients"}</ModuleTitle>
         <p>{owner ? "Search, add and update this client's designs." : "Choose a client to manage their products."}</p>
       </div>
       {place.client && !place.record && !editing && canAdd && <button type="button" className="catalogue-button" onClick={() => { setEditing("new"); setError("") }}><Icon name="Plus" size={18} />Add product</button>}
     </header>
+    <nav className="catalogue-breadcrumb" aria-label="Product location">
+      <button type="button" onClick={() => place.go()}>Clients</button>
+      {owner && <><span aria-hidden="true">/</span><button type="button" onClick={() => place.go(place.client)}>{owner.name}</button></>}
+    </nav>
     {error && <p role="alert" className="catalogue-error">{error}</p>}
 
     {editing ? <ProductForm Icon={Icon} clientId={place.client} editing={editing} busy={save.isPending} onError={setError}
