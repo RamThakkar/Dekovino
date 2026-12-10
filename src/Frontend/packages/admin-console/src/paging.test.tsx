@@ -36,30 +36,30 @@ function backend() {
 const rows = () => within(screen.getByRole("region", { name: "Pincodes" })).getAllByRole("row").slice(1)
 
 describe("Paged lists with search as you type", () => {
-  it("shows 20 rows a page with the total, and moves between pages", async () => {
+  it("shows 12 rows a page with the total, and moves between pages", async () => {
     const calls = backend()
     const { user } = renderInApp(<PincodeConsole Icon={Icon} />, signedIn)
 
     const pages = await screen.findByRole("navigation", { name: "pincodes pages" })
-    expect(pages).toHaveTextContent("Showing 1–20 of 45 pincodes")
+    expect(pages).toHaveTextContent("1–12 of 45")
     expect(screen.getByText("45 records")).toBeInTheDocument()
-    expect(rows()).toHaveLength(20)
+    expect(rows()).toHaveLength(12)
     expect(within(pages).getByRole("button", { name: "Previous page" })).toBeDisabled()
     expect(within(pages).getByRole("button", { name: "Page 1" })).toHaveAttribute("aria-current", "page")
 
-    await user.click(within(pages).getByRole("button", { name: "Page 3" }))
-    await waitFor(() => expect(pages).toHaveTextContent("Showing 41–45 of 45 pincodes"))
-    expect(rows()).toHaveLength(5)
+    await user.click(within(pages).getByRole("button", { name: "Page 4" }))
+    await waitFor(() => expect(pages).toHaveTextContent("37–45 of 45"))
+    expect(rows()).toHaveLength(9)
     expect(within(pages).getByRole("button", { name: "Next page" })).toBeDisabled()
-    expect(calls.at(-1)?.get("pageNumber")).toBe("3")
+    expect(calls.at(-1)?.get("pageNumber")).toBe("4")
 
     await user.click(within(pages).getByRole("button", { name: "Previous page" }))
-    await waitFor(() => expect(pages).toHaveTextContent("Showing 21–40 of 45 pincodes"))
+    await waitFor(() => expect(pages).toHaveTextContent("25–36 of 45"))
 
-    await user.selectOptions(within(pages).getByLabelText("Rows per page"), "50")
+    await user.selectOptions(within(pages).getByLabelText("Per page"), "48")
     await waitFor(() => expect(rows()).toHaveLength(45))
     expect(calls.at(-1)?.get("pageNumber")).toBe("1")
-    expect(calls.at(-1)?.get("pageSize")).toBe("50")
+    expect(calls.at(-1)?.get("pageSize")).toBe("48")
   })
 
   it("searches once typing pauses, without a request per key, and goes back to page 1", async () => {
@@ -91,7 +91,9 @@ describe("Paged lists with search as you type", () => {
     await user.type(screen.getByLabelText("Search pincodes"), "38004{Enter}")
     await waitFor(() => expect(calls.at(-1)?.get("search")).toBe("38004"))
     await waitFor(() => expect(screen.getByText("6 records")).toBeInTheDocument())
-    // Everything fits on one page: no paging controls.
-    expect(screen.queryByRole("navigation", { name: "pincodes pages" })).not.toBeInTheDocument()
+    // Everything fits on one page: the pager stays, as in the design, with one page.
+    const pages = screen.getByRole("navigation", { name: "pincodes pages" })
+    expect(pages).toHaveTextContent("1–6 of 6")
+    expect(within(pages).getByRole("button", { name: "Next page" })).toBeDisabled()
   })
 })

@@ -1,8 +1,8 @@
 import { useEffect } from "react";
 import "./pagination.css";
 
-/** Page sizes offered to the user; the API accepts at most 100 rows a page. */
-export const PAGE_SIZES = [10, 20, 50, 100] as const;
+/** Page sizes offered to the user (as in the approved design); the API accepts at most 100 rows a page. */
+export const PAGE_SIZES = [12, 24, 48] as const;
 
 /**
  * The page numbers to show: always the first and the last, the current page with one
@@ -38,8 +38,9 @@ export type PaginationProps = {
 };
 
 /**
- * Server-side paging controls under a list: "Showing 21–40 of 134 clients", previous and
- * next, page numbers, and rows per page. Hidden when everything fits on the smallest page.
+ * Server-side paging controls under a list, as in the approved design: "13–24 of 134",
+ * "Per page", Previous, the page numbers and Next. Lists with a page-size choice always show
+ * it (even a single page); others hide it when everything fits on one page.
  */
 export function Pagination({ label, pageNumber, pageSize, totalCount, onPage, onPageSize, pageSizes = PAGE_SIZES, busy }: PaginationProps) {
   const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
@@ -48,7 +49,8 @@ export function Pagination({ label, pageNumber, pageSize, totalCount, onPage, on
   useEffect(() => {
     if (pageNumber > totalPages && totalCount > 0) onPage(totalPages);
   }, [pageNumber, totalPages, totalCount, onPage]);
-  if (totalCount <= Math.min(pageSize, ...pageSizes)) return null;
+  if (totalCount === 0 || (!onPageSize && totalPages === 1)) return null;
+  const sizes = pageSizes.includes(pageSize) ? pageSizes : [...pageSizes, pageSize].sort((a, b) => a - b);
 
   const from = totalCount === 0 ? 0 : (page - 1) * pageSize + 1;
   const to = Math.min(page * pageSize, totalCount);
@@ -57,20 +59,20 @@ export function Pagination({ label, pageNumber, pageSize, totalCount, onPage, on
   return (
     <nav className="list-pagination" aria-label={`${label} pages`} aria-busy={busy || undefined}>
       <p className="list-pagination-summary" aria-live="polite">
-        Showing <strong>{from.toLocaleString("en-IN")}–{to.toLocaleString("en-IN")}</strong> of{" "}
-        <strong>{totalCount.toLocaleString("en-IN")}</strong> {label}
+        <strong>{from.toLocaleString("en-IN")}–{to.toLocaleString("en-IN")}</strong> of{" "}
+        <strong>{totalCount.toLocaleString("en-IN")}</strong><span className="sr-only"> {label}</span>
       </p>
       <div className="list-pagination-controls">
         {onPageSize && (
           <label className="list-pagination-size">
-            Rows per page
+            Per page
             <select value={pageSize} onChange={(event) => onPageSize(Number(event.target.value))}>
-              {pageSizes.map((size) => <option key={size} value={size}>{size}</option>)}
+              {sizes.map((size) => <option key={size} value={size}>{size}</option>)}
             </select>
           </label>
         )}
         <button type="button" className="list-pagination-step" onClick={() => go(page - 1)} disabled={page <= 1} aria-label="Previous page">
-          <span aria-hidden="true">‹</span>
+          <span aria-hidden="true">‹</span> Previous
         </button>
         <ol className="list-pagination-pages">
           {pageItems(page, totalPages).map((item, i) => item === "gap"
@@ -82,7 +84,7 @@ export function Pagination({ label, pageNumber, pageSize, totalCount, onPage, on
               </li>)}
         </ol>
         <button type="button" className="list-pagination-step" onClick={() => go(page + 1)} disabled={page >= totalPages} aria-label="Next page">
-          <span aria-hidden="true">›</span>
+          Next <span aria-hidden="true">›</span>
         </button>
       </div>
     </nav>

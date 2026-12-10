@@ -89,34 +89,39 @@ const conflict = (detail: string) => HttpResponse.json({ status: 409, title: "Co
 const png = () => new File([new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10])], "design.png", { type: "image/png" })
 
 describe("Products", () => {
-  it("starts from the client directory and lists the client's products from the API, with filters", async () => {
+  it("goes client > category > brand, then lists the brand's products with surface groups, filters and sort", async () => {
     const calls = backend()
     const { user } = renderInApp(<ProductConsole Icon={Icon} />, signedIn)
 
     await user.click(await screen.findByRole("button", { name: /Alpha Laminates/ }))
-    expect(await screen.findByRole("heading", { name: "Alpha Laminates products" })).toBeInTheDocument()
-    const table = await screen.findByRole("region", { name: "Products" })
-    expect(within(table).getByText("ALP-001")).toBeInTheDocument()
-    expect(within(table).getByText("Alpha Gloss")).toBeInTheDocument()
+    expect(await screen.findByRole("heading", { name: "Alpha Laminates categories" })).toBeInTheDocument()
+    await user.click(await screen.findByRole("button", { name: /Decorative Laminates.*1 product · 1 brand/ }))
+    expect(await screen.findByRole("heading", { name: "Decorative Laminates brands" })).toBeInTheDocument()
+    await user.click(await screen.findByRole("button", { name: /Alpha Gloss.*BRD-001/ }))
+    expect(await screen.findByRole("heading", { name: "Alpha Gloss products" })).toBeInTheDocument()
+    expect(location.hash).toBe(`#products?client=${clientId}&category=${decorative.id}&brand=${gloss.id}`)
 
-    await user.selectOptions(screen.getByLabelText("Status"), "Draft")
-    await user.selectOptions(screen.getByLabelText("Category"), "Decorative Laminates")
-    await waitFor(() => expect(calls.at(-1)).toBe(`GET products ?pageNumber=1&pageSize=20&status=Draft&categoryId=${decorative.id}`))
+    const library = await screen.findByRole("region", { name: "Products" })
+    expect(within(library).getByRole("button", { name: "Open Woodgrain Oak" })).toBeInTheDocument()
+    expect(screen.getByText("surfaces in your catalogue")).toBeInTheDocument()
+    expect(await screen.findByRole("button", { name: /Woodgrains/ })).toBeInTheDocument()
+
+    await user.selectOptions(screen.getByLabelText("Filter by status"), "Draft")
+    await user.selectOptions(screen.getByLabelText("Sort products"), "Name A–Z")
+    const scope = `categoryId=${decorative.id}&brandId=${gloss.id}`
+    await waitFor(() => expect(calls).toContain(`GET products ?${scope}&pageNumber=1&pageSize=12&status=Draft&sort=Name`))
+    await user.click(screen.getByRole("button", { name: "Gallery view" }))
+    expect(await screen.findByRole("button", { name: "Edit Woodgrain Oak" })).toBeInTheDocument()
   })
 
-  it("adds a product: the image is uploaded first, then the product is saved with its key", async () => {
+  it("adds a product in the brand on screen: the image is uploaded first, then the product is saved with its key", async () => {
     const calls = backend()
-    history.replaceState(null, "", `#products?client=${clientId}`)
+    history.replaceState(null, "", `#products?client=${clientId}&category=${decorative.id}&brand=${gloss.id}`)
     const { user } = renderInApp(<ProductConsole Icon={Icon} />, signedIn)
 
     await user.click(await screen.findByRole("button", { name: "Add product" }))
     await user.type(screen.getByLabelText("Product name"), "Soft Stone")
     await user.type(screen.getByLabelText("Design code"), "ALP-002")
-    await user.click(screen.getByRole("button", { name: "Save product" }))
-    expect(await screen.findByRole("alert")).toHaveTextContent("Choose the product category and brand.")
-
-    await user.selectOptions(screen.getByLabelText("Product category"), "Decorative Laminates")
-    await user.selectOptions(await screen.findByLabelText("Brand"), "Alpha Gloss (BRD-001)")
     await user.click(screen.getByRole("button", { name: "Save product" }))
     expect(await screen.findByRole("alert")).toHaveTextContent("Attach the product image.")
 
@@ -128,7 +133,7 @@ describe("Products", () => {
     await user.click(screen.getByRole("button", { name: "Save product" }))
 
     expect(await screen.findByText("Soft Stone saved.")).toBeInTheDocument()
-    expect(location.hash).toBe(`#products?client=${clientId}&record=${id(52)}`)
+    expect(location.hash).toBe(`#products?client=${clientId}&category=${decorative.id}&brand=${gloss.id}&record=${id(52)}`)
     const writes = calls.filter(call => !call.startsWith("GET"))
     expect(writes[0]).toBe("upload product-image")
     expect(JSON.parse(writes[1]!.replace(`POST /api/catalogue/clients/${clientId}/products `, ""))).toEqual({
@@ -141,19 +146,42 @@ describe("Products", () => {
   it("shows the API's conflict when the design code is taken", async () => {
     backend()
     server.use(http.post(`${api}/api/catalogue/clients/:id/products`, () => conflict("Design code 'ALP-001' is already used by another product of this client.")))
-    history.replaceState(null, "", `#products?client=${clientId}`)
+    history.replaceState(null, "", `#products?client=${clientId}&category=${decorative.id}&brand=${gloss.id}`)
     const { user } = renderInApp(<ProductConsole Icon={Icon} />, signedIn)
 
     await user.click(await screen.findByRole("button", { name: "Add product" }))
     await user.type(screen.getByLabelText("Product name"), "Copy")
     await user.type(screen.getByLabelText("Design code"), "ALP-001")
-    await user.selectOptions(screen.getByLabelText("Product category"), "Decorative Laminates")
-    await user.selectOptions(await screen.findByLabelText("Brand"), "Alpha Gloss (BRD-001)")
     await user.upload(screen.getByLabelText("Product image"), png())
     await user.click(screen.getByRole("button", { name: "Save product" }))
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Design code 'ALP-001' is already used")
     expect(screen.getByRole("button", { name: "Save product" })).toBeEnabled()
+  })
+
+  it("imports products from a CSV with their images; nothing is saved when a row is wrong", async () => {
+    const calls = backend()
+    history.replaceState(null, "", `#products?client=${clientId}&category=${decorative.id}&brand=${gloss.id}`)
+    const { user } = renderInApp(<ProductConsole Icon={Icon} />, signedIn)
+    const csv = (text: string) => new File([text], "products.csv", { type: "text/csv" })
+    const image = (name: string) => new File([new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10])], name, { type: "image/png" })
+
+    await user.click(await screen.findByRole("button", { name: "Import CSV" }))
+    await user.upload(screen.getByLabelText("Products CSV"), csv("name,designCode,image\nSoft Stone,ALP-002,soft.png\nAsh Grey,ALP-003,missing.png\n"))
+    await user.upload(screen.getByLabelText("Product images"), [image("soft.png")])
+    await user.click(screen.getByRole("button", { name: "Import products" }))
+    expect(await screen.findByRole("alert")).toHaveTextContent("Row 3: the image missing.png is not among the chosen images.")
+    expect(calls.filter(call => !call.startsWith("GET"))).toEqual([])
+
+    await user.upload(screen.getByLabelText("Products CSV"), csv("name,designCode,finishes,status,image\nSoft Stone,ALP-002,Matt;Gloss,Published,soft.png\n"))
+    await user.click(screen.getByRole("button", { name: "Import products" }))
+    expect(await screen.findByText("1 of 1 products imported.")).toBeInTheDocument()
+    const writes = calls.filter(call => !call.startsWith("GET"))
+    expect(writes[0]).toBe("upload product-image")
+    expect(JSON.parse(writes[1]!.replace(`POST /api/catalogue/clients/${clientId}/products `, ""))).toMatchObject({
+      categoryId: decorative.id, brandId: gloss.id, name: "Soft Stone", designCode: "ALP-002", finishes: ["Matt", "Gloss"], status: "Published",
+      imageUploadKey: "tmp/product-image",
+    })
   })
 
   it("removes a product after confirmation", async () => {

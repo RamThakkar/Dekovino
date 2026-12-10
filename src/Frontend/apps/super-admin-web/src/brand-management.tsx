@@ -7,7 +7,7 @@ import {
   useClients,
   type Brand,
 } from "@dekovino/api-client"
-import { can } from "@dekovino/admin-console"
+import { can, useClientBrands } from "@dekovino/admin-console"
 import { FILE_RULES, QueryState, fileProblem, formError, useApi, useListPage, useNotify, useSession } from "@dekovino/app-shell"
 import { Pagination } from "@dekovino/portal-kit/Pagination"
 import { LocalIcon } from "@dekovino/portal-kit/LocalIcon"
@@ -131,6 +131,7 @@ export function BrandManagement() {
   const back = (label: string, onClick: () => void) => <Button variant="outline" className="product-back" onClick={onClick}><LocalIcon name="ArrowLeft" size={18} data-icon="inline-start" />{label}</Button>
   const searchBox = (label: string) => <div className="product-toolbar"><label htmlFor="brand-search">{label}</label><div className="product-search-field"><LocalIcon name="Search" size={18} /><Input id="brand-search" {...listPage.searchProps} placeholder={label} /></div></div>
   const owner = client.data
+  const brandCounts = useClientBrands(!path.clientId ? (clients.data?.items ?? []).map(item => item.id) : [])
 
   return <section className="product-workspace brand-workspace">
     <div className="section-heading"><div><p className="eyebrow">Client management</p><ModuleTitle Icon={LocalIcon} onBack={() => { location.hash = "overview" }}>Brand Management</ModuleTitle><p>Browse clients, manage their brands and review catalogs assigned to each brand.</p></div>{owner && !path.brandId && !adding && canAdd && <Button onClick={() => { setAdding(true); setError("") }}><LocalIcon name="Plus" size={18} data-icon="inline-start" />Add New Brand</Button>}</div>
@@ -176,7 +177,7 @@ export function BrandManagement() {
 
     : <><div className="product-list-head"><div><h2>Clients</h2><p>{clients.data?.totalCount ?? 0} {clients.data?.totalCount === 1 ? "client" : "clients"} in this directory</p></div></div>
       {searchBox("Search clients")}
-      <QueryState query={clients} label="the clients">{page => <div className="product-table-wrap"><table className="product-table"><thead><tr><th>Client ID</th><th>Client Name</th><th>Dealers</th><th><span className="sr-only">Open client</span></th></tr></thead><tbody>{page.items.map(item => <tr key={item.id}><td>{item.code}</td><td><button type="button" className="product-table-link" onClick={() => navigate(item.id)}>{item.name}</button></td><td>{item.dealerCount}</td><td><button type="button" className="product-open" aria-label={`Open ${item.name} brands`} onClick={() => navigate(item.id)}><LocalIcon name="ArrowRight" size={17} /></button></td></tr>)}</tbody></table>{!page.items.length && empty(search ? "No matching clients" : "No clients yet", search ? "Try another client name or ID." : "Onboard a client to manage its brands.")}
+      <QueryState query={clients} label="the clients">{page => <div className="product-table-wrap"><table className="product-table"><thead><tr><th>Client ID</th><th>Client Name</th><th>Brands</th><th><span className="sr-only">Open client</span></th></tr></thead><tbody>{page.items.map(item => <tr key={item.id}><td>{item.code}</td><td><button type="button" className="product-table-link" onClick={() => navigate(item.id)}>{item.name}</button></td><td>{brandCounts.get(item.id)?.total ?? "…"}</td><td><button type="button" className="product-open" aria-label={`Open ${item.name} brands`} onClick={() => navigate(item.id)}><LocalIcon name="ArrowRight" size={17} /></button></td></tr>)}</tbody></table>{!page.items.length && empty(search ? "No matching clients" : "No clients yet", search ? "Try another client name or ID." : "Onboard a client to manage its brands.")}
         <Pagination label="clients" pageNumber={listPage.pageNumber} pageSize={listPage.pageSize} totalCount={page.totalCount} onPage={listPage.setPage} onPageSize={listPage.setPageSize} busy={clients.isPlaceholderData} /></div>}</QueryState>
     </>}
     {viewer.element}

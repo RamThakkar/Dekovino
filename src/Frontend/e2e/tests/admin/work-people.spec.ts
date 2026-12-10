@@ -90,14 +90,14 @@ test("ADM-OPS-002 Payment needs a quote first; with the quote the order moves to
   await open(`orders?record=${made.orderId}`)
   await expect(page.getByRole("region", { name: `Order ${made.orderCode}`, exact: true })).toBeVisible()
   await expect(page.getByRole("region", { name: "Orders", exact: true })).toContainText(made.orderCode)
-  await dropdown(/^Move to/).selectOption({ label: "Payment done" })
+  await dropdown(/^Current Order Status/).selectOption({ label: "Payment Done" })
   await page.getByRole("button", { name: "Update status" }).click()
   await expect(page.getByRole("alert")).toContainText("quoted total")
 
   await page.getByLabel("Quoted total (₹)").fill("4500")
   await page.getByRole("button", { name: "Save quote" }).click()
   await expect(page.getByText(`The quote for ${made.orderCode} is saved.`)).toBeVisible()
-  await dropdown(/^Move to/).selectOption({ label: "Payment done" })
+  await dropdown(/^Current Order Status/).selectOption({ label: "Payment Done" })
   await page.getByLabel("Note (optional)").fill("QA payment")
   await page.getByRole("button", { name: "Update status" }).click()
   await expect(page.getByText(`${made.orderCode} is now payment done.`)).toBeVisible()
@@ -151,7 +151,7 @@ test("ADM-PPL-002 User Management: create a user with module access", async () =
   await dropdown(/^Role/).selectOption({ label: "Employee" })
   await page.getByLabel("Role ID").fill(`QA-U-${run}`)
   await page.getByLabel("Email").fill(`qa.user.${run}@sample.dekovino.local`)
-  await page.getByLabel("WhatsApp number").fill(`+9196${run}`)
+  await page.getByLabel("Mobile Number (WhatsApp)").fill(`+9196${run}`)
   await page.getByLabel("Password", { exact: true }).fill(`Qa-User-${run}!`)
   await page.getByLabel("Confirm password").fill(`Qa-User-${run}!`)
   // The first module that has an Add right; ticking Add also ticks View.
@@ -204,7 +204,7 @@ test("ADM-PPL-004 Pincodes: register one, then switch delivery off", async () =>
 })
 
 test("ADM-PPL-005 Lists page through the server's rows and search as the user types", async () => {
-  // Enough rows for three pages of 20 (the run's own, so the test never depends on sample data).
+  // Enough rows for four pages of 12 (the run's own, so the test never depends on sample data).
   const base = 600000 + Number(run.slice(-4)) * 10
   for (let i = 0; i < 45; i++) {
     const response = await admin.post("/api/serviceability/pincodes", { data: { code: String(base + i), region: `QA paging ${run}`, isServiceable: true } })
@@ -214,9 +214,9 @@ test("ADM-PPL-005 Lists page through the server's rows and search as the user ty
   await open("pincodes")
   const total = (await json<Paged<unknown>>("/api/serviceability/pincodes?pageSize=1")).totalCount
   const pages = page.getByRole("navigation", { name: "pincodes pages" })
-  await expect(pages).toContainText(`Showing 1–20 of ${total.toLocaleString("en-IN")} pincodes`)
+  await expect(pages).toContainText(`1–12 of ${total.toLocaleString("en-IN")}`)
   await pages.getByRole("button", { name: "Next page" }).click()
-  await expect(pages).toContainText(`Showing 21–40 of ${total.toLocaleString("en-IN")} pincodes`)
+  await expect(pages).toContainText(`13–24 of ${total.toLocaleString("en-IN")}`)
   await expect(pages.getByRole("button", { name: "Page 2" })).toHaveAttribute("aria-current", "page")
 
   // Typing sends one request once typing pauses (not one per letter), back on page 1.
@@ -229,13 +229,13 @@ test("ADM-PPL-005 Lists page through the server's rows and search as the user ty
   await page.getByLabel("Search pincodes").pressSequentially(region, { delay: 40 })
   const table = page.getByRole("region", { name: "Pincodes", exact: true })
   await expect(table).toContainText("45 records")
-  await expect(pages).toContainText("Showing 1–20 of 45 pincodes")
+  await expect(pages).toContainText("1–12 of 45")
   expect(searches, searches.join("\n")).toHaveLength(1)
   expect(searches[0]).toContain("pageNumber=1")
 
-  await pages.getByRole("button", { name: "Page 3" }).click()
-  await expect(pages).toContainText("Showing 41–45 of 45 pincodes")
-  await expect(table.getByRole("row")).toHaveCount(6)
+  await pages.getByRole("button", { name: "Page 4" }).click()
+  await expect(pages).toContainText("37–45 of 45")
+  await expect(table.getByRole("row")).toHaveCount(10)
 })
 
 test("ADM-PAY-001 Payments lists the online payments the API returns, and the order billing queue", async () => {

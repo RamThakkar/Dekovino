@@ -44,7 +44,7 @@ describe("useListPage", () => {
     let status = "all"
     const { result, rerender } = renderHook(() => useListPage({ resetOn: [status] }))
     act(() => result.current.setPage(4))
-    expect(result.current.page).toEqual({ pageNumber: 4, pageSize: 20 })
+    expect(result.current.page).toEqual({ pageNumber: 4, pageSize: 12 })
 
     type(result, "oak")
     act(() => vi.advanceTimersByTime(SEARCH_DELAY_MS))

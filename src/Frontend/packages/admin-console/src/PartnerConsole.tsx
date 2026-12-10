@@ -4,6 +4,7 @@ import {
   useClients,
   useDealer,
   useDealers,
+  useLogRequest,
   usePartnerMutation,
   type ClientDetail,
   type ClientImportRow,
@@ -29,7 +30,7 @@ import "@dekovino/portal-kit/feedback.css"
 import "./admin-console.css"
 import { useEffect, useState, type FormEvent } from "react"
 import { can } from "./permissions"
-import { AccessRestricted, ClientDirectory, Facts, InputError, ListPager, hashParams, list, optional, text, today, useRun, type IconType } from "./shared"
+import { AccessRestricted, ClientDirectory, Facts, InputError, ListPager, brandSummary, hashParams, list, optional, text, today, useClientBrands, useRun, type IconType } from "./shared"
 
 type Kind = "clients" | "dealers"
 type Detail = ClientDetail | DealerDetail
@@ -87,6 +88,9 @@ export function PartnerConsole({ kind, Icon, area = "Admin", onboard = false }: 
   const canView = can(user, permissionArea)
   const canAdd = can(user, permissionArea, "Add")
   const canEdit = can(user, permissionArea, "Edit")
+  // "Log … request" goes to Notifications (configured request kinds); nothing is sent yet.
+  const logRequest = useLogRequest(api.notifications)
+  const canLog = can(user, "Notifications", "Add")
 
   const [clientId, setClientId] = useState(() => hashParams().get("client") ?? "")
   const [selected, setSelected] = useState(() => hashParams().get("record") ?? "")
@@ -265,8 +269,22 @@ export function PartnerConsole({ kind, Icon, area = "Admin", onboard = false }: 
                     ? { label: "Restore access", icon: "ShieldCheck", onSelect: () => void run(() => access.mutateAsync({ id: detail.id, revoke: false }), () => `${detail.name}'s access is restored.`) }
                     : { label: "Revoke access", icon: "ShieldOff", onSelect: () => void run(() => access.mutateAsync({ id: detail.id, revoke: true }), () => `${detail.name}'s access is revoked.`) },
                 ] },
-                { label: "Credentials", items: [{ label: "Set/reset password", icon: "KeyRound", onSelect: () => setAction("password") }] },
-                { label: "Record", items: [{ label: "Remove record", icon: "Trash2", danger: true, onSelect: () => setAction("remove") }] },
+                { label: "Credentials", items: [
+                  { label: "Set/reset password", icon: "KeyRound", onSelect: () => setAction("password") },
+                  ...(canLog ? [{ label: "Log password reset request", icon: "KeyRound", onSelect: () => void run(() => logRequest.mutateAsync({
+                    kind: "password-reset-request", subject: `${detail.code} ${detail.name}`, recipientName: null, relatedType: kind === "clients" ? "client" : "dealer", relatedId: detail.id,
+                    clientId: kind === "clients" ? detail.id : clientId || null, note: `${detail.code}: password reset requested for ${detail.name}.`,
+                  }), () => "Password reset request logged.") }] : []),
+                  ...(canLog && kind === "clients" ? [{ label: "Log login email request", icon: "Mail", onSelect: () => void run(() => logRequest.mutateAsync({
+                    kind: "login-email-request", subject: `${detail.code} ${detail.name}`, recipientName: detail.name, relatedType: "client", relatedId: detail.id,
+                    clientId: detail.id, note: `${detail.code}: login email requested for ${detail.name}.`,
+                  }), () => "Login email request logged.") }] : []),
+                ] },
+                { label: "Record", items: [
+                  // Brand Management is a Super Admin screen (the designer app has none).
+                  ...(kind === "clients" && area === "Admin" ? [{ label: "Manage brands", icon: "Layers", onSelect: () => { location.hash = `brand-management?client=${encodeURIComponent(detail.id)}` } }] : []),
+                  { label: "Remove record", icon: "Trash2", danger: true, onSelect: () => setAction("remove") },
+                ] },
               ]} />}
               {canEdit && action === "remove" && <div className="feedback-confirm" role="group" aria-label="Confirm removal">
                 <p>Remove {detail.name}? {kind === "clients" ? "A client's dealers must be removed first." : ""}</p>
@@ -303,14 +321,7 @@ export function PartnerConsole({ kind, Icon, area = "Admin", onboard = false }: 
                 statuses={Object.values(statusLabels)} onImport={canAdd ? importFile : undefined} onExport={() => { setError(""); exportFile().catch((caught: unknown) => setError(formError(caught))) }}
                 help={kind === "clients" ? "Required columns: name, email. Optional: gst, enquiryMobile, salesMobile, onboarded, validTill (yyyy-mm-dd)." : "Required columns: name, brand (brand names, separated by ;), mobile, pincodes. Optional: email, code, address, gst, onboarded, validTill (yyyy-mm-dd)."} />
               {kind === "clients"
-                ? <QueryState query={clients} label="the clients">{page => <><FeedbackTable<ClientSummary> totalCount={page.totalCount} rows={page.items} Icon={Icon} label="Clients" onOpen={row => navigate("", row.id)} columns={[
-                    { key: "name", label: "Client name", value: row => row.name },
-                    { key: "code", label: "Client ID", value: row => row.code },
-                    { key: "email", label: "Login email", value: row => row.email ?? "" },
-                    { key: "status", label: "Status", value: statusOf, render: row => <span className="table-status" data-status={statusOf(row)}>{statusOf(row)}</span> },
-                    { key: "validTill", label: "Access end date", value: row => row.accessValidTill ?? "" },
-                    { key: "count", label: "No. of Dealers", value: row => String(row.dealerCount) },
-                  ]} />
+                ? <QueryState query={clients} label="the clients">{page => <><ClientsTable Icon={Icon} rows={page.items} totalCount={page.totalCount} onOpen={row => navigate("", row.id)} />
                   <ListPager list={listPage} total={page.totalCount} label="clients" busy={clients.isPlaceholderData} /></>}</QueryState>
                 : <QueryState query={dealers} label="the dealers">{page => <><FeedbackTable<DealerSummary> totalCount={page.totalCount} rows={page.items} Icon={Icon} label="Dealers" onOpen={row => navigate(clientId, row.id)} columns={[
                     { key: "name", label: "Dealer name", value: row => row.name, render: row => <strong className="table-record-name">{row.name}</strong> },
@@ -325,11 +336,26 @@ export function PartnerConsole({ kind, Icon, area = "Admin", onboard = false }: 
   </section>
 }
 
+/** The clients table, as in the design: name, ID, Brand(s) with their Brand IDs, login email, status, access end date and dealers. */
+function ClientsTable({ Icon, rows, totalCount, onOpen }: { Icon: IconType; rows: ClientSummary[]; totalCount: number; onOpen: (row: ClientSummary) => void }) {
+  const brands = useClientBrands(rows.map(row => row.id))
+  return <FeedbackTable<ClientSummary> totalCount={totalCount} rows={rows} Icon={Icon} label="Clients" onOpen={onOpen} columns={[
+    { key: "name", label: "Client name", value: row => row.name },
+    { key: "code", label: "Client ID", value: row => row.code },
+    { key: "brand", label: "Brand(s)", value: row => brandSummary(brands.get(row.id)) },
+    { key: "email", label: "Login email", value: row => row.email ?? "" },
+    { key: "status", label: "Status", value: statusOf, render: row => <span className="table-status" data-status={statusOf(row)}>{statusOf(row)}</span> },
+    { key: "validTill", label: "Access end date", value: row => row.accessValidTill ?? "" },
+    { key: "count", label: "No. of Dealers", value: row => String(row.dealerCount) },
+  ]} />
+}
+
 function DetailFacts({ kind, detail }: { kind: Kind; detail: Detail }) {
+  const clientBrands = useClientBrands("dealerCount" in detail ? [detail.id] : []).get(detail.id)
   const facts: [string, string][] = "dealerCount" in detail
     ? [["Client ID", detail.code], ["Login email", detail.email ?? "Not provided"], ["GST number", detail.gst ?? "Not provided"], ["Enquiry contact number", detail.enquiryMobile ?? "Not provided"],
       ["Sales contact number", detail.salesMobile ?? "Not provided"], ["Onboard Date", detail.onboardedOn], ["Access end date", detail.accessValidTill ?? "No end date"],
-      ["Status", statusOf(detail)], ["Sign-in", detail.hasSignIn ? "Created" : "Not created"], ["No. of Dealers", String(detail.dealerCount)]]
+      ["Status", statusOf(detail)], ["Sign-in", detail.hasSignIn ? "Created" : "Not created"], ["Brand(s)", brandSummary(clientBrands)], ["No. of Dealers", String(detail.dealerCount)]]
     : [["Dealer ID", detail.code], ["Login mobile number", detail.mobile], ["Email", detail.email ?? "Not provided"], ["Dealer code", detail.referenceCode ?? "Not provided"],
       ["Shop address", detail.address ?? "Not provided"], ["GST number", detail.gst ?? "Not provided"], ["Brand(s)", detail.brands.map(brand => `${brand.name} (${brand.code})`).join(", ")],
       ["Service pincodes", detail.servicePincodes.join(", ")], ["Onboard Date", detail.onboardedOn], ["Access end date", detail.accessValidTill ?? "No end date"],

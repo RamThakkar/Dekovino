@@ -5,7 +5,7 @@ export const SEARCH_DELAY_MS = 300;
 /** The API refuses longer query values (PageRequestValidation.MaxQueryValueLength). */
 export const SEARCH_MAX_LENGTH = 256;
 /** Rows per page unless the screen asks for another size. */
-export const DEFAULT_PAGE_SIZE = 20;
+export const DEFAULT_PAGE_SIZE = 12;
 
 /** `value`, updated only after it has stopped changing for `delayMs`. */
 export function useDebouncedValue<T>(value: T, delayMs = SEARCH_DELAY_MS): T {

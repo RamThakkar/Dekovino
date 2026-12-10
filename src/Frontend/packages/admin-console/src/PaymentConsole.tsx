@@ -5,7 +5,7 @@ import { SelectControl } from "@dekovino/portal-kit/SelectControl"
 import { useState } from "react"
 import { InvoiceList } from "./InvoiceList"
 import { can } from "./permissions"
-import { AccessRestricted, Filters, Heading, ListPager, Status, formatDate, money, words, type IconType } from "./shared"
+import { AccessRestricted, Filters, Heading, ListPager, Status, formatDate, money, today, words, type IconType } from "./shared"
 
 const tabs = [{ key: "payments", label: "Online payments" }, { key: "invoices", label: "Tax invoices" }, { key: "queue", label: "Order billing queue" }] as const
 const purposes: Record<string, string> = { order: "Customer order", package: "Design package" }
@@ -32,6 +32,8 @@ export function PaymentConsole({ Icon }: { Icon: IconType }) {
   const queue = useBillingQueue(api.billing, { search: queueList.search, ...queueList.page, filter })
   const quotes = useBillingQueue(api.billing, { filter: "QuotesPending" })
   const packages = usePackages(api.billing, { isActive: true })
+  // Subscriptions: the paid design packages (newest first); each lasts its package's validity.
+  const purchases = usePayments(api.billing, { purpose: "package", status: "Paid", pageSize: 12 })
 
   if (!can(user, "Payments")) return <AccessRestricted />
 
@@ -84,5 +86,35 @@ export function PaymentConsole({ Icon }: { Icon: IconType }) {
             ]} />
             <ListPager list={queueList} total={page.totalCount} label="orders" busy={queue.isPlaceholderData} /></>}</QueryState>
         </>}
+    <div className="billing-bottom-grid">
+      <section className="billing-panel" aria-labelledby="billing-packages-title">
+        <div className="billing-panel-head"><div><h2 id="billing-packages-title">Custom design packages</h2><p>Prices and validity set in Platform management.</p></div>
+          <button type="button" className="billing-link" onClick={() => { location.hash = "packages" }}>Manage prices <Icon name="ArrowRight" size={16} /></button></div>
+        <div className="billing-package-list">{(packages.data?.items ?? []).map(plan => <div key={plan.id}>
+          <span className="billing-package-symbol"><Icon name="Layers3" size={19} /></span>
+          <div><strong>{plan.name}</strong><small>{plan.validityDays ? `${plan.validityDays} days validity` : "Validity not set"}</small></div>
+          <span className="billing-package-price">{money(plan.price, plan.currency)}</span>
+        </div>)}
+          {packages.data && !packages.data.items.length && <p className="billing-no-packages">No packages have been configured. Add a price and validity period in Platform management.</p>}</div>
+      </section>
+      <section className="billing-panel billing-subscriptions" aria-labelledby="billing-subscriptions-title">
+        <div className="billing-panel-head"><div><h2 id="billing-subscriptions-title">Subscriptions</h2><p>Design packages customers paid for, and when each runs out.</p></div></div>
+        <QueryState query={purchases} label="the subscriptions">{page => page.items.length ? <div className="billing-table-wrap"><table className="billing-table"><thead><tr><th>Subscription</th><th>Plan</th><th>Renewal</th><th>Status</th></tr></thead><tbody>
+          {page.items.map(row => {
+            const plan = (packages.data?.items ?? []).find(item => row.reference.startsWith(`${item.code} `))
+            const ends = plan && row.paidAtUtc ? addDays(row.paidAtUtc, plan.validityDays) : null
+            const status = ends ? (ends >= today() ? "Active" : "Expired") : "Paid"
+            return <tr key={row.id}><td><strong>{row.code}</strong><span>{money(row.amount, row.currency)}</span></td><td>{plan?.name ?? row.reference}</td><td>{ends ? formatDate(ends) : "Not set"}</td><td><Status value={status} /></td></tr>
+          })}</tbody></table></div>
+          : <p className="billing-no-packages billing-empty-note">No design package has been bought yet.</p>}</QueryState>
+      </section>
+    </div>
   </section>
+}
+
+/** yyyy-mm-dd, `days` after the given time (the purchase date plus the package's validity). */
+function addDays(at: string, days: number) {
+  const date = new Date(at)
+  date.setDate(date.getDate() + Math.max(days, 1))
+  return date.toLocaleDateString("en-CA")
 }

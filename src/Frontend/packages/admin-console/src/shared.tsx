@@ -1,4 +1,5 @@
-import { useClients } from "@dekovino/api-client"
+import { catalogueKeys, useClients, type Brand } from "@dekovino/api-client"
+import { useQueries } from "@tanstack/react-query"
 import { QueryState, formError, useApi, useListPage, useNotify, type ListPage } from "@dekovino/app-shell"
 import { Pagination } from "@dekovino/portal-kit/Pagination"
 import { ModuleTitle } from "@dekovino/portal-kit/ModuleTitle"
@@ -141,3 +142,26 @@ export function Heading({ Icon, eyebrow, title, description, back, backLabel, ac
     {action}
   </header>
 }
+
+/**
+ * Each listed client's brands (one request per client on the page, shared with the brand
+ * screens' cache): the Brand(s) column and the brand counts. Undefined while loading.
+ */
+export function useClientBrands(clientIds: readonly string[]): Map<string, { items: Brand[]; total: number } | undefined> {
+  const api = useApi()
+  const results = useQueries({
+    queries: clientIds.map(id => ({
+      queryKey: catalogueKeys.brands(id, "", {}),
+      queryFn: () => api.catalogue.brands(id, { pageSize: 100 }),
+      staleTime: 60_000,
+    })),
+  })
+  return new Map(clientIds.map((id, i) => {
+    const data = results[i]?.data
+    return [id, data ? { items: data.items, total: data.totalCount } : undefined]
+  }))
+}
+
+/** "Nordic Living · Brand ID: BRD-007; Arbor Studio · Brand ID: BRD-008", as in the design. */
+export const brandSummary = (brands: { items: Brand[] } | undefined) =>
+  brands === undefined ? "…" : brands.items.map(b => `${b.name} · Brand ID: ${b.code}`).join("; ") || "No brands assigned"

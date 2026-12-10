@@ -10,6 +10,10 @@ import { SplitList } from "./split"
 
 type Matrix = Record<string, { view: boolean; add: boolean; edit: boolean }>
 const actions = ["view", "add", "edit"] as const
+/** What the Role ID is for each kind of role, as in the design. */
+const roleIdLabel = (kind: ManagedUser["roleKind"]) => (kind === "Client" ? "Client ID" : kind === "Dealer" ? "Dealer ID" : "Employee ID")
+/** Only Custom exists: each user's access is their module matrix (no role defaults are defined). */
+const permissionType = "Custom"
 
 /**
  * User Management on the API: platform users, their role and Role ID, and which modules they
@@ -46,7 +50,7 @@ export function UserConsole({ Icon }: { Icon: IconType }) {
       if (!text(form, "name") || !text(form, "role") || !text(form, "referenceId") || !text(form, "email")) throw new InputError("Enter the name, role, Role ID and email.")
       if (text(form, "name").length < 2) throw new InputError("The name needs at least 2 characters.")
       if (!isEmail(text(form, "email"))) throw new InputError("Enter a valid email.")
-      if (!isPhone(text(form, "whatsApp"))) throw new InputError("Enter the WhatsApp number with 10 to 15 digits.")
+      if (!isPhone(text(form, "whatsApp"))) throw new InputError("Enter the mobile (WhatsApp) number with 10 to 15 digits.")
       if (!modules.length) throw new InputError("Select at least one module.")
       if (modules.some(item => (item.add || item.edit) && !item.view)) throw new InputError("Add and Edit need View.")
       if (!previous && form.get("password") !== form.get("confirm")) throw new InputError("The passwords do not match.")
@@ -67,9 +71,10 @@ export function UserConsole({ Icon }: { Icon: IconType }) {
       : place.record ? <QueryState query={all} label="the user">{() => detail ? <article className="feedback-panel">
           <h2>{detail.name}</h2>
           <Facts label="User details" facts={[
-            ["Role", detail.role ?? "None"], ["Role ID", detail.referenceId ?? "None"], ["Email", detail.email ?? "None"], ["WhatsApp", detail.whatsApp ?? "None"],
+            ["User Role", detail.role ?? "None"], [roleIdLabel(detail.roleKind), detail.referenceId ?? "None"], ["Email ID", detail.email ?? "None"], ["Mobile Number (WhatsApp)", detail.whatsApp ?? "None"],
             ["Status", <Status key="s" value={detail.isActive ? "Active" : "Inactive"} />],
-            ["Modules", detail.modules.map(item => `${item.label} (${actions.filter(action => item[action]).join(", ")})`).join("; ") || "None"],
+            ["Modules", detail.modules.map(item => item.label).join(", ") || "None"], ["Permission Type", permissionType],
+            ["Module permissions", detail.modules.map(item => `${item.label}: ${actions.filter(action => item[action]).join(" / ")}`).join(", ") || "None"],
           ]} />
           {canEdit && <div className="feedback-actions"><button type="button" className="catalogue-button" onClick={() => { setEditing(detail); setError("") }}><Icon name="Pencil" size={18} />Edit user</button></div>}
         </article> : <p>This user no longer exists.</p>}</QueryState>
@@ -80,10 +85,12 @@ export function UserConsole({ Icon }: { Icon: IconType }) {
           </>}>
           <QueryState query={users} label="the users">{page => <div className="split-table"><FeedbackTable<ManagedUser> totalCount={page.totalCount} rows={page.items} Icon={Icon} label="Users" onOpen={row => place.go("", row.id)} columns={[
             { key: "name", label: "Name", value: row => row.name, render: row => <strong className="table-record-name">{row.name}</strong> },
-            { key: "role", label: "Role", value: row => row.role ?? "" },
-            { key: "ref", label: "Role ID", value: row => row.referenceId ?? "" },
-            { key: "email", label: "Email", value: row => row.email ?? "" },
-            { key: "modules", label: "Modules", value: row => String(row.modules.length).padStart(3, "0"), render: row => String(row.modules.length) },
+            { key: "role", label: "User Role", value: row => row.role ?? "" },
+            { key: "ref", label: "Role-Specific ID", value: row => row.referenceId ?? "", render: row => <span className="user-role-id"><small>{roleIdLabel(row.roleKind)}</small> {row.referenceId}</span> },
+            { key: "email", label: "Email ID", value: row => row.email ?? "" },
+            { key: "mobile", label: "Mobile Number (WhatsApp)", value: row => row.whatsApp ?? "" },
+            { key: "modules", label: "Modules", value: row => row.modules.map(item => item.label).join(", ") },
+            { key: "permissionType", label: "Permission Type", value: () => permissionType },
             { key: "status", label: "Status", value: row => (row.isActive ? "Active" : "Inactive"), render: row => <Status value={row.isActive ? "Active" : "Inactive"} /> },
           ]} />
             <ListPager list={listPage} total={page.totalCount} label="users" busy={users.isPlaceholderData} /></div>}</QueryState>
@@ -110,12 +117,15 @@ function UserForm({ Icon, editing, choices, busy, onSubmit, onCancel }: {
     <label>Role<SelectControl Icon={Icon} name="role" defaultValue={current?.role ?? ""}><option value="">Choose a role</option>{choices.roles.map(item => <option key={item.name}>{item.name}</option>)}</SelectControl></label>
     <label>Role ID<input name="referenceId" required maxLength={64} placeholder="Employee ID, client or dealer code" defaultValue={current?.referenceId ?? ""} /></label>
     <label>Email<input name="email" type="email" required maxLength={256} defaultValue={current?.email ?? ""} /></label>
-    <label>WhatsApp number<input name="whatsApp" type="tel" required maxLength={20} defaultValue={current?.whatsApp ?? ""} /></label>
+    <label>Mobile Number (WhatsApp)<input name="whatsApp" type="tel" required maxLength={20} defaultValue={current?.whatsApp ?? ""} /></label>
     {!current && <>
       <label>Password<PasswordInput Icon={Icon} name="password" required autoComplete="new-password" /></label>
       <label>Confirm password<PasswordInput Icon={Icon} name="confirm" required autoComplete="new-password" /></label>
       <p className="full">At least 12 characters, with an upper-case and a lower-case letter, a digit and a symbol.</p>
     </>}
+    <label className="full">Permission Type<SelectControl Icon={Icon} name="permissionType" defaultValue="Custom" aria-describedby="user-permission-type-help">
+      <option value="Custom">Custom</option><option value="Default" disabled>Default — not configured</option>
+    </SelectControl><small id="user-permission-type-help">Default role permissions have not been defined. Select modules for Custom access.</small></label>
     <fieldset className="full"><legend>Module access</legend>
       <table className="feedback-table user-matrix"><thead><tr><th scope="col">Module</th>{actions.map(action => <th key={action} scope="col">{action[0]!.toUpperCase() + action.slice(1)}</th>)}</tr></thead>
         <tbody>{choices.modules.map(item => <tr key={item.key}><th scope="row">{item.label}</th>{actions.map(action => <td key={action}>

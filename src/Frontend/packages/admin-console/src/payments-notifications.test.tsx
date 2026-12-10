@@ -88,7 +88,7 @@ describe("Payments & subscriptions", () => {
 
     await user.selectOptions(screen.getByLabelText("Type"), "Business")
     await user.type(screen.getByLabelText("Month"), "2026-11")
-    await waitFor(() => expect(calls).toContain("invoices ?pageSize=20&pageNumber=1&kind=Business&month=2026-11"))
+    await waitFor(() => expect(calls).toContain("invoices ?pageSize=12&pageNumber=1&kind=Business&month=2026-11"))
 
     await user.click(screen.getByRole("button", { name: "Export 2026-11 CSV" }))
     await waitFor(() => expect(calls).toContain("export ?month=2026-11"))
@@ -109,12 +109,12 @@ describe("Payments & subscriptions", () => {
     expect(within(table).getByText("PAY-0002")).toBeInTheDocument()
     expect(within(table).getByText(/The gateway reported a failed payment/)).toBeInTheDocument()
     await user.selectOptions(screen.getByLabelText("Status"), "Failed")
-    await waitFor(() => expect(calls).toContain("payments ?pageSize=20&pageNumber=1&status=Failed"))
+    await waitFor(() => expect(calls).toContain("payments ?pageSize=12&pageNumber=1&status=Failed"))
 
     await user.click(screen.getByRole("tab", { name: "Order billing queue" }))
     await user.selectOptions(await screen.findByLabelText("Show"), "Quotes pending")
     expect(within(await screen.findByRole("region", { name: "Order billing queue" })).getByText("ORD-0007")).toBeInTheDocument()
-    await waitFor(() => expect(calls).toContain("queue ?pageSize=20&pageNumber=1&filter=QuotesPending"))
+    await waitFor(() => expect(calls).toContain("queue ?pageSize=12&pageNumber=1&filter=QuotesPending"))
   })
 })
 

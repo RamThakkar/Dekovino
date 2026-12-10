@@ -79,7 +79,7 @@ describe("Promo codes", () => {
     expect(within(table).getByText(/PRM-0001 · .* · 10%/)).toBeInTheDocument()
     await user.selectOptions(screen.getByLabelText("Status"), "Expired")
     await user.selectOptions(screen.getByLabelText("Client"), "Alpha Laminates")
-    await waitFor(() => expect(calls.at(-1)).toBe(`GET list ?pageSize=20&pageNumber=1&status=Expired&clientId=${clientId}`))
+    await waitFor(() => expect(calls.at(-1)).toBe(`GET list ?pageSize=12&pageNumber=1&status=Expired&clientId=${clientId}`))
   })
 
   it("adds a promo code for a client's product; the e-catalogue is optional", async () => {
