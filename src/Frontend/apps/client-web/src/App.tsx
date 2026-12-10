@@ -1,5 +1,5 @@
 import { useClientNotifications, useClientProfile, useOverview } from "@dekovino/api-client"
-import { ErrorPage, isUnknownPage, useApi, useSession, useTheme } from "@dekovino/app-shell"
+import { ErrorPage, useApi, useSession, useTheme, useUnknownPage } from "@dekovino/app-shell"
 import { AccountMenu } from "@dekovino/portal-kit/AccountMenu"
 import { appLinks } from "@dekovino/portal-kit/app-links"
 import { LocalIcon } from "@dekovino/portal-kit/LocalIcon"
@@ -25,6 +25,7 @@ export default function App() {
   const { user, signOut } = useSession()
   const { theme, setTheme } = useTheme()
   const [section, setSection] = useState<Section>(currentSection)
+  const unknownPage = useUnknownPage(id => sections.some(item => item.id === id))
   const [selected, setSelected] = useState<string | null>(recordFromHash)
   const [mobileNav, setMobileNav] = useState(false)
   const [showRequest, setShowRequest] = useState(false)
@@ -53,7 +54,7 @@ export default function App() {
         <div className="topbar-actions"><button className="icon-button" aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`} onClick={() => setTheme(theme === "dark" ? "light" : "dark")}><LocalIcon name={theme === "dark" ? "Sun" : "Moon"} size={19} /></button><button className="icon-button" aria-label={`Notifications, ${unread} unread`} onClick={() => go("notices")}><LocalIcon name="Bell" size={19} />{unread ? <i>{unread}</i> : null}</button><AccountMenu name={user?.fullName || user?.email || company} role={company} Icon={LocalIcon} note={null} onResetPassword={() => setShowRequest(true)} onSignOut={() => void signOut()} /></div></header>
       <main id="main" tabIndex={-1}>
         {showRequest && <RequestToAdmin onClose={() => setShowRequest(false)} />}
-        {isUnknownPage(id => sections.some(item => item.id === id)) && <ErrorPage code={404} home="#overview" primary={{ label: "Back to Dashboard", href: "#overview" }} secondary={{ label: "Go to the Storefront", href: appLinks.customer }} />}
+        {unknownPage && <ErrorPage code={404} home="#overview" primary={{ label: "Back to Dashboard", href: "#overview" }} secondary={{ label: "Go to the Storefront", href: appLinks.customer }} />}
         {section === "overview" && <Overview />}
         {section === "dealers" && <Dealers selected={selected} />}
         {section === "enquiries" && <Enquiries selected={selected} />}

@@ -1,4 +1,4 @@
-import { useAdminOrder, useAdminOrders, useOperationsMutation, type OrderRoute, type OrderStatus } from "@dekovino/api-client"
+import { useAdminOrder, useAdminOrders, useLogRequest, useOperationsMutation, type OrderDetail, type OrderRoute, type OrderStatus } from "@dekovino/api-client"
 import { QueryState, isMoney, useApi, useListPage, useSession } from "@dekovino/app-shell"
 import { SelectControl } from "@dekovino/portal-kit/SelectControl"
 import { useState } from "react"
@@ -9,6 +9,10 @@ import { InfoList, Pill, RecordRows, SplitDetail, SplitLayout, SplitList, SplitP
 const statuses: OrderStatus[] = ["Placed", "Confirmed", "PaymentDone", "OutForDelivery", "Delivered"]
 const statusLabel = (status: OrderStatus) => (status === "PaymentDone" ? "Payment done" : words(status))
 const routes: OrderRoute[] = ["Dealer", "Direct"]
+/** The order's progress in the design's words ("Order placed", "Payment Done"…). */
+const stepLabel: Record<OrderStatus, string> = { Placed: "Order placed", Confirmed: "Order confirmed", PaymentDone: "Payment Done", OutForDelivery: "Out for Delivery", Delivered: "Delivered" }
+const paymentLabel = (order: OrderDetail["summary"]) => (order.isPaid ? "Paid" : order.isQuotePending ? "Quote pending" : "Not started")
+const tatLabel = (order: OrderDetail["summary"]) => (order.status === "Delivered" ? "Completed" : order.isOverdue ? "Overdue" : "On time")
 
 /**
  * The order console on the API, laid out like the approved design: Dealer and Direct tabs, a
@@ -32,6 +36,10 @@ export function OrderConsole({ Icon, area = "Admin" }: { Icon: IconType; area?: 
   const order = useAdminOrder(api.operations, place.record || undefined)
   const quote = useOperationsMutation(({ id, total }: { id: string; total: number }) => api.operations.setQuote(id, total))
   const move = useOperationsMutation(({ id, to, note }: { id: string; to: OrderStatus; note: string | null }) => api.operations.changeOrderStatus(id, to, note))
+  // Escalations and follow-ups are logged in Notifications (the request kinds are configured
+  // there); like the design, the order itself doesn't change.
+  const log = useLogRequest(api.notifications)
+  const canLog = can(user, "Notifications", "Add")
 
   if (!can(user, "Orders")) return <AccessRestricted />
   const detail = place.record ? order.data : undefined
@@ -60,7 +68,7 @@ export function OrderConsole({ Icon, area = "Admin" }: { Icon: IconType; area?: 
 
       {place.record ? <QueryState query={order} label="the order">{() => detail && <SplitDetail Icon={Icon} label={`Order ${detail.summary.code}`} title={detail.summary.productName} subtitle={detail.summary.code}
           status={<Pill value={statusLabel(detail.summary.status)} />} onClose={() => place.go()}
-          footer={canEdit && detail.summary.status !== "Delivered" ? <>
+          footer={(canEdit && detail.summary.status !== "Delivered") || canLog ? <>{canEdit && detail.summary.status !== "Delivered" && <>
             <form className="split-action" noValidate onSubmit={event => {
               event.preventDefault()
               const typed = String(new FormData(event.currentTarget).get("total") ?? "").trim()
@@ -78,12 +86,26 @@ export function OrderConsole({ Icon, area = "Admin" }: { Icon: IconType; area?: 
               void run(async () => { if (!to) throw new InputError("Choose the new status."); return move.mutateAsync({ id: detail.summary.id, to, note: optional(String(form.get("note") ?? "").trim()) }) },
                 result => `${result.summary.code} is now ${statusLabel(result.summary.status).toLowerCase()}.`)
             }}>
-              <label>Move to<SelectControl Icon={Icon} name="to" defaultValue=""><option value="">Choose the new status</option>
-                {statuses.filter(value => statuses.indexOf(value) > statuses.indexOf(detail.summary.status)).map(value => <option key={value} value={value}>{statusLabel(value)}</option>)}
+              <label>Current Order Status<SelectControl Icon={Icon} name="to" defaultValue=""><option value="">{stepLabel[detail.summary.status]}</option>
+                {statuses.filter(value => statuses.indexOf(value) > statuses.indexOf(detail.summary.status)).map(value => <option key={value} value={value}>{stepLabel[value]}</option>)}
               </SelectControl></label>
               <label>Note (optional)<input name="note" maxLength={500} /></label>
               <button type="submit" className="catalogue-button" disabled={move.isPending}>Update status</button>
             </form>
+          </>}
+          {canLog && <div className="action-stack" role="group" aria-label="Follow-ups">
+            {([
+              ["client-escalation", "Log client escalation", "Client", "ArrowUpRight", `escalation requested for ${detail.summary.client.name ?? "the client"}`],
+              ...(detail.summary.route === "Dealer" ? [["dealer-follow-up", "Log dealer follow-up", "Dealer", "PhoneCall", `follow-up requested for ${detail.summary.dealer?.name ?? "the dealer"}`] as const] : []),
+              ["customer-follow-up", "Log customer follow-up", "Customer", "MessageCircle", "customer follow-up requested"],
+            ] as const).map(([kind, label, recipient, icon, note], index) =>
+              <button key={kind} type="button" className={index === 0 ? "catalogue-button" : undefined} disabled={log.isPending}
+                onClick={() => void run(() => log.mutateAsync({
+                  kind, subject: `${detail.summary.code} ${detail.summary.productName}`,
+                  recipientName: recipient === "Client" ? detail.summary.client.name ?? null : recipient === "Dealer" ? detail.summary.dealer?.name ?? null : detail.summary.customerName ?? null,
+                  relatedType: "order", relatedId: detail.summary.id, clientId: detail.summary.client.id, note: `${detail.summary.code}: ${note}.`,
+                }), () => `Request logged for ${recipient}. No message was sent.`)}><Icon name={icon} size={18} />{label}</button>)}
+          </div>}
           </> : undefined}>
           <InfoList label="Order details" rows={[
             ["Route", detail.summary.route], ["Waiting for", detail.summary.awaiting === "None" ? "Nobody" : detail.summary.awaiting],
@@ -95,6 +117,10 @@ export function OrderConsole({ Icon, area = "Admin" }: { Icon: IconType; area?: 
             ["Quantity", String(detail.summary.confirmedQuantity ?? detail.summary.quantity)], ["Total amount", money(detail.summary.total, detail.summary.currency)],
             ["Delivery days", detail.summary.deliveryDays === null ? "Not confirmed" : String(detail.summary.deliveryDays)],
             ["Placed", formatDate(detail.summary.placedAtUtc)],
+            ["TAT", tatLabel(detail.summary)], ["Payment", paymentLabel(detail.summary)],
+            ["Dealer Mobile No.", detail.summary.route === "Direct" ? "Not applicable" : detail.summary.dealer?.mobile ?? "Not provided"],
+            ["Brand Name", detail.summary.brandName ?? "Not provided"],
+            ["Current Order Status", stepLabel[detail.summary.status]],
             ["Delivery challan", detail.challanUrl ? <a href={detail.challanUrl} target="_blank" rel="noreferrer">Open the challan</a> : "Not uploaded"],
           ]} />
           <h3>History</h3>

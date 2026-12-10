@@ -1,5 +1,5 @@
 /// <reference path="./assets.d.ts" />
-import { useEffect, useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react';
 import art403 from '../../../../error-pages/assets/403-illustration.jpg';
 import art404 from '../../../../error-pages/assets/404-illustration.jpg';
 import art500 from '../../../../error-pages/assets/500-illustration.jpg';
@@ -178,4 +178,23 @@ export function ErrorPage({ code, primary, secondary, links = [], home = './' }:
 export function isUnknownPage(isKnown: (route: string) => boolean): boolean {
   const route = window.location.hash.replace(/^#\/?/, '').split(/[?/]/)[0] ?? '';
   return route !== '' && !isKnown(route) && document.getElementById(route) === null;
+}
+
+function subscribeToAddress(onChange: () => void) {
+  window.addEventListener('hashchange', onChange);
+  window.addEventListener('popstate', onChange);
+  return () => {
+    window.removeEventListener('hashchange', onChange);
+    window.removeEventListener('popstate', onChange);
+  };
+}
+
+/**
+ * isUnknownPage that follows the address: the component re-renders on every hash change,
+ * so the 404 goes away when the user moves on to a real page (even one whose screen state
+ * didn't change, such as an unknown page falling back to the overview).
+ */
+export function useUnknownPage(isKnown: (route: string) => boolean): boolean {
+  useSyncExternalStore(subscribeToAddress, () => window.location.hash, () => '');
+  return isUnknownPage(isKnown);
 }

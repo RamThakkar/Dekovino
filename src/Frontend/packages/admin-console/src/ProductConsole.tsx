@@ -6,14 +6,12 @@ import {
   useECatalogues,
   useProduct,
   useProductGroups,
-  useProducts,
   type DiscountType,
   type Product,
   type ProductInput,
   type PublicationStatus,
 } from "@dekovino/api-client"
-import { FILE_RULES, QueryState, fileProblem, isMoney, useApi, useListPage, useSession } from "@dekovino/app-shell"
-import { FeedbackTable } from "@dekovino/portal-kit/FeedbackTable"
+import { FILE_RULES, QueryState, fileProblem, isMoney, useApi, useSession } from "@dekovino/app-shell"
 import { FileUpload } from "@dekovino/portal-kit/FileUpload"
 import { ModuleTitle } from "@dekovino/portal-kit/ModuleTitle"
 import { SelectControl } from "@dekovino/portal-kit/SelectControl"
@@ -23,7 +21,8 @@ import "@dekovino/portal-kit/record-toolbar.css"
 import { useState, type FormEvent } from "react"
 import "./admin-console.css"
 import { can } from "./permissions"
-import { AccessRestricted, ClientDirectory, ConfirmRemove, Facts, formatDate, InputError, list, ListPager, optional, text, useHashPlace, useRun, type IconType } from "./shared"
+import { BrandDirectory, CategoryDirectory, ImportProducts, ProductLibrary, useProductPlace } from "./ProductLibrary"
+import { AccessRestricted, ClientDirectory, ConfirmRemove, Facts, formatDate, InputError, list, optional, text, useRun, type IconType } from "./shared"
 
 export interface ProductConsoleProps {
   Icon: IconType
@@ -37,8 +36,9 @@ type ProductFields = Omit<ProductInput, "imageUploadKey" | "thumbnailUploadKey">
 type ProductFiles = { image: File | null; thumbnail: File | null }
 
 /**
- * Products on the API: choose a client, then search and filter its designs (category, brand,
- * status), add one with its image, edit it, or remove it. Shared by the Super Admin and
+ * Products on the API, as in the approved design: choose a client, a category and a brand, then
+ * browse the brand's designs (surface groups, search, status, sort, gallery or list), add one
+ * with its image, import many from a CSV, edit or remove one. Shared by the Super Admin and
  * designer apps; what a user may do follows SuperAdmin.Products.*.
  */
 export function ProductConsole({ Icon, area = "Admin" }: ProductConsoleProps) {
@@ -49,17 +49,16 @@ export function ProductConsole({ Icon, area = "Admin" }: ProductConsoleProps) {
   const canEdit = can(user, "Products", "Edit")
   const { run, error, setError } = useRun()
   const [editing, setEditing] = useState<Product | "new" | null>(null)
+  const [importing, setImporting] = useState(false)
   const [removing, setRemoving] = useState(false)
-  const [status, setStatus] = useState("")
-  const [categoryId, setCategoryId] = useState("")
-  const place = useHashPlace("products", () => { setEditing(null); setRemoving(false); setError("") })
+  const place = useProductPlace(() => { setEditing(null); setImporting(false); setRemoving(false); setError("") })
 
   const client = useClient(api.partners, place.client || undefined)
-  const listPage = useListPage({ resetOn: [status, categoryId, place.client] })
-  const params = { search: listPage.search, ...listPage.page, ...(status ? { status: status as PublicationStatus } : {}), ...(categoryId ? { categoryId } : {}) }
-  const products = useProducts(api.catalogue, place.client || undefined, params)
   const product = useProduct(api.catalogue, place.record || undefined)
   const categories = useCategories(api.catalogue)
+  const brands = useBrands(api.catalogue, place.client || undefined)
+  const category = categories.data?.find(c => c.id === place.category)
+  const brand = brands.data?.items.find(b => b.id === place.brand)
 
   const save = useCatalogueMutation(async ({ fields, files, previous }: { fields: ProductFields; files: ProductFiles; previous: Product | null }) => {
     const upload = (file: File | null) => file ? api.files.upload("product-image", file) : Promise.resolve(null)
@@ -71,37 +70,56 @@ export function ProductConsole({ Icon, area = "Admin" }: ProductConsoleProps) {
   if (!canView) return <AccessRestricted />
 
   const owner = client.data
+  const scope = { client: place.client, category: place.category, brand: place.brand }
   function back() {
-    if (editing) { setEditing(null); setError("") }
-    else if (place.record) place.go(place.client)
+    if (editing || importing) { setEditing(null); setImporting(false); setError("") }
+    else if (place.record) place.go(scope)
+    else if (place.brand) place.go({ client: place.client, category: place.category })
+    else if (place.category) place.go({ client: place.client })
     else if (place.client) place.go()
     else location.hash = "overview"
   }
 
   async function submit(fields: ProductFields, files: ProductFiles, previous: Product | null) {
     const saved = await run(() => save.mutateAsync({ fields, files, previous }), result => `${result.name} saved.`)
-    if (saved.ok) { setEditing(null); place.go(place.client, saved.value.id) }
+    if (saved.ok) {
+      setEditing(null)
+      place.go({ client: place.client, category: saved.value.category?.id ?? place.category, brand: saved.value.brand?.id ?? place.brand, record: saved.value.id })
+    }
   }
+
+  const atLibrary = !!(place.client && place.category && place.brand && !place.record)
+  const title = place.record ? product.data?.name ?? "Product"
+    : brand ? `${brand.name} products` : category ? `${category.name} brands` : owner ? `${owner.name} categories` : "Clients"
+  const description = place.record ? "Product details." : brand && category ? `Manage products in ${category.name} / ${brand.name}.` : category ? "Choose a brand to see its products." : owner ? "Choose a product category." : "Choose a client to manage their products."
 
   const detail = place.record ? product.data : undefined
   return <section className="shared-catalogue feedback-console">
     <header className="catalogue-heading">
       <div>
         <p className="eyebrow">{area} / Catalogue</p>
-        <ModuleTitle Icon={Icon} onBack={back} label={place.record ? "Back to products" : place.client ? "Back to clients" : "Back to dashboard"}>{owner ? `${owner.name} products` : "Clients"}</ModuleTitle>
-        <p>{owner ? "Search, add and update this client's designs." : "Choose a client to manage their products."}</p>
+        <ModuleTitle Icon={Icon} onBack={back} label={place.record ? "Back to products" : place.brand ? "Back to brands" : place.category ? "Back to categories" : place.client ? "Back to clients" : "Back to dashboard"}>{title}</ModuleTitle>
+        <p>{description}</p>
       </div>
-      {place.client && !place.record && !editing && canAdd && <button type="button" className="catalogue-button" onClick={() => { setEditing("new"); setError("") }}><Icon name="Plus" size={18} />Add product</button>}
+      {atLibrary && !editing && !importing && canAdd && <div className="catalogue-heading-actions">
+        <button type="button" onClick={() => { setImporting(true); setError("") }}><Icon name="Upload" size={18} />Import CSV</button>
+        <button type="button" className="catalogue-button" onClick={() => { setEditing("new"); setError("") }}><Icon name="Plus" size={18} />Add product</button>
+      </div>}
     </header>
     <nav className="catalogue-breadcrumb" aria-label="Product location">
       <button type="button" onClick={() => place.go()}>Clients</button>
-      {owner && <><span aria-hidden="true">/</span><button type="button" onClick={() => place.go(place.client)}>{owner.name}</button></>}
+      {owner && <><Icon name="ChevronRight" size={14} /><button type="button" onClick={() => place.go({ client: place.client })}>{owner.name}</button></>}
+      {owner && category && <><Icon name="ChevronRight" size={14} /><button type="button" onClick={() => place.go({ client: place.client, category: place.category })}>{category.name}</button></>}
+      {owner && category && brand && <><Icon name="ChevronRight" size={14} /><button type="button" onClick={() => place.go(scope)}>{brand.name}</button></>}
     </nav>
     {error && <p role="alert" className="catalogue-error">{error}</p>}
 
     {editing ? <ProductForm Icon={Icon} clientId={place.client} editing={editing} busy={save.isPending} onError={setError}
+        initialCategory={place.category} initialBrand={place.brand}
         onSubmit={(fields, files, previous) => void submit(fields, files, previous)} onCancel={() => { setEditing(null); setError("") }} />
-      : !place.client ? <ClientDirectory Icon={Icon} onOpen={id => place.go(id)} />
+      : importing && atLibrary ? <ImportProducts Icon={Icon} clientId={place.client} categoryId={place.category} brandId={place.brand} brandName={brand?.name ?? "this brand"}
+          onClose={() => setImporting(false)} />
+      : !place.client ? <ClientDirectory Icon={Icon} onOpen={id => place.go({ client: id })} />
       : place.record ? <QueryState query={product} label="the product">{() => detail && <article className="feedback-panel catalogue-record">
           <img className="catalogue-record-image" src={detail.imageUrl} alt={`${detail.name} design`} />
           <h2>{detail.name}</h2>
@@ -118,38 +136,23 @@ export function ProductConsole({ Icon, area = "Admin" }: ProductConsoleProps) {
             <button type="button" onClick={() => setRemoving(true)}><Icon name="Trash2" size={18} />Remove product</button>
           </div>}
           {canEdit && removing && <ConfirmRemove name={detail.name} busy={remove.isPending} onCancel={() => setRemoving(false)}
-            onConfirm={() => void run(() => remove.mutateAsync(detail.id), () => `${detail.name} removed.`).then(result => { if (result.ok) place.go(place.client) })} />}
+            onConfirm={() => void run(() => remove.mutateAsync(detail.id), () => `${detail.name} removed.`).then(result => { if (result.ok) place.go(scope) })} />}
         </article>}</QueryState>
-      : <>
-          <section className="record-toolbar" aria-label="Product filters">
-            <div className="record-toolbar-main catalogue-filters">
-              <label>Search products<input {...listPage.searchProps} placeholder="Name, design code or group" /></label>
-              <label>Status<SelectControl Icon={Icon} value={status} onChange={event => setStatus(event.target.value)}><option value="">All statuses</option>{statuses.map(value => <option key={value}>{value}</option>)}</SelectControl></label>
-              <label>Category<SelectControl Icon={Icon} value={categoryId} onChange={event => setCategoryId(event.target.value)}><option value="">All categories</option>{categories.data?.map(category => <option key={category.id} value={category.id}>{category.name}</option>)}</SelectControl></label>
-            </div>
-          </section>
-          <QueryState query={products} label="the products">{page => <><FeedbackTable<Product> totalCount={page.totalCount} rows={page.items} Icon={Icon} label="Products" onOpen={row => place.go(place.client, row.id)} columns={[
-            { key: "name", label: "Product", value: row => row.name, render: row => <span className="catalogue-row-name"><img src={row.thumbnailUrl ?? row.imageUrl} alt="" loading="lazy" /><strong>{row.name}</strong></span> },
-            { key: "design", label: "Design code", value: row => row.designCode },
-            { key: "category", label: "Category", value: row => row.category?.name ?? "" },
-            { key: "brand", label: "Brand", value: row => row.brand?.name ?? "" },
-            { key: "group", label: "Surface group", value: row => row.group },
-            { key: "status", label: "Status", value: row => row.status, render: row => <span className="table-status" data-status={row.status}>{row.status}</span> },
-            { key: "updated", label: "Updated", value: row => row.updatedAtUtc, render: row => formatDate(row.updatedAtUtc) },
-          ]} />
-            <ListPager list={listPage} total={page.totalCount} label="products" busy={products.isPlaceholderData} /></>}</QueryState>
-        </>}
+      : !place.category ? <CategoryDirectory Icon={Icon} clientId={place.client} onOpen={id => place.go({ client: place.client, category: id })} />
+      : !place.brand ? <BrandDirectory Icon={Icon} clientId={place.client} categoryId={place.category} onOpen={id => place.go({ client: place.client, category: place.category, brand: id })} />
+      : <ProductLibrary Icon={Icon} clientId={place.client} categoryId={place.category} brandId={place.brand} canEdit={canEdit}
+          onOpen={row => place.go({ ...scope, record: row.id })} onEdit={row => { setEditing(row); setError("") }} />}
   </section>
 }
 
-function ProductForm({ Icon, clientId, editing, busy, onSubmit, onError, onCancel }: {
-  Icon: IconType; clientId: string; editing: Product | "new"; busy: boolean
+function ProductForm({ Icon, clientId, editing, busy, onSubmit, onError, onCancel, initialCategory = "", initialBrand = "" }: {
+  Icon: IconType; clientId: string; editing: Product | "new"; busy: boolean; initialCategory?: string; initialBrand?: string
   onSubmit: (fields: ProductFields, files: ProductFiles, previous: Product | null) => void; onError: (message: string) => void; onCancel: () => void
 }) {
   const api = useApi()
   const current = editing === "new" ? null : editing
-  const [categoryId, setCategoryId] = useState(current?.category?.id ?? "")
-  const [brandId, setBrandId] = useState(current?.brand?.id ?? "")
+  const [categoryId, setCategoryId] = useState(current?.category?.id ?? initialCategory)
+  const [brandId, setBrandId] = useState(current?.brand?.id ?? initialBrand)
   const [discount, setDiscount] = useState<DiscountType | "">(current?.discountType ?? "")
   const [image, setImage] = useState<File | null>(null)
   const [thumbnail, setThumbnail] = useState<File | null>(null)
