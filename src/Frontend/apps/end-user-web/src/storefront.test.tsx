@@ -1,5 +1,5 @@
 import { vi } from "vitest"
-import { afterEach, beforeEach, describe, expect, it, http, HttpResponse, screen, setupMockServer, waitFor, within } from "@dekovino/testing"
+import { afterEach, beforeEach, delay, describe, expect, it, http, HttpResponse, screen, setupMockServer, waitFor, within } from "@dekovino/testing"
 import { fixtures, renderInApp, testApiBaseUrl as api } from "@dekovino/app-shell/testing"
 import { ThemeProvider } from "@dekovino/app-shell"
 import type { Cart, CustomerOrder, CustomerProfile, DesignLook, DesignRequest, StoreProduct } from "@dekovino/api-client"
@@ -343,6 +343,17 @@ describe("Customer storefront", () => {
     expect(await screen.findByRole("navigation", { name: "Room types" })).toBeInTheDocument()
     expect(screen.queryByText("Forest green kitchen")).not.toBeInTheDocument()
     expect(screen.queryByRole("button", { name: "Suggested" })).not.toBeInTheDocument()
+  })
+
+  it("sizes the room photo once the rooms have loaded (a slow scene list left the stage empty)", async () => {
+    backend({ scenes: [] })
+    server.use(http.get(`${api}/api/store/scenes`, async () => { await delay(100); return HttpResponse.json([]) }))
+    open("#visualizer")
+    expect(await screen.findByRole("status", { name: "Loading the rooms" })).toBeInTheDocument()
+    await screen.findByRole("navigation", { name: "Room types" })
+    const scene = document.querySelector<HTMLElement>(".studio-scene")!
+    expect(scene.style.width).not.toBe("")
+    expect(scene.style.height).not.toBe("")
   })
 
   it("opens the customer's own room with the designer's pick, and saves a version to the account", async () => {
