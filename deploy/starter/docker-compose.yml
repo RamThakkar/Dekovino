@@ -25,6 +25,12 @@ services:
     environment:
       ASPNETCORE_HTTP_PORTS: "8080"
       Observability__ServiceVersion: ${IMAGE_TAG}
+      # Links in the HTML emails: the logo and the button of each portal (the starter serves them all from one host).
+      Notifications__Email__LogoUrl: https://${SITE_HOST}/assets/logo.png
+      Notifications__Email__AdminUrl: https://${SITE_HOST}/admin/
+      Notifications__Email__ClientUrl: https://${SITE_HOST}/client/
+      Notifications__Email__DesignerUrl: https://${SITE_HOST}/designer/
+      Notifications__Email__CustomerUrl: https://${SITE_HOST}/
     mem_limit: 1600m
     logging:
       driver: awslogs
@@ -37,6 +43,12 @@ services:
     image: ${REGISTRY}/${WORKER_REPOSITORY}:${IMAGE_TAG}
     environment:
       Observability__ServiceVersion: ${IMAGE_TAG}
+      # Links in the HTML emails: the logo and the button of each portal (the starter serves them all from one host).
+      Notifications__Email__LogoUrl: https://${SITE_HOST}/assets/logo.png
+      Notifications__Email__AdminUrl: https://${SITE_HOST}/admin/
+      Notifications__Email__ClientUrl: https://${SITE_HOST}/client/
+      Notifications__Email__DesignerUrl: https://${SITE_HOST}/designer/
+      Notifications__Email__CustomerUrl: https://${SITE_HOST}/
     mem_limit: 1g
     logging:
       driver: awslogs

@@ -24,6 +24,8 @@ public static class NotificationsApplicationServiceCollectionExtensions
         services.AddSingleton<IValidateOptions<NotificationsOptions>, RequiredNoticeKindsValidator>();
         services.AddValidatorsFromAssemblyContaining<NoticeService>(ServiceLifetime.Scoped, includeInternalTypes: true);
         services.AddOptions<AdminContactOptions>().Bind(configuration.GetSection("Notifications:AdminContact"));
+        services.AddOptions<EmailAppearanceOptions>().Bind(configuration.GetSection(EmailAppearanceOptions.SectionName));
+        services.AddSingleton<EmailHtml>();
         services.AddScoped<DeliveryPlanner>();
         services.AddScoped<DeliveryService>();
         services.AddScoped<NoticeService>();

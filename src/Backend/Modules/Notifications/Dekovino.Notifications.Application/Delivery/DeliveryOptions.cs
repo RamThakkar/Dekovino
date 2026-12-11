@@ -57,7 +57,11 @@ public sealed class EmailTemplate
 {
     public string Subject { get; set; } = "{label}: {subject}";
 
+    /// <summary>The plain-text message: what the Admin screen shows, and the fallback when there is no HTML.</summary>
     public string Body { get; set; } = string.Empty;
+
+    /// <summary>Name of the HTML email (the file in <c>Delivery/EmailTemplates</c>); empty sends the plain text only.</summary>
+    public string? Html { get; set; }
 }
 
 public sealed class TextTemplate
