@@ -207,7 +207,8 @@ describe("Customer storefront", () => {
     // The box keeps focus and the text while the results change.
     expect(box).toHaveFocus()
     expect(box).toHaveValue("walnut")
-    expect(screen.getAllByRole("status").some(node => node.textContent?.startsWith("1–1 of 1"))).toBe(true)
+    // One result fits on one page: no paging controls at all.
+    expect(screen.queryByRole("navigation", { name: "Listing pagination" })).not.toBeInTheDocument()
   })
 
   it("asks a guest to sign in with a mobile code, then adds the design to the cart", async () => {
