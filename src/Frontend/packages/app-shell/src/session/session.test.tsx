@@ -1,4 +1,4 @@
-import { describe, expect, it, http, HttpResponse, screen, setupMockServer, waitFor } from '@dekovino/testing';
+import { describe, expect, it, http, HttpResponse, fireEvent, screen, setupMockServer, waitFor } from '@dekovino/testing';
 import { fixtures, renderInApp, testApiBaseUrl as api, testSessionKey } from '../testing';
 import { useSession } from './SessionProvider';
 import type { SignInOptions } from './RequireSignIn';
@@ -59,6 +59,21 @@ describe('sign-in gate', () => {
 
     expect(screen.getByRole('heading', { name: 'Sign in' })).toBeInTheDocument();
     expect(screen.queryByText(/Workspace for/)).not.toBeInTheDocument();
+  });
+
+  it('signs in with boxes a browser filled in without telling the page (Enter works)', async () => {
+    const calls = backend();
+    renderInApp(<Workspace />, { signIn });
+    const set = (el: HTMLElement, value: string) =>
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(el, value);
+    set(screen.getByLabelText('Email'), 'admin@dekovino.local');
+    set(screen.getByLabelText('Password'), 'right-password');
+
+    expect(screen.getByRole('button', { name: 'Sign in' })).toBeEnabled();
+    fireEvent.submit(screen.getByRole('button', { name: 'Sign in' }).closest('form')!);
+
+    expect(await screen.findByText(/Workspace for/)).toBeInTheDocument();
+    expect(calls.login).toEqual([{ email: 'admin@dekovino.local', password: 'right-password' }]);
   });
 
   it('says the email or password is wrong without saying which', async () => {

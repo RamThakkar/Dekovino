@@ -83,10 +83,19 @@ export function SignInPage({ options }: { options: SessionScreenOptions }): Reac
   const { submit: signIn, busy, error, clearError } = useSignIn(byMobile ? 'mobile' : 'email');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [missing, setMissing] = useTransient(false, 10000);
 
   async function submit(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
-    await signIn(email, password);
+    // Read the boxes themselves: a browser can fill a saved sign-in without telling the page.
+    const form = new FormData(event.currentTarget);
+    const login = String(form.get(byMobile ? 'mobile' : 'email') ?? email).trim();
+    const secret = String(form.get('password') ?? password);
+    if (!login || !secret) {
+      setMissing(true);
+      return;
+    }
+    await signIn(login, secret);
   }
 
   return (
@@ -94,7 +103,7 @@ export function SignInPage({ options }: { options: SessionScreenOptions }): Reac
       <form className="dk-session-form" onSubmit={(event) => void submit(event)} noValidate>
         <label>
           {byMobile ? 'Mobile number' : 'Email'}
-          <input type={byMobile ? 'tel' : 'email'} name={byMobile ? 'mobile' : 'email'} autoComplete="username" required maxLength={256} value={email} onChange={(e) => { setEmail(e.target.value); clearError(); }} />
+          <input type={byMobile ? 'tel' : 'email'} name={byMobile ? 'mobile' : 'email'} autoComplete="username" required maxLength={256} value={email} onChange={(e) => { setEmail(e.target.value); clearError(); setMissing(false); }} />
         </label>
         <label>
           Password
@@ -105,11 +114,11 @@ export function SignInPage({ options }: { options: SessionScreenOptions }): Reac
             required
             maxLength={128}
             value={password}
-            onChange={(e) => { setPassword(e.target.value); clearError(); }}
+            onChange={(e) => { setPassword(e.target.value); clearError(); setMissing(false); }}
           />
         </label>
-        <ErrorText error={error} />
-        <button type="submit" disabled={busy || !email.trim() || !password}>
+        <ErrorText error={error ?? (missing ? { message: byMobile ? 'Enter your mobile number and password.' : 'Enter your email and password.' } : undefined)} />
+        <button type="submit" disabled={busy}>
           {busy ? 'Signing in…' : 'Sign in'}
         </button>
       </form>
@@ -119,14 +128,19 @@ export function SignInPage({ options }: { options: SessionScreenOptions }): Reac
 
 export function ChangePasswordPage({ options }: { options: SessionScreenOptions }): ReactNode {
   const { changePassword, signOut } = useSession();
-  const [current, setCurrent] = useState('');
-  const [next, setNext] = useState('');
-  const [confirm, setConfirm] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useTransient<ErrorDescription | undefined>(undefined, 10000);
 
   async function submit(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    const current = String(form.get('current') ?? '');
+    const next = String(form.get('next') ?? '');
+    const confirm = String(form.get('confirm') ?? '');
+    if (!current || !next || !confirm) {
+      setError({ message: 'Fill in all three password boxes.' });
+      return;
+    }
     if (next !== confirm) {
       setError({ message: 'The new passwords do not match.' });
       return;
@@ -153,18 +167,18 @@ export function ChangePasswordPage({ options }: { options: SessionScreenOptions 
       <form className="dk-session-form" onSubmit={(event) => void submit(event)} noValidate>
         <label>
           Current password
-          <input type="password" autoComplete="current-password" maxLength={128} value={current} onChange={(e) => setCurrent(e.target.value)} />
+          <input type="password" name="current" autoComplete="current-password" maxLength={128} onChange={() => setError(undefined)} />
         </label>
         <label>
           New password
-          <input type="password" autoComplete="new-password" maxLength={128} value={next} onChange={(e) => setNext(e.target.value)} />
+          <input type="password" name="next" autoComplete="new-password" maxLength={128} onChange={() => setError(undefined)} />
         </label>
         <label>
           Confirm the new password
-          <input type="password" autoComplete="new-password" maxLength={128} value={confirm} onChange={(e) => setConfirm(e.target.value)} />
+          <input type="password" name="confirm" autoComplete="new-password" maxLength={128} onChange={() => setError(undefined)} />
         </label>
         <ErrorText error={error} />
-        <button type="submit" disabled={busy || !current || !next || !confirm}>
+        <button type="submit" disabled={busy}>
           {busy ? 'Saving…' : 'Save password'}
         </button>
         <button type="button" className="dk-session-secondary" onClick={() => void signOut()}>
