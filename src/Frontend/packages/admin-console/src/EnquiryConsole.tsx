@@ -52,10 +52,12 @@ export function EnquiryConsole({ Icon, area = "Admin" }: { Icon: IconType; area?
           status={<Pill value={statusLabel(detail.status)} />} onClose={() => place.go()}
           footer={canEdit && detail.status !== "Closed" ? <form className="split-action" noValidate onSubmit={event => {
             event.preventDefault()
-            const answer = String(new FormData(event.currentTarget).get("answer") ?? "").trim()
+            const box = event.currentTarget.elements.namedItem("answer") as HTMLTextAreaElement
+            const answer = box.value.trim()
             void run(async () => { if (!answer) throw new InputError("Write the answer first."); return reply.mutateAsync({ id: detail.id, answer }) }, result => `The answer to ${result.code} is saved.`)
+              .then(result => { if (result.ok) box.value = "" })
           }}>
-            <label>Answer for the customer<textarea name="answer" rows={3} maxLength={2000} defaultValue={detail.answer ?? ""} /></label>
+            <label>Answer for the customer<textarea name="answer" rows={3} maxLength={2000} /></label>
             <div className="action-row">
               <button type="submit" className="catalogue-button" disabled={reply.isPending}><Icon name="Send" size={18} />Save answer</button>
               <button type="button" disabled={close.isPending} onClick={() => void run(() => close.mutateAsync(detail.id), result => `${result.code} is closed.`)}>Close enquiry</button>

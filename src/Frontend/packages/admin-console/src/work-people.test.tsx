@@ -137,6 +137,7 @@ describe("Enquiries and custom designs", () => {
     await user.click(screen.getByRole("button", { name: "Save answer" }))
     expect(await screen.findByText("The answer to ENQ-0001 is saved.")).toBeInTheDocument()
     expect(writes(calls)).toEqual([`POST /api/engagement/enquiries/${enquiry.id}/reply {"answer":"Yes, class B1."}`])
+    expect((screen.getByLabelText("Answer for the customer") as HTMLTextAreaElement).value).toBe("")
   })
 
   it("assigns a designer to a new design request", async () => {

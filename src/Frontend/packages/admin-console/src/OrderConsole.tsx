@@ -81,10 +81,12 @@ export function OrderConsole({ Icon, area = "Admin" }: { Icon: IconType; area?: 
             </form>
             <form className="split-action" noValidate onSubmit={event => {
               event.preventDefault()
-              const form = new FormData(event.currentTarget)
+              const element = event.currentTarget
+              const form = new FormData(element)
               const to = String(form.get("to") ?? "") as OrderStatus
               void run(async () => { if (!to) throw new InputError("Choose the new status."); return move.mutateAsync({ id: detail.summary.id, to, note: optional(String(form.get("note") ?? "").trim()) }) },
                 result => `${result.summary.code} is now ${statusLabel(result.summary.status).toLowerCase()}.`)
+                .then(result => { if (result.ok) element.reset() })
             }}>
               <label>Current Order Status<SelectControl Icon={Icon} name="to" defaultValue=""><option value="">{stepLabel[detail.summary.status]}</option>
                 {statuses.filter(value => statuses.indexOf(value) > statuses.indexOf(detail.summary.status)).map(value => <option key={value} value={value}>{stepLabel[value]}</option>)}
