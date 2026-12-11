@@ -9,7 +9,7 @@ import {
   type ProductInput,
   type PublicationStatus,
 } from "@dekovino/api-client"
-import { FILE_RULES, QueryState, fileProblem, useApi, useListPage } from "@dekovino/app-shell"
+import { FILE_RULES, QueryState, fileProblem, useApi, useListPage, useTransient } from "@dekovino/app-shell"
 import { downloadCSV, parseCSV } from "@dekovino/portal-kit/csv"
 import { FileUpload } from "@dekovino/portal-kit/FileUpload"
 import { SelectControl } from "@dekovino/portal-kit/SelectControl"
@@ -119,7 +119,7 @@ export function ProductLibrary({ Icon, clientId, categoryId, brandId, canEdit, o
   onOpen: (product: Product) => void; onEdit: (product: Product) => void
 }) {
   const api = useApi()
-  const [status, setStatus] = useState("")
+  const [status, setStatus] = useTransient("", 6000)
   const [group, setGroup] = useState("")
   const [sort, setSort] = useState("")
   const [view, setView] = useState<"list" | "gallery">("list")

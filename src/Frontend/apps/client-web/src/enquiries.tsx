@@ -1,5 +1,5 @@
 import { useClientActions, useClientEnquiries, useClientEnquiry, type EnquiryStatus } from "@dekovino/api-client"
-import { QueryState, fieldError, useApi, useListPage, useNotify, useSession } from "@dekovino/app-shell"
+import { QueryState, fieldError, useApi, useListPage, useNotify, useSession, useTransient } from "@dekovino/app-shell"
 import { LocalIcon } from "@dekovino/portal-kit/LocalIcon"
 import { Pagination } from "@dekovino/portal-kit/Pagination"
 import { SelectControl } from "@dekovino/portal-kit/SelectControl"
@@ -16,7 +16,7 @@ function EnquiryDetail({ id }: { id: string }) {
   const { user } = useSession()
   const query = useClientEnquiry(api.client, id)
   const { replyEnquiry, closeEnquiry } = useClientActions(api.client)
-  const [error, setError] = useState("")
+  const [error, setError] = useTransient("", 10000)
   const canEdit = !!user?.permissions.includes("Client.Enquiries.Edit")
 
   return <QueryState query={query} label="the enquiry">{enquiry => {

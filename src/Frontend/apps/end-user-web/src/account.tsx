@@ -2,7 +2,7 @@ import {
   useAcknowledgeNotification, useCustomerDesignRequests, useCustomerEnquiries, useCustomerMutation, useCustomerOrders, useMyNotifications, usePackagePurchases, useStorePackages, useWishlist,
   type CustomerAddress, type DesignRequest, type Enquiry, type Package, type TaxInvoiceInput, type WishlistItem,
 } from "@dekovino/api-client"
-import { FILE_RULES, fieldError, fileProblem, formError, isEmail, isPincode, useApi, useNotify, useListPage } from "@dekovino/app-shell"
+import { FILE_RULES, fieldError, fileProblem, formError, isEmail, isPincode, useApi, useNotify, useListPage, useTransient } from "@dekovino/app-shell"
 import { Pagination } from "@dekovino/portal-kit/Pagination"
 import { useState, type FormEvent } from "react"
 import { useCustomer } from "./customer"
@@ -68,7 +68,7 @@ export function Account({ place }: { place: Place }) {
 export function FeedbackSheet({ onClose }: { onClose: () => void }) {
   const api = useApi()
   const notify = useNotify()
-  const [error, setError] = useState("")
+  const [error, setError] = useTransient("", 10000)
   const send = useCustomerMutation(({ topic, note }: { topic: string; note: string }) => api.customer.sendFeedback(topic, note))
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -94,7 +94,7 @@ export function FeedbackSheet({ onClose }: { onClose: () => void }) {
 function AddressSheet({ address, onClose }: { address?: CustomerAddress; onClose: () => void }) {
   const api = useApi()
   const notify = useNotify()
-  const [error, setError] = useState("")
+  const [error, setError] = useTransient("", 10000)
   const save = useCustomerMutation((input: ReturnType<typeof readAddress>) => {
     if (typeof input === "string") throw new Error(input)
     return address ? api.customer.updateAddress(address.id, input) : api.customer.addAddress(input)
@@ -120,7 +120,7 @@ export function AccountDetails() {
   const notify = useNotify()
   const customer = useCustomer()
   const profile = customer.profile
-  const [error, setError] = useState("")
+  const [error, setError] = useTransient("", 10000)
   const [editing, setEditing] = useState<CustomerAddress | "new" | null>(null)
   const [dataRequest, setDataRequest] = useState<"Copy" | "Delete" | null>(null)
   const update = useCustomerMutation(({ name, email }: { name: string; email: string | null }) => api.customer.updateProfile(name, email))
@@ -241,7 +241,7 @@ export function CustomDesigns() {
   const packages = useStorePackages(api.store)
   const purchases = usePackagePurchases(api.customer, customer.signedIn)
   const requests = useCustomerDesignRequests(api.customer, customer.signedIn)
-  const [error, setError] = useState("")
+  const [error, setError] = useTransient("", 10000)
   const [requesting, setRequesting] = useState(false)
   const [buying, setBuying] = useState<Package | null>(null)
   const raise = useCustomerMutation(async ({ packageId, title, brief, file }: { packageId: string; title: string; brief: string | null; file: File | null }) =>
@@ -319,7 +319,7 @@ function BuyPackageSheet({ item, onClose }: { item: Package; onClose: () => void
   const api = useApi()
   const notify = useNotify()
   const [choice, setChoice] = useInvoiceChoice()
-  const [error, setError] = useState("")
+  const [error, setError] = useTransient("", 10000)
   const buy = useCustomerMutation(async (invoice: TaxInvoiceInput) => completePayment(api.customer, await api.customer.buyPackage(item.id, invoice)))
 
   async function pay() {
@@ -407,7 +407,7 @@ export function PinSheet({ onClose }: { onClose: () => void }) {
   const api = useApi()
   const notify = useNotify()
   const customer = useCustomer()
-  const [error, setError] = useState("")
+  const [error, setError] = useTransient("", 10000)
   const [busy, setBusy] = useState(false)
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()

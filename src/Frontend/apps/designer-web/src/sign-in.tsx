@@ -6,7 +6,7 @@ import { Button } from "./ui"
 
 /** The designer desk's sign-in, in the approved design (index.css: .sign-in-*), with the real sign-in. */
 export function DesignerSignIn() {
-  const { submit, busy, error } = useSignIn()
+  const { submit, busy, error, clearError } = useSignIn()
 
   function signIn(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -31,7 +31,7 @@ export function DesignerSignIn() {
         <div className="role-chip"><LocalIcon name="ShieldCheck" size={18} /> Admin-granted modules</div>
         <h2 id="signin-title">Sign in to your desk</h2>
         <p>Use the work email your administrator set up. Forgotten your password? Ask your administrator to set a new one.</p>
-        <form onSubmit={signIn} noValidate>
+        <form onSubmit={signIn} onInput={clearError} noValidate>
           <label htmlFor="email">Work email</label>
           <input id="email" name="email" type="email" autoComplete="username" required maxLength={256} />
           <label htmlFor="password">Password</label>

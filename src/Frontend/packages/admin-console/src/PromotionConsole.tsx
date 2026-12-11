@@ -13,7 +13,7 @@ import {
   type PromotionKind,
   type PromotionState,
 } from "@dekovino/api-client"
-import { QueryState, isMoney, useApi, useListPage, useSession } from "@dekovino/app-shell"
+import { QueryState, isMoney, useApi, useListPage, useSession, useTransient } from "@dekovino/app-shell"
 import { ModuleTitle } from "@dekovino/portal-kit/ModuleTitle"
 import { SelectControl } from "@dekovino/portal-kit/SelectControl"
 import "@dekovino/portal-kit/catalogue-console.css"
@@ -55,7 +55,7 @@ export function PromotionConsole({ kind, Icon, area = "Admin", section }: Promot
   const { run, error, setError } = useRun()
   const [editing, setEditing] = useState<Promotion | "new" | null>(null)
   const [removing, setRemoving] = useState(false)
-  const [status, setStatus] = useState("")
+  const [status, setStatus] = useTransient("", 6000)
   const [clientId, setClientId] = useState("")
   const place = useHashPlace(section ?? labels.section, () => { setEditing(null); setRemoving(false); setError("") })
   const clients = useClients(api.partners, { pageSize: 100 })

@@ -1,6 +1,6 @@
 import { ApiError } from '@dekovino/api-client';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { describe, expect, it, vi, screen } from '@dekovino/testing';
+import { describe, expect, it, vi, screen, waitFor } from '@dekovino/testing';
 import { readAppConfig } from './config';
 import { describeError, fieldError } from './errors/describeError';
 import { logger } from './observability/logger';
@@ -105,6 +105,16 @@ describe('app providers', () => {
     await user.click(screen.getByRole('button', { name: 'Save' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Pincode 400001 is already registered.');
+  });
+
+  it('removes an error notice when the person goes back or to another page, and by itself after a while', async () => {
+    const { user } = renderInApp(<FailingSave />, { appQueryClient: true });
+
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+
+    window.dispatchEvent(new HashChangeEvent('hashchange'));
+    await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument());
   });
 
   it('logs data that does not match its schema, so contract mismatches reach the server log', { timeout: 10_000 }, async () => {

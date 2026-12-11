@@ -1,6 +1,6 @@
 import { catalogueKeys, useClients, type Brand } from "@dekovino/api-client"
 import { useQueries } from "@tanstack/react-query"
-import { QueryState, formError, useApi, useListPage, useNotify, type ListPage } from "@dekovino/app-shell"
+import { QueryState, formError, useApi, useListPage, useNotify, type ListPage, useTransient } from "@dekovino/app-shell"
 import { Pagination } from "@dekovino/portal-kit/Pagination"
 import { ModuleTitle } from "@dekovino/portal-kit/ModuleTitle"
 import "@dekovino/portal-kit/catalogue-console.css"
@@ -31,7 +31,7 @@ export type RunResult<T> = { ok: true; value: T } | { ok: false }
  */
 export function useRun() {
   const notify = useNotify()
-  const [error, setError] = useState("")
+  const [error, setError] = useTransient("", 10000)
   async function run<T>(work: () => Promise<T>, done: (result: T) => string): Promise<RunResult<T>> {
     setError("")
     try {

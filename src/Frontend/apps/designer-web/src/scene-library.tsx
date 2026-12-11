@@ -1,5 +1,5 @@
 import { SCENE_IMAGE_PURPOSE, useScene, useSceneMutation, useScenes, useSceneVocabulary, type RoomScene } from "@dekovino/api-client"
-import { FILE_RULES, QueryState, fileProblem, formError, useApi, useListPage, useNotify, useSession } from "@dekovino/app-shell"
+import { FILE_RULES, QueryState, fileProblem, formError, useApi, useListPage, useNotify, useSession, useTransient } from "@dekovino/app-shell"
 import { LocalIcon } from "@dekovino/portal-kit/LocalIcon"
 import { Pagination } from "@dekovino/portal-kit/Pagination"
 import { useEffect, useId, useState, type FormEvent } from "react"
@@ -18,7 +18,7 @@ function SceneDetailsForm({ scene, onDone, onCancel }: { scene?: RoomScene; onDo
   const api = useApi()
   const listId = useId()
   const vocabulary = useSceneVocabulary(api.scenes)
-  const [error, setError] = useState("")
+  const [error, setError] = useTransient("", 10000)
   const [photo, setPhoto] = useState<File | null>(null)
   const save = useSceneMutation(async ({ form, photo }: { form: FormData; photo: File | null }) => {
     const input = { name: String(form.get("name") ?? "").trim(), roomType: String(form.get("roomType") ?? "").trim() }
@@ -62,7 +62,7 @@ function SceneWorkspace({ id, canEdit, onBack }: { id: string; canEdit: boolean;
   const vocabulary = useSceneVocabulary(api.scenes)
   const [editingDetails, setEditingDetails] = useState(false)
   const [removing, setRemoving] = useState(false)
-  const [error, setError] = useState("")
+  const [error, setError] = useTransient("", 10000)
   const saveAreas = useSceneMutation(({ hotspots }: { hotspots: RoomScene["hotspots"] }) => api.scenes.saveHotspots(id, hotspots))
   const publish = useSceneMutation(({ hotspots }: { hotspots: RoomScene["hotspots"] }) => api.scenes.publish(id, hotspots))
   const unpublish = useSceneMutation(() => api.scenes.unpublish(id))

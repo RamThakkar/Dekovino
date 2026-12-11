@@ -1,5 +1,5 @@
 import { useInvoices, type Invoice, type InvoiceKind } from "@dekovino/api-client"
-import { QueryState, formError, useApi, useListPage } from "@dekovino/app-shell"
+import { QueryState, formError, useApi, useListPage, useTransient } from "@dekovino/app-shell"
 import { FeedbackTable } from "@dekovino/portal-kit/FeedbackTable"
 import { usePdfViewer } from "@dekovino/portal-kit/PdfViewer"
 import { SelectControl } from "@dekovino/portal-kit/SelectControl"
@@ -31,7 +31,7 @@ export function InvoiceList({ Icon }: { Icon: IconType }) {
   const api = useApi()
   const [kind, setKind] = useState<"" | InvoiceKind>("")
   const [month, setMonth] = useState("")
-  const [error, setError] = useState("")
+  const [error, setError] = useTransient("", 10000)
   const [busy, setBusy] = useState("")
   const list = useListPage({ resetOn: [kind, month] })
   const invoices = useInvoices(api.billing, { search: list.search, ...list.page, ...(kind ? { kind } : {}), ...(month ? { month } : {}) })

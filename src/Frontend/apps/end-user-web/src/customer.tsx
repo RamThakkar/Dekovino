@@ -1,5 +1,5 @@
 import { useCart, useCustomerMutation, useCustomerProfile, useWishlist, type CustomerProfile } from "@dekovino/api-client"
-import { fieldError, formError, isEmail, isPincode, useApi, useNotify, useSession } from "@dekovino/app-shell"
+import { fieldError, formError, isEmail, isPincode, useApi, useNotify, useSession, useTransient } from "@dekovino/app-shell"
 import { createContext, use, useCallback, useMemo, useState, type FormEvent, type ReactNode } from "react"
 import { FormError, go, Icon, Sheet } from "./ui"
 
@@ -113,7 +113,7 @@ function SignInSheet({ pin, onPin, onClose, onSignedIn }: { pin: string; onPin: 
   const [step, setStep] = useState<"register" | "code">("register")
   const [details, setDetails] = useState({ mobile: "", pincode: pin, name: "", email: "", address: "" })
   const [sentTo, setSentTo] = useState("")
-  const [error, setError] = useState("")
+  const [error, setError] = useTransient("", 10000)
   const [busy, setBusy] = useState(false)
   const set = (field: keyof typeof details) => (event: { target: { value: string } }) => setDetails(current => ({ ...current, [field]: event.target.value }))
   const digits = details.mobile.replace(/\D/g, "").replace(/^(91|0)(?=\d{10}$)/, "")

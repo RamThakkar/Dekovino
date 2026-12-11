@@ -2,7 +2,7 @@ import {
   useStoreBanners, useStoreBrands, useStoreCatalogues, useStoreCategories, useStoreFilters, useStoreOffers, useStoreProduct, useStoreProducts,
   type StoreCategory, type StoreOffer, type StoreProduct, type StoreProductParams,
 } from "@dekovino/api-client"
-import { fieldError, formError, useApi, useNotify } from "@dekovino/app-shell"
+import { fieldError, formError, useApi, useNotify, useTransient } from "@dekovino/app-shell"
 import { pageItems } from "@dekovino/portal-kit/Pagination"
 import { PdfCover } from "@dekovino/portal-kit/PdfCover"
 import { usePdfViewer } from "@dekovino/portal-kit/PdfViewer"
@@ -351,7 +351,7 @@ export function Designs({ place }: { place: Place }) {
 export function EnquirySheet({ product, onClose }: { product: StoreProduct; onClose: () => void }) {
   const api = useApi()
   const notify = useNotify()
-  const [error, setError] = useState("")
+  const [error, setError] = useTransient("", 10000)
   const [busy, setBusy] = useState(false)
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()

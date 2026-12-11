@@ -1,5 +1,5 @@
 import { useAdminOrder, useAdminOrders, useLogRequest, useOperationsMutation, type OrderDetail, type OrderRoute, type OrderStatus } from "@dekovino/api-client"
-import { QueryState, isMoney, useApi, useListPage, useSession } from "@dekovino/app-shell"
+import { QueryState, isMoney, useApi, useListPage, useSession, useTransient } from "@dekovino/app-shell"
 import { SelectControl } from "@dekovino/portal-kit/SelectControl"
 import { useState } from "react"
 import { can } from "./permissions"
@@ -27,7 +27,7 @@ export function OrderConsole({ Icon, area = "Admin" }: { Icon: IconType; area?: 
   const { run, error, setError } = useRun()
   const place = useHashPlace("orders", () => setError(""))
   const [route, setRoute] = useState<OrderRoute>("Dealer")
-  const [status, setStatus] = useState("")
+  const [status, setStatus] = useTransient("", 6000)
   const listPage = useListPage({ resetOn: [route, status] })
   // The designer app's "Order watch" shows every order, without the Dealer and Direct tabs.
   const watch = area === "Designer"

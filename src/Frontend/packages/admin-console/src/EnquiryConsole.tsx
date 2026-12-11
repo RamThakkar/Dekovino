@@ -1,7 +1,6 @@
 import { useAdminEnquiries, useAdminEnquiry, useOperationsMutation, type EnquiryStatus } from "@dekovino/api-client"
-import { QueryState, useApi, useListPage, useSession } from "@dekovino/app-shell"
+import { QueryState, useApi, useListPage, useSession, useTransient } from "@dekovino/app-shell"
 import { SelectControl } from "@dekovino/portal-kit/SelectControl"
-import { useState } from "react"
 import { can } from "./permissions"
 import { AccessRestricted, formatDate, Heading, InputError, ListPager, useHashPlace, useRun, words, type IconType } from "./shared"
 import { InfoList, Pill, RecordRows, SplitDetail, SplitLayout, SplitList, SplitPlaceholder } from "./split"
@@ -19,7 +18,7 @@ export function EnquiryConsole({ Icon, area = "Admin" }: { Icon: IconType; area?
   const { user } = useSession()
   const canEdit = can(user, "Enquiries", "Edit")
   const { run, error, setError } = useRun()
-  const [status, setStatus] = useState("")
+  const [status, setStatus] = useTransient("", 6000)
   const place = useHashPlace("enquiries", () => setError(""))
   const listPage = useListPage({ resetOn: [status] })
   const enquiries = useAdminEnquiries(api.operations, { ...(status ? { status: status as EnquiryStatus } : {}), search: listPage.search, ...listPage.page })

@@ -1,8 +1,8 @@
 import { useClientActions, useClientOrder, useClientOrders, type OrderStatus, type OrderSummary } from "@dekovino/api-client"
-import { QueryState, fieldError, formError, isMoney, useApi, useListPage, useNotify, useSession } from "@dekovino/app-shell"
+import { QueryState, fieldError, formError, isMoney, useApi, useListPage, useNotify, useSession, useTransient } from "@dekovino/app-shell"
 import { LocalIcon } from "@dekovino/portal-kit/LocalIcon"
 import { Pagination } from "@dekovino/portal-kit/Pagination"
-import { useState, type FormEvent } from "react"
+import { type FormEvent } from "react"
 import { Boundary, DetailShell, Empty, Facts, PageHead, RecordList, Status, go, money, when, type Section } from "./ui"
 
 const statusLabels: Record<OrderStatus, string> = { Placed: "Needs confirmation", Confirmed: "Awaiting payment", PaymentDone: "Payment confirmed", OutForDelivery: "Out for delivery", Delivered: "Delivered" }
@@ -23,7 +23,7 @@ function OrderDetail({ id, section }: { id: string; section: Section }) {
   const { user } = useSession()
   const query = useClientOrder(api.client, id)
   const actions = useClientActions(api.client)
-  const [error, setError] = useState("")
+  const [error, setError] = useTransient("", 10000)
   const canEdit = !!user?.permissions.includes("Client.Orders.Edit")
 
   return <QueryState query={query} label="the order">{detail => {

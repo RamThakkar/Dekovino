@@ -6,7 +6,7 @@ import { useState, type FormEvent } from "react"
 /** The client portal's sign-in, in the approved design (index.css: .auth-*), with the real sign-in. */
 export function ClientSignIn() {
   const { theme, setTheme } = useTheme()
-  const { submit, busy, error } = useSignIn()
+  const { submit, busy, error, clearError } = useSignIn()
   const [view, setView] = useState<"signin" | "forgot">("signin")
 
   function signIn(event: FormEvent<HTMLFormElement>) {
@@ -31,7 +31,7 @@ export function ClientSignIn() {
           <p className="eyebrow">Authorized access</p>
           <h2>Sign in to the Client workspace</h2>
           <p className="muted">Use the assigned company representative credentials.</p>
-          <form onSubmit={signIn} noValidate>
+          <form onSubmit={signIn} onInput={clearError} noValidate>
             <label htmlFor="email">Company email</label>
             <input id="email" name="email" type="email" autoComplete="username" required maxLength={256} />
             <label htmlFor="password">Password</label>

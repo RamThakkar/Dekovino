@@ -2,7 +2,7 @@ import {
   useCart, useCustomerMutation, useCustomerOrder, useCustomerOrders, usePaymentQuote,
   type AddressInput, type CartLine, type CustomerAddress, type CustomerOrder, type OrderStatus, type TaxInvoiceInput,
 } from "@dekovino/api-client"
-import { fieldError, formError, guessGstState, useApi, useNotify, useListPage } from "@dekovino/app-shell"
+import { fieldError, formError, guessGstState, useApi, useNotify, useListPage, useTransient } from "@dekovino/app-shell"
 import { Pagination } from "@dekovino/portal-kit/Pagination"
 import { useState, type FormEvent } from "react"
 import { useCustomer } from "./customer"
@@ -112,7 +112,7 @@ export function Checkout() {
   const cart = useCart(api.customer, customer.signedIn)
   const addresses = customer.profile?.addresses ?? []
   const [choice, setChoice] = useState<string | null>(null)
-  const [error, setError] = useState("")
+  const [error, setError] = useTransient("", 10000)
   const [coverage, setCoverage] = useState("")
   const place = useCustomerMutation(async ({ input, save }: { input: { addressId: string | null; address: AddressInput | null }; save: boolean }) => {
     let addressId = input.addressId
@@ -212,7 +212,7 @@ function PayPanel({ order }: { order: CustomerOrder }) {
   const [code, setCode] = useState("")
   const [applied, setApplied] = useState("")
   const [accepted, setAccepted] = useState(false)
-  const [error, setError] = useState("")
+  const [error, setError] = useTransient("", 10000)
   const quote = usePaymentQuote(api.customer, order.id, applied)
   const base = usePaymentQuote(api.customer, order.id)
   const shown = quote.data ?? base.data
