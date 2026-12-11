@@ -460,6 +460,7 @@ locals {
     Database__AutoInitialize                = "false"
     Backup__Enabled                         = "true"
     Backup__DbInstanceIdentifier            = aws_db_instance.postgres.identifier
+    Notifications__Delivery__Enabled        = tostring(var.notifications_delivery_enabled)
   }, local.test_otp_setting, local.sample_data_setting)
 
   # Staging only: the approved prototype's data (clients, brands, products with their images,

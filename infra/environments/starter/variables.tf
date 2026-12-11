@@ -67,6 +67,12 @@ variable "customer_test_otp" {
   }
 }
 
+variable "notifications_delivery_enabled" {
+  description = "Send the queued notifications (emails, SMS, WhatsApp) through the providers in app_settings. Off by default: notices are queued and shown in the apps, but nothing leaves the server. Turn on once the email account is set (see docs/guides/staging-email.md)."
+  type        = bool
+  default     = false
+}
+
 variable "acme_email" {
   description = "Email Let's Encrypt writes to about the site's certificate (expiry problems)."
   type        = string
