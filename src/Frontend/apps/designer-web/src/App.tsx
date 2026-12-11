@@ -1,5 +1,5 @@
-import { ErrorPage, useApi, useSession, useUnknownPage } from "@dekovino/app-shell"
-import { useUnreadNotificationCount, useMyDesignRequests } from "@dekovino/api-client"
+import { ErrorPage, useNoticeToasts, useApi, useSession, useUnknownPage } from "@dekovino/app-shell"
+import { useUnreadNotifications, useMyDesignRequests } from "@dekovino/api-client"
 import { appLinks } from "@dekovino/portal-kit/app-links"
 import { BannerConsole, ECatalogueConsole, EnquiryConsole, OrderConsole, PartnerConsole, ProductConsole, PromotionConsole } from "@dekovino/admin-console"
 import { AccountMenu } from "@dekovino/portal-kit/AccountMenu"
@@ -32,7 +32,9 @@ export default function App() {
   const [dark, setDark] = useState(() => localStorage.getItem("dk-designer-theme") === "dark")
   const mainRef = useRef<HTMLElement>(null)
   const current = modules.find(item => item.id === route) || modules[0]
-  const unread = useUnreadNotificationCount(api.myNotifications)
+  const liveNotices = useUnreadNotifications(api.myNotifications)
+  const unread = liveNotices.count
+  useNoticeToasts(liveNotices.items, liveNotices.ready)
   const openRequests = useMyDesignRequests(api.designerRequests, { openOnly: true, pageSize: 1 }).data?.totalCount ?? 0
   useEffect(() => { document.documentElement.classList.toggle("dark", dark); localStorage.setItem("dk-designer-theme", dark ? "dark" : "light") }, [dark])
   useEffect(() => {

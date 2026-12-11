@@ -11,9 +11,19 @@ export function useMyNotifications(api: MyNotificationsApi, params: SearchMyNoti
   return useQuery({ queryKey: myNotificationKeys.list(params), queryFn: () => api.search(params), placeholderData: (prev) => prev });
 }
 
+/** How often an open app asks for new notifications (only while the tab is showing), so a new order or update pops up without a reload. */
+export const LIVE_NOTICE_REFRESH = { refetchInterval: 15_000, refetchIntervalInBackground: false, refetchOnWindowFocus: true } as const;
+
+/** The newest unread notifications and how many are unread (for the bell and the pop-ups), refreshed while the app is open. */
+export function useUnreadNotifications(api: MyNotificationsApi) {
+  const params = { pendingOnly: true, pageSize: 5 };
+  const query = useQuery({ queryKey: myNotificationKeys.list(params), queryFn: () => api.search(params), placeholderData: (prev) => prev, ...LIVE_NOTICE_REFRESH });
+  return { count: query.data?.totalCount ?? 0, items: query.data?.items ?? [], ready: query.isSuccess };
+}
+
 /** How many notifications are unread (for the bell). */
 export function useUnreadNotificationCount(api: MyNotificationsApi): number {
-  return useMyNotifications(api, { pendingOnly: true, pageSize: 1 }).data?.totalCount ?? 0;
+  return useUnreadNotifications(api).count;
 }
 
 export function useAcknowledgeNotification(api: MyNotificationsApi) {

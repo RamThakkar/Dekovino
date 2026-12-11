@@ -7,8 +7,8 @@ import { AccountMenu } from "@dekovino/portal-kit/AccountMenu"
 import { ModuleTitle } from "@dekovino/portal-kit/ModuleTitle"
 import { useEffect, useState, type ReactNode } from "react"
 import { LocalIcon } from "@dekovino/portal-kit/LocalIcon"
-import { useUnreadNotificationCount } from "@dekovino/api-client"
-import { ErrorPage, useApi, useSession, useTheme, useUnknownPage, useTransient } from "@dekovino/app-shell"
+import { useUnreadNotifications } from "@dekovino/api-client"
+import { ErrorPage, useNoticeToasts, useApi, useSession, useTheme, useUnknownPage, useTransient } from "@dekovino/app-shell"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { modules, primaryNavigation, type ModuleId } from "./navigation"
@@ -35,7 +35,9 @@ function App() {
   const [message, setMessage] = useTransient("", 6000)
   const api = useApi()
   // The bell counts the admin's own unread notifications.
-  const unread = useUnreadNotificationCount(api.myNotifications)
+  const liveNotices = useUnreadNotifications(api.myNotifications)
+  const unread = liveNotices.count
+  useNoticeToasts(liveNotices.items, liveNotices.ready)
   const { theme, setTheme } = useTheme()
   const { user, signOut } = useSession()
   const unknownPage = useUnknownPage(id => modules.some(item => item.id === id))

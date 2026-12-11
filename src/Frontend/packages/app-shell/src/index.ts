@@ -17,6 +17,7 @@ export { useSignIn } from './session/SessionScreens';
 export { describeError, fieldError, formError, type ErrorDescription } from './errors/describeError';
 export { useNotify, type Notify } from './notifications/Notifications';
 export { useTransient } from './notifications/useTransient';
+export { useNoticeToasts } from './notifications/useNoticeToasts';
 export { logger, type Logger, type LogLevel, type LogEntry, type LogSink } from './observability/logger';
 export { ErrorBoundary } from './observability/ErrorBoundary';
 

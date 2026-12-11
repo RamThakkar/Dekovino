@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { LIVE_NOTICE_REFRESH } from '../notifications/hooks';
 import { overviewKeys } from '../overview/hooks';
 import type { ClientPortalApi } from './api';
 import type { ClientEnquiriesParams, ClientListParams, ClientOrdersParams, OrderStatus } from './schemas';
@@ -34,6 +35,12 @@ export const useClientOrder = (api: ClientPortalApi, id: string | undefined) =>
   useQuery({ queryKey: clientKeys.order(id ?? ''), queryFn: () => api.order(id ?? ''), enabled: !!id });
 export const useClientNotifications = (api: ClientPortalApi, p: { pendingOnly?: boolean; pageNumber?: number; pageSize?: number } = {}) =>
   useQuery({ queryKey: clientKeys.notifications(p), queryFn: () => api.notifications(p), placeholderData: (prev) => prev });
+/** The company's newest unread notifications and how many are unread, refreshed while the app is open. */
+export function useClientUnreadNotifications(api: ClientPortalApi) {
+  const params = { pendingOnly: true, pageSize: 5 };
+  const query = useQuery({ queryKey: clientKeys.notifications(params), queryFn: () => api.notifications(params), placeholderData: (prev) => prev, ...LIVE_NOTICE_REFRESH });
+  return { count: query.data?.totalCount ?? 0, items: query.data?.items ?? [], ready: query.isSuccess };
+}
 export const useClientRequestKinds = (api: ClientPortalApi) =>
   useQuery({ queryKey: clientKeys.requestKinds(), queryFn: () => api.requestKinds(), staleTime: 10 * 60_000 });
 

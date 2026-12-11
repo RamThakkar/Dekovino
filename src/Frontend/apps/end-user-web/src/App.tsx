@@ -1,5 +1,5 @@
-import { useUnreadNotificationCount } from "@dekovino/api-client"
-import { ErrorPage, useApi, useSession, useTheme } from "@dekovino/app-shell"
+import { useUnreadNotifications } from "@dekovino/api-client"
+import { ErrorPage, useNoticeToasts, useApi, useSession, useTheme } from "@dekovino/app-shell"
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react"
 import { Account, AccountDetails, CustomDesigns, Enquiries, Help, Notifications, PinSheet, Saved } from "./account"
 import { CategoryBrandPage, CategoryPage, Catalogues, Categories, Designs, Home, ProductPage } from "./browse"
@@ -33,7 +33,9 @@ function useResolvedTheme() {
 }
 
 function UnreadBadge() {
-  const count = useUnreadNotificationCount(useApi().myNotifications)
+  const live = useUnreadNotifications(useApi().myNotifications)
+  const count = live.count
+  useNoticeToasts(live.items, live.ready)
   return count ? <span className="badge">{count > 99 ? "99+" : count}</span> : null
 }
 

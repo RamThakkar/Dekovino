@@ -1,5 +1,5 @@
-import { useClientNotifications, useClientProfile, useOverview } from "@dekovino/api-client"
-import { ErrorPage, useApi, useSession, useTheme, useUnknownPage } from "@dekovino/app-shell"
+import { useClientUnreadNotifications, useClientProfile, useOverview } from "@dekovino/api-client"
+import { ErrorPage, useNoticeToasts, useApi, useSession, useTheme, useUnknownPage } from "@dekovino/app-shell"
 import { AccountMenu } from "@dekovino/portal-kit/AccountMenu"
 import { appLinks } from "@dekovino/portal-kit/app-links"
 import { LocalIcon } from "@dekovino/portal-kit/LocalIcon"
@@ -31,7 +31,9 @@ export default function App() {
   const [showRequest, setShowRequest] = useState(false)
   const overview = useOverview(api.overview, "client")
   const profile = useClientProfile(api.client)
-  const unread = useClientNotifications(api.client, { pendingOnly: true, pageSize: 1 }).data?.totalCount ?? 0
+  const liveNotices = useClientUnreadNotifications(api.client)
+  const unread = liveNotices.count
+  useNoticeToasts(liveNotices.items, liveNotices.ready)
 
   useEffect(() => {
     const update = () => { setSection(currentSection()); setSelected(recordFromHash()); setMobileNav(false); requestAnimationFrame(() => document.getElementById("main")?.focus()) }
