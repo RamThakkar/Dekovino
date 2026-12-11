@@ -19,8 +19,8 @@
     <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
 
     <!-- Single source of truth for the EF Core / Extensions line. -->
-    <EfCoreVersion>10.0.0</EfCoreVersion>
-    <ExtensionsVersion>10.0.0</ExtensionsVersion>
+    <EfCoreVersion>10.0.16</EfCoreVersion>
+    <ExtensionsVersion>10.0.16</ExtensionsVersion>
     <AspNetCoreVersion>10.0.16</AspNetCoreVersion>
     <!-- Core OpenTelemetry packages (released together); instrumentation packages version on their own. -->
     <OpenTelemetryVersion>1.15.3</OpenTelemetryVersion>
@@ -99,7 +99,7 @@
   -->
   <ItemGroup Label="Security pins (transitive)">
     <!-- GHSA-v5pm-xwqc-g5wc (high), via Microsoft.AspNetCore.OpenApi and Swashbuckle. -->
-    <PackageVersion Include="Microsoft.OpenApi" Version="2.7.5" />
+    <PackageVersion Include="Microsoft.OpenApi" Version="2.13.0" />
     <!-- GHSA-846f-f764-76mx (high), via a transitive dependency of the API host. -->
     <PackageVersion Include="System.Security.Cryptography.Pkcs" Version="10.0.13" />
     <!-- GHSA-5crp-9r3c-p9vr (high), via Hangfire in the Worker. -->
