@@ -106,12 +106,12 @@ export function ProductConsole({ Icon, area = "Admin" }: ProductConsoleProps) {
         <button type="button" className="catalogue-button" onClick={() => { setEditing("new"); setError("") }}><Icon name="Plus" size={18} />Add product</button>
       </div>}
     </header>
-    <nav className="catalogue-breadcrumb" aria-label="Product location">
+    {place.client && <nav className="catalogue-breadcrumb" aria-label="Product location">
       <button type="button" onClick={() => place.go()}>Clients</button>
       {owner && <><Icon name="ChevronRight" size={14} /><button type="button" onClick={() => place.go({ client: place.client })}>{owner.name}</button></>}
       {owner && category && <><Icon name="ChevronRight" size={14} /><button type="button" onClick={() => place.go({ client: place.client, category: place.category })}>{category.name}</button></>}
       {owner && category && brand && <><Icon name="ChevronRight" size={14} /><button type="button" onClick={() => place.go(scope)}>{brand.name}</button></>}
-    </nav>
+    </nav>}
     {error && <p role="alert" className="catalogue-error">{error}</p>}
 
     {editing ? <ProductForm Icon={Icon} clientId={place.client} editing={editing} busy={save.isPending} onError={setError}

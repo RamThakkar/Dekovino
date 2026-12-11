@@ -30,7 +30,7 @@ import "@dekovino/portal-kit/feedback.css"
 import "./admin-console.css"
 import { useEffect, useState, type FormEvent } from "react"
 import { can } from "./permissions"
-import { AccessRestricted, ClientDirectory, Facts, InputError, ListPager, brandSummary, hashParams, list, optional, text, today, useClientBrands, useRun, type IconType } from "./shared"
+import { AccessRestricted, BrandChips, ClientDirectory, Facts, InputError, ListPager, brandSummary, hashParams, list, optional, text, today, useClientBrands, useRun, type IconType } from "./shared"
 
 type Kind = "clients" | "dealers"
 type Detail = ClientDetail | DealerDetail
@@ -328,7 +328,7 @@ export function PartnerConsole({ kind, Icon, area = "Admin", onboard = false }: 
                     { key: "code", label: "Dealer ID", value: row => row.code },
                     { key: "status", label: "Activation Status", value: statusOf, render: row => <span className="table-status" data-status={statusOf(row)}>{statusOf(row)}</span> },
                     { key: "validTill", label: "Access end date", value: row => row.accessValidTill ?? "" },
-                    { key: "brand", label: "Brand(s)", value: row => row.brands.map(brand => brand.name).join(", "), render: row => <div className="table-brand-list">{row.brands.map(brand => <span key={brand.id}>{brand.name}<small>Brand ID: {brand.code}</small></span>)}</div> },
+                    { key: "brand", label: "Brand(s)", value: row => row.brands.map(brand => brand.name).join(", "), render: row => <BrandChips brands={row.brands} /> },
                     { key: "onboarded", label: "Onboard Date", value: row => row.onboardedOn },
                   ]} />
                   <ListPager list={listPage} total={page.totalCount} label="dealers" busy={dealers.isPlaceholderData} /></>}</QueryState>}
@@ -342,7 +342,7 @@ function ClientsTable({ Icon, rows, totalCount, onOpen }: { Icon: IconType; rows
   return <FeedbackTable<ClientSummary> totalCount={totalCount} rows={rows} Icon={Icon} label="Clients" onOpen={onOpen} columns={[
     { key: "name", label: "Client name", value: row => row.name },
     { key: "code", label: "Client ID", value: row => row.code },
-    { key: "brand", label: "Brand(s)", value: row => brandSummary(brands.get(row.id)) },
+    { key: "brand", label: "Brand(s)", value: row => brandSummary(brands.get(row.id)), render: row => <BrandChips brands={brands.get(row.id)?.items} loading /> },
     { key: "email", label: "Login email", value: row => row.email ?? "" },
     { key: "status", label: "Status", value: statusOf, render: row => <span className="table-status" data-status={statusOf(row)}>{statusOf(row)}</span> },
     { key: "validTill", label: "Access end date", value: row => row.accessValidTill ?? "" },
