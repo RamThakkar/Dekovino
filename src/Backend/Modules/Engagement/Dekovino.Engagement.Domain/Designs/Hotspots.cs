@@ -10,10 +10,13 @@ public sealed record HotspotPoint(double X, double Y);
 /// An area of the customer's room photo the designer marked as changeable (a wall, a wardrobe
 /// door, a bed back): its outline, the designs the designer suggests for it, and the designer's
 /// pick, and optionally what kind of surface it is (any text the designer types, such as
-/// "Upper cabinet"). The customer tries any design on it in the visualizer.
+/// "Upper cabinet"). The customer tries any design on it in the visualizer. For an angled surface
+/// the designer also marks its four real corners (<c>Plane</c>: top-left, top-right, bottom-right,
+/// bottom-left) and may give its real size, so the design is tilted to match and shown at true scale.
 /// </summary>
 public sealed record Hotspot(string Id, string Name, IReadOnlyList<HotspotPoint> Points, IReadOnlyList<Guid> SuggestedProductIds, Guid? PickProductId,
-    string? SurfaceType = null);
+    string? SurfaceType = null, IReadOnlyList<HotspotPoint>? Plane = null, double? RealWidthCm = null, double? RealHeightCm = null,
+    double? TextureWidthCm = null, int? TextureRotation = null);
 
 /// <summary>A version of the room the customer saved: the design on each hotspot (by hotspot id).</summary>
 public sealed record DesignLook(string Id, string Name, IReadOnlyDictionary<string, Guid> Assignments, DateTimeOffset SavedAtUtc);
@@ -29,6 +32,8 @@ public static class DesignScene
     public const int NameMaxLength = 80;
     public const int SurfaceTypeMaxLength = 50;
     public const int MaxLooks = 20;
+    public const double MinRealCm = 10;
+    public const double MaxRealCm = 5000;
 
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
@@ -77,13 +82,68 @@ public static class DesignScene
                 throw Invalid($"Suggest at most {MaxSuggestions} designs for \"{name}\".");
             }
 
+            var plane = CheckPlane(hotspot.Plane, name);
             result.Add(new Hotspot(id, name, points.Select(p => new HotspotPoint(Math.Round(p.X, 5), Math.Round(p.Y, 5))).ToList(), suggested,
                 hotspot.PickProductId is { } pick && pick != Guid.Empty ? pick : null,
-                EngagementErrors.Optional(hotspot.SurfaceType, SurfaceTypeMaxLength, "Surface type")));
+                EngagementErrors.Optional(hotspot.SurfaceType, SurfaceTypeMaxLength, "Surface type"),
+                plane,
+                plane is null ? null : CheckCm(hotspot.RealWidthCm, "width", name),
+                plane is null ? null : CheckCm(hotspot.RealHeightCm, "height", name),
+                plane is null ? null : CheckCm(hotspot.TextureWidthCm, "design width", name),
+                plane is null || hotspot.TextureRotation is null ? null : CheckRotation(hotspot.TextureRotation.Value, name)));
         }
 
         return result;
     }
+
+    private static List<HotspotPoint>? CheckPlane(IReadOnlyList<HotspotPoint>? plane, string name)
+    {
+        if (plane is null || plane.Count == 0)
+        {
+            return null;
+        }
+
+        if (plane.Count != 4 || plane.Any(p => !double.IsFinite(p.X) || !double.IsFinite(p.Y) || p.X < 0 || p.X > 1 || p.Y < 0 || p.Y > 1))
+        {
+            throw Invalid($"Mark the four corners of \"{name}\" inside the photo.");
+        }
+
+        // Four corners in order, turning the same way at every corner: a real flat surface, not a bow-tie or a dent.
+        var sign = 0;
+        for (var i = 0; i < 4; i++)
+        {
+            var a = plane[i];
+            var b = plane[(i + 1) % 4];
+            var c = plane[(i + 2) % 4];
+            var cross = ((b.X - a.X) * (c.Y - b.Y)) - ((b.Y - a.Y) * (c.X - b.X));
+            if (Math.Abs(cross) < 1e-9 || (sign != 0 && Math.Sign(cross) != sign))
+            {
+                throw Invalid($"The four corners of \"{name}\" must form a flat four-sided shape.");
+            }
+
+            sign = Math.Sign(cross);
+        }
+
+        return plane.Select(p => new HotspotPoint(Math.Round(p.X, 5), Math.Round(p.Y, 5))).ToList();
+    }
+
+    private static double? CheckCm(double? value, string what, string name)
+    {
+        if (value is null)
+        {
+            return null;
+        }
+
+        if (!double.IsFinite(value.Value) || value.Value < MinRealCm || value.Value > MaxRealCm)
+        {
+            throw Invalid($"The {what} of \"{name}\" must be between {MinRealCm:0} and {MaxRealCm:0} cm.");
+        }
+
+        return Math.Round(value.Value, 1);
+    }
+
+    private static int CheckRotation(int degrees, string name) =>
+        degrees is 0 or 90 or 180 or 270 ? degrees : throw Invalid($"The design turn of \"{name}\" must be 0, 90, 180 or 270 degrees.");
 
     /// <summary>Checks the customer's looks against the room's hotspots.</summary>
     internal static List<DesignLook> Check(IReadOnlyList<DesignLook> looks, IReadOnlyList<Hotspot> hotspots, DateTimeOffset now)

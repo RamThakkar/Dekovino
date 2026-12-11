@@ -1,14 +1,19 @@
 import { useStoreProduct, useStoreProducts, useStoreProductsById, type Hotspot } from "@dekovino/api-client"
 import { fieldError, formError, useApi, useDebouncedValue, useTransient } from "@dekovino/app-shell"
 import { LocalIcon } from "@dekovino/portal-kit/LocalIcon"
-import { surfaceCentre, surfaceFromPoints, surfaceStyle, type ScenePoint } from "@dekovino/portal-kit/room-scene"
-import { useId, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react"
+import { isValidPlane, planeFromOutline, DEFAULT_TEXTURE_WIDTH_CM } from "@dekovino/portal-kit/perspective"
+import { surfaceCentre, surfaceFromHotspot, type ScenePoint } from "@dekovino/portal-kit/room-scene"
+import { SurfaceTexture } from "@dekovino/portal-kit/SurfaceTexture"
+import { useEffect, useId, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react"
 import { Button } from "./ui"
 
 const MAX_HOTSPOTS = 20
 const MAX_POINTS = 40
 const MAX_SUGGESTIONS = 8
 const round = (value: number) => Math.round(Math.min(1, Math.max(0, value)) * 100000) / 100000
+const MAX_HISTORY = 100
+const ZOOMS = [1, 1.5, 2, 3, 4]
+const SNAP_PIXELS = 10
 const newId = () => `h${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`
 
 /** Offered while typing a surface type; the designer can type anything else. */
@@ -75,17 +80,52 @@ export function SceneEditor({ imageUrl, imageAlt, initialHotspots, editable, hel
   const [error, setError] = useTransient("", 10000)
   const [dirty, setDirty] = useState(false)
   const [working, setWorking] = useState<"save" | "publish" | null>(null)
+  const [zoom, setZoom] = useState(1)
+  const [corner, setCorner] = useState<number | null>(null)
+  const [past, setPast] = useState<Hotspot[][]>([])
+  const [future, setFuture] = useState<Hotspot[][]>([])
   const stage = useRef<HTMLDivElement>(null)
-  const dragging = useRef<{ hotspot: string; point: number } | null>(null)
+  const dragging = useRef<{ hotspot: string; point: number; plane: boolean; moved: boolean } | null>(null)
+  const latest = useRef(hotspots)
+  useEffect(() => { latest.current = hotspots }, [hotspots])
   const current = hotspots.find(item => item.id === selected)
   const picks = useStoreProductsById(api.store, hotspots.map(item => item.pickProductId).filter((id): id is string => !!id))
   const typeChoices = [...new Set([...surfaceTypes, ...COMMON_SURFACE_TYPES])]
 
-  const change = (next: Hotspot[]) => { setHotspots(next); setDirty(true); setError("") }
+  const remember = () => { setPast(list => [...list.slice(-(MAX_HISTORY - 1)), latest.current]); setFuture([]) }
+  const change = (next: Hotspot[]) => { remember(); setHotspots(next); setDirty(true); setError("") }
+  const undo = () => {
+    const before = past[past.length - 1]
+    if (!before) return
+    setPast(past.slice(0, -1)); setFuture([...future, hotspots]); setHotspots(before); setDirty(true); setCorner(null)
+    if (selected && !before.some(item => item.id === selected)) setSelected(null)
+  }
+  const redo = () => {
+    const after = future[future.length - 1]
+    if (!after) return
+    setFuture(future.slice(0, -1)); setPast([...past, hotspots]); setHotspots(after); setDirty(true); setCorner(null)
+  }
   const update = (id: string, patch: Partial<Hotspot>) => change(hotspots.map(item => (item.id === id ? { ...item, ...patch } : item)))
   const pointAt = (event: { clientX: number; clientY: number }): ScenePoint => {
     const box = stage.current!.getBoundingClientRect()
     return { x: round((event.clientX - box.left) / box.width), y: round((event.clientY - box.top) / box.height) }
+  }
+
+  /** Pulls a point onto a nearby corner or edge of another area, so neighbouring surfaces meet exactly. */
+  function snap(point: ScenePoint, skip: string, skipIndex: number, usePlane: boolean): ScenePoint {
+    const box = stage.current!.getBoundingClientRect()
+    const near = (a: ScenePoint, b: ScenePoint) => Math.hypot((a.x - b.x) * box.width, (a.y - b.y) * box.height)
+    let best = point
+    let bestDistance = SNAP_PIXELS
+    for (const item of latest.current) {
+      const targets = [...item.points, ...(item.plane ?? [])]
+      targets.forEach((target, index) => {
+        if (item.id === skip && index === skipIndex && (usePlane ? index >= item.points.length : index < item.points.length)) return
+        const distance = near(point, target)
+        if (distance < bestDistance) { best = target; bestDistance = distance }
+      })
+    }
+    return best
   }
 
   function finishDrawing(points: ScenePoint[]) {
@@ -98,7 +138,7 @@ export function SceneEditor({ imageUrl, imageAlt, initialHotspots, editable, hel
 
   function stageClick(event: ReactPointerEvent<HTMLDivElement>) {
     if (!drawing || !editable || (event.target as Element).closest("button")) return
-    const point = pointAt(event)
+    const point = snap(pointAt(event), "", -1, false)
     const first = drawing[0]
     const box = stage.current!.getBoundingClientRect()
     // Clicking near the first corner closes the outline.
@@ -110,13 +150,71 @@ export function SceneEditor({ imageUrl, imageAlt, initialHotspots, editable, hel
   function moveCorner(event: ReactPointerEvent<SVGSVGElement>) {
     const drag = dragging.current
     if (!drag) return
-    const point = pointAt(event)
-    setHotspots(list => list.map(item => (item.id === drag.hotspot ? { ...item, points: item.points.map((p, i) => (i === drag.point ? point : p)) } : item)))
+    const point = event.altKey ? pointAt(event) : snap(pointAt(event), drag.hotspot, drag.point, drag.plane)
+    if (!drag.moved) { remember(); drag.moved = true }
+    setHotspots(list => list.map(item => item.id !== drag.hotspot ? item
+      : drag.plane ? { ...item, plane: (item.plane ?? []).map((p, i) => (i === drag.point ? point : p)) }
+      : { ...item, points: item.points.map((p, i) => (i === drag.point ? point : p)) }))
     setDirty(true)
+  }
+
+  /** Adds a corner on the nearest edge of the selected outline (double-click the outline). */
+  function addCorner(event: ReactMouseEvent) {
+    if (!editable || drawing || !current || current.points.length >= MAX_POINTS) return
+    const box = stage.current!.getBoundingClientRect()
+    const at = pointAt(event)
+    let best = -1
+    let bestDistance = 12
+    current.points.forEach((a, index) => {
+      const b = current.points[(index + 1) % current.points.length]!
+      const ax = a.x * box.width, ay = a.y * box.height, bx = b.x * box.width, by = b.y * box.height
+      const px = at.x * box.width, py = at.y * box.height
+      const lengthSquared = (bx - ax) ** 2 + (by - ay) ** 2 || 1
+      const t = Math.min(1, Math.max(0, ((px - ax) * (bx - ax) + (py - ay) * (by - ay)) / lengthSquared))
+      const distance = Math.hypot(px - (ax + t * (bx - ax)), py - (ay + t * (by - ay)))
+      if (distance < bestDistance) { best = index; bestDistance = distance }
+    })
+    if (best < 0) return
+    const points = [...current.points]
+    points.splice(best + 1, 0, at)
+    update(current.id, { points })
+    setCorner(best + 1)
+  }
+
+  function removeCorner() {
+    if (!current || corner === null || current.points.length <= 3) { setError("An area needs at least 3 corners."); return }
+    update(current.id, { points: current.points.filter((_, index) => index !== corner) })
+    setCorner(null)
+  }
+
+  /** Turns the selected area into an angled surface (four corners to drag onto the real edges), or back to a flat cut. */
+  function setAngled(on: boolean) {
+    if (!current) return
+    if (!on) { update(current.id, { plane: null, realWidthCm: null, realHeightCm: null, textureWidthCm: null, textureRotation: null }); return }
+    update(current.id, { plane: planeFromOutline(current.points), textureRotation: current.textureRotation ?? 0 })
+  }
+
+  function setCm(field: "realWidthCm" | "realHeightCm" | "textureWidthCm", text: string) {
+    if (!current) return
+    const value = text === "" ? null : Number(text)
+    update(current.id, { [field]: value !== null && Number.isFinite(value) ? value : null })
+  }
+
+  function keyDown(event: ReactKeyboardEvent) {
+    if ((event.target as HTMLElement).closest("input,select,textarea")) return
+    const meta = event.ctrlKey || event.metaKey
+    if (meta && event.key.toLowerCase() === "z") { event.preventDefault(); if (event.shiftKey) redo(); else undo() }
+    else if (meta && event.key.toLowerCase() === "y") { event.preventDefault(); redo() }
+    else if (event.key === "Delete" || event.key === "Backspace") { if (corner !== null && editable && !drawing) { event.preventDefault(); removeCorner() } }
   }
 
   async function run(kind: "save" | "publish") {
     const named = hotspots.map(item => ({ ...item, name: item.name.trim() || "Area", surfaceType: item.surfaceType?.trim() || null }))
+    const flat = named.find(item => item.plane?.length && !isValidPlane(item.plane))
+    if (flat) { setSelected(flat.id); setError(`The four angled corners of "${flat.name}" cross over. Drag them so they go round the surface in order.`); return }
+    for (const item of named) for (const [label, value, min] of [["width", item.realWidthCm, 10], ["height", item.realHeightCm, 10], ["design width", item.textureWidthCm, 5]] as const) {
+      if (value != null && (value < min || value > 5000)) { setSelected(item.id); setError(`The ${label} of "${item.name}" must be between ${min} and 5000 cm.`); return }
+    }
     if (kind === "publish" && !named.length) { setError("Mark at least one area before publishing."); return }
     setWorking(kind)
     setError("")
@@ -137,25 +235,40 @@ export function SceneEditor({ imageUrl, imageAlt, initialHotspots, editable, hel
       <div><p className="eyebrow">Room hotspots</p><h3>Mark the areas customers can change</h3><p>{help}</p></div>
       <div className="hotspot-tools">
         <label className="hotspot-toggle"><input type="checkbox" checked={preview} onChange={event => setPreview(event.target.checked)} /> Show picks</label>
+        <span className="hotspot-zoom" role="group" aria-label="Zoom">
+          <button type="button" className="button button-quiet" aria-label="Zoom out" disabled={zoom <= ZOOMS[0]!} onClick={() => setZoom(ZOOMS[Math.max(0, ZOOMS.indexOf(zoom) - 1)]!)}>−</button>
+          <span aria-live="polite">{Math.round(zoom * 100)}%</span>
+          <button type="button" className="button button-quiet" aria-label="Zoom in" disabled={zoom >= ZOOMS[ZOOMS.length - 1]!} onClick={() => setZoom(ZOOMS[Math.min(ZOOMS.length - 1, ZOOMS.indexOf(zoom) + 1)]!)}>+</button>
+        </span>
+        {editable && <><button type="button" className="button button-quiet" aria-label="Undo" disabled={!past.length || !!drawing} onClick={undo}>Undo</button><button type="button" className="button button-quiet" aria-label="Redo" disabled={!future.length || !!drawing} onClick={redo}>Redo</button></>}
         {editable && !drawing && <Button kind="quiet" icon="Plus" disabled={hotspots.length >= MAX_HOTSPOTS} onClick={() => { setDrawing([]); setSelected(null); setError("") }}>Add area</Button>}
         {drawing && <><Button kind="quiet" icon="Check" disabled={drawing.length < 3} onClick={() => finishDrawing(drawing)}>Finish</Button><Button kind="quiet" icon="Undo2" disabled={!drawing.length} onClick={() => setDrawing(drawing.slice(0, -1))}>Undo corner</Button><Button kind="quiet" icon="X" onClick={() => setDrawing(null)}>Cancel</Button></>}
       </div>
     </header>
     {drawing && <p className="hotspot-hint" role="status">{drawing.length === 0 ? "Click the first corner of the area on the photo." : drawing.length < 3 ? `${drawing.length} corner${drawing.length === 1 ? "" : "s"}. Keep clicking around the area.` : "Click the first corner again, or Finish, to close the area."}</p>}
-    <div className="hotspot-workspace">
-      <div ref={stage} className={`hotspot-stage ${drawing ? "is-drawing" : ""} ${preview ? "shows-picks" : ""}`} onPointerUp={stageClick}>
+    <div className="hotspot-workspace" onKeyDown={keyDown}>
+      <div className="hotspot-viewport" tabIndex={0} aria-label="Room photo (scroll to move when zoomed in)">
+      <div ref={stage} style={{ width: `${zoom * 100}%` }} className={`hotspot-stage ${drawing ? "is-drawing" : ""} ${preview ? "shows-picks" : ""}`} onPointerUp={stageClick} onDoubleClick={addCorner}>
         <img src={imageUrl} alt={imageAlt} draggable={false} />
         {preview && hotspots.map(item => {
           const pick = item.pickProductId ? picks[item.pickProductId] : undefined
-          return pick ? <img key={`tex-${item.id}`} className="hotspot-texture" style={surfaceStyle(surfaceFromPoints(item.id, item.name, item.points))} src={pick.imageUrl} alt="" draggable={false} /> : null
+          return pick ? <SurfaceTexture key={`tex-${item.id}`} className="hotspot-texture" surface={surfaceFromHotspot(item)} imageUrl={pick.imageUrl} alt="" /> : null
         })}
         <svg viewBox="0 0 1 1" preserveAspectRatio="none" aria-hidden="true" onPointerMove={moveCorner} onPointerUp={() => { dragging.current = null }} onPointerLeave={() => { dragging.current = null }}>
           {hotspots.map(item => <polygon key={item.id} className={item.id === selected ? "is-selected" : ""} points={item.points.map(p => `${p.x},${p.y}`).join(" ")} onPointerDown={() => !drawing && setSelected(item.id)} />)}
           {drawing && drawing.length > 0 && <polyline className="is-drawing" points={drawing.map(p => `${p.x},${p.y}`).join(" ")} />}
-          {editable && current && !drawing && current.points.map((p, index) => <circle key={index} cx={p.x} cy={p.y} r={0.009} className="hotspot-corner" onPointerDown={event => { event.stopPropagation(); (event.currentTarget.ownerSVGElement as SVGSVGElement).setPointerCapture(event.pointerId); dragging.current = { hotspot: current.id, point: index } }} />)}
+          {current?.plane?.length === 4 && !drawing && <g className="hotspot-grid" aria-hidden="true">
+            {[1, 2, 3].map(step => { const t = step / 4; const [a, b, c, d] = current.plane!; const mix = (p: ScenePoint, q: ScenePoint) => ({ x: p.x + (q.x - p.x) * t, y: p.y + (q.y - p.y) * t })
+              const l = mix(a!, d!), r = mix(b!, c!), top = mix(a!, b!), bottom = mix(d!, c!)
+              return <g key={step}><line x1={l.x} y1={l.y} x2={r.x} y2={r.y} /><line x1={top.x} y1={top.y} x2={bottom.x} y2={bottom.y} /></g> })}
+            <polygon className={`hotspot-plane ${isValidPlane(current.plane) ? "" : "is-invalid"}`} points={current.plane.map(p => `${p.x},${p.y}`).join(" ")} style={{ pointerEvents: "none" }} />
+          </g>}
+          {editable && current && !drawing && current.points.map((p, index) => <circle key={index} cx={p.x} cy={p.y} r={0.009 / zoom} className={`hotspot-corner ${corner === index ? "is-chosen" : ""}`} onPointerDown={event => { event.stopPropagation(); setCorner(index); (event.currentTarget.ownerSVGElement as SVGSVGElement).setPointerCapture(event.pointerId); dragging.current = { hotspot: current.id, point: index, plane: false, moved: false } }} />)}
+          {editable && current?.plane && !drawing && current.plane.map((p, index) => <rect key={`pl${index}`} x={p.x - 0.01 / zoom} y={p.y - 0.01 / zoom} width={0.02 / zoom} height={0.02 / zoom} className="hotspot-corner hotspot-plane-corner" data-corner={["TL", "TR", "BR", "BL"][index]} onPointerDown={event => { event.stopPropagation(); (event.currentTarget.ownerSVGElement as SVGSVGElement).setPointerCapture(event.pointerId); dragging.current = { hotspot: current.id, point: index, plane: true, moved: false } }} />)}
           {drawing?.map((p, index) => <circle key={`d${index}`} cx={p.x} cy={p.y} r={0.007} className="hotspot-corner" />)}
         </svg>
-        {hotspots.map((item, index) => <button key={`n-${item.id}`} type="button" className="hotspot-number" style={surfaceCentre(surfaceFromPoints(item.id, item.name, item.points))} aria-pressed={item.id === selected} aria-label={`Select ${item.name}`} onClick={() => setSelected(item.id)}>{index + 1}</button>)}
+        {hotspots.map((item, index) => <button key={`n-${item.id}`} type="button" className="hotspot-number" style={surfaceCentre(surfaceFromHotspot(item))} aria-pressed={item.id === selected} aria-label={`Select ${item.name}`} onClick={() => setSelected(item.id)}>{index + 1}</button>)}
+      </div>
       </div>
       <aside className="hotspot-panel">
         <ol className="hotspot-list" aria-label="Hotspots">{hotspots.map((item, index) => <li key={item.id}><button type="button" aria-current={item.id === selected ? "true" : undefined} onClick={() => setSelected(item.id)}><b>{index + 1}</b>{item.name}<small>{[item.surfaceType, `${item.suggestedProductIds.length} suggested`].filter(Boolean).join(" · ")}</small></button></li>)}</ol>
@@ -163,6 +276,23 @@ export function SceneEditor({ imageUrl, imageAlt, initialHotspots, editable, hel
         {current && <div className="hotspot-details">
           <label>Name<input value={current.name} maxLength={80} disabled={!editable} onChange={event => update(current.id, { name: event.target.value })} placeholder="Upper cabinet 1, feature wall…" /></label>
           <label>Surface type (optional)<input value={current.surfaceType ?? ""} maxLength={50} disabled={!editable} list={listId} onChange={event => update(current.id, { surfaceType: event.target.value })} placeholder="Upper cabinet, wall panel…" /></label>
+          {editable && <div className="hotspot-corner-tools"><p className="hotspot-empty">Double-click an edge to add a corner. Select a corner and press Delete to remove it. Hold Alt to drag without snapping.</p>
+            <Button kind="quiet" icon="Trash2" disabled={corner === null || current.points.length <= 3} onClick={removeCorner}>Delete selected corner</Button></div>}
+          <fieldset className="hotspot-angle"><legend>Angle and size</legend>
+            <label className="hotspot-toggle"><input type="checkbox" checked={!!current.plane} disabled={!editable} onChange={event => setAngled(event.target.checked)} /> Angled surface (follows the perspective)</label>
+            {current.plane && <>
+              <p className={isValidPlane(current.plane) ? "hotspot-empty" : "hotspot-empty hotspot-warn"}>{isValidPlane(current.plane)
+                ? "Drag the four square handles onto the real corners of the surface: top-left, top-right, bottom-right, bottom-left."
+                : "The four corners cross over. Drag them so they go round the surface in order."}</p>
+              <div className="hotspot-size">
+                <label>Real width (cm)<input type="number" inputMode="decimal" min={10} max={5000} value={current.realWidthCm ?? ""} disabled={!editable} onChange={event => setCm("realWidthCm", event.target.value)} placeholder="e.g. 300" /></label>
+                <label>Real height (cm)<input type="number" inputMode="decimal" min={10} max={5000} value={current.realHeightCm ?? ""} disabled={!editable} onChange={event => setCm("realHeightCm", event.target.value)} placeholder="e.g. 240" /></label>
+                <label>Design width (cm)<input type="number" inputMode="decimal" min={5} max={5000} value={current.textureWidthCm ?? ""} disabled={!editable} onChange={event => setCm("textureWidthCm", event.target.value)} placeholder={`${DEFAULT_TEXTURE_WIDTH_CM}`} /></label>
+                <label>Turn design<select value={current.textureRotation ?? 0} disabled={!editable} onChange={event => update(current.id, { textureRotation: Number(event.target.value) })}>{[0, 90, 180, 270].map(angle => <option key={angle} value={angle}>{angle}°</option>)}</select></label>
+              </div>
+              <p className="hotspot-empty">{current.realWidthCm && current.realHeightCm ? "The design repeats at its real size, so tiles and planks look true to scale." : "Add the real width and height to show the design at its real size; without them it is stretched over the surface."}</p>
+            </>}
+          </fieldset>
           <datalist id={listId}>{typeChoices.map(type => <option key={type} value={type} />)}</datalist>
           <p className="eyebrow">Suggested designs</p>
           <ul className="hotspot-products">{current.suggestedProductIds.map(id => <ProductChip key={id} id={id} pick={current.pickProductId === id} disabled={!editable}

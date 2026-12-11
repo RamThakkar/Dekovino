@@ -368,6 +368,19 @@ main#main-content { width:min(1220px,100%); margin:0 auto; padding:34px 38px 80p
 .hotspot-stage.shows-picks polygon:not(.is-selected) { fill:transparent; }
 .hotspot-stage.shows-picks polygon.is-selected { fill:color-mix(in srgb,#fff 8%,transparent); }
 .hotspot-workspace { display:grid; grid-template-columns:minmax(0,1fr) 320px; gap:18px; align-items:start; }
+.hotspot-viewport { max-height:78vh; overflow:auto; border-radius:10px; outline-offset:2px; }
+.hotspot-zoom { display:inline-flex; align-items:center; gap:4px; font-weight:800; }
+.hotspot-zoom .button { min-height:32px; padding:2px 10px; }
+.hotspot-grid line { stroke:#fff; stroke-width:1; stroke-opacity:.75; vector-effect:non-scaling-stroke; pointer-events:none; }
+.hotspot-stage polygon.hotspot-plane { fill:color-mix(in srgb,#fff 10%,transparent); stroke:#ffd23f; stroke-width:2; stroke-dasharray:none; }
+.hotspot-stage polygon.hotspot-plane.is-invalid { stroke:#e5484d; fill:color-mix(in srgb,#e5484d 22%,transparent); }
+.hotspot-plane-corner { fill:#ffd23f; }
+.hotspot-corner.is-chosen { fill:var(--lime); }
+.hotspot-angle { display:grid; gap:10px; margin:0; padding:10px; border:1px solid var(--line); border-radius:8px; }
+.hotspot-angle legend { padding:0 6px; font-weight:800; }
+.hotspot-size { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.hotspot-details select { min-height:var(--ds-control-size, 42px); padding:8px 10px; border:1px solid var(--line); border-radius:8px; background:var(--paper); color:var(--ink); font:inherit; }
+.hotspot-warn { color:#b42318; font-weight:700; }
 .hotspot-stage { position:relative; overflow:hidden; border-radius:10px; background:var(--green-soft); touch-action:none; user-select:none; }
 .hotspot-stage > img:first-child { display:block; width:100%; height:auto; }
 .hotspot-stage.is-drawing { cursor:crosshair; }

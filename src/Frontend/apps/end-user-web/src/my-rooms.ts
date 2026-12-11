@@ -1,6 +1,6 @@
 import { useCustomerDesignRequests, useStoreProductsById, useStoreScenes, type DesignLook, type DesignRequest, type Hotspot, type StoreProduct, type StoreScene } from "@dekovino/api-client"
 import { useApi, useSession } from "@dekovino/app-shell"
-import { surfaceFromPoints, type Assignments, type RoomImage } from "@dekovino/portal-kit/room-scene"
+import { surfaceFromHotspot, type Assignments, type RoomImage } from "@dekovino/portal-kit/room-scene"
 import { allRooms, roomTypes, type RoomType } from "./rooms"
 
 /** A customer's own room photo the designer returned with hotspots. */
@@ -43,7 +43,7 @@ export interface SceneRoom {
 export const sceneRoomId = (sceneId: string) => `scene-${sceneId}`
 
 const toRoom = (id: string, name: string, image: string, hotspots: Hotspot[]): RoomImage =>
-  ({ id, name, image, surfaces: hotspots.map(hotspot => surfaceFromPoints(hotspot.id, hotspot.name, hotspot.points)) })
+  ({ id, name, image, surfaces: hotspots.map(hotspot => surfaceFromHotspot(hotspot)) })
 
 /** The published scenes as visualizer rooms (no sign-in needed). */
 export function useSceneRooms() {
