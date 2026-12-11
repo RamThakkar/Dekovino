@@ -3,7 +3,7 @@
 | File / folder | What it is |
 |---|---|
 | `Dekovino-Message-Templates-Final.xlsx` | The sheet from the client, filled in: final email subjects and bodies, WhatsApp texts for Meta approval, SMS texts for DLT. Start with the "How to use these" sheet. |
-| `email/` | 13 HTML emails with placeholders (`{recipient}`, `{subject}`, `{note}`, `{actionUrl}`, `{logoUrl}`). These are what the server should send. |
+| `email/` | The 13 HTML emails (copies of the ones built into the server) with placeholders (`{recipient}`, `{subject}`, `{note}`, `{actionUrl}`, `{logoUrl}`). These are what the server should send. |
 | `preview/` | The same 13 emails with sample values filled in. Open in a browser to review. |
 
 ## How the emails are sent now (implemented)
