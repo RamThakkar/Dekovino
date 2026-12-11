@@ -421,3 +421,7 @@ main#main-content { width:min(1220px,100%); margin:0 auto; padding:34px 38px 80p
 .scene-form small { color:var(--muted); font-weight:400; }
 .scene-form-actions, .scene-actions { display:flex; flex-wrap:wrap; gap:10px; }
 .scene-actions { margin:0 0 16px; }
+
+/* Scene library: keep the filters and room cards off the panel edge. */
+.list-panel > .scene-filters { padding: 20px 20px 0; }
+.list-panel .scene-grid { padding: 0 20px 20px; }
