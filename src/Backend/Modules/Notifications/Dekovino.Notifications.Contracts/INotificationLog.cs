@@ -1,7 +1,7 @@
 namespace Dekovino.Notifications.Contracts;
 
-/// <summary>Where a notice's messages go: an email address, a mobile number (SMS, WhatsApp) and the user whose devices get push.</summary>
-public sealed record NoticeContact(string? Email, string? Mobile, Guid? UserId = null);
+/// <summary>Where a notice's messages go: an email address, a mobile number (SMS, WhatsApp) the user whose devices get push, and their name (used when the notice names no one).</summary>
+public sealed record NoticeContact(string? Email, string? Mobile, Guid? UserId = null, string? Name = null);
 
 /// <summary>
 /// A notice another module logs about one of its records. <see cref="Kind"/> is a

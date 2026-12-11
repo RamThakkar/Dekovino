@@ -67,11 +67,14 @@ public sealed partial class DeliveryDispatcher
     private readonly IClock _clock;
     private readonly DeliveryOptions _options;
     private readonly ILogger<DeliveryDispatcher> _logger;
+    private readonly EmailHtml _html;
 
     public DeliveryDispatcher(
-        IDeliveryQueue queue, IMessageSenders senders, IClock clock, IOptions<DeliveryOptions> options, ILogger<DeliveryDispatcher> logger)
+        IDeliveryQueue queue, IMessageSenders senders, IClock clock, IOptions<DeliveryOptions> options, ILogger<DeliveryDispatcher> logger,
+        EmailHtml html)
     {
         ArgumentNullException.ThrowIfNull(options);
+        _html = html;
         _queue = queue;
         _senders = senders;
         _clock = clock;
@@ -137,16 +140,29 @@ public sealed partial class DeliveryDispatcher
 #pragma warning restore CA5394
     }
 
-    private static OutgoingMessage ToMessage(NoticeDelivery d) => new(
-        d.Channel,
-        d.Address,
-        d.Subject,
-        d.Body,
-        d.Id.ToString(),
-        d.TemplateName,
-        d.TemplateLanguage,
-        d.TemplateParameters is null ? null : JsonSerializer.Deserialize<List<string>>(d.TemplateParameters),
-        d.Data is null ? null : JsonSerializer.Deserialize<Dictionary<string, string>>(d.Data));
+    private OutgoingMessage ToMessage(NoticeDelivery d)
+    {
+        var parameters = d.TemplateParameters is null ? null : JsonSerializer.Deserialize<List<string>>(d.TemplateParameters);
+        if (d.Channel == MessageChannel.Email && d.TemplateName is { } name && name.StartsWith(EmailHtml.Prefix, StringComparison.Ordinal))
+        {
+            // An HTML email: the page is filled in now; if its template is gone or its values are unreadable, the plain text still goes.
+            var page = parameters is { Count: 5 }
+                ? _html.Render(name[EmailHtml.Prefix.Length..], new EmailParts(parameters[0], parameters[1], parameters[2], parameters[3], parameters[4]))
+                : null;
+            return new OutgoingMessage(d.Channel, d.Address, d.Subject, page ?? d.Body, d.Id.ToString());
+        }
+
+        return new OutgoingMessage(
+            d.Channel,
+            d.Address,
+            d.Subject,
+            d.Body,
+            d.Id.ToString(),
+            d.TemplateName,
+            d.TemplateLanguage,
+            parameters,
+            d.Data is null ? null : JsonSerializer.Deserialize<Dictionary<string, string>>(d.Data));
+    }
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Delivery {DeliveryId} sent by {Channel} through {Provider} (attempt {Attempt}).")]
     private static partial void LogSent(ILogger logger, Guid deliveryId, MessageChannel channel, string provider, int attempt);

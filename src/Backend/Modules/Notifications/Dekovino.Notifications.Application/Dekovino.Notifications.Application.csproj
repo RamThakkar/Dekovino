@@ -17,6 +17,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- The HTML emails; the file name is the request kind's key. -->
+    <EmbeddedResource Include="Delivery\EmailTemplates\*.html" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\Dekovino.Notifications.Domain\Dekovino.Notifications.Domain.csproj" />
     <ProjectReference Include="..\Dekovino.Notifications.Contracts\Dekovino.Notifications.Contracts.csproj" />
     <ProjectReference Include="..\..\..\BuildingBlocks\Dekovino.BuildingBlocks.Messaging\Dekovino.BuildingBlocks.Messaging.csproj" />

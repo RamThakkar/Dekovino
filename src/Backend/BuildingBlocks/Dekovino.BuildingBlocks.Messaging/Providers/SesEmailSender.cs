@@ -28,7 +28,13 @@ internal sealed class SesEmailSender(IAmazonSimpleEmailServiceV2 ses, IOptions<M
                 Simple = new Message
                 {
                     Subject = new Content { Data = message.Subject ?? string.Empty, Charset = "UTF-8" },
-                    Body = new Body { Text = new Content { Data = message.Body, Charset = "UTF-8" } },
+                    Body = EmailBody.IsHtml(message.Body)
+                        ? new Body
+                        {
+                            Html = new Content { Data = message.Body, Charset = "UTF-8" },
+                            Text = new Content { Data = EmailBody.ToPlainText(message.Body), Charset = "UTF-8" },
+                        }
+                        : new Body { Text = new Content { Data = message.Body, Charset = "UTF-8" } },
                 },
             },
             ConfigurationSetName = string.IsNullOrWhiteSpace(_options.ConfigurationSetName) ? null : _options.ConfigurationSetName,

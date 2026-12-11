@@ -45,6 +45,7 @@ public sealed class DeliveryPlanner
     private readonly IMessageSenders _senders;
     private readonly IClock _clock;
     private readonly AdminContactOptions _admin;
+    private readonly EmailHtml _html;
 
     public DeliveryPlanner(
         IReadRepository<PushDevice> devices,
@@ -52,9 +53,11 @@ public sealed class DeliveryPlanner
         IDealerDirectory dealers,
         IMessageSenders senders,
         IClock clock,
-        Microsoft.Extensions.Options.IOptions<AdminContactOptions> admin)
+        Microsoft.Extensions.Options.IOptions<AdminContactOptions> admin,
+        EmailHtml html)
     {
         ArgumentNullException.ThrowIfNull(admin);
+        _html = html;
         _devices = devices;
         _clients = clients;
         _dealers = dealers;
@@ -79,6 +82,12 @@ public sealed class DeliveryPlanner
             return [];
         }
 
+        // A notice that names no one greets the recipient by the name the directory has ("Hello Acme Interiors"), not by their role.
+        if (string.IsNullOrWhiteSpace(notice.RecipientName) && !string.IsNullOrWhiteSpace(contact.Name))
+        {
+            values = values with { Recipient = contact.Name.Trim() };
+        }
+
         var now = _clock.UtcNow;
         var deliveries = new List<NoticeDelivery>();
 
@@ -94,7 +103,18 @@ public sealed class DeliveryPlanner
 
         if (channels.Email is { } email)
         {
-            Add(MessageChannel.Email, contact.Email, values.Render(email.Subject), values.Render(email.Body));
+            var subject = values.Render(email.Subject);
+            if (!string.IsNullOrWhiteSpace(email.Html) && _html.Exists(email.Html))
+            {
+                // The HTML page is made when it is sent (it is longer than a stored body): keep what it needs.
+                var parts = new[] { values.Label, values.Subject, values.Recipient, values.Note, _html.Appearance.ActionUrlFor(notice.Recipient) };
+                Add(MessageChannel.Email, contact.Email, subject, values.Render(email.Body), EmailHtml.Prefix + email.Html.Trim(), null,
+                    parts, null);
+            }
+            else
+            {
+                Add(MessageChannel.Email, contact.Email, subject, values.Render(email.Body));
+            }
         }
 
         if (channels.Sms is { } sms)
@@ -130,10 +150,10 @@ public sealed class DeliveryPlanner
                 return new NoticeContact(_admin.Email, _admin.Mobile);
             case RecipientKind.Client when notice.ClientId is { } clientId:
                 var client = await _clients.FindAsync(clientId, cancellationToken).ConfigureAwait(false);
-                return client is null ? null : new NoticeContact(client.Email, client.Mobile);
+                return client is null ? null : new NoticeContact(client.Email, client.Mobile, Name: client.Name);
             case RecipientKind.Dealer when notice.RelatedType == "dealer" && notice.RelatedId is { } dealerId:
                 var dealer = (await _dealers.FindManyAsync([dealerId], cancellationToken).ConfigureAwait(false)).FirstOrDefault();
-                return dealer is null ? null : new NoticeContact(dealer.Email, dealer.Mobile);
+                return dealer is null ? null : new NoticeContact(dealer.Email, dealer.Mobile, Name: dealer.Name);
             default:
                 return null;
         }

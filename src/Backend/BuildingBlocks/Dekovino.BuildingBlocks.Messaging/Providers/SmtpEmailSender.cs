@@ -8,7 +8,7 @@ namespace Dekovino.BuildingBlocks.Messaging.Providers;
 
 /// <summary>
 /// Email over SMTP with STARTTLS, for example Gmail (smtp.gmail.com:587 with an app password).
-/// Plain-text body, like the SES sender. Gmail limits sending (about 500 a day, 2,000 on
+/// Plain text, or HTML with a plain-text alternative when the body is an HTML document. Gmail limits sending (about 500 a day, 2,000 on
 /// Workspace); move to SES for volume.
 /// </summary>
 internal sealed class SmtpEmailSender(IOptions<MessagingOptions> options) : IMessageSender
@@ -30,6 +30,13 @@ internal sealed class SmtpEmailSender(IOptions<MessagingOptions> options) : IMes
                 Body = message.Body,
                 IsBodyHtml = false,
             };
+            if (EmailBody.IsHtml(message.Body))
+            {
+                // HTML with a plain-text alternative, so every mail app shows something readable.
+                mail.Body = EmailBody.ToPlainText(message.Body);
+                mail.AlternateViews.Add(AlternateView.CreateAlternateViewFromString(message.Body, System.Text.Encoding.UTF8, "text/html"));
+            }
+
             mail.To.Add(new MailAddress(message.To));
             mail.Headers.Add("X-Dekovino-Reference", message.Reference);
 
