@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { createMemoryStorage, createSessionStorage } from '@dekovino/auth';
 import { AppProviders, type ThemeOptions } from './AppProviders';
 import { readAppConfig, type AppEnv } from './config';
+import { installScrollToErrors } from './errors/scrollToErrors';
 import { installDigitsOnly } from './validation/digitsOnly';
 import { registerGlobalErrorHandlers } from './observability/globalErrorHandlers';
 import { atLevel, combineSinks, configureLogger, consoleSink, createLogger, logger, type LogSink } from './observability/logger';
@@ -45,6 +46,7 @@ export function startApp(options: StartAppOptions, app: ReactNode): void {
   configureLogger(createLogger(combineSinks(...sinks)));
   registerGlobalErrorHandlers(logger);
   installDigitsOnly();
+  installScrollToErrors();
 
   const container = document.getElementById('root');
   if (container === null) {
