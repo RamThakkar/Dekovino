@@ -213,12 +213,12 @@ export function Visualizer({ place }: { place: Place }) {
     </div>
     <div className="studio-room-picker" data-open={roomsOpen}>
       <nav className="studio-room-rail" aria-label="Room types">
-        {types.map(item => <button key={item.id} type="button" aria-pressed={item.id === type.id} onClick={() => chooseRoom(item.images[0]!)}><Icon name={item.icon} size={28} /><span>{item.name}</span></button>)}
+        {types.map(item => <button key={item.id} type="button" aria-pressed={item.id === type.id} onClick={() => chooseRoom(item.images[0]!)}><Icon name={item.icon} size={24} /><span>{item.name}</span></button>)}
         <a className="studio-upload" href="#custom" aria-label="Get your own room designed"><Icon name="ImagePlus" size={24} /><span>Your room</span></a>
       </nav>
       <aside className="studio-room-list" aria-label={`${type.name} images`}>
         <div className="studio-panel-heading"><h2>{type.id === "my-rooms" ? "My rooms" : `${type.name} rooms`}</h2><span>{type.images.length}</span></div>
-        <div className="studio-room-thumbnails">{type.images.map(item => <button key={item.id} type="button" aria-pressed={item.id === room.id} onClick={() => chooseRoom(item)}><img src={item.image} alt={item.name} /><span>{item.name}</span>{item.id === room.id && <Icon name="Check" size={14} />}</button>)}</div>
+        <div className="studio-room-thumbnails">{type.images.map(item => <button key={item.id} type="button" aria-pressed={item.id === room.id} onClick={() => chooseRoom(item)}><img src={item.image} alt={item.name} /><span>{item.name}</span>{item.id === room.id && <Icon name="Check" size={16} />}</button>)}</div>
         <p>{type.id === "my-rooms" ? "Your room photos, marked by your designer. Select a numbered area to try designs." : sceneRoom ? "Marked by our designers. Select a numbered area, then a design." : "Choose a room, then select a surface to edit."}</p>
       </aside>
     </div>
@@ -253,14 +253,14 @@ export function Visualizer({ place }: { place: Place }) {
     <div className="studio-surface-dock">
       <div className="studio-editing"><span className="studio-editing-dot" /><div>
         <label className="sr-only" htmlFor="studio-surface">Surface to edit</label>
-        <select id="studio-surface" aria-label="Surface to edit" value={surface.id} onChange={event => setSurfaceId(event.target.value)}>{room.surfaces.map(item => <option key={item.id} value={item.id}>Editing {item.name}</option>)}</select>
+        <span className="select-control"><select id="studio-surface" aria-label="Surface to edit" value={surface.id} onChange={event => setSurfaceId(event.target.value)}>{room.surfaces.map(item => <option key={item.id} value={item.id}>Editing {item.name}</option>)}</select><Icon name="ChevronDown" size={20} /></span>
         {active ? <a className="studio-selection-details" href={`#product/${active.productId}`}>{active.name} <Icon name="Info" size={13} /></a> : <strong>Select a material swatch</strong>}
       </div></div>
       <div className="studio-dock-actions">
-        <button type="button" aria-label="Undo last surface change" disabled={!undo.length} onClick={() => { setRooms(undo.at(-1) ?? {}); setUndo(history => history.slice(0, -1)) }}><Icon name="Undo2" size={18} /></button>
-        <button type="button" aria-label="Clear selected surface" disabled={!active} onClick={() => { const next = { ...assignments }; delete next[surface.id]; change(next) }}><Icon name="Eraser" size={18} /></button>
-        <button type="button" aria-label="Reset this room" disabled={!hasDesign} onClick={() => change({})}><Icon name="RotateCcw" size={18} /></button>
-        <button type="button" className="studio-save" disabled={!hasDesign} onClick={saveRoom}><Icon name="Bookmark" size={17} /><span>Save room</span></button>
+        <button type="button" aria-label="Undo last surface change" disabled={!undo.length} onClick={() => { setRooms(undo.at(-1) ?? {}); setUndo(history => history.slice(0, -1)) }}><Icon name="Undo2" size={20} /></button>
+        <button type="button" aria-label="Clear selected surface" disabled={!active} onClick={() => { const next = { ...assignments }; delete next[surface.id]; change(next) }}><Icon name="Eraser" size={20} /></button>
+        <button type="button" aria-label="Reset this room" disabled={!hasDesign} onClick={() => change({})}><Icon name="RotateCcw" size={20} /></button>
+        <button type="button" className="studio-save" disabled={!hasDesign} onClick={saveRoom}><Icon name="Bookmark" size={20} /><span>Save room</span></button>
       </div>
     </div>
     <p className="studio-concept-note">Concept preview · Confirm colour, scale and finish with a physical sample.</p>

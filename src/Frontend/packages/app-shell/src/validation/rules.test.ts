@@ -10,12 +10,15 @@ describe("input rules (mirror the API's validators)", () => {
     expect(isEmail("riya@")).toBe(false)
   })
 
-  it("accepts phone numbers with 10 to 15 digits and common separators", () => {
+  it("accepts phone numbers with exactly 10 digits (a stored +91 or 0 prefix is tolerated)", () => {
+    expect(isPhone("98765 43210")).toBe(true)
+    expect(isPhone("(98765) 43210")).toBe(true)
     expect(isPhone("+91 98765 43210")).toBe(true)
-    expect(isPhone("(079) 2654-3210")).toBe(true)
     expect(isPhone("12345")).toBe(false)
     expect(isPhone("98765+43210")).toBe(false)
+    expect(isPhone("987654321012")).toBe(false)
     expect(isPhone("9876543210123456")).toBe(false)
+    expect(isPhone("(079) 2654-32")).toBe(false)
   })
 
   it("accepts Indian mobiles with or without +91 or 0", () => {

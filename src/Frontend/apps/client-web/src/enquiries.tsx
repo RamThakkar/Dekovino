@@ -1,5 +1,5 @@
 import { useClientActions, useClientEnquiries, useClientEnquiry, type EnquiryStatus } from "@dekovino/api-client"
-import { QueryState, fieldError, useApi, useListPage, useNotify, useSession } from "@dekovino/app-shell"
+import { QueryState, fieldError, useApi, useListPage, useNotify, useSession, useTransient } from "@dekovino/app-shell"
 import { LocalIcon } from "@dekovino/portal-kit/LocalIcon"
 import { Pagination } from "@dekovino/portal-kit/Pagination"
 import { SelectControl } from "@dekovino/portal-kit/SelectControl"
@@ -16,18 +16,21 @@ function EnquiryDetail({ id }: { id: string }) {
   const { user } = useSession()
   const query = useClientEnquiry(api.client, id)
   const { replyEnquiry, closeEnquiry } = useClientActions(api.client)
-  const [error, setError] = useState("")
+  const [error, setError] = useTransient("", 10000)
   const canEdit = !!user?.permissions.includes("Client.Enquiries.Edit")
 
   return <QueryState query={query} label="the enquiry">{enquiry => {
     async function reply(event: FormEvent<HTMLFormElement>) {
       event.preventDefault()
-      const answer = String(new FormData(event.currentTarget).get("answer") || "").trim()
+      const element = event.currentTarget
+      const answer = String(new FormData(element).get("answer") || "").trim()
       if (answer.length < MIN_ANSWER) { setError(`Write at least ${MIN_ANSWER} characters so the customer has useful context.`); return }
       setError("")
       try {
         await replyEnquiry.mutateAsync({ id: enquiry.id, answer })
         notify.success(`${enquiry.code} answered. The customer can see your reply.`)
+        const box = element.elements.namedItem("answer")
+        if (box instanceof HTMLTextAreaElement) box.value = ""
       } catch (caught) { setError(fieldError(caught, "answer") ?? "") }
     }
     const closed = enquiry.status === "Closed"
@@ -37,7 +40,7 @@ function EnquiryDetail({ id }: { id: string }) {
       <Facts values={[["Customer", enquiry.customerName], ["Mobile", enquiry.customerMobile ?? "Not shared"], ["Received", when(enquiry.raisedAtUtc)], ["Product", enquiry.productName ?? "Not linked"], ["Enquiry", enquiry.code], ["Answered", when(enquiry.answeredAtUtc)]]} />
       {enquiry.answer && <div className="saved-answer"><strong>Your answer</strong><p>{enquiry.answer}</p></div>}
       {!closed && canEdit && <form className="response-form" noValidate onSubmit={event => void reply(event)}>
-        <div><label htmlFor="answer">{enquiry.answer ? "Update the answer" : "Answer"}</label><textarea id="answer" name="answer" rows={5} maxLength={4000} defaultValue={enquiry.answer ?? ""} placeholder="Give a specific product answer and any next step." required /></div>
+        <div><label htmlFor="answer">{enquiry.answer ? "Update the answer" : "Answer"}</label><textarea id="answer" name="answer" rows={5} maxLength={4000} placeholder="Give a specific product answer and any next step." required /></div>
         {error && <p className="form-error" role="alert">{error}</p>}
         <div className="form-footer"><p>Saving marks the enquiry Answered.</p><button className="button primary" type="submit" disabled={replyEnquiry.isPending}>Save answer<LocalIcon name="Send" size={17} /></button></div>
       </form>}

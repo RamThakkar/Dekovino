@@ -1,12 +1,12 @@
 import { catalogueKeys, useClients, type Brand } from "@dekovino/api-client"
 import { useQueries } from "@tanstack/react-query"
-import { QueryState, formError, useApi, useListPage, useNotify, type ListPage } from "@dekovino/app-shell"
+import { QueryState, formError, useApi, useListPage, useNotify, type ListPage, useTransient } from "@dekovino/app-shell"
 import { Pagination } from "@dekovino/portal-kit/Pagination"
 import { ModuleTitle } from "@dekovino/portal-kit/ModuleTitle"
 import "@dekovino/portal-kit/catalogue-console.css"
 import "@dekovino/portal-kit/feedback.css"
 import "@dekovino/portal-kit/record-toolbar.css"
-import { useEffect, useState, type ComponentType, type ReactNode } from "react"
+import { useEffect, useState, type ComponentType, type CSSProperties, type ReactNode } from "react"
 import "./admin-console.css"
 
 /** The icon component the apps pass in (LocalIcon). */
@@ -31,7 +31,7 @@ export type RunResult<T> = { ok: true; value: T } | { ok: false }
  */
 export function useRun() {
   const notify = useNotify()
-  const [error, setError] = useState("")
+  const [error, setError] = useTransient("", 10000)
   async function run<T>(work: () => Promise<T>, done: (result: T) => string): Promise<RunResult<T>> {
     setError("")
     try {
@@ -165,3 +165,28 @@ export function useClientBrands(clientIds: readonly string[]): Map<string, { ite
 /** "Nordic Living · Brand ID: BRD-007; Arbor Studio · Brand ID: BRD-008", as in the design. */
 export const brandSummary = (brands: { items: Brand[] } | undefined) =>
   brands === undefined ? "…" : brands.items.map(b => `${b.name} · Brand ID: ${b.code}`).join("; ") || "No brands assigned"
+
+/**
+ * Brands in a table cell: the first two as small chips and "+N more" for the rest. Hovering or
+ * focusing "+N more" opens the full list with each Brand ID.
+ */
+export function BrandChips({ brands, loading = false }: { brands: readonly { id: string; name: string; code: string }[] | undefined; loading?: boolean }) {
+  const [pos, setPos] = useState<CSSProperties>({})
+  if (!brands) return <span className="table-missing">{loading ? "…" : "No brands assigned"}</span>
+  if (!brands.length) return <span className="table-missing">No brands assigned</span>
+  const shown = brands.slice(0, 2)
+  const rest = brands.slice(2)
+  // The table scrolls sideways, which would clip an absolute popover: place it on screen instead.
+  const place = (event: { currentTarget: HTMLElement }) => {
+    const box = event.currentTarget.getBoundingClientRect()
+    const below = window.innerHeight - box.bottom > 280
+    setPos({ left: Math.min(box.left, window.innerWidth - 250), ...(below ? { top: box.bottom + 4 } : { bottom: window.innerHeight - box.top + 4 }) })
+  }
+  return <div className="brand-chips">
+    {shown.map(brand => <span key={brand.id} className="brand-chip" title={`Brand ID: ${brand.code}`}>{brand.name}</span>)}
+    {rest.length > 0 && <span className="brand-more" onMouseEnter={place} onFocus={place}>
+      <button type="button" className="brand-chip brand-chip-more" aria-label={`Show all ${brands.length} brands`} onClick={event => event.stopPropagation()}>+{rest.length} more</button>
+      <ul className="brand-popover" style={pos} aria-label="All brands">{brands.map(brand => <li key={brand.id}>{brand.name}<small>{brand.code}</small></li>)}</ul>
+    </span>}
+  </div>
+}

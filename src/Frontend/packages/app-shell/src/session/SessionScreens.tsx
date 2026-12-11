@@ -2,6 +2,7 @@ import { useState, type ComponentType, type FormEvent, type ReactNode } from 're
 import { ApiError } from '@dekovino/api-client';
 import { describeError, fieldError, type ErrorDescription } from '../errors/describeError';
 import { ErrorPage } from '../errors/ErrorPage';
+import { useTransient } from '../notifications/useTransient';
 import { passwordProblem } from '../validation/rules';
 import { useSession } from './SessionProvider';
 
@@ -58,10 +59,12 @@ export function useSignIn(identifier: 'email' | 'mobile' = 'email'): {
   submit: (login: string, password: string) => Promise<void>;
   busy: boolean;
   error: ErrorDescription | undefined;
+  /** Hides the error (call it when the person starts typing again). */
+  clearError: () => void;
 } {
   const { signIn } = useSession();
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<ErrorDescription>();
+  const [error, setError] = useTransient<ErrorDescription | undefined>(undefined, 10000);
   async function submit(login: string, password: string): Promise<void> {
     setBusy(true);
     setError(undefined);
@@ -72,12 +75,12 @@ export function useSignIn(identifier: 'email' | 'mobile' = 'email'): {
       setBusy(false);
     }
   }
-  return { submit, busy, error };
+  return { submit, busy, error, clearError: () => setError(undefined) };
 }
 
 export function SignInPage({ options }: { options: SessionScreenOptions }): ReactNode {
   const byMobile = options.identifier === 'mobile';
-  const { submit: signIn, busy, error } = useSignIn(byMobile ? 'mobile' : 'email');
+  const { submit: signIn, busy, error, clearError } = useSignIn(byMobile ? 'mobile' : 'email');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
 
@@ -91,7 +94,7 @@ export function SignInPage({ options }: { options: SessionScreenOptions }): Reac
       <form className="dk-session-form" onSubmit={(event) => void submit(event)} noValidate>
         <label>
           {byMobile ? 'Mobile number' : 'Email'}
-          <input type={byMobile ? 'tel' : 'email'} name={byMobile ? 'mobile' : 'email'} autoComplete="username" required maxLength={256} value={email} onChange={(e) => setEmail(e.target.value)} />
+          <input type={byMobile ? 'tel' : 'email'} name={byMobile ? 'mobile' : 'email'} autoComplete="username" required maxLength={256} value={email} onChange={(e) => { setEmail(e.target.value); clearError(); }} />
         </label>
         <label>
           Password
@@ -102,7 +105,7 @@ export function SignInPage({ options }: { options: SessionScreenOptions }): Reac
             required
             maxLength={128}
             value={password}
-            onChange={(e) => setPassword(e.target.value)}
+            onChange={(e) => { setPassword(e.target.value); clearError(); }}
           />
         </label>
         <ErrorText error={error} />
@@ -120,7 +123,7 @@ export function ChangePasswordPage({ options }: { options: SessionScreenOptions 
   const [next, setNext] = useState('');
   const [confirm, setConfirm] = useState('');
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<ErrorDescription>();
+  const [error, setError] = useTransient<ErrorDescription | undefined>(undefined, 10000);
 
   async function submit(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();

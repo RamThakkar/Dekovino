@@ -30,7 +30,7 @@ import "@dekovino/portal-kit/feedback.css"
 import "./admin-console.css"
 import { useEffect, useState, type FormEvent } from "react"
 import { can } from "./permissions"
-import { AccessRestricted, ClientDirectory, Facts, InputError, ListPager, brandSummary, hashParams, list, optional, text, today, useClientBrands, useRun, type IconType } from "./shared"
+import { AccessRestricted, BrandChips, ClientDirectory, Facts, InputError, ListPager, brandSummary, hashParams, list, optional, text, today, useClientBrands, useRun, type IconType } from "./shared"
 
 type Kind = "clients" | "dealers"
 type Detail = ClientDetail | DealerDetail
@@ -328,7 +328,7 @@ export function PartnerConsole({ kind, Icon, area = "Admin", onboard = false }: 
                     { key: "code", label: "Dealer ID", value: row => row.code },
                     { key: "status", label: "Activation Status", value: statusOf, render: row => <span className="table-status" data-status={statusOf(row)}>{statusOf(row)}</span> },
                     { key: "validTill", label: "Access end date", value: row => row.accessValidTill ?? "" },
-                    { key: "brand", label: "Brand(s)", value: row => row.brands.map(brand => brand.name).join(", "), render: row => <div className="table-brand-list">{row.brands.map(brand => <span key={brand.id}>{brand.name}<small>Brand ID: {brand.code}</small></span>)}</div> },
+                    { key: "brand", label: "Brand(s)", value: row => row.brands.map(brand => brand.name).join(", "), render: row => <BrandChips brands={row.brands} /> },
                     { key: "onboarded", label: "Onboard Date", value: row => row.onboardedOn },
                   ]} />
                   <ListPager list={listPage} total={page.totalCount} label="dealers" busy={dealers.isPlaceholderData} /></>}</QueryState>}
@@ -342,7 +342,7 @@ function ClientsTable({ Icon, rows, totalCount, onOpen }: { Icon: IconType; rows
   return <FeedbackTable<ClientSummary> totalCount={totalCount} rows={rows} Icon={Icon} label="Clients" onOpen={onOpen} columns={[
     { key: "name", label: "Client name", value: row => row.name },
     { key: "code", label: "Client ID", value: row => row.code },
-    { key: "brand", label: "Brand(s)", value: row => brandSummary(brands.get(row.id)) },
+    { key: "brand", label: "Brand(s)", value: row => brandSummary(brands.get(row.id)), render: row => <BrandChips brands={brands.get(row.id)?.items} loading /> },
     { key: "email", label: "Login email", value: row => row.email ?? "" },
     { key: "status", label: "Status", value: statusOf, render: row => <span className="table-status" data-status={statusOf(row)}>{statusOf(row)}</span> },
     { key: "validTill", label: "Access end date", value: row => row.accessValidTill ?? "" },
@@ -386,16 +386,16 @@ function PartnerForm({ kind, Icon, editing, clientId, clientName, busy, saving, 
       <label>Company name<input name="name" required maxLength={200} defaultValue={value(d => d.name)} /></label>
       <label>Login email<input name="email" type="email" required maxLength={256} defaultValue={value(d => d.email)} /></label>
       <label>GST number<input name="gst" maxLength={15} placeholder="27AAPFU0939F1ZV" defaultValue={value(d => d.gst)} /></label>
-      <label>Enquiry contact number<input name="enquiryMobile" type="tel" maxLength={20} defaultValue={clientDetail?.enquiryMobile ?? ""} /></label>
-      <label>Sales contact number<input name="salesMobile" type="tel" maxLength={20} defaultValue={clientDetail?.salesMobile ?? ""} /></label>
+      <label>Enquiry contact number<input name="enquiryMobile" type="tel" data-digits="mobile" inputMode="numeric" defaultValue={clientDetail?.enquiryMobile ?? ""} /></label>
+      <label>Sales contact number<input name="salesMobile" type="tel" data-digits="mobile" inputMode="numeric" defaultValue={clientDetail?.salesMobile ?? ""} /></label>
     </> : <>
       <label>Dealer name<input name="name" required maxLength={200} defaultValue={value(d => d.name)} /></label>
-      <label>Login mobile number<input name="mobile" type="tel" required maxLength={20} defaultValue={dealerDetail?.mobile ?? ""} /></label>
+      <label>Login mobile number<input name="mobile" type="tel" required data-digits="mobile" inputMode="numeric" defaultValue={dealerDetail?.mobile ?? ""} /></label>
       <label>Email<input name="email" type="email" maxLength={256} defaultValue={value(d => d.email)} /></label>
       <label>Dealer code<input name="code" maxLength={50} defaultValue={dealerDetail?.referenceCode ?? ""} /></label>
       <label>Shop address<input name="address" maxLength={500} defaultValue={dealerDetail?.address ?? ""} /></label>
       <label>GST number<input name="gst" maxLength={15} placeholder="27AAPFU0939F1ZV" defaultValue={value(d => d.gst)} /></label>
-      <label>Service pincodes<input name="pincodes" required placeholder="380009, 380015" defaultValue={dealerDetail?.servicePincodes.join(", ") ?? ""} /></label>
+      <label>Service pincodes<input name="pincodes" data-digits="pincodes" inputMode="numeric" required placeholder="380009, 380015" defaultValue={dealerDetail?.servicePincodes.join(", ") ?? ""} /></label>
       <fieldset className="full"><legend>Brand(s)</legend>
         <QueryState query={brands} label="the client's brands">{page => page.items.length
           ? <div className="partner-brand-choices">{page.items.map(brand => <label key={brand.id}><input type="checkbox" name="brandIds" value={brand.id} defaultChecked={chosen.has(brand.id)} /> {brand.name} <small>({brand.code})</small></label>)}</div>
@@ -424,10 +424,10 @@ function partnerProblem(form: FormData, kind: Kind, isNew: boolean): string | nu
   if (kind === "clients") {
     if (!isEmail(value("email"))) return "Enter a valid login email."
     for (const [name, label] of [["enquiryMobile", "enquiry contact"], ["salesMobile", "sales contact"]] as const) {
-      if (value(name) && !isPhone(value(name))) return `Enter the ${label} number with 10 to 15 digits.`
+      if (value(name) && !isPhone(value(name))) return `Enter the ${label} number with 10 digits.`
     }
   } else {
-    if (!isPhone(value("mobile"))) return "Enter the login mobile number with 10 to 15 digits."
+    if (!isPhone(value("mobile"))) return "Enter the login mobile number with 10 digits."
     if (value("email") && !isEmail(value("email"))) return "Enter a valid email, or leave it empty."
     if (!form.getAll("brandIds").length) return "Choose at least one brand for the dealer."
     const pincodes = list(value("pincodes"), /[\s,;]+/)

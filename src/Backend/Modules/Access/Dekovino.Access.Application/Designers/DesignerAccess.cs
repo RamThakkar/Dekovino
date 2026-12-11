@@ -52,7 +52,7 @@ public sealed class SaveDesignerRequestValidator : AbstractValidator<SaveDesigne
         RuleFor(x => x.Name).NotEmpty().MinimumLength(2).MaximumLength(200);
         RuleFor(x => x.EmployeeId).NotEmpty().MaximumLength(64);
         RuleFor(x => x.WhatsApp).Must(PhoneNumber.IsValid).When(x => !string.IsNullOrWhiteSpace(x.WhatsApp))
-            .WithMessage("Enter a WhatsApp number with 10 to 15 digits.");
+            .WithMessage("Enter a WhatsApp number with 10 digits.");
         RuleFor(x => x.Email).MaximumLength(256).EmailAddress().When(x => !string.IsNullOrWhiteSpace(x.Email));
         RuleFor(x => x.Password).MaximumLength(128);
         RuleFor(x => x.Password).Empty().When(x => string.IsNullOrWhiteSpace(x.Email))

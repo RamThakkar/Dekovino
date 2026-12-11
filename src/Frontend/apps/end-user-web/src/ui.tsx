@@ -177,7 +177,7 @@ export function Sheet({ title, className, onClose, children }: { title: string; 
   useEffect(() => {
     const trigger = document.activeElement as HTMLElement | null
     document.body.classList.add("has-sheet")
-    sheet.current?.querySelector<HTMLElement>("input,select,textarea,button")?.focus({ preventScroll: true })
+    ;(sheet.current?.querySelector<HTMLElement>("input,select,textarea") ?? sheet.current?.querySelector<HTMLElement>("button"))?.focus({ preventScroll: true })
     const keys = (event: KeyboardEvent) => {
       if (event.key === "Escape") { event.preventDefault(); onClose(); return }
       if (event.key !== "Tab" || !sheet.current) return

@@ -15,6 +15,11 @@ vi.mock("../../../packages/portal-kit/src/pdf-document", async () => {
   return { default: (props: Omit<Parameters<typeof PdfShell>[0], "children">) => <PdfShell {...props}><p>Pages of {props.file.title}</p></PdfShell> }
 })
 
+// Drawing the first page needs a real browser: the cover picture comes from this stand-in (a pdf named "broken" fails).
+vi.mock("../../../packages/portal-kit/src/pdf-cover-render", () => ({
+  renderCover: async (url: string) => { if (url.includes("broken")) throw new Error("unreadable"); return "data:image/jpeg;base64,AAAA" },
+}))
+
 const category = { id: id(1), slug: "laminates", name: "Laminates", brandCount: 1, productCount: 1 }
 const brand = { id: id(2), name: "Alpha Gloss", categoryIds: [id(1)], thumbnailUrl: null, productCount: 1, catalogueCount: 0 }
 const product: StoreProduct = {
@@ -186,22 +191,23 @@ describe("Customer storefront", () => {
     }))
     const { user } = open("#designs?page=2")
 
-    const pages = await screen.findByRole("navigation", { name: "Pages" })
-    expect(pages).toHaveTextContent("Showing 25–48 of 60 designs")
-    expect(within(pages).getByRole("link", { name: "Page 2" })).toHaveAttribute("aria-current", "page")
-    expect(within(pages).getByRole("link", { name: "Page 3" })).toHaveAttribute("href", "#designs?page=3")
+    const pages = (await screen.findByRole("navigation", { name: "Listing pagination" })).closest(".record-pagination") as HTMLElement
+    expect(pages).toHaveTextContent("13–24 of 60")
+    expect(within(pages).getByRole("link", { name: "Listing page 2" })).toHaveAttribute("aria-current", "page")
+    expect(within(pages).getByRole("link", { name: "Listing page 5" })).toBeInTheDocument()
+    expect(within(pages).getByLabelText("Listing per page")).toHaveValue("12")
     const historyLength = history.length
 
     const box = screen.getByRole("searchbox", { name: /Search designs/ })
     await user.type(box, "walnut")
     await waitFor(() => expect(location.hash).toBe("#designs?q=walnut"))
     expect(await screen.findByText("1 design found")).toBeInTheDocument()
-    expect(calls.filter(call => call.includes("search="))).toEqual(["products pageSize=24&search=walnut&pageNumber=1"])
+    expect(calls.filter(call => call.includes("search="))).toEqual(["products pageSize=12&search=walnut&pageNumber=1"])
     expect(history.length).toBe(historyLength)
     // The box keeps focus and the text while the results change.
     expect(box).toHaveFocus()
     expect(box).toHaveValue("walnut")
-    expect(screen.queryByRole("navigation", { name: "Pages" })).not.toBeInTheDocument()
+    expect(screen.getAllByRole("status").some(node => node.textContent?.startsWith("1–1 of 1"))).toBe(true)
   })
 
   it("asks a guest to sign in with a mobile code, then adds the design to the cart", async () => {
@@ -280,6 +286,27 @@ describe("Customer storefront", () => {
     expect(await screen.findByRole("heading", { name: "Looks like you opened the wrong door." })).toBeInTheDocument()
     expect(screen.getByRole("link", { name: /Back to Homepage/ })).toHaveAttribute("href", "#home")
     expect(screen.getByRole("link", { name: "Browse Catalogues" })).toHaveAttribute("href", "#catalogues")
+  })
+
+  it("opens the approved design's older addresses: studio is Home, explore is Explore Products", async () => {
+    backend()
+    const first = open("#studio")
+    expect(await screen.findByRole("heading", { level: 1, name: /Find the finish|Thoughtful/ })).toBeInTheDocument()
+    first.unmount()
+    open("#explore")
+    expect(await screen.findByRole("heading", { name: "Explore Products" })).toBeInTheDocument()
+  })
+
+  it("shows each catalogue's first page as its cover, and the book icon when the PDF can't be read", async () => {
+    backend()
+    const catalogue = (n: number, file: string) => ({ id: id(60 + n), name: `Range ${n}`, brand: { id: id(2), name: "Alpha Gloss" }, categoryId: id(1), downloadUrl: `${api}/api/files/public/${file}`, sizeBytes: 2_097_152 })
+    server.use(http.get(`${api}/api/store/catalogues`, () => HttpResponse.json([catalogue(1, "good.pdf"), catalogue(2, "broken.pdf")])))
+    open("#catalogues")
+    const good = await screen.findByRole("link", { name: "Open Alpha Gloss Range 1 catalogue" })
+    expect(await within(good).findByRole("img", { name: "Alpha Gloss Range 1 catalogue cover" })).toHaveAttribute("src", "data:image/jpeg;base64,AAAA")
+    const broken = screen.getByRole("link", { name: "Open Alpha Gloss Range 2 catalogue" })
+    await waitFor(() => expect(within(broken).getByText("Alpha Gloss")).toBeInTheDocument())
+    expect(within(broken).queryByRole("img", { name: /cover/ })).not.toBeInTheDocument()
   })
 
   it("pays a confirmed order with a promo code", async () => {

@@ -16,6 +16,7 @@ export { useSignIn } from './session/SessionScreens';
 // Errors, notices and logging
 export { describeError, fieldError, formError, type ErrorDescription } from './errors/describeError';
 export { useNotify, type Notify } from './notifications/Notifications';
+export { useTransient } from './notifications/useTransient';
 export { logger, type Logger, type LogLevel, type LogEntry, type LogSink } from './observability/logger';
 export { ErrorBoundary } from './observability/ErrorBoundary';
 
@@ -31,6 +32,7 @@ export {
   fileProblem, isEmail, isGstin, isIndianMobile, isMoney, isPhone, isPincode, isTodayOrLater, passwordProblem,
   type FileRule,
 } from './validation/rules';
+export { cleanDigits, installDigitsOnly } from './validation/digitsOnly';
 export { GST_STATES, guessGstState, gstStateCode, gstStateName } from './validation/gst-states';
 
 // The client's error pages (403, 404, 500, 503) inside the apps

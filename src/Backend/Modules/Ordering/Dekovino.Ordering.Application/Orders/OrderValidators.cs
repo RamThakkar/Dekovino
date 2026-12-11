@@ -19,7 +19,7 @@ public sealed class PlaceOrderRequestValidator : AbstractValidator<PlaceOrderReq
         RuleFor(x => x.Quantity).InclusiveBetween(1, 1_000_000);
         RuleFor(x => x.CustomerName).NotEmpty().MaximumLength(Order.NameMaxLength);
         RuleFor(x => x.CustomerMobile).Must(PhoneNumber.IsValid).When(x => !string.IsNullOrWhiteSpace(x.CustomerMobile))
-            .WithMessage("Enter a phone number with 10 to 15 digits.");
+            .WithMessage("Enter a phone number with 10 digits.");
         RuleFor(x => x.DeliveryAddress).NotEmpty().MaximumLength(Order.AddressMaxLength);
         RuleFor(x => x.DeliveryPincode).Must(Pincode.IsValid).WithMessage("Enter a 6-digit pincode not starting with 0.");
         RuleFor(x => x.Total).GreaterThan(0).Must(t => Money.HasValidScale(t!.Value)).WithMessage(MoneyMessage).When(x => x.Total is not null);

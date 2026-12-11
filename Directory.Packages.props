@@ -19,9 +19,9 @@
     <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
 
     <!-- Single source of truth for the EF Core / Extensions line. -->
-    <EfCoreVersion>10.0.0</EfCoreVersion>
-    <ExtensionsVersion>10.0.0</ExtensionsVersion>
-    <AspNetCoreVersion>10.0.0</AspNetCoreVersion>
+    <EfCoreVersion>10.0.16</EfCoreVersion>
+    <ExtensionsVersion>10.0.16</ExtensionsVersion>
+    <AspNetCoreVersion>10.0.16</AspNetCoreVersion>
     <!-- Core OpenTelemetry packages (released together); instrumentation packages version on their own. -->
     <OpenTelemetryVersion>1.15.3</OpenTelemetryVersion>
     <OpenTelemetryInstrumentationVersion>1.11.0</OpenTelemetryInstrumentationVersion>
@@ -99,11 +99,13 @@
   -->
   <ItemGroup Label="Security pins (transitive)">
     <!-- GHSA-v5pm-xwqc-g5wc (high), via Microsoft.AspNetCore.OpenApi and Swashbuckle. -->
-    <PackageVersion Include="Microsoft.OpenApi" Version="2.7.5" />
+    <PackageVersion Include="Microsoft.OpenApi" Version="2.13.0" />
     <!-- GHSA-846f-f764-76mx (high), via a transitive dependency of the API host. -->
-    <PackageVersion Include="System.Security.Cryptography.Pkcs" Version="10.0.13" />
+    <PackageVersion Include="System.Security.Cryptography.Pkcs" Version="10.0.16" />
+    <!-- GHSA-jhxf-6qff-p2jg (high), via System.Security.Cryptography.Pkcs. -->
+    <PackageVersion Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
     <!-- GHSA-5crp-9r3c-p9vr (high), via Hangfire in the Worker. -->
-    <PackageVersion Include="Newtonsoft.Json" Version="13.0.3" />
+    <PackageVersion Include="Newtonsoft.Json" Version="13.0.4" />
     <!-- GHSA-9cvc-h2w8-phrp (low), via every AWSSDK package. -->
     <PackageVersion Include="AWSSDK.Core" Version="4.0.3.3" />
   </ItemGroup>

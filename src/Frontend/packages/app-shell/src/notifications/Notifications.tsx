@@ -1,4 +1,4 @@
-import { createContext, use, useCallback, useMemo, useRef, useState, type ReactNode } from 'react';
+import { createContext, use, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { describeError } from '../errors/describeError';
 
 export type NotificationTone = 'success' | 'error' | 'info';
@@ -43,6 +43,17 @@ export function NotificationsProvider({ children }: { children: ReactNode }): Re
     },
     [dismiss],
   );
+
+  // An error notice belongs to the screen it happened on: going back, forward or to another page removes it.
+  useEffect(() => {
+    const clearErrors = () => setItems((current) => (current.some((item) => item.tone === 'error') ? current.filter((item) => item.tone !== 'error') : current));
+    window.addEventListener('hashchange', clearErrors);
+    window.addEventListener('popstate', clearErrors);
+    return () => {
+      window.removeEventListener('hashchange', clearErrors);
+      window.removeEventListener('popstate', clearErrors);
+    };
+  }, []);
 
   const notify = useMemo<Notify>(
     () => ({

@@ -2,7 +2,7 @@ import {
   useCart, useCustomerMutation, useCustomerOrder, useCustomerOrders, usePaymentQuote,
   type AddressInput, type CartLine, type CustomerAddress, type CustomerOrder, type OrderStatus, type TaxInvoiceInput,
 } from "@dekovino/api-client"
-import { fieldError, formError, guessGstState, useApi, useNotify, useListPage } from "@dekovino/app-shell"
+import { fieldError, formError, guessGstState, useApi, useNotify, useListPage, useTransient } from "@dekovino/app-shell"
 import { Pagination } from "@dekovino/portal-kit/Pagination"
 import { useState, type FormEvent } from "react"
 import { useCustomer } from "./customer"
@@ -41,8 +41,8 @@ export function AddressFields({ prefix, address, withLabel }: { prefix: string; 
     <div className="form-grid">
       {withLabel && <div className="form-field"><label htmlFor={`${prefix}-label`}>Label (optional)</label><input id={`${prefix}-label`} name="label" maxLength={50} defaultValue={address?.label ?? ""} placeholder="Home, site, office" /></div>}
       <div className="form-field"><label htmlFor={`${prefix}-name`}>Name</label><input id={`${prefix}-name`} name="recipientName" autoComplete="name" maxLength={200} defaultValue={address?.recipientName ?? ""} /></div>
-      <div className="form-field"><label htmlFor={`${prefix}-mobile`}>Mobile</label><input id={`${prefix}-mobile`} name="recipientMobile" type="tel" inputMode="numeric" maxLength={14} autoComplete="tel-national" defaultValue={address?.recipientMobile ?? ""} /></div>
-      <div className="form-field"><label htmlFor={`${prefix}-pin`}>Pincode</label><input id={`${prefix}-pin`} name="pincode" inputMode="numeric" maxLength={6} autoComplete="postal-code" defaultValue={address?.pincode ?? ""} /></div>
+      <div className="form-field"><label htmlFor={`${prefix}-mobile`}>Mobile</label><input id={`${prefix}-mobile`} name="recipientMobile" type="tel" inputMode="numeric" data-digits="mobile" autoComplete="tel-national" defaultValue={address?.recipientMobile ?? ""} /></div>
+      <div className="form-field"><label htmlFor={`${prefix}-pin`}>Pincode</label><input id={`${prefix}-pin`} name="pincode" data-digits="pincode" inputMode="numeric" maxLength={6} autoComplete="postal-code" defaultValue={address?.pincode ?? ""} /></div>
       <div className="form-field"><label htmlFor={`${prefix}-city`}>City</label><input id={`${prefix}-city`} name="city" autoComplete="address-level2" maxLength={100} defaultValue={address?.city ?? ""} /></div>
       <div className="form-field"><label htmlFor={`${prefix}-state`}>State</label><input id={`${prefix}-state`} name="state" autoComplete="address-level1" maxLength={100} defaultValue={address?.state ?? ""} /></div>
     </div>
@@ -112,7 +112,7 @@ export function Checkout() {
   const cart = useCart(api.customer, customer.signedIn)
   const addresses = customer.profile?.addresses ?? []
   const [choice, setChoice] = useState<string | null>(null)
-  const [error, setError] = useState("")
+  const [error, setError] = useTransient("", 10000)
   const [coverage, setCoverage] = useState("")
   const place = useCustomerMutation(async ({ input, save }: { input: { addressId: string | null; address: AddressInput | null }; save: boolean }) => {
     let addressId = input.addressId
@@ -212,7 +212,7 @@ function PayPanel({ order }: { order: CustomerOrder }) {
   const [code, setCode] = useState("")
   const [applied, setApplied] = useState("")
   const [accepted, setAccepted] = useState(false)
-  const [error, setError] = useState("")
+  const [error, setError] = useTransient("", 10000)
   const quote = usePaymentQuote(api.customer, order.id, applied)
   const base = usePaymentQuote(api.customer, order.id)
   const shown = quote.data ?? base.data

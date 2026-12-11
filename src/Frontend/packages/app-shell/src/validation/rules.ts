@@ -10,14 +10,14 @@ export function isEmail(value: string): boolean {
 }
 
 /**
- * The API's PhoneNumber rule: 10 to 15 digits; spaces, dashes and brackets allowed, and a
- * "+" only at the start.
+ * The API's PhoneNumber rule: a 10-digit mobile (spaces, dashes and brackets allowed). A number
+ * already stored with a +91, 91 or 0 prefix stays valid.
  */
 export function isPhone(value: string): boolean {
   const trimmed = value.trim()
   if (!/^\+?[\d\s()-]+$/.test(trimmed)) return false
-  const digits = trimmed.replace(/\D/g, "").length
-  return digits >= 10 && digits <= 15
+  const digits = trimmed.replace(/\D/g, "")
+  return digits.length === 10 || (digits.length === 12 && digits.startsWith("91")) || (digits.length === 11 && digits.startsWith("0"))
 }
 
 /** An Indian mobile as customers type it: exactly 10 digits, starting 6-9 (a +91 or 0 prefix is allowed). */

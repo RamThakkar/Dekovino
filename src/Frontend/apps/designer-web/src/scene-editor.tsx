@@ -1,5 +1,5 @@
 import { useStoreProduct, useStoreProducts, useStoreProductsById, type Hotspot } from "@dekovino/api-client"
-import { fieldError, formError, useApi, useDebouncedValue } from "@dekovino/app-shell"
+import { fieldError, formError, useApi, useDebouncedValue, useTransient } from "@dekovino/app-shell"
 import { LocalIcon } from "@dekovino/portal-kit/LocalIcon"
 import { surfaceCentre, surfaceFromPoints, surfaceStyle, type ScenePoint } from "@dekovino/portal-kit/room-scene"
 import { useId, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react"
@@ -72,7 +72,7 @@ export function SceneEditor({ imageUrl, imageAlt, initialHotspots, editable, hel
   const [selected, setSelected] = useState<string | null>(initialHotspots[0]?.id ?? null)
   const [drawing, setDrawing] = useState<ScenePoint[] | null>(null)
   const [preview, setPreview] = useState(true)
-  const [error, setError] = useState("")
+  const [error, setError] = useTransient("", 10000)
   const [dirty, setDirty] = useState(false)
   const [working, setWorking] = useState<"save" | "publish" | null>(null)
   const stage = useRef<HTMLDivElement>(null)

@@ -8,7 +8,7 @@ import { ModuleTitle } from "@dekovino/portal-kit/ModuleTitle"
 import { useEffect, useState, type ReactNode } from "react"
 import { LocalIcon } from "@dekovino/portal-kit/LocalIcon"
 import { useUnreadNotificationCount } from "@dekovino/api-client"
-import { ErrorPage, useApi, useSession, useTheme, useUnknownPage } from "@dekovino/app-shell"
+import { ErrorPage, useApi, useSession, useTheme, useUnknownPage, useTransient } from "@dekovino/app-shell"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { modules, primaryNavigation, type ModuleId } from "./navigation"
@@ -32,7 +32,7 @@ function App() {
   const [mobileNav, setMobileNav] = useState(false)
   const [sidebarCollapsed, setSidebarCollapsed] = useState(() => localStorage.getItem("dk-admin-sidebar-collapsed") === "true")
   const [subnavOpen, setSubnavOpen] = useState(false)
-  const [message, setMessage] = useState("")
+  const [message, setMessage] = useTransient("", 6000)
   const api = useApi()
   // The bell counts the admin's own unread notifications.
   const unread = useUnreadNotificationCount(api.myNotifications)
@@ -48,7 +48,7 @@ function App() {
     window.addEventListener("hashchange", update)
     window.addEventListener("popstate", update)
     return () => { window.removeEventListener("hashchange", update); window.removeEventListener("popstate", update) }
-  }, [])
+  }, [setMessage])
 
   // Each screen keeps its place in the hash and follows hash changes, so moving between
   // screens is a real hash change.

@@ -1,0 +1,120 @@
+@import "./maia-tokens.css";
+
+/* The preset's shared semantic aliases cover the React workspaces and storefront. */
+.maia, .maia .dark, .maia body.dark, .maia[data-theme=dark] {
+  --background:var(--ds-color-page); --foreground:var(--ds-color-text);
+  --card:var(--ds-color-surface); --card-foreground:var(--ds-color-text);
+  --popover:var(--ds-color-surface); --popover-foreground:var(--ds-color-text);
+  --primary:var(--ds-color-brand); --primary-foreground:var(--ds-color-on-brand);
+  --secondary:var(--ds-color-surface-secondary); --secondary-foreground:var(--ds-color-text);
+  --muted:var(--ds-color-muted); --muted-foreground:var(--ds-color-muted);
+  --accent:var(--ds-color-surface-secondary); --accent-foreground:var(--ds-color-text);
+  --destructive:var(--ds-color-danger); --border:var(--ds-color-border);
+  --input:var(--ds-color-control-border); --ring:var(--ds-focus-ring); --radius:0.625rem;
+  --sidebar:var(--ds-color-surface); --sidebar-foreground:var(--ds-color-text);
+  --sidebar-primary:var(--ds-color-brand); --sidebar-primary-foreground:var(--ds-color-on-brand);
+  --sidebar-accent:var(--ds-color-surface-secondary); --sidebar-accent-foreground:var(--ds-color-text);
+  --sidebar-border:var(--ds-color-border); --sidebar-ring:var(--ds-focus-ring);
+  --font-sans:var(--ds-font-ui); --font-heading:var(--ds-font-display);
+  --bg-page:var(--ds-color-page); --bg-surface:var(--ds-color-surface); --bg-surface-secondary:var(--ds-color-surface-secondary);
+  --text-primary:var(--ds-color-text); --text-secondary:var(--ds-color-muted); --text-muted:var(--ds-color-muted);
+  --brand-primary:var(--ds-color-brand); --brand-hover:var(--ds-color-brand-hover); --on-brand:var(--ds-color-on-brand);
+  --border-default:var(--ds-color-border); --control-border:var(--ds-color-control-border); --focus-ring:var(--ds-focus-ring);
+  --cream:var(--ds-color-page); --paper:var(--ds-color-surface); --surface:var(--ds-color-surface); --surface-2:var(--ds-color-surface-secondary);
+  --soft:var(--ds-color-surface-secondary); --sand:var(--ds-color-surface-secondary); --forest:var(--ds-color-text);
+  --ink:var(--ds-color-text); --line:var(--ds-color-border); --green:var(--ds-color-brand); --green-dark:var(--ds-color-brand-hover); --green-soft:var(--ds-color-brand-subtle);
+  --shadow:var(--ds-shadow-card); --radius-sm:6px; --radius-md:var(--ds-radius-control); --radius-lg:16px; --radius-xl:24px;
+}
+.maia .admin-layout { --muted:var(--ds-color-surface-secondary); }
+.maia body { background:var(--ds-color-page); color:var(--ds-color-text); font:400 14px/1.5 var(--ds-font-ui); }
+.maia body :is(h1,h2,h3,h4,[data-slot=card-title],.brand-card-header h2) { font-family:var(--ds-font-display); font-weight:500; letter-spacing:-0.025em; }
+.maia body :is(button,input,select,textarea,summary) { font-family:var(--ds-font-ui); }
+.maia body :is(.sidebar,.topbar,.site-header,.footer,.mobile-nav,.mobile-tabs) { background:var(--ds-color-surface); color:var(--ds-color-text); border-color:var(--ds-color-border); box-shadow:none; }
+.maia body :is(.primary-nav,.sidebar-nav,.sidebar-nav-group) button[aria-current=page],
+.maia body .sidebar nav button[aria-current=page] { background:var(--ds-color-surface-secondary); color:var(--ds-color-text); }
+
+/* Maia's soft cards and ample content spacing; table scrolling remains contained. */
+.maia body :is([data-slot=card],.panel,.feedback-panel,.catalogue-editor,.catalogue-detail,.catalogue-library,.record-toolbar,.feedback-table-wrap,.brand-card,.billing-panel,.product-table-wrap,.product-detail-card,.sign-in-panel,.sign-in-story,.gate-card,.auth-card,.detail-card,.placeholder-detail,.proof-viewer,.catalogue-import-panel) {
+  border-color:var(--ds-color-border); border-radius:var(--ds-radius-card); background:var(--ds-color-surface); color:var(--ds-color-text); box-shadow:var(--ds-shadow-card);
+}
+.maia body :is(.catalogue-directory > button,.catalogue-items > button,.category-directory-card,.product-card,.catalogue-card,.source-product-card,.brand-directory-card,.room-card,.saved-room-card,.discovery-card) { border-color:var(--ds-color-border); border-radius:var(--ds-radius-card); background:var(--ds-color-surface); box-shadow:var(--ds-shadow-card); }
+.maia body :is(.product-list-head,.product-toolbar) { border-color:var(--ds-color-border); background:var(--ds-color-surface); }
+.maia body :is(.feedback-table,.catalogue-table,.product-table,.billing-table) { color:var(--ds-color-text); }
+.maia body :is(.feedback-table,.catalogue-table,.product-table,.billing-table) th { background:var(--ds-color-surface-secondary); color:var(--ds-color-muted); font-weight:500; }
+.maia body :is(.feedback-table,.catalogue-table,.product-table,.billing-table) :is(th,td) { border-color:var(--ds-color-border); }
+
+/* Apply the same official Maia control recipes to existing native form surfaces. */
+.maia body input:not([type=checkbox],[type=radio],[type=range],[type=file],[type=hidden],[type=color]),
+.maia body select,
+.maia body :is(.choice-picker summary,.user-module-dropdown summary,.user-module-select > button) {
+  min-height:var(--ds-field-height); border-radius:var(--ds-radius-control); border-color:var(--ds-color-control-border);
+  background:color-mix(in oklch,var(--ds-color-control-border) 30%,transparent); color:var(--ds-color-text); font-size:14px; font-weight:400;
+}
+.maia body textarea { border-radius:16px; border-color:var(--ds-color-control-border); background:color-mix(in oklch,var(--ds-color-control-border) 30%,transparent); color:var(--ds-color-text); }
+.maia body :is(input,select,textarea):focus-visible { outline:1px solid var(--ds-focus-ring); outline-offset:0; box-shadow:0 0 0 3px color-mix(in oklch,var(--ds-focus-ring) 50%,transparent); }
+.maia body input::placeholder,.maia body textarea::placeholder { color:var(--ds-color-muted); opacity:1; }
+.maia body :is(input[type=checkbox],input[type=radio]) { accent-color:var(--ds-color-brand); }
+.maia body :is(.upload-control,.proof-preview,.brand-form-preview) { border-radius:16px; border-color:var(--ds-color-border); }
+
+.maia body :is([data-slot=button],.button,.btn,.btn-outline,.catalogue-button,.brand-button,.feedback-actions > button,.catalogue-actions > button,.record-actions > button,.record-toolbar-actions > button,.form-actions > button,.proof-actions > button,.choice-options > button) {
+  min-height:44px; border-radius:32px; font-size:14px; font-weight:500; gap:var(--ds-space-icon-label); box-shadow:none;
+}
+.maia body :is(.record-toolbar-actions > button,.record-toolbar .upload-control-compact) { height:var(--ds-field-height); min-height:var(--ds-field-height); border-radius:32px; }
+.maia body :is(.button-quiet,.button.quiet,.btn-outline,.brand-button.outline,[data-slot=button][data-variant=outline],.feedback-actions > button:not(.catalogue-button),.catalogue-actions > button:not(.catalogue-button),.record-actions > button:not(.catalogue-button)) {
+  background:color-mix(in oklch,var(--ds-color-control-border) 30%,transparent); color:var(--ds-color-text); border:1px solid var(--ds-color-border);
+}
+.maia body :is(.button-primary,.button.primary,.btn,.catalogue-button,.brand-button.primary,[data-slot=button][data-variant=default]) { background:var(--primary-action-bg,var(--ds-color-brand)); border-color:var(--primary-action-border,var(--ds-color-brand)); color:var(--primary-action-text,var(--ds-color-on-brand)); }
+.maia body :is(.button-primary,.button.primary,.btn,.catalogue-button,.brand-button.primary,[data-slot=button][data-variant=default]):hover { background:var(--primary-action-hover,var(--ds-color-brand-hover)); border-color:var(--primary-action-border,var(--ds-color-brand-hover)); }
+.maia body :is(.choice-options,.record-actions-menu,.persona-menu,.persona-switch > div,.account-dropdown,.account-menu-popover,.user-module-options) { border-radius:16px; background:var(--ds-color-surface); color:var(--ds-color-text); border-color:var(--ds-color-border); }
+.maia body :is(.choice-options > label,.record-actions-menu button,.persona-menu a) { border-radius:12px; }
+.maia body :is(.status,.status-badge,.brand-badge,.catalogue-record-status,.tag,[data-slot=badge]) { border-radius:32px; font-weight:500; }
+.maia body :is(.status.success,.catalogue-record-status.is-published,.tag,[data-slot=badge][data-variant=secondary]) { background:var(--ds-color-surface-secondary); color:var(--ds-color-text); }
+.maia body :is(dialog,.sheet,.removal-dialog,.catalogue-quick-view,.product-preview-dialog) { border-radius:24px; border-color:var(--ds-color-border); background:var(--ds-color-surface); color:var(--ds-color-text); }
+
+/* Shared page navigation follows the preset's subtle rounded tab treatment. */
+.maia body :is(.subnav-desktop,.designer-client-navigation-desktop) { width:fit-content; max-width:100%; gap:4px; padding:4px; border:0; border-radius:32px; background:var(--ds-color-surface-secondary); }
+.maia body :is(.subnav-desktop,.designer-client-navigation-desktop) a { min-height:44px; border:0; border-radius:32px; padding:10px 16px; color:var(--ds-color-muted); font-size:14px; font-weight:500; }
+.maia body :is(.subnav-desktop,.designer-client-navigation-desktop) a[aria-current=page] { background:var(--ds-color-surface); color:var(--ds-color-text); box-shadow:var(--ds-shadow-card); }
+.maia body .designer-client-navigation-mobile { border-radius:16px; }
+.maia body .record-pagination { border-color:var(--ds-color-border); background:var(--ds-color-surface); color:var(--ds-color-muted); }
+.maia body .record-pagination [data-slot=pagination-link] { border-radius:32px; }
+.maia body .record-pagination select { min-height:44px; height:44px; }
+
+/* Storefront uses the same neutral foundation and preserves imagery and layouts. */
+.maia body :is(.hero,.dark-block) { background:var(--ds-color-surface-secondary); color:var(--ds-color-text); }
+.maia body .hero p,.maia body .dark-block p { color:var(--ds-color-muted); }
+.maia body :is(.hero h1,.hero h2,.dark-block h2) { color:var(--ds-color-text); }
+.maia body :is(.brand,.footer img) { background:transparent; }
+.maia body :is(.category-feature,.space-section,.account-profile,.empty,.notice) { border-radius:16px; border-color:var(--ds-color-border); background:var(--ds-color-surface-secondary); color:var(--ds-color-text); }
+.maia body .hero-controls button { border-color:var(--ds-color-border); color:var(--ds-color-text); }
+.maia body .main-nav a { color:var(--ds-color-muted); }
+.maia body .main-nav a[aria-current=page] { color:var(--ds-color-text); border-color:var(--ds-color-brand); }
+.maia body .pin-button { background:var(--ds-color-surface); color:var(--ds-color-text); border-color:var(--ds-color-border); }
+.maia body .product-body h3 { font-family:var(--ds-font-ui); font-size:16px; letter-spacing:-0.01em; }
+
+.maia body .sidebar :is(h2,h3) { font-family:var(--ds-font-ui); font-weight:500; letter-spacing:0.06em; }
+/* Unified input groups avoid double borders and nested input fills. */
+.maia body .search-field { border:1px solid var(--ds-color-control-border); border-radius:32px; background:color-mix(in oklch,var(--ds-color-control-border) 30%,transparent); box-shadow:none; }
+.maia body .search-field input { border:0; background:transparent; border-radius:0; box-shadow:none; }
+.maia body .search-field:focus-within { border-color:var(--ds-focus-ring); box-shadow:0 0 0 3px color-mix(in oklch,var(--ds-focus-ring) 50%,transparent); }
+.maia body .search-field input:focus-visible { outline:none; box-shadow:none; }
+.maia body [data-slot=button][data-size^=icon] { width:44px; min-width:44px; height:44px; padding:0; }
+.maia body .sidebar nav button { font-weight:500; }
+.maia body .sidebar nav button[aria-current=page] { font-weight:600; }
+.maia body strong,.maia body b { font-weight:600; }
+
+/* Native modal placement must survive the workspace CSS reset. */
+.maia body dialog:modal { margin:auto; max-height:calc(100dvh - 32px); }
+/* Maia account sections use the same inset as other surfaced cards. */
+.maia body .space-section { padding:var(--ds-space-card); }
+.maia body :is(.feedback-panel,.catalogue-editor,.catalogue-detail,.catalogue-import-panel) { padding:var(--ds-space-card); }
+/* Keep semantic glyph geometry through legacy persona wrapper styles. */
+.maia body .local-icon { display:inline-flex; align-items:center; justify-content:center; vertical-align:middle; }
+.maia body .local-icon > svg { display:block; }
+.maia body :is(.page-heading,.section-heading) > div > p { margin-top:8px; }
+
+/* A 20px suffix needs a full trailing gutter in every native select variant. */
+.maia body select:not([multiple]) { padding-inline:16px 48px; }
+.maia body .space-support-links > :is(a,button) { display:inline-flex; align-items:center; gap:8px; min-height:44px; padding:8px 0; }
+
+.maia body a.text-link { display:inline-flex; align-items:center; gap:8px; min-height:44px; }
