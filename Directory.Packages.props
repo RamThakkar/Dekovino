@@ -101,9 +101,9 @@
     <!-- GHSA-v5pm-xwqc-g5wc (high), via Microsoft.AspNetCore.OpenApi and Swashbuckle. -->
     <PackageVersion Include="Microsoft.OpenApi" Version="2.13.0" />
     <!-- GHSA-846f-f764-76mx (high), via a transitive dependency of the API host. -->
-    <PackageVersion Include="System.Security.Cryptography.Pkcs" Version="10.0.13" />
+    <PackageVersion Include="System.Security.Cryptography.Pkcs" Version="10.0.16" />
     <!-- GHSA-5crp-9r3c-p9vr (high), via Hangfire in the Worker. -->
-    <PackageVersion Include="Newtonsoft.Json" Version="13.0.3" />
+    <PackageVersion Include="Newtonsoft.Json" Version="13.0.4" />
     <!-- GHSA-9cvc-h2w8-phrp (low), via every AWSSDK package. -->
     <PackageVersion Include="AWSSDK.Core" Version="4.0.3.3" />
   </ItemGroup>
