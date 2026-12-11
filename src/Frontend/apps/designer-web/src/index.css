@@ -377,13 +377,13 @@ main#main-content { width:min(1220px,100%); margin:0 auto; padding:34px 38px 80p
 .hotspot-stage polygon.is-selected { fill:color-mix(in srgb,var(--green) 22%,transparent); stroke:#fff; stroke-dasharray:6 4; }
 .hotspot-stage polyline { fill:none; stroke:#fff; stroke-width:2; stroke-dasharray:4 3; vector-effect:non-scaling-stroke; }
 .hotspot-corner { fill:#fff; stroke:var(--green-dark); stroke-width:2; vector-effect:non-scaling-stroke; cursor:grab; }
-.hotspot-number { position:absolute; transform:translate(-50%,-50%); width:30px; height:30px; border:2px solid #fff; border-radius:50%; background:var(--green); color:#fff; font-weight:900; cursor:pointer; box-shadow:0 2px 8px #0004; }
+.hotspot-number { position:absolute; transform:translate(-50%,-50%); width:30px; height:30px; border:2px solid #fff; border-radius:50%; background:var(--green); color:var(--ds-color-on-brand, #fff); font-weight:900; cursor:pointer; box-shadow:0 2px 8px #0004; }
 .hotspot-number[aria-pressed="true"] { background:var(--green-dark); outline:3px solid var(--lime); }
 .hotspot-panel { display:grid; gap:14px; }
 .hotspot-list { list-style:none; margin:0; padding:0; display:grid; gap:6px; }
 .hotspot-list button { display:grid; grid-template-columns:26px 1fr; gap:2px 8px; width:100%; padding:9px 10px; border:1px solid var(--line); border-radius:8px; background:var(--paper); text-align:left; cursor:pointer; font-weight:700; }
 .hotspot-list button[aria-current="true"] { border-color:var(--green); background:var(--green-soft); }
-.hotspot-list b { grid-row:span 2; display:grid; place-items:center; width:24px; height:24px; border-radius:50%; background:var(--green); color:#fff; font-size:12px; }
+.hotspot-list b { grid-row:span 2; display:grid; place-items:center; width:24px; height:24px; border-radius:50%; background:var(--green); color:var(--ds-color-on-brand, #fff); font-size:12px; }
 .hotspot-list small { color:var(--muted); font-weight:600; }
 .hotspot-details { display:grid; gap:10px; }
 .hotspot-details label, .hotspot-search label { display:grid; gap:6px; font-weight:800; }
@@ -407,7 +407,7 @@ main#main-content { width:min(1220px,100%); margin:0 auto; padding:34px 38px 80p
 .scene-filters label { display:grid; gap:6px; flex:1 1 260px; max-width:420px; font-weight:700; }
 .scene-tabs { display:flex; gap:6px; }
 .scene-tabs button { padding:8px 14px; border:1px solid var(--line); border-radius:999px; background:var(--surface); color:var(--ink); font-weight:700; cursor:pointer; }
-.scene-tabs button[aria-pressed="true"] { background:var(--green, #1f6b4f); border-color:var(--green, #1f6b4f); color:#fff; }
+.scene-tabs button[aria-pressed="true"] { background:var(--green, #1f6b4f); border-color:var(--green, #1f6b4f); color:var(--ds-color-on-brand, #fff); }
 .scene-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(230px, 1fr)); gap:18px; margin:0; padding:0; list-style:none; }
 .scene-card { position:relative; display:grid; width:100%; padding:0; overflow:hidden; border:1px solid var(--line); border-radius:var(--radius); background:var(--surface); color:var(--ink); text-align:left; cursor:pointer; }
 .scene-card:hover, .scene-card:focus-visible { border-color:var(--green, #1f6b4f); }
