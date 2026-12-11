@@ -64,3 +64,10 @@ body .visualizer-studio #studio-surface { min-height: 32px; height: 32px; paddin
 /* Save room: the dock's generic hover paints a button white, which hid the white text of the green Save button. */
 .studio-dock-actions > .studio-save:not(:disabled):hover { background: var(--brand-hover); color: var(--on-brand); }
 .studio-dock-actions > .studio-save:disabled:hover { background: var(--brand-primary); color: var(--on-brand); }
+
+/* Catalogue covers (the first page of each PDF): as the approved design's cover image. */
+.catalogue-cover > .catalogue-cover-placeholder { width: 100%; }
+.catalogue-card.split { align-items: stretch; }
+.catalogue-card.split .catalogue-cover { display: grid; place-items: center; min-height: 360px; border-bottom: 0; border-right: 1px solid var(--border-default); }
+.catalogue-card.split .catalogue-cover img { display: block; width: 100%; height: 100%; max-height: 571px; object-fit: contain; padding: 16px; }
+.catalogue-card.split > div:last-child { align-self: center; }

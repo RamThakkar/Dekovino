@@ -41,6 +41,7 @@
       "default": "./src/pagination.css"
     },
     "./PasswordInput": "./src/PasswordInput.tsx",
+    "./PdfCover": "./src/PdfCover.tsx",
     "./PdfViewer": "./src/PdfViewer.tsx",
     "./persona-foundations.css": {
       "style": "./src/persona-foundations.css",

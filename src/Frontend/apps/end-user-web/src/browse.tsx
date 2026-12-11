@@ -4,6 +4,7 @@ import {
 } from "@dekovino/api-client"
 import { fieldError, formError, useApi, useNotify } from "@dekovino/app-shell"
 import { pageItems } from "@dekovino/portal-kit/Pagination"
+import { PdfCover } from "@dekovino/portal-kit/PdfCover"
 import { usePdfViewer } from "@dekovino/portal-kit/PdfViewer"
 import { useEffect, useState, type FormEvent, type ReactNode } from "react"
 import { useCustomer } from "./customer"
@@ -197,9 +198,9 @@ export function Home({ pin }: { pin: string }) {
 
     {featured && <section className="wrap section">
       <SectionTitle kicker="From the library" title="A catalogue to browse" body="Open a brand's full catalogue as a PDF." action={<a className="btn-outline" href="#catalogues">Open catalogues</a>} />
-      <div className="catalogue-card split"><div className="catalogue-cover catalogue-cover-placeholder"><Icon name="BookOpen" size={48} /></div><div style={{ padding: 28 }}>
+      <div className="catalogue-card split"><a className="catalogue-cover" {...viewer.link({ url: featured.downloadUrl, title: featured.name, subtitle: featured.brand.name })} target="_blank" rel="noopener noreferrer" aria-label={`Open ${featured.brand.name} ${featured.name} catalogue`}><PdfCover url={featured.downloadUrl} alt={`${featured.brand.name} ${featured.name} catalogue cover`} fallback={<span className="catalogue-cover-placeholder"><Icon name="BookOpen" size={48} /></span>} /></a><div style={{ padding: 28 }}>
         <span className="tag">E-catalogue</span><h3>{featured.brand.name} · {featured.name}</h3><p>View or download the brand's catalogue.</p>
-        <a className="text-link" {...viewer.link({ url: featured.downloadUrl, title: featured.name, subtitle: featured.brand.name })} target="_blank" rel="noopener noreferrer">Open PDF <Icon name="ArrowRight" size={16} /></a>
+        <a className="text-link" {...viewer.link({ url: featured.downloadUrl, title: featured.name, subtitle: featured.brand.name })} target="_blank" rel="noopener noreferrer">Open PDF <Icon name="ExternalLink" size={16} /></a>
       </div></div>
     </section>}
     {viewer.element}
@@ -507,7 +508,7 @@ export function Catalogues({ place }: { place: Place }) {
         const itemCategory = categoryOf(item.categoryId)
         const pdf = viewer.link({ url: item.downloadUrl, title: item.name, subtitle: [item.brand.name, itemCategory?.name].filter(Boolean).join(" · "), fileName: `${item.brand.name} ${item.name}.pdf` })
         return <article key={item.id} className="catalogue-card catalogue-mock-card">
-          <a className="catalogue-cover catalogue-cover-placeholder" {...pdf} target="_blank" rel="noopener noreferrer" aria-label={`Open ${item.brand.name} ${item.name} catalogue`}><Icon name="BookOpen" size={48} /><span>{item.brand.name}</span></a>
+          <a className="catalogue-cover" {...pdf} target="_blank" rel="noopener noreferrer" aria-label={`Open ${item.brand.name} ${item.name} catalogue`}><PdfCover url={item.downloadUrl} alt={`${item.brand.name} ${item.name} catalogue cover`} fallback={<span className="catalogue-cover-placeholder"><Icon name="BookOpen" size={48} /><span>{item.brand.name}</span></span>} /></a>
           <div className="product-body">
             <span className="tag">{itemCategory?.name ?? "Catalogue"}</span>
             <h2>{item.brand.name}</h2>
