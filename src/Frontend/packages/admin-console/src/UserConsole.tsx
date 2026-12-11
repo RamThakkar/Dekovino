@@ -5,7 +5,7 @@ import { PasswordInput } from "@dekovino/portal-kit/PasswordInput"
 import { SelectControl } from "@dekovino/portal-kit/SelectControl"
 import { useState, type FormEvent } from "react"
 import { can } from "./permissions"
-import { AccessRestricted, Facts, Heading, InputError, ListPager, Status, text, useHashPlace, useRun, type IconType } from "./shared"
+import { AccessRestricted, BrandChips, Facts, Heading, InputError, ListPager, Status, text, useHashPlace, useRun, type IconType } from "./shared"
 import { SplitList } from "./split"
 
 type Matrix = Record<string, { view: boolean; add: boolean; edit: boolean }>
@@ -89,7 +89,7 @@ export function UserConsole({ Icon }: { Icon: IconType }) {
             { key: "ref", label: "Role-Specific ID", value: row => row.referenceId ?? "", render: row => <span className="user-role-id"><small>{roleIdLabel(row.roleKind)}</small> {row.referenceId}</span> },
             { key: "email", label: "Email ID", value: row => row.email ?? "" },
             { key: "mobile", label: "Mobile Number (WhatsApp)", value: row => row.whatsApp ?? "" },
-            { key: "modules", label: "Modules", value: row => row.modules.map(item => item.label).join(", ") },
+            { key: "modules", label: "Modules", value: row => row.modules.map(item => item.label).join(", "), render: row => <BrandChips brands={row.modules.map(item => ({ id: item.key, name: item.label }))} noun="modules" empty="Not provided" /> },
             { key: "permissionType", label: "Permission Type", value: () => permissionType },
             { key: "status", label: "Status", value: row => (row.isActive ? "Active" : "Inactive"), render: row => <Status value={row.isActive ? "Active" : "Inactive"} /> },
           ]} />

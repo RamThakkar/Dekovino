@@ -170,10 +170,10 @@ export const brandSummary = (brands: { items: Brand[] } | undefined) =>
  * Brands in a table cell: the first two as small chips and "+N more" for the rest. Hovering or
  * focusing "+N more" opens the full list with each Brand ID.
  */
-export function BrandChips({ brands, loading = false }: { brands: readonly { id: string; name: string; code: string }[] | undefined; loading?: boolean }) {
+export function BrandChips({ brands, loading = false, noun = "brands", empty = "No brands assigned" }: { brands: readonly { id: string; name: string; code?: string }[] | undefined; loading?: boolean; noun?: string; empty?: string }) {
   const [pos, setPos] = useState<CSSProperties>({})
-  if (!brands) return <span className="table-missing">{loading ? "…" : "No brands assigned"}</span>
-  if (!brands.length) return <span className="table-missing">No brands assigned</span>
+  if (!brands) return <span className="table-missing">{loading ? "…" : empty}</span>
+  if (!brands.length) return <span className="table-missing">{empty}</span>
   const shown = brands.slice(0, 2)
   const rest = brands.slice(2)
   // The table scrolls sideways, which would clip an absolute popover: place it on screen instead.
@@ -183,10 +183,10 @@ export function BrandChips({ brands, loading = false }: { brands: readonly { id:
     setPos({ left: Math.min(box.left, window.innerWidth - 250), ...(below ? { top: box.bottom + 4 } : { bottom: window.innerHeight - box.top + 4 }) })
   }
   return <div className="brand-chips">
-    {shown.map(brand => <span key={brand.id} className="brand-chip" title={`Brand ID: ${brand.code}`}>{brand.name}</span>)}
+    {shown.map(brand => <span key={brand.id} className="brand-chip" title={brand.code ? `Brand ID: ${brand.code}` : brand.name}>{brand.name}</span>)}
     {rest.length > 0 && <span className="brand-more" onMouseEnter={place} onFocus={place}>
-      <button type="button" className="brand-chip brand-chip-more" aria-label={`Show all ${brands.length} brands`} onClick={event => event.stopPropagation()}>+{rest.length} more</button>
-      <ul className="brand-popover" style={pos} aria-label="All brands">{brands.map(brand => <li key={brand.id}>{brand.name}<small>{brand.code}</small></li>)}</ul>
+      <button type="button" className="brand-chip brand-chip-more" aria-label={`Show all ${brands.length} ${noun}`} onClick={event => event.stopPropagation()}>+{rest.length} more</button>
+      <ul className="brand-popover" style={pos} aria-label={`All ${noun}`}>{brands.map(brand => <li key={brand.id}>{brand.name}{brand.code && <small>{brand.code}</small>}</li>)}</ul>
     </span>}
   </div>
 }
