@@ -1,0 +1,81 @@
+/* shadcn Maia preset b4VkwO85Sa; existing Dekovino primary colours retained. */
+@font-face { font-family:"Public Sans Variable"; font-style:normal; font-display:swap; font-weight:100 900; src:url("./assets/public-sans-latin-ext-wght-normal.woff2") format("woff2"); unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+@font-face { font-family:"Public Sans Variable"; font-style:normal; font-display:swap; font-weight:100 900; src:url("./assets/public-sans-latin-wght-normal.woff2") format("woff2"); unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family:"Merriweather Variable"; font-style:normal; font-display:swap; font-weight:300 900; src:url("./assets/merriweather-latin-ext-wght-normal.woff2") format("woff2"); unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+@font-face { font-family:"Merriweather Variable"; font-style:normal; font-display:swap; font-weight:300 900; src:url("./assets/merriweather-latin-wght-normal.woff2") format("woff2"); unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+
+:root {
+  --ds-font-ui: "Public Sans Variable", Arial, sans-serif;
+  --ds-font-display: "Merriweather Variable", Georgia, serif;
+  --ds-color-page: #ffffff;
+  --ds-color-surface: #ffffff;
+  --ds-color-surface-secondary: #f5f5f5;
+  --ds-color-text: #0a0a0a;
+  --ds-color-muted: #707070;
+  --ds-color-border: #e5e5e5;
+  --ds-color-control-border: #e5e5e5;
+  --ds-color-brand: #1b6b4a;
+  --ds-color-brand-hover: #12543b;
+  --ds-color-brand-subtle: #f5f5f5;
+  --ds-color-on-brand: #ffffff;
+  --ds-color-warning: #9a481e;
+  --ds-color-warning-subtle: #f7e2d4;
+  --ds-color-danger: oklch(0.577 0.245 27.325);
+  --ds-focus-ring: oklch(0.708 0 0);
+  --ds-radius-control: 32px;
+  --ds-radius-card: 16px;
+  --ds-radius-panel: 16px;
+  --ds-control-size: 44px;
+  --ds-field-height: 48px;
+  --ds-sidebar-width: 264px;
+  --ds-topbar-height: 68px;
+  /* Shared 4px rhythm with purpose-specific component aliases. */
+  --ds-space-xs: 4px;
+  --ds-space-sm: 8px;
+  --ds-space-md: 12px;
+  --ds-space-base: 16px;
+  --ds-space-lg: 20px;
+  --ds-space-xl: 24px;
+  --ds-space-2xl: 32px;
+  --ds-space-3xl: 40px;
+  --ds-space-4xl: 48px;
+  --ds-space-5xl: 64px;
+  --ds-icon-inline: 16px;
+  --ds-icon-ui: 20px;
+  --ds-icon-feature: 24px;
+  --ds-space-icon-label: var(--ds-space-sm);
+  --ds-space-field-label: var(--ds-space-sm);
+  --ds-space-field-group: var(--ds-space-lg);
+  --ds-space-control-inline: var(--ds-space-base);
+  --ds-space-page-return: 24px;
+  --ds-space-card: 24px;
+  --ds-space-section: 24px;
+  --ds-shadow-card: 0 1px 3px rgb(0 0 0 / 0.04);
+  --ds-motion-fast: 140ms;
+  --ds-motion-feedback: 180ms;
+  --ds-ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ds-ease-in: cubic-bezier(0.4, 0, 1, 1);
+}
+
+.dark,
+[data-theme="dark"] {
+  --ds-color-page: #0a0a0a;
+  --ds-color-surface: #171717;
+  --ds-color-surface-secondary: #262626;
+  --ds-color-text: #fafafa;
+  --ds-color-muted: #a3a3a3;
+  --ds-color-border: rgb(255 255 255 / 0.10);
+  --ds-color-control-border: rgb(255 255 255 / 0.15);
+  --ds-color-brand: #5fc293;
+  --ds-color-brand-hover: #84e5b5;
+  --ds-color-brand-subtle: #262626;
+  --ds-color-on-brand: #11291c;
+  --ds-color-warning: #f2a06d;
+  --ds-color-warning-subtle: #4c2b1f;
+  --ds-color-danger: oklch(0.704 0.191 22.216);
+  --ds-focus-ring: oklch(0.556 0 0);
+  --ds-shadow-card: 0 1px 3px rgb(0 0 0 / 0.16);
+}
+
+/* Responsive component aliases belong with the tokens so import order cannot reset them. */
+@media (max-width:760px) { :root { --ds-space-page-return:16px; --ds-space-card:16px; --ds-space-section:16px; } }

@@ -55,3 +55,15 @@
 .studio-room-thumbnails button > .local-icon { display: none; }
 .studio-editing .select-control > .local-icon { width: 14px; height: 14px; right: 0; }
 .filters .chip.chip-labelled { width: auto; min-width: 0; padding: 0 14px; gap: 6px; white-space: nowrap; }
+
+/* Rules kept from the earlier copy of the design files: our icons render inside span.local-icon, and the
+   account menu / visualizer markup is React's, so these were added next to the approved stylesheets. */
+.account-menu-identity small, .account-menu-note { color: var(--muted, var(--muted-foreground)); font-size: 12px; line-height: 1.5; }
+@media (max-width: 760px) { .account-menu > summary { width: 40px; height: 44px; } }
+.account-preview-info { margin: 0 0 12px; font-size: 12px; color: var(--muted, var(--muted-foreground)); }
+.account-preview-info > summary { padding: 8px 0; min-height: 32px; cursor: pointer; }
+.account-preview-info > p { margin: 4px 0 12px; font-size: 12px; line-height: 1.5; }
+.space-saved-heading > .local-icon:last-child { margin-left: auto; flex: none; }
+.space-activity-list > a > .local-icon { flex: none; }
+.studio-editing .select-control { --select-icon-inset: 12px; --select-end-space: 40px; }
+body .visualizer-studio #studio-surface { min-height: 32px; height: 32px; padding-block: 4px; padding-inline-end: 40px; }

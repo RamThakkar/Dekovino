@@ -132,6 +132,7 @@ function Storefront() {
   // The approved CSS themes on body.dark and hides the shop's header in the studio.
   useEffect(() => {
     document.body.classList.toggle("dark", theme === "dark")
+    document.documentElement.dataset.theme = theme
     document.querySelector<HTMLMetaElement>("meta[name=theme-color]")?.setAttribute("content", theme === "dark" ? "#151a18" : "#faf9f6")
   }, [theme])
   useEffect(() => { document.body.classList.toggle("studio-mode", studio) }, [studio])
