@@ -39,6 +39,7 @@
     "./FileUpload": "./src/FileUpload.tsx",
     "./LocalIcon": "./src/LocalIcon.tsx",
     "./ModuleTitle": "./src/ModuleTitle.tsx",
+    "./perspective": "./src/perspective.ts",
     "./Pagination": "./src/Pagination.tsx",
     "./pagination.css": {
       "style": "./src/pagination.css",
@@ -71,6 +72,7 @@
     "./RecordActions": "./src/RecordActions.tsx",
     "./RecordToolbar": "./src/RecordToolbar.tsx",
     "./room-scene": "./src/room-scene.ts",
+    "./SurfaceTexture": "./src/SurfaceTexture.tsx",
     "./select-control.css": {
       "style": "./src/select-control.css",
       "default": "./src/select-control.css"

@@ -15,6 +15,14 @@ export const hotspotSchema = z.object({
   pickProductId: z.guid().nullable(),
   /** What kind of surface it is ("Upper cabinet"), any text the designer types; optional. */
   surfaceType: z.string().nullish(),
+  /** An angled surface: its four real corners (top-left, top-right, bottom-right, bottom-left), as fractions of the photo. */
+  plane: z.array(z.object({ x: z.number(), y: z.number() })).nullish(),
+  /** The surface's real size in cm, so the design shows at true scale. */
+  realWidthCm: z.number().nullish(),
+  realHeightCm: z.number().nullish(),
+  /** How wide one copy of the design is in real life (cm), and how it is turned (0, 90, 180, 270). */
+  textureWidthCm: z.number().nullish(),
+  textureRotation: z.number().nullish(),
 });
 export type Hotspot = z.infer<typeof hotspotSchema>;
 

@@ -1,3 +1,4 @@
+import { SurfaceTexture } from "@dekovino/portal-kit/SurfaceTexture"
 import { useCustomerMutation, useStoreBrands, useStoreCategories, useStoreFilters, useStoreProduct, useStoreProducts, useStoreProductsById, useWishlist, type DesignLook } from "@dekovino/api-client"
 import { formError, useApi, useNotify, useSession, useTheme, useDebouncedValue, useListPage } from "@dekovino/app-shell"
 import { Pagination } from "@dekovino/portal-kit/Pagination"
@@ -5,7 +6,7 @@ import { downloadBlob } from "@dekovino/portal-kit/room-scene"
 import { useEffect, useRef, useState } from "react"
 import { useCustomer } from "./customer"
 import {
-  allRooms, composeRoom, readVisuals, surfaceStyle, writeVisuals, type Assignments, type RoomImage, type RoomType, type SavedVisual,
+  allRooms, composeRoom, readVisuals, writeVisuals, type Assignments, type RoomImage, type RoomType, type SavedVisual,
 } from "./rooms"
 import { hotspotProductIds, lookAssignments, mergeRoomTypes, myRoomId, picksOf, useMyRooms, useRoomLookup, useRoomProducts, useSceneRooms } from "./my-rooms"
 import { Empty, Icon, Sheet, Title, type Place } from "./ui"
@@ -190,7 +191,7 @@ export function Visualizer({ place }: { place: Place }) {
         onLoad={event => { const { naturalWidth: w, naturalHeight: h } = event.currentTarget; if (w && h) setAspects(current => ({ ...current, [room.image]: w / h })) }} />
       <div className="studio-surface-layers">{room.surfaces.map(item => {
         const assigned = assignments[item.id]
-        return assigned ? <img key={item.id} className="studio-surface-texture" style={surfaceStyle(item)} data-surface-id={item.id} src={assigned.imageUrl} alt={`${assigned.name} on ${item.name}`} /> : null
+        return assigned ? <SurfaceTexture key={item.id} surface={item} className="studio-surface-texture" imageUrl={assigned.imageUrl} alt={`${assigned.name} on ${item.name}`} /> : null
       })}</div>
       {room.surfaces.map((item, index) => <button key={item.id} type="button" className={`studio-hotspot ${item.id === surface.id ? "is-active" : ""}`} style={{ left: `${(item.x + item.w / 2) * 100}%`, top: `${(item.y + item.h / 2) * 100}%` }} aria-label={`Edit ${item.name}`} aria-pressed={item.id === surface.id} onClick={() => setSurfaceId(item.id)}><Icon name="Paintbrush" size={18} /><span>{index + 1}</span></button>)}
     </div></div>
@@ -275,7 +276,7 @@ export function Visualizer({ place }: { place: Place }) {
 function RoomPreview({ room, assignments }: { room: RoomImage; assignments: Assignments }) {
   return <div className="room-stage saved-room-stage"><img src={room.image} alt={`${room.name} saved concept`} />{room.surfaces.map(surface => {
     const assigned = assignments[surface.id]
-    return assigned ? <img key={surface.id} className="room-overlay" style={surfaceStyle(surface)} src={assigned.imageUrl} alt={`${assigned.name} on ${surface.name}`} /> : null
+    return assigned ? <SurfaceTexture key={surface.id} surface={surface} className="room-overlay" imageUrl={assigned.imageUrl} alt={`${assigned.name} on ${surface.name}`} /> : null
   })}</div>
 }
 
