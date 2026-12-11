@@ -43,8 +43,7 @@
 .local-icon.ui-icon { align-items: center; justify-content: center; }
 .select-control > .local-icon.ui-icon { pointer-events: none; }
 .studio-empty > .local-icon { color: var(--brand-primary); }
-.studio-room-thumbnails button > .local-icon { display: none; }
-.studio-editing .select-control > .local-icon { width: 14px; height: 14px; right: 0; }
+@media (max-width: 1100px) and (min-width: 761px) { .studio-room-thumbnails button > .local-icon { display: none; } }
 .filters .chip.chip-labelled { width: auto; min-width: 0; padding: 0 14px; gap: 6px; white-space: nowrap; }
 
 /* Rules kept from the earlier copy of the design files: our icons render inside span.local-icon, and the
@@ -56,8 +55,6 @@
 .account-preview-info > p { margin: 4px 0 12px; font-size: 12px; line-height: 1.5; }
 .space-saved-heading > .local-icon:last-child { margin-left: auto; flex: none; }
 .space-activity-list > a > .local-icon { flex: none; }
-.studio-editing .select-control { --select-icon-inset: 12px; --select-end-space: 40px; }
-body .visualizer-studio #studio-surface { min-height: 32px; height: 32px; padding-block: 4px; padding-inline-end: 40px; }
 /* Our icons are span.local-icon (the approved markup uses bare svg), so keep them when the pin label is hidden. */
 @media (max-width: 600px) { .pin-button > .local-icon { display: inline-grid; } }
 
