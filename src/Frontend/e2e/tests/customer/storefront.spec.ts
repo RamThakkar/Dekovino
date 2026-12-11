@@ -202,6 +202,8 @@ test("CUS-UI-007 Sign out returns to guest browsing", async () => {
   await page.evaluate(() => { location.hash = "home" })
   await page.getByLabel("Account menu").click()
   await page.getByRole("button", { name: "Sign out" }).click()
+  // Wait until signing out is finished (the app then returns to the home page); only then go to a page that needs a sign-in.
+  await expect(page.getByText("Signed out.")).toBeVisible()
   await page.evaluate(() => { location.hash = "orders" })
   await expect(page.getByRole("button", { name: "Register or sign in" }).first()).toBeVisible()
 })
