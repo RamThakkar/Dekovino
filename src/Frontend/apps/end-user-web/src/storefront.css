@@ -3,15 +3,6 @@
 .local-icon { display: inline-flex; line-height: 0; flex: none; }
 .offer-tag { background: var(--gold); color: #14251d; }
 
-.pager { display: grid; justify-items: center; gap: 12px; margin-top: 28px; }
-.pager-links { align-items: center; justify-content: center; flex-wrap: wrap; }
-.pager [aria-disabled="true"] { opacity: .45; pointer-events: none; }
-.pager-count { margin: 0; color: var(--muted); font-weight: 600; }
-.pager-pages { display: flex; align-items: center; gap: 6px; margin: 0; padding: 0; list-style: none; }
-.pager-pages a { display: inline-grid; place-items: center; min-width: 40px; height: 40px; padding: 0 10px; border: 1px solid var(--line); border-radius: 999px; color: var(--ink); font-weight: 600; text-decoration: none; }
-.pager-pages a:hover { border-color: var(--green); }
-.pager-pages a[aria-current="page"] { background: var(--green); border-color: var(--green); color: #fff; }
-@media (max-width: 640px) { .pager-pages li:not(:has([aria-current="page"])) { display: none; } }
 
 .catalogue-cover-placeholder { display: grid; place-items: center; gap: 8px; align-content: center; min-height: 240px; background: var(--sand); color: var(--green); font-weight: 600; text-align: center; }
 
@@ -67,3 +58,5 @@
 .space-activity-list > a > .local-icon { flex: none; }
 .studio-editing .select-control { --select-icon-inset: 12px; --select-end-space: 40px; }
 body .visualizer-studio #studio-surface { min-height: 32px; height: 32px; padding-block: 4px; padding-inline-end: 40px; }
+/* Our icons are span.local-icon (the approved markup uses bare svg), so keep them when the pin label is hidden. */
+@media (max-width: 600px) { .pin-button > .local-icon { display: inline-grid; } }

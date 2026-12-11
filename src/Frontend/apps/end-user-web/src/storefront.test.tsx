@@ -186,22 +186,23 @@ describe("Customer storefront", () => {
     }))
     const { user } = open("#designs?page=2")
 
-    const pages = await screen.findByRole("navigation", { name: "Pages" })
-    expect(pages).toHaveTextContent("Showing 25–48 of 60 designs")
-    expect(within(pages).getByRole("link", { name: "Page 2" })).toHaveAttribute("aria-current", "page")
-    expect(within(pages).getByRole("link", { name: "Page 3" })).toHaveAttribute("href", "#designs?page=3")
+    const pages = (await screen.findByRole("navigation", { name: "Listing pagination" })).closest(".record-pagination") as HTMLElement
+    expect(pages).toHaveTextContent("13–24 of 60")
+    expect(within(pages).getByRole("link", { name: "Listing page 2" })).toHaveAttribute("aria-current", "page")
+    expect(within(pages).getByRole("link", { name: "Listing page 5" })).toBeInTheDocument()
+    expect(within(pages).getByLabelText("Listing per page")).toHaveValue("12")
     const historyLength = history.length
 
     const box = screen.getByRole("searchbox", { name: /Search designs/ })
     await user.type(box, "walnut")
     await waitFor(() => expect(location.hash).toBe("#designs?q=walnut"))
     expect(await screen.findByText("1 design found")).toBeInTheDocument()
-    expect(calls.filter(call => call.includes("search="))).toEqual(["products pageSize=24&search=walnut&pageNumber=1"])
+    expect(calls.filter(call => call.includes("search="))).toEqual(["products pageSize=12&search=walnut&pageNumber=1"])
     expect(history.length).toBe(historyLength)
     // The box keeps focus and the text while the results change.
     expect(box).toHaveFocus()
     expect(box).toHaveValue("walnut")
-    expect(screen.queryByRole("navigation", { name: "Pages" })).not.toBeInTheDocument()
+    expect(screen.getAllByRole("status").some(node => node.textContent?.startsWith("1–1 of 1"))).toBe(true)
   })
 
   it("asks a guest to sign in with a mobile code, then adds the design to the cart", async () => {

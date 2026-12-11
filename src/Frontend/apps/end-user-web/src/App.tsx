@@ -97,7 +97,7 @@ function Page({ place }: { place: Place }): ReactNode {
   const [first] = place.segments
   switch (place.route) {
     case "home": return <Home pin={customer.pin} />
-    case "categories": return <Categories />
+    case "categories": return <Categories place={place} />
     case "category": return <CategoryPage slug={first} />
     case "category-brand": return <CategoryBrandPage place={place} />
     case "designs": return <Designs place={place} />

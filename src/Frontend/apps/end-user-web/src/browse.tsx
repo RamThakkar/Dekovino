@@ -5,7 +5,7 @@ import {
 import { fieldError, formError, useApi, useNotify } from "@dekovino/app-shell"
 import { pageItems } from "@dekovino/portal-kit/Pagination"
 import { usePdfViewer } from "@dekovino/portal-kit/PdfViewer"
-import { useEffect, useState, type FormEvent } from "react"
+import { useEffect, useState, type FormEvent, type ReactNode } from "react"
 import { useCustomer } from "./customer"
 import {
   discountLabel, Empty, EmptyPage, FlowPath, FormError, go, Icon, LoadError, Loading, SectionTitle, Select, Sheet, Stepper, Title, withQuery, day, useLiveSearch, type Place,
@@ -25,19 +25,36 @@ export function LiveSearchBox({ place }: { place: Place }) {
   const live = useLiveSearch(place)
   return <form className="search-wrap" role="search" onSubmit={live.submit}>
     <label className="sr-only" htmlFor="global-search">Search designs, IDs, groups and finish</label>
-    <div className="search-field"><Icon name="Search" /><input id="global-search" name="q" {...live.inputProps} placeholder="Search design name, ID or finish" /></div>
+    <div className="search-field"><Icon name="Search" /><input id="global-search" name="q" {...live.inputProps} placeholder="Search design name, ID or finish" />{SHORTCUT}</div>
   </form>
 }
 
-/** The home page search: Enter opens the designs page with the results. */
+const SHORTCUT = <span className="tiny"><Icon name="Command" size={16} /></span>
+
+/** The home page search: matching designs are suggested as you type; Enter opens the designs page with the results. */
 export function SearchBox({ value = "", hint }: { value?: string; hint?: string }) {
+  const api = useApi()
+  const [text, setText] = useState(value)
+  const [term, setTerm] = useState("")
+  const [open, setOpen] = useState(false)
+  useEffect(() => {
+    const timer = setTimeout(() => setTerm(text.trim().length >= 2 ? text.trim() : ""), 250)
+    return () => clearTimeout(timer)
+  }, [text])
+  const found = useStoreProducts(api.store, { search: term || undefined, pageSize: 5 }, !!term)
+  const showing = open && !!term && term === text.trim() && !found.isPending
   return <form className="search-wrap" role="search" onSubmit={event => {
     event.preventDefault()
-    const term = String(new FormData(event.currentTarget).get("q") ?? "").trim()
-    go(`#designs${term ? `?q=${encodeURIComponent(term)}` : ""}`)
-  }}>
+    const typed = text.trim()
+    go(`#designs${typed ? `?q=${encodeURIComponent(typed)}` : ""}`)
+  }} onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false) }}>
     <label className="sr-only" htmlFor="global-search">Search designs, IDs, groups and finish</label>
-    <div className="search-field"><Icon name="Search" /><input key={value} id="global-search" name="q" type="search" autoComplete="off" defaultValue={value} placeholder="Search design name, ID or finish" /></div>
+    <div className="search-field"><Icon name="Search" /><input id="global-search" name="q" type="search" autoComplete="off" value={text} onFocus={() => setOpen(true)} onChange={event => { setText(event.target.value); setOpen(true) }} placeholder="Search design name, ID or finish" />{SHORTCUT}</div>
+    <div className="suggestions" id="suggestions" hidden={!showing}>
+      {found.data?.items.length
+        ? found.data.items.map(item => <button key={item.id} type="button" onClick={() => go(`#product/${item.id}`)}><Icon name="Search" size={16} /> {item.name}{item.designCode ? ` · ${item.designCode}` : ""}</button>)
+        : <p className="tiny muted" style={{ margin: 0, padding: 12 }}>No results. <a className="text-link" href="#enquiries">View enquiries</a></p>}
+    </div>
     {hint && <p className="tiny muted" style={{ margin: "12px 0 0" }}>{hint}</p>}
   </form>
 }
@@ -78,20 +95,40 @@ export function ProductGrid({ products, back, list }: { products: StoreProduct[]
 }
 
 /** Numbered page links under a product grid (the page lives in the address, so links can be shared). */
-function Pager({ place, page, pages, total, pageSize, label }: { place: Place; page: number; pages: number; total: number; pageSize: number; label: string }) {
-  if (pages <= 1) return null
-  const href = (n: number) => withQuery(place, { page: n > 1 ? String(n) : null })
+const PAGE_SIZES = [12, 24, 48]
+
+/** Paging state kept in the address (?page=2&size=24); 12 rows a page as in the approved design. */
+function usePaging(place: Place) {
+  const size = Number(place.query.get("size"))
+  const pageSize = PAGE_SIZES.includes(size) ? size : 12
+  const page = Math.max(1, Number(place.query.get("page") ?? 1) || 1)
+  return { page, pageSize, slice: <T,>(rows: T[]) => rows.slice((page - 1) * pageSize, page * pageSize) }
+}
+
+/** "1–12 of 68 · Per page 12/24/48 · Previous 1 2 … 6 Next", the approved design's pager. */
+function Pager({ place, total, label }: { place: Place; total: number; label: string }) {
+  const { page: asked, pageSize } = usePaging(place)
+  if (total === 0) return null
+  const pages = Math.max(1, Math.ceil(total / pageSize))
+  const page = Math.min(asked, pages)
+  const to = (changes: Record<string, string | null>) => { go(withQuery(place, changes)); scrollTo({ top: 0 }) }
+  const target = (n: number) => to({ page: n > 1 ? String(n) : null })
   const from = (page - 1) * pageSize + 1
-  return <nav className="pager" aria-label="Pages">
-    <p className="pager-count">Showing {from.toLocaleString("en-IN")}–{Math.min(page * pageSize, total).toLocaleString("en-IN")} of {total.toLocaleString("en-IN")} {label}</p>
-    <div className="pager-links stack">
-      <a className="btn-outline" aria-disabled={page <= 1} href={page > 1 ? href(page - 1) : undefined}><Icon name="ArrowLeft" size={16} /> Previous</a>
-      <ol className="pager-pages">{pageItems(page, pages).map((item, i) => item === "gap"
-        ? <li key={`gap-${i}`} aria-hidden="true">…</li>
-        : <li key={item}><a href={href(item)} aria-current={item === page ? "page" : undefined} aria-label={`Page ${item}`}>{item}</a></li>)}</ol>
-      <a className="btn-outline" aria-disabled={page >= pages} href={page < pages ? href(page + 1) : undefined}>Next <Icon name="ArrowRight" size={16} /></a>
-    </div>
-  </nav>
+  const step = (n: number, name: string, disabled: boolean, children: ReactNode) =>
+    <li data-slot="pagination-item"><a data-slot="pagination-link" aria-label={name} href="#" aria-disabled={disabled} tabIndex={disabled ? -1 : undefined} data-variant="ghost" data-size="default" onClick={event => { event.preventDefault(); if (!disabled) target(n) }}>{children}</a></li>
+  return <div className="record-pagination">
+    <span role="status">{from.toLocaleString("en-IN")}–{Math.min(page * pageSize, total).toLocaleString("en-IN")} of {total.toLocaleString("en-IN")}<span className="sr-only"> {label}</span></span>
+    <label>Per page<span className="catalogue-select-control">
+      <select aria-label="Listing per page" value={pageSize} onChange={event => to({ size: event.target.value === "12" ? null : event.target.value, page: null })}>{PAGE_SIZES.map(size => <option key={size} value={size}>{size}</option>)}</select>
+      <Icon name="ChevronDown" /></span></label>
+    <nav role="navigation" aria-label="Listing pagination" data-slot="pagination" className="mx-auto flex w-full justify-center"><ul data-slot="pagination-content" className="flex items-center gap-1">
+      {step(page - 1, "Previous listing page", page <= 1, <><Icon name="ChevronLeft" /><span className="pagination-direction-text">Previous</span></>)}
+      {pageItems(page, pages).map((item, i) => item === "gap"
+        ? <li key={`gap-${i}`} data-slot="pagination-item"><span aria-hidden="true" data-slot="pagination-ellipsis"><Icon name="Ellipsis" /><span className="sr-only">More pages</span></span></li>
+        : <li key={item} data-slot="pagination-item"><a data-slot="pagination-link" aria-current={item === page ? "page" : undefined} data-active={item === page} aria-label={`Listing page ${item}`} href="#" data-variant={item === page ? "outline" : "ghost"} data-size="icon" onClick={event => { event.preventDefault(); target(item) }}>{item}</a></li>)}
+      {step(page + 1, "Next listing page", page >= pages, <><span className="pagination-direction-text">Next</span><Icon name="ChevronRight" /></>)}
+    </ul></nav>
+  </div>
 }
 
 function offerHref(offer: StoreOffer) {
@@ -169,17 +206,18 @@ export function Home({ pin }: { pin: string }) {
   </>
 }
 
-export function Categories() {
+export function Categories({ place }: { place: Place }) {
   const categories = useStoreCategories(useApi().store)
+  const paging = usePaging(place)
   return <section className="wrap section directory-page">
     <FlowPath steps={[{ label: "Explore Products" }]} />
     <div className="directory-heading"><div><div className="eyebrow">Browse by material</div><Title back="#home">Explore Products</Title><p>Choose a category to see its available brands and products.</p><a className="text-link" href="#designs">Browse all designs</a></div></div>
     {categories.isPending ? <Loading label="categories" /> : categories.isError ? <LoadError error={categories.error} retry={() => void categories.refetch()} />
-      : <div className="category-directory">{categories.data.map(category => <a key={category.id} className="category-directory-card" href={`#category/${category.slug}`}>
+      : <><div className="category-directory">{paging.slice(categories.data).map(category => <a key={category.id} className="category-directory-card" href={`#category/${category.slug}`}>
         <span className="category-directory-photo"><img src={categoryImage(category.slug)} alt={`${category.name} range preview`} loading="lazy" onError={event => { event.currentTarget.src = "./assets/materials/607.jpg" }} /></span>
         <span className="category-directory-copy"><strong>{category.name}</strong><small>{category.brandCount ? `${plural(category.brandCount, "available brand")}` : "No brands yet"}</small></span>
         <Icon name="ArrowRight" />
-      </a>)}</div>}
+      </a>)}</div><Pager place={place} total={categories.data.length} label="categories" /></>}
   </section>
 }
 
@@ -221,8 +259,8 @@ export function CategoryBrandPage({ place }: { place: Place }) {
   const term = place.query.get("q") ?? ""
   const finish = place.query.get("finish") ?? ""
   const group = place.query.get("group") ?? ""
-  const page = Number(place.query.get("page") ?? 1) || 1
-  const params: StoreProductParams = { categoryId: category?.id, brandId, search: term || undefined, finish: finish || undefined, group: group || undefined, sort: readSort(place.query.get("sort")) ?? "Name", pageNumber: page }
+  const { page, pageSize } = usePaging(place)
+  const params: StoreProductParams = { categoryId: category?.id, brandId, search: term || undefined, finish: finish || undefined, group: group || undefined, sort: readSort(place.query.get("sort")) ?? "Name", pageNumber: page, pageSize }
   const products = useStoreProducts(api.store, params, !!category && !!brand)
   const listingSearch = useLiveSearch(place)
   const filters = useStoreFilters(api.store, { categoryId: category?.id, brandId })
@@ -252,7 +290,7 @@ export function CategoryBrandPage({ place }: { place: Place }) {
       <p role="status">{plural(products.data.totalCount, "product")}</p>
       {products.data.items.length ? <ProductGrid products={products.data.items} back={back} />
         : <div className="empty"><h2>{term || active.length ? "No matching products." : "No products yet."}</h2><p>{term || active.length ? "Try another search or clear the filters." : "Products for this brand will appear here soon."}</p>{term || active.length ? <a className="btn-outline" href={reset}>Clear all</a> : <a className="btn-outline" href={`#category/${category.slug}`}>Change brand</a>}</div>}
-      <Pager place={place} page={page} pages={products.data.totalPages} total={products.data.totalCount} pageSize={products.data.pageSize} label="products" />
+      <Pager place={place} total={products.data.totalCount} label="products" />
     </>}
     {!!catalogues.data?.length && <div className="directory-section-head"><h2>Available e-catalogues</h2><a className="text-link" href={`#catalogues?brand=${brand.id}&category=${category.id}`}>Open catalogue library</a></div>}
     <p className="category-back"><a className="text-link" href={`#category/${category.slug}`}>Change brand</a></p>
@@ -264,10 +302,10 @@ export function Designs({ place }: { place: Place }) {
   const q = place.query
   const term = q.get("q") ?? ""
   const list = q.get("view") === "list"
-  const page = Number(q.get("page") ?? 1) || 1
+  const { page, pageSize } = usePaging(place)
   const params: StoreProductParams = {
     search: term || undefined, categoryId: q.get("category") || undefined, brandId: q.get("brand") || undefined, catalogueId: q.get("catalogue") || undefined,
-    group: q.get("group") || undefined, finish: q.get("finish") || undefined, discountedOnly: q.get("offers") === "1" || undefined, sort: readSort(q.get("sort")), pageNumber: page,
+    group: q.get("group") || undefined, finish: q.get("finish") || undefined, discountedOnly: q.get("offers") === "1" || undefined, sort: readSort(q.get("sort")), pageNumber: page, pageSize,
   }
   const products = useStoreProducts(api.store, params)
   const categories = useStoreCategories(api.store)
@@ -302,7 +340,7 @@ export function Designs({ place }: { place: Place }) {
         <p role="status">{plural(products.data.totalCount, "design")} found{params.finish ? ` · ${params.finish}` : ""}</p>
         {products.data.items.length ? <ProductGrid products={products.data.items} back={back} list={list} />
           : <Empty icon="SearchX" title="No matching designs." body="Try a different name or clear the filters."><div className="stack empty-actions"><a className="btn" href="#designs">Clear filters</a><a className="btn-outline" href="#catalogues">Browse catalogues</a></div></Empty>}
-        <Pager place={place} page={page} pages={products.data.totalPages} total={products.data.totalCount} pageSize={products.data.pageSize} label="designs" />
+        <Pager place={place} total={products.data.totalCount} label="designs" />
       </>}
     </section>
   </>
@@ -443,6 +481,7 @@ export function ProductPage({ place }: { place: Place }) {
 
 export function Catalogues({ place }: { place: Place }) {
   const api = useApi()
+  const paging = usePaging(place)
   const brand = place.query.get("brand") ?? ""
   const category = place.query.get("category") ?? ""
   const term = place.query.get("q") ?? ""
@@ -464,7 +503,7 @@ export function Catalogues({ place }: { place: Place }) {
     </form>
     {catalogues.isPending ? <Loading label="catalogues" /> : catalogues.isError ? <LoadError error={catalogues.error} retry={() => void catalogues.refetch()} /> : <>
       <p role="status">{plural(catalogues.data.length, "catalogue")} found{(term || brand || category) && <> · <a className="text-link" href="#catalogues">Clear filters</a></>}</p>
-      {catalogues.data.length ? <div className="catalogue-mock-grid catalogue-real-grid">{catalogues.data.map(item => {
+      {catalogues.data.length ? <><div className="catalogue-mock-grid catalogue-real-grid">{paging.slice(catalogues.data).map(item => {
         const itemCategory = categoryOf(item.categoryId)
         const pdf = viewer.link({ url: item.downloadUrl, title: item.name, subtitle: [item.brand.name, itemCategory?.name].filter(Boolean).join(" · "), fileName: `${item.brand.name} ${item.name}.pdf` })
         return <article key={item.id} className="catalogue-card catalogue-mock-card">
@@ -480,7 +519,7 @@ export function Catalogues({ place }: { place: Place }) {
             {itemCategory && <a className="text-link catalogue-brand-link" href={`#category-brand/${itemCategory.slug}/${item.brand.id}`}>Browse {item.brand.name} products</a>}
           </div>
         </article>
-      })}</div> : <div className="empty"><h2>No catalogues found.</h2><p>Try a different search or clear the filters.</p><a className="btn-outline" href="#catalogues">Show all catalogues</a></div>}
+      })}</div><Pager place={place} total={catalogues.data.length} label="catalogues" /></> : <div className="empty"><h2>No catalogues found.</h2><p>Try a different search or clear the filters.</p><a className="btn-outline" href="#catalogues">Show all catalogues</a></div>}
     </>}
     {viewer.element}
   </section>
