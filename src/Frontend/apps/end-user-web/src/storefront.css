@@ -60,3 +60,7 @@
 body .visualizer-studio #studio-surface { min-height: 32px; height: 32px; padding-block: 4px; padding-inline-end: 40px; }
 /* Our icons are span.local-icon (the approved markup uses bare svg), so keep them when the pin label is hidden. */
 @media (max-width: 600px) { .pin-button > .local-icon { display: inline-grid; } }
+
+/* Save room: the dock's generic hover paints a button white, which hid the white text of the green Save button. */
+.studio-dock-actions > .studio-save:not(:disabled):hover { background: var(--brand-hover); color: var(--on-brand); }
+.studio-dock-actions > .studio-save:disabled:hover { background: var(--brand-primary); color: var(--on-brand); }
