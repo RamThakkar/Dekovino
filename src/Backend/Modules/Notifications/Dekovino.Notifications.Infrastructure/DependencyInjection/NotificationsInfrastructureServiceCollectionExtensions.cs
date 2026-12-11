@@ -41,6 +41,9 @@ public static class NotificationsInfrastructureServiceCollectionExtensions
             .Bind(configuration.GetSection(DeliveryOptions.SectionName))
             .ValidateDataAnnotations()
             .ValidateOnStart();
+        // The Worker has no Application registration: the HTML emails the dispatcher fills in need their options here.
+        services.AddOptions<EmailAppearanceOptions>().Bind(configuration.GetSection(EmailAppearanceOptions.SectionName));
+        services.TryAddSingleton<EmailHtml>();
         services.TryAddSingleton<DeliverySignal>();
         services.TryAddScoped<IDeliveryQueue, DeliveryQueue>();
         services.TryAddScoped<DeliveryDispatcher>();
