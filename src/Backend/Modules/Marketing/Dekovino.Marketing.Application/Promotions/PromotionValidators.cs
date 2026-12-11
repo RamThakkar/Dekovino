@@ -13,6 +13,8 @@ public sealed class SavePromotionRequestValidator : AbstractValidator<SavePromot
         RuleFor(x => x.DiscountType).IsInEnum();
         RuleFor(x => x.DiscountValue).Must((x, v) => Discount.IsValid(x.DiscountType, v))
             .WithMessage(Discount.InvalidMessage);
+        RuleFor(x => x.DiscountValue).GreaterThan(0)
+            .WithMessage("A promo code or discounted range needs a discount of more than 0.");
         RuleFor(x => x.ValidTill).NotEmpty();
         RuleFor(x => x.Condition).MaximumLength(Promotion.ConditionMaxLength);
         RuleFor(x => x.CategoryId).NotEmpty();

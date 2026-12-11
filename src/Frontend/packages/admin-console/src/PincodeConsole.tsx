@@ -49,7 +49,7 @@ export function PincodeConsole({ Icon }: { Icon: IconType }) {
     {error && <p role="alert" className="catalogue-error">{error}</p>}
     {adding ? <form className="feedback-panel feedback-grid" noValidate onSubmit={event => void submit(event)}>
         <h2 className="full">Add pincode</h2>
-        <label>Pincode<input name="code" inputMode="numeric" maxLength={6} required /></label>
+        <label>Pincode<input name="code" inputMode="numeric" maxLength={6} data-digits="pincode" required /></label>
         <label>Region<input name="region" maxLength={100} required placeholder="Ahmedabad" /></label>
         <label className="feedback-check"><input type="checkbox" name="isServiceable" defaultChecked /> Delivers here</label>
         <div className="full feedback-actions">

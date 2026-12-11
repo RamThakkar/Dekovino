@@ -1,5 +1,5 @@
 import { useBanners, useCatalogueMutation, type Banner, type BannerInput, type BannerState, type PublicationStatus } from "@dekovino/api-client"
-import { FILE_RULES, QueryState, fileProblem, useApi, useListPage, useSession, useTransient } from "@dekovino/app-shell"
+import { FILE_RULES, QueryState, fileProblem, useApi, useListPage, useSession } from "@dekovino/app-shell"
 import { FileUpload } from "@dekovino/portal-kit/FileUpload"
 import { ModuleTitle } from "@dekovino/portal-kit/ModuleTitle"
 import { SelectControl } from "@dekovino/portal-kit/SelectControl"
@@ -34,7 +34,7 @@ export function BannerConsole({ Icon, area = "Admin" }: BannerConsoleProps) {
   const { run, error, setError } = useRun()
   const [editing, setEditing] = useState<Banner | "new" | null>(null)
   const [removing, setRemoving] = useState(false)
-  const [status, setStatus] = useTransient("", 6000)
+  const [status, setStatus] = useState("")
   const place = useHashPlace("banners", () => { setEditing(null); setRemoving(false); setError("") })
   const listPage = useListPage({ resetOn: [status] })
   const banners = useBanners(api.catalogue, { search: listPage.search, ...listPage.page, ...(status ? { status: status as BannerState } : {}) })

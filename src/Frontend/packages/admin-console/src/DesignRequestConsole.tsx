@@ -1,5 +1,6 @@
+import { useState } from "react"
 import { useAdminDesign, useAdminDesigns, useDesigners, useOperationsMutation, type DesignRequest, type DesignRequestStatus } from "@dekovino/api-client"
-import { QueryState, useApi, useListPage, useSession, useTransient } from "@dekovino/app-shell"
+import { QueryState, useApi, useListPage, useSession } from "@dekovino/app-shell"
 import { FeedbackTable } from "@dekovino/portal-kit/FeedbackTable"
 import { SelectControl } from "@dekovino/portal-kit/SelectControl"
 import { can } from "./permissions"
@@ -18,7 +19,7 @@ export function DesignRequestConsole({ Icon }: { Icon: IconType }) {
   const { user } = useSession()
   const canEdit = can(user, "Designs", "Edit")
   const { run, error, setError } = useRun()
-  const [status, setStatus] = useTransient("", 6000)
+  const [status, setStatus] = useState("")
   const place = useHashPlace("designs", () => setError(""))
   const designers = useDesigners(api.people)
   const listPage = useListPage({ resetOn: [status] })

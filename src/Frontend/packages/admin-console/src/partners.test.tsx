@@ -142,7 +142,7 @@ describe("Client management", () => {
     await user.type(screen.getByLabelText("GST number"), "27AAPFU0939F1ZV")
     await user.type(screen.getByLabelText("Enquiry contact number"), "12345")
     await save()
-    expect(screen.getByRole("alert")).toHaveTextContent("Enter the enquiry contact number with 10 to 15 digits.")
+    expect(screen.getByRole("alert")).toHaveTextContent("Enter the enquiry contact number with 10 digits.")
 
     await user.clear(screen.getByLabelText("Enquiry contact number"))
     await user.type(screen.getByLabelText("Password"), "short")

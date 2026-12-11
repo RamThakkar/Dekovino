@@ -1,5 +1,5 @@
 import { useBillingQueue, usePackages, usePaymentSummary, usePayments, type BillingQueueFilter, type OrderSummary, type Payment, type PaymentStatus } from "@dekovino/api-client"
-import { QueryState, useApi, useListPage, useSession, useTransient } from "@dekovino/app-shell"
+import { QueryState, useApi, useListPage, useSession } from "@dekovino/app-shell"
 import { FeedbackTable } from "@dekovino/portal-kit/FeedbackTable"
 import { SelectControl } from "@dekovino/portal-kit/SelectControl"
 import { useState } from "react"
@@ -21,7 +21,7 @@ export function PaymentConsole({ Icon }: { Icon: IconType }) {
   const api = useApi()
   const { user } = useSession()
   const [tab, setTab] = useState<(typeof tabs)[number]["key"]>("payments")
-  const [status, setStatus] = useTransient("", 6000)
+  const [status, setStatus] = useState("")
   const [purpose, setPurpose] = useState("")
   const [filter, setFilter] = useState<BillingQueueFilter>("All")
   // Each tab keeps its own search and page.

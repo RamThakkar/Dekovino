@@ -127,7 +127,7 @@ public sealed class RaiseDesignRequestValidator : AbstractValidator<RaiseDesignR
         RuleFor(x => x.Brief).MaximumLength(DesignRequest.BriefMaxLength);
         RuleFor(x => x.CustomerName).NotEmpty().MaximumLength(DesignRequest.NameMaxLength);
         RuleFor(x => x.CustomerMobile).Must(PhoneNumber.IsValid).When(x => !string.IsNullOrWhiteSpace(x.CustomerMobile))
-            .WithMessage("Enter a phone number with 10 to 15 digits.");
+            .WithMessage("Enter a phone number with 10 digits.");
         RuleFor(x => x.ReferenceImageUploadKey).MaximumLength(DesignRequest.FileKeyMaxLength);
         RuleFor(x => x.CustomerUserId).Null().WithMessage("Only the customer app links a request to a customer account.");
     }

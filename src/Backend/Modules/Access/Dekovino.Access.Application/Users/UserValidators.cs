@@ -18,7 +18,7 @@ internal static class UserRules
     }
 
     public static void WhatsApp<T>(this IRuleBuilderInitial<T, string> rule) =>
-        rule.NotEmpty().Must(PhoneNumber.IsValid).WithMessage("Enter a WhatsApp number with 10 to 15 digits.");
+        rule.NotEmpty().Must(PhoneNumber.IsValid).WithMessage("Enter a WhatsApp number with 10 digits.");
 }
 
 public sealed class CreateUserRequestValidator : AbstractValidator<CreateUserRequest>

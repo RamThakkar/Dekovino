@@ -50,7 +50,7 @@ export function UserConsole({ Icon }: { Icon: IconType }) {
       if (!text(form, "name") || !text(form, "role") || !text(form, "referenceId") || !text(form, "email")) throw new InputError("Enter the name, role, Role ID and email.")
       if (text(form, "name").length < 2) throw new InputError("The name needs at least 2 characters.")
       if (!isEmail(text(form, "email"))) throw new InputError("Enter a valid email.")
-      if (!isPhone(text(form, "whatsApp"))) throw new InputError("Enter the mobile (WhatsApp) number with 10 to 15 digits.")
+      if (!isPhone(text(form, "whatsApp"))) throw new InputError("Enter the mobile (WhatsApp) number with 10 digits.")
       if (!modules.length) throw new InputError("Select at least one module.")
       if (modules.some(item => (item.add || item.edit) && !item.view)) throw new InputError("Add and Edit need View.")
       if (!previous && form.get("password") !== form.get("confirm")) throw new InputError("The passwords do not match.")
@@ -67,7 +67,7 @@ export function UserConsole({ Icon }: { Icon: IconType }) {
       action={!editing && !place.record && canAdd ? <button type="button" className="catalogue-button" onClick={() => { setEditing("new"); setError("") }}><Icon name="Plus" size={18} />Create user</button> : undefined} />
     {error && <p role="alert" className="catalogue-error">{error}</p>}
     {editing ? <QueryState query={options} label="the roles and modules">{choices => <UserForm Icon={Icon} editing={editing} choices={choices} busy={save.isPending}
-        onSubmit={(event, matrix) => void submit(event, matrix)} onCancel={() => { setEditing(null); setError("") }} />}</QueryState>
+        onSubmit={(event, matrix) => void submit(event, matrix)} onCancel={() => { setEditing(null); setError("") }} onEdit={() => setError("")} />}</QueryState>
       : place.record ? <QueryState query={all} label="the user">{() => detail ? <article className="feedback-panel">
           <h2>{detail.name}</h2>
           <Facts label="User details" facts={[
@@ -99,9 +99,9 @@ export function UserConsole({ Icon }: { Icon: IconType }) {
   </section>
 }
 
-function UserForm({ Icon, editing, choices, busy, onSubmit, onCancel }: {
+function UserForm({ Icon, editing, choices, busy, onSubmit, onCancel, onEdit }: {
   Icon: IconType; editing: ManagedUser | "new"; choices: { roles: { name: string }[]; modules: { key: string; label: string; canAdd: boolean; canEdit: boolean }[] }; busy: boolean
-  onSubmit: (event: FormEvent<HTMLFormElement>, matrix: Matrix) => void; onCancel: () => void
+  onSubmit: (event: FormEvent<HTMLFormElement>, matrix: Matrix) => void; onCancel: () => void; onEdit: () => void
 }) {
   const current = editing === "new" ? null : editing
   const [matrix, setMatrix] = useState<Matrix>(() => Object.fromEntries((current?.modules ?? []).map(item => [item.key, { view: item.view, add: item.add, edit: item.edit }])))
@@ -111,13 +111,13 @@ function UserForm({ Icon, editing, choices, busy, onSubmit, onCancel }: {
     if (action === "view" && !on) { flags.add = false; flags.edit = false }
     return { ...previous, [key]: flags }
   })
-  return <form className="feedback-panel feedback-grid" noValidate onSubmit={event => onSubmit(event, matrix)}>
+  return <form className="feedback-panel feedback-grid" noValidate onInput={onEdit} onChange={onEdit} onSubmit={event => onSubmit(event, matrix)}>
     <h2 className="full">{current ? `Edit ${current.name}` : "Create user"}</h2>
     <label>Name<input name="name" required maxLength={200} defaultValue={current?.name ?? ""} /></label>
     <label>Role<SelectControl Icon={Icon} name="role" defaultValue={current?.role ?? ""}><option value="">Choose a role</option>{choices.roles.map(item => <option key={item.name}>{item.name}</option>)}</SelectControl></label>
     <label>Role ID<input name="referenceId" required maxLength={64} placeholder="Employee ID, client or dealer code" defaultValue={current?.referenceId ?? ""} /></label>
     <label>Email<input name="email" type="email" required maxLength={256} defaultValue={current?.email ?? ""} /></label>
-    <label>Mobile Number (WhatsApp)<input name="whatsApp" type="tel" required maxLength={20} defaultValue={current?.whatsApp ?? ""} /></label>
+    <label>Mobile Number (WhatsApp)<input name="whatsApp" type="tel" required data-digits="mobile" inputMode="numeric" defaultValue={current?.whatsApp ?? ""} /></label>
     {!current && <>
       <label>Password<PasswordInput Icon={Icon} name="password" required autoComplete="new-password" /></label>
       <label>Confirm password<PasswordInput Icon={Icon} name="confirm" required autoComplete="new-password" /></label>

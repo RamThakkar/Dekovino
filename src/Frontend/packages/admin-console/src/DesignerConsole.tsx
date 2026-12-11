@@ -42,7 +42,7 @@ export function DesignerConsole({ Icon }: { Icon: IconType }) {
       if (password && password !== form.get("confirm")) throw new InputError("The passwords do not match.")
       if (password && !text(form, "email")) throw new InputError("A password needs an email to sign in with.")
       if (text(form, "email") && !isEmail(text(form, "email"))) throw new InputError("Enter a valid email, or leave it empty.")
-      if (text(form, "whatsApp") && !isPhone(text(form, "whatsApp"))) throw new InputError("Enter the WhatsApp number with 10 to 15 digits.")
+      if (text(form, "whatsApp") && !isPhone(text(form, "whatsApp"))) throw new InputError("Enter the WhatsApp number with 10 digits.")
       const weak = password && !current ? passwordProblem(password) : null
       if (weak) throw new InputError(weak)
       return save.mutateAsync({ previous: current, input: {
@@ -63,7 +63,7 @@ export function DesignerConsole({ Icon }: { Icon: IconType }) {
         <label>Name<input name="name" required maxLength={200} defaultValue={current?.name ?? ""} /></label>
         <label>Employee ID<input name="employeeId" required maxLength={64} defaultValue={current?.employeeId ?? ""} /></label>
         <label>Email<input name="email" type="email" maxLength={256} defaultValue={current?.email ?? ""} /></label>
-        <label>WhatsApp number<input name="whatsApp" type="tel" maxLength={20} defaultValue={current?.whatsApp ?? ""} /></label>
+        <label>WhatsApp number<input name="whatsApp" type="tel" data-digits="mobile" inputMode="numeric" defaultValue={current?.whatsApp ?? ""} /></label>
         {!current && <>
           <label>Password (optional)<PasswordInput Icon={Icon} name="password" autoComplete="new-password" /></label>
           <label>Confirm password<PasswordInput Icon={Icon} name="confirm" autoComplete="new-password" /></label>

@@ -163,8 +163,8 @@ function SignInSheet({ pin, onPin, onClose, onSignedIn }: { pin: string; onPin: 
     {step === "register" && <form className="form auth-form" noValidate onSubmit={register}>
       <p className="auth-intro">Register with your mobile number and pincode. Your current page and selections stay right here.</p>
       <div className="auth-fields">
-        <div className="form-field"><label htmlFor="auth-mobile">Mobile number</label><input id="auth-mobile" name="mobile" type="tel" inputMode="numeric" autoComplete="tel-national" maxLength={14} value={details.mobile} onChange={set("mobile")} /></div>
-        <div className="form-field"><label htmlFor="auth-pin">Address pincode</label><input id="auth-pin" name="pin" inputMode="numeric" autoComplete="postal-code" maxLength={6} value={details.pincode} onChange={set("pincode")} /></div>
+        <div className="form-field"><label htmlFor="auth-mobile">Mobile number</label><input id="auth-mobile" name="mobile" type="tel" inputMode="numeric" data-digits="mobile" autoComplete="tel-national" value={details.mobile} onChange={set("mobile")} /></div>
+        <div className="form-field"><label htmlFor="auth-pin">Address pincode</label><input id="auth-pin" name="pin" data-digits="pincode" inputMode="numeric" autoComplete="postal-code" maxLength={6} value={details.pincode} onChange={set("pincode")} /></div>
         <div className="form-field"><label htmlFor="auth-name">Name</label><input id="auth-name" name="name" autoComplete="name" maxLength={200} value={details.name} onChange={set("name")} /></div>
         <div className="form-field"><label htmlFor="auth-email">Email (optional)</label><input id="auth-email" name="email" type="email" autoComplete="email" maxLength={256} value={details.email} onChange={set("email")} /></div>
       </div>

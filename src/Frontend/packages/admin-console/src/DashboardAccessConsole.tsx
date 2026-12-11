@@ -1,5 +1,5 @@
 import { useClients, useDashboardGrants, useDashboards, useManagedUsers, usePeopleMutation, type DashboardGrant } from "@dekovino/api-client"
-import { QueryState, useApi, useListPage, useSession, useTransient } from "@dekovino/app-shell"
+import { QueryState, useApi, useListPage, useSession } from "@dekovino/app-shell"
 import { SelectControl } from "@dekovino/portal-kit/SelectControl"
 import { useState, type FormEvent } from "react"
 import { can } from "./permissions"
@@ -18,7 +18,7 @@ export function DashboardAccessConsole({ Icon }: { Icon: IconType }) {
   const { run, error, setError } = useRun()
   const [editing, setEditing] = useState<DashboardGrant | "new" | null>(null)
   const [removing, setRemoving] = useState(false)
-  const [status, setStatus] = useTransient("", 6000)
+  const [status, setStatus] = useState("")
   const [formClient, setFormClient] = useState("")
   const place = useHashPlace("access", () => { setEditing(null); setRemoving(false); setError("") })
   const clients = useClients(api.partners, { pageSize: 100 })

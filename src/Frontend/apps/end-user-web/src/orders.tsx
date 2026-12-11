@@ -41,8 +41,8 @@ export function AddressFields({ prefix, address, withLabel }: { prefix: string; 
     <div className="form-grid">
       {withLabel && <div className="form-field"><label htmlFor={`${prefix}-label`}>Label (optional)</label><input id={`${prefix}-label`} name="label" maxLength={50} defaultValue={address?.label ?? ""} placeholder="Home, site, office" /></div>}
       <div className="form-field"><label htmlFor={`${prefix}-name`}>Name</label><input id={`${prefix}-name`} name="recipientName" autoComplete="name" maxLength={200} defaultValue={address?.recipientName ?? ""} /></div>
-      <div className="form-field"><label htmlFor={`${prefix}-mobile`}>Mobile</label><input id={`${prefix}-mobile`} name="recipientMobile" type="tel" inputMode="numeric" maxLength={14} autoComplete="tel-national" defaultValue={address?.recipientMobile ?? ""} /></div>
-      <div className="form-field"><label htmlFor={`${prefix}-pin`}>Pincode</label><input id={`${prefix}-pin`} name="pincode" inputMode="numeric" maxLength={6} autoComplete="postal-code" defaultValue={address?.pincode ?? ""} /></div>
+      <div className="form-field"><label htmlFor={`${prefix}-mobile`}>Mobile</label><input id={`${prefix}-mobile`} name="recipientMobile" type="tel" inputMode="numeric" data-digits="mobile" autoComplete="tel-national" defaultValue={address?.recipientMobile ?? ""} /></div>
+      <div className="form-field"><label htmlFor={`${prefix}-pin`}>Pincode</label><input id={`${prefix}-pin`} name="pincode" data-digits="pincode" inputMode="numeric" maxLength={6} autoComplete="postal-code" defaultValue={address?.pincode ?? ""} /></div>
       <div className="form-field"><label htmlFor={`${prefix}-city`}>City</label><input id={`${prefix}-city`} name="city" autoComplete="address-level2" maxLength={100} defaultValue={address?.city ?? ""} /></div>
       <div className="form-field"><label htmlFor={`${prefix}-state`}>State</label><input id={`${prefix}-state`} name="state" autoComplete="address-level1" maxLength={100} defaultValue={address?.state ?? ""} /></div>
     </div>

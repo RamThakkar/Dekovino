@@ -15,7 +15,7 @@ public static class PartnerValidation
 
     public static IRuleBuilderOptions<T, string?> Phone<T>(this IRuleBuilder<T, string?> rule) =>
         rule.Must(v => string.IsNullOrWhiteSpace(v) || PhoneNumber.IsValid(v))
-            .WithMessage("Enter a phone number with 10 to 15 digits.");
+            .WithMessage("Enter a phone number with 10 digits.");
 
     public static IRuleBuilderOptions<T, string?> Gst<T>(this IRuleBuilder<T, string?> rule) =>
         rule.Must(v => string.IsNullOrWhiteSpace(v) || Gstin.IsValid(v))

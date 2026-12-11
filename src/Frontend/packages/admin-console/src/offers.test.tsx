@@ -106,6 +106,20 @@ describe("Promo codes", () => {
     })}`])
   })
 
+  it("refuses a promo code with a ₹0 discount before sending", async () => {
+    const calls = backend()
+    const { user } = renderInApp(<PromotionConsole kind="promo-codes" Icon={Icon} />, signedIn)
+
+    await user.click(await screen.findByRole("button", { name: "Add promo code" }))
+    await user.type(screen.getByLabelText("Offer name"), "Free 0")
+    await chooseScope(user)
+    await user.type(screen.getByLabelText("Discount value"), "0")
+    await user.type(screen.getByLabelText("Expiry date"), "2099-12-31")
+    await user.click(screen.getByRole("button", { name: "Save changes" }))
+    expect(await screen.findByRole("alert")).toHaveTextContent("Enter a discount of more than 0.")
+    expect(writes(calls)).toEqual([])
+  })
+
   it("refuses a percentage over 100 before sending, and shows the API's name conflict", async () => {
     backend()
     server.use(http.post(`${api}/api/marketing/:kind`, () => conflict("This client already has a promotion named 'Monsoon 10'.")))

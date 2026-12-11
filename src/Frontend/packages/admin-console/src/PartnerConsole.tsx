@@ -386,16 +386,16 @@ function PartnerForm({ kind, Icon, editing, clientId, clientName, busy, saving, 
       <label>Company name<input name="name" required maxLength={200} defaultValue={value(d => d.name)} /></label>
       <label>Login email<input name="email" type="email" required maxLength={256} defaultValue={value(d => d.email)} /></label>
       <label>GST number<input name="gst" maxLength={15} placeholder="27AAPFU0939F1ZV" defaultValue={value(d => d.gst)} /></label>
-      <label>Enquiry contact number<input name="enquiryMobile" type="tel" maxLength={20} defaultValue={clientDetail?.enquiryMobile ?? ""} /></label>
-      <label>Sales contact number<input name="salesMobile" type="tel" maxLength={20} defaultValue={clientDetail?.salesMobile ?? ""} /></label>
+      <label>Enquiry contact number<input name="enquiryMobile" type="tel" data-digits="mobile" inputMode="numeric" defaultValue={clientDetail?.enquiryMobile ?? ""} /></label>
+      <label>Sales contact number<input name="salesMobile" type="tel" data-digits="mobile" inputMode="numeric" defaultValue={clientDetail?.salesMobile ?? ""} /></label>
     </> : <>
       <label>Dealer name<input name="name" required maxLength={200} defaultValue={value(d => d.name)} /></label>
-      <label>Login mobile number<input name="mobile" type="tel" required maxLength={20} defaultValue={dealerDetail?.mobile ?? ""} /></label>
+      <label>Login mobile number<input name="mobile" type="tel" required data-digits="mobile" inputMode="numeric" defaultValue={dealerDetail?.mobile ?? ""} /></label>
       <label>Email<input name="email" type="email" maxLength={256} defaultValue={value(d => d.email)} /></label>
       <label>Dealer code<input name="code" maxLength={50} defaultValue={dealerDetail?.referenceCode ?? ""} /></label>
       <label>Shop address<input name="address" maxLength={500} defaultValue={dealerDetail?.address ?? ""} /></label>
       <label>GST number<input name="gst" maxLength={15} placeholder="27AAPFU0939F1ZV" defaultValue={value(d => d.gst)} /></label>
-      <label>Service pincodes<input name="pincodes" required placeholder="380009, 380015" defaultValue={dealerDetail?.servicePincodes.join(", ") ?? ""} /></label>
+      <label>Service pincodes<input name="pincodes" data-digits="pincodes" inputMode="numeric" required placeholder="380009, 380015" defaultValue={dealerDetail?.servicePincodes.join(", ") ?? ""} /></label>
       <fieldset className="full"><legend>Brand(s)</legend>
         <QueryState query={brands} label="the client's brands">{page => page.items.length
           ? <div className="partner-brand-choices">{page.items.map(brand => <label key={brand.id}><input type="checkbox" name="brandIds" value={brand.id} defaultChecked={chosen.has(brand.id)} /> {brand.name} <small>({brand.code})</small></label>)}</div>
@@ -424,10 +424,10 @@ function partnerProblem(form: FormData, kind: Kind, isNew: boolean): string | nu
   if (kind === "clients") {
     if (!isEmail(value("email"))) return "Enter a valid login email."
     for (const [name, label] of [["enquiryMobile", "enquiry contact"], ["salesMobile", "sales contact"]] as const) {
-      if (value(name) && !isPhone(value(name))) return `Enter the ${label} number with 10 to 15 digits.`
+      if (value(name) && !isPhone(value(name))) return `Enter the ${label} number with 10 digits.`
     }
   } else {
-    if (!isPhone(value("mobile"))) return "Enter the login mobile number with 10 to 15 digits."
+    if (!isPhone(value("mobile"))) return "Enter the login mobile number with 10 digits."
     if (value("email") && !isEmail(value("email"))) return "Enter a valid email, or leave it empty."
     if (!form.getAll("brandIds").length) return "Choose at least one brand for the dealer."
     const pincodes = list(value("pincodes"), /[\s,;]+/)

@@ -424,7 +424,7 @@ export function PinSheet({ onClose }: { onClose: () => void }) {
   return <Sheet title="Delivery pincode" onClose={onClose}>
     <form className="form" noValidate onSubmit={event => void submit(event)}>
       <p className="auth-intro">Enter your pincode to check delivery from a dealer near you.</p>
-      <div className="form-field"><label htmlFor="pin-input">Pincode</label><input id="pin-input" name="pin" inputMode="numeric" maxLength={6} autoComplete="postal-code" defaultValue={customer.pin} /></div>
+      <div className="form-field"><label htmlFor="pin-input">Pincode</label><input id="pin-input" name="pin" data-digits="pincode" inputMode="numeric" maxLength={6} autoComplete="postal-code" defaultValue={customer.pin} /></div>
       <FormError message={error} />
       <button type="submit" className="btn" disabled={busy}>{busy ? "Checking…" : "Save pincode"}</button>
     </form>

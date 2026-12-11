@@ -83,7 +83,7 @@ public sealed class RaiseEnquiryRequestValidator : AbstractValidator<RaiseEnquir
         RuleFor(x => x.Question).NotEmpty().MaximumLength(Enquiry.TextMaxLength);
         RuleFor(x => x.CustomerName).NotEmpty().MaximumLength(Enquiry.NameMaxLength);
         RuleFor(x => x.CustomerMobile).Must(PhoneNumber.IsValid).When(x => !string.IsNullOrWhiteSpace(x.CustomerMobile))
-            .WithMessage("Enter a phone number with 10 to 15 digits.");
+            .WithMessage("Enter a phone number with 10 digits.");
         RuleFor(x => x.CustomerUserId).Null().WithMessage("Only the customer app links an enquiry to a customer account.");
     }
 }
