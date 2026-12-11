@@ -13,6 +13,10 @@
       "default": "./src/account-menu.css"
     },
     "./AccountMenu": "./src/AccountMenu.tsx",
+    "./maia.css": {
+      "style": "./src/maia.css",
+      "default": "./src/maia.css"
+    },
     "./app-links": "./src/app-links.ts",
     "./catalogue-console.css": {
       "style": "./src/catalogue-console.css",

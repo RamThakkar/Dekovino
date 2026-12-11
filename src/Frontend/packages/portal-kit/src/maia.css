@@ -1,0 +1,82 @@
+/*
+ * Maia theme for the admin workspace: the neutral palette, pill controls and
+ * rounded cards of the approved design. Applied when <html class="maia">.
+ * Colour tokens only change under .maia, so other apps keep their own palette
+ * until they opt in.
+ */
+html.maia {--ds-font-ui:"Public Sans Variable", Arial, sans-serif;--ds-font-display:"Merriweather Variable", Georgia, serif;--ds-color-page:#fff;--ds-color-surface:#fff;--ds-color-surface-secondary:#f5f5f5;--ds-color-text:#0a0a0a;--ds-color-muted:#707070;--ds-color-border:#e5e5e5;--ds-color-control-border:#e5e5e5;--ds-color-brand:#1b6b4a;--ds-color-brand-hover:#12543b;--ds-color-brand-subtle:#f5f5f5;--ds-color-on-brand:#fff;--ds-color-warning:#9a481e;--ds-color-warning-subtle:#f7e2d4;--ds-color-danger:oklch(57.7% .245 27.325);--ds-focus-ring:oklch(70.8% 0 0);--ds-radius-control:32px;--ds-radius-card:16px;--ds-radius-panel:16px;--ds-control-size:44px;--ds-field-height:48px;--ds-sidebar-width:264px;--ds-topbar-height:68px;--ds-space-xs:4px;--ds-space-sm:8px;--ds-space-md:12px;--ds-space-base:16px;--ds-space-lg:20px;--ds-space-xl:24px;--ds-space-2xl:32px;--ds-space-3xl:40px;--ds-space-4xl:48px;--ds-space-5xl:64px;--ds-icon-inline:16px;--ds-icon-ui:20px;--ds-icon-feature:24px;--ds-space-icon-label:var(--ds-space-sm);--ds-space-field-label:var(--ds-space-sm);--ds-space-field-group:var(--ds-space-lg);--ds-space-control-inline:var(--ds-space-base);--ds-space-page-return:24px;--ds-space-card:24px;--ds-space-section:24px;--ds-shadow-card:0 1px 3px #0000000a;--ds-motion-fast:.14s;--ds-motion-feedback:.18s;--ds-ease-out:cubic-bezier(.2, .8, .2, 1);--ds-ease-in:cubic-bezier(.4, 0, 1, 1)}
+html.maia[data-theme=dark],html.maia.dark {--ds-color-page:#0a0a0a;--ds-color-surface:#171717;--ds-color-surface-secondary:#262626;--ds-color-text:#fafafa;--ds-color-muted:#a3a3a3;--ds-color-border:#ffffff1a;--ds-color-control-border:#ffffff26;--ds-color-brand:#5fc293;--ds-color-brand-hover:#84e5b5;--ds-color-brand-subtle:#262626;--ds-color-on-brand:#11291c;--ds-color-warning:#f2a06d;--ds-color-warning-subtle:#4c2b1f;--ds-color-danger:oklch(70.4% .191 22.216);--ds-focus-ring:oklch(55.6% 0 0);--ds-shadow-card:0 1px 3px #00000029}
+
+/* Rules below follow the approved design's own stylesheet. */
+@media (width<=360px){.maia body .topbar{gap:8px}.maia body .topbar-title{gap:0}.maia body .topbar-title>div{display:none}.maia body .topbar-actions{gap:4px}}
+.maia body .topbar-title{flex:1;min-width:0}
+.maia body .topbar-title>div{min-width:0}
+.maia body .topbar-title strong{text-overflow:ellipsis;white-space:nowrap;display:block;overflow:hidden}
+.maia body .topbar-actions{flex:none}
+.maia body .icon-button{min-width:var(--ds-control-size);min-height:var(--ds-control-size);flex-shrink:0}
+.maia,.maia .dark,.maia body.dark,.maia[data-theme=dark]{--background:var(--ds-color-page);--foreground:var(--ds-color-text);--card:var(--ds-color-surface);--card-foreground:var(--ds-color-text);--popover:var(--ds-color-surface);--popover-foreground:var(--ds-color-text);--primary:var(--ds-color-brand);--primary-foreground:var(--ds-color-on-brand);--secondary:var(--ds-color-surface-secondary);--secondary-foreground:var(--ds-color-text);--muted:var(--ds-color-muted);--muted-foreground:var(--ds-color-muted);--accent:var(--ds-color-surface-secondary);--accent-foreground:var(--ds-color-text);--destructive:var(--ds-color-danger);--border:var(--ds-color-border);--input:var(--ds-color-control-border);--ring:var(--ds-focus-ring);--radius:.625rem;--sidebar:var(--ds-color-surface);--sidebar-foreground:var(--ds-color-text);--sidebar-primary:var(--ds-color-brand);--sidebar-primary-foreground:var(--ds-color-on-brand);--sidebar-accent:var(--ds-color-surface-secondary);--sidebar-accent-foreground:var(--ds-color-text);--sidebar-border:var(--ds-color-border);--sidebar-ring:var(--ds-focus-ring);--font-sans:var(--ds-font-ui);--font-heading:var(--ds-font-display);--bg-page:var(--ds-color-page);--bg-surface:var(--ds-color-surface);--bg-surface-secondary:var(--ds-color-surface-secondary);--text-primary:var(--ds-color-text);--text-secondary:var(--ds-color-muted);--text-muted:var(--ds-color-muted);--brand-primary:var(--ds-color-brand);--brand-hover:var(--ds-color-brand-hover);--on-brand:var(--ds-color-on-brand);--border-default:var(--ds-color-border);--control-border:var(--ds-color-control-border);--focus-ring:var(--ds-focus-ring);--cream:var(--ds-color-page);--paper:var(--ds-color-surface);--surface:var(--ds-color-surface);--surface-2:var(--ds-color-surface-secondary);--soft:var(--ds-color-surface-secondary);--sand:var(--ds-color-surface-secondary);--forest:var(--ds-color-text);--ink:var(--ds-color-text);--line:var(--ds-color-border);--green:var(--ds-color-brand);--green-dark:var(--ds-color-brand-hover);--green-soft:var(--ds-color-brand-subtle);--shadow:var(--ds-shadow-card);--radius-sm:6px;--radius-md:var(--ds-radius-control);--radius-lg:16px;--radius-xl:24px}
+.maia .admin-layout{--muted:var(--ds-color-surface-secondary)}
+.maia body{background:var(--ds-color-page);color:var(--ds-color-text);font:400 14px/1.5 var(--ds-font-ui)}
+.maia body :is(h1,h2,h3,h4,[data-slot=card-title],.brand-card-header h2){font-family:var(--ds-font-display);letter-spacing:-.025em;font-weight:500}
+.maia body :is(button,input,select,textarea,summary){font-family:var(--ds-font-ui)}
+.maia body :is(.sidebar,.topbar,.site-header,.footer,.mobile-nav,.mobile-tabs){background:var(--ds-color-surface);color:var(--ds-color-text);border-color:var(--ds-color-border);box-shadow:none}
+.maia body :is(.primary-nav,.sidebar-nav,.sidebar-nav-group) button[aria-current=page],.maia body .sidebar nav button[aria-current=page]{background:var(--ds-color-surface-secondary);color:var(--ds-color-text)}
+.maia body :is([data-slot=card],.panel,.feedback-panel,.catalogue-editor,.catalogue-detail,.catalogue-library,.record-toolbar,.feedback-table-wrap,.brand-card,.billing-panel,.product-table-wrap,.product-detail-card,.sign-in-panel,.sign-in-story,.gate-card,.auth-card,.detail-card,.placeholder-detail,.proof-viewer,.catalogue-import-panel){border-color:var(--ds-color-border);border-radius:var(--ds-radius-card);background:var(--ds-color-surface);color:var(--ds-color-text);box-shadow:var(--ds-shadow-card)}
+.maia body :is(.catalogue-directory>button,.catalogue-items>button,.category-directory-card,.product-card,.catalogue-card,.source-product-card,.brand-directory-card,.room-card,.saved-room-card,.discovery-card){border-color:var(--ds-color-border);border-radius:var(--ds-radius-card);background:var(--ds-color-surface);box-shadow:var(--ds-shadow-card)}
+.maia body :is(.product-list-head,.product-toolbar){border-color:var(--ds-color-border);background:var(--ds-color-surface)}
+.maia body :is(.feedback-table,.catalogue-table,.product-table,.billing-table){color:var(--ds-color-text)}
+.maia body :is(.feedback-table,.catalogue-table,.product-table,.billing-table) th{background:var(--ds-color-surface-secondary);color:var(--ds-color-muted);font-weight:500}
+.maia body :is(.feedback-table,.catalogue-table,.product-table,.billing-table) :is(th,td){border-color:var(--ds-color-border)}
+.maia body input:not([type=checkbox],[type=radio],[type=range],[type=file],[type=hidden],[type=color]),.maia body select,.maia body :is(.choice-picker summary,.user-module-dropdown summary,.user-module-select>button){min-height:var(--ds-field-height);border-radius:var(--ds-radius-control);border-color:var(--ds-color-control-border);background:color-mix(in oklch,var(--ds-color-control-border) 30%,transparent);color:var(--ds-color-text);font-size:14px;font-weight:400}
+.maia body textarea{border-color:var(--ds-color-control-border);background:color-mix(in oklch,var(--ds-color-control-border) 30%,transparent);color:var(--ds-color-text);border-radius:16px}
+.maia body :is(input,select,textarea):focus-visible{outline:1px solid var(--ds-focus-ring);outline-offset:0;box-shadow:0 0 0 3px color-mix(in oklch,var(--ds-focus-ring) 50%,transparent)}
+.maia body input::placeholder,.maia body textarea::placeholder{color:var(--ds-color-muted);opacity:1}
+.maia body :is(input[type=checkbox],input[type=radio]){accent-color:var(--ds-color-brand)}
+.maia body :is(.upload-control,.proof-preview,.brand-form-preview){border-color:var(--ds-color-border);border-radius:16px}
+.maia body :is([data-slot=button],.button,.btn,.btn-outline,.catalogue-button,.brand-button,.feedback-actions>button,.catalogue-actions>button,.record-actions>button,.record-toolbar-actions>button,.form-actions>button,.proof-actions>button,.choice-options>button){gap:var(--ds-space-icon-label);min-height:44px;box-shadow:none;border-radius:32px;font-size:14px;font-weight:500}
+.maia body :is(.record-toolbar-actions>button,.record-toolbar .upload-control-compact){height:var(--ds-field-height);min-height:var(--ds-field-height);border-radius:32px}
+.maia body :is(.button-quiet,.button.quiet,.btn-outline,.brand-button.outline,[data-slot=button][data-variant=outline],.feedback-actions>button:not(.catalogue-button),.catalogue-actions>button:not(.catalogue-button),.record-actions>button:not(.catalogue-button)){background:color-mix(in oklch,var(--ds-color-control-border) 30%,transparent);color:var(--ds-color-text);border:1px solid var(--ds-color-border)}
+.maia body :is(.button-primary,.button.primary,.btn,.catalogue-button,.brand-button.primary,[data-slot=button][data-variant=default]){background:var(--primary-action-bg,var(--ds-color-brand));border-color:var(--primary-action-border,var(--ds-color-brand));color:var(--primary-action-text,var(--ds-color-on-brand))}
+.maia body :is(.button-primary,.button.primary,.btn,.catalogue-button,.brand-button.primary,[data-slot=button][data-variant=default]):hover{background:var(--primary-action-hover,var(--ds-color-brand-hover));border-color:var(--primary-action-border,var(--ds-color-brand-hover))}
+.maia body :is(.choice-options,.record-actions-menu,.persona-menu,.persona-switch>div,.account-dropdown,.account-menu-popover,.user-module-options){background:var(--ds-color-surface);color:var(--ds-color-text);border-color:var(--ds-color-border);border-radius:16px}
+.maia body :is(.choice-options>label,.record-actions-menu button,.persona-menu a){border-radius:12px}
+.maia body :is(.status,.status-badge,.brand-badge,.catalogue-record-status,.tag,[data-slot=badge]){border-radius:32px;font-weight:500}
+.maia body :is(.status.success,.catalogue-record-status.is-published,.tag,[data-slot=badge][data-variant=secondary]){background:var(--ds-color-surface-secondary);color:var(--ds-color-text)}
+.maia body :is(dialog,.sheet,.removal-dialog,.catalogue-quick-view,.product-preview-dialog){border-color:var(--ds-color-border);background:var(--ds-color-surface);color:var(--ds-color-text);border-radius:24px}
+.maia body :is(.subnav-desktop,.designer-client-navigation-desktop){background:var(--ds-color-surface-secondary);border:0;border-radius:32px;gap:4px;width:fit-content;max-width:100%;padding:4px}
+.maia body :is(.subnav-desktop,.designer-client-navigation-desktop) a{min-height:44px;color:var(--ds-color-muted);border:0;border-radius:32px;padding:10px 16px;font-size:14px;font-weight:500}
+.maia body :is(.subnav-desktop,.designer-client-navigation-desktop) a[aria-current=page]{background:var(--ds-color-surface);color:var(--ds-color-text);box-shadow:var(--ds-shadow-card)}
+.maia body .designer-client-navigation-mobile{border-radius:16px}
+.maia body .record-pagination{border-color:var(--ds-color-border);background:var(--ds-color-surface);color:var(--ds-color-muted)}
+.maia body .record-pagination [data-slot=pagination-link]{border-radius:32px}
+.maia body .record-pagination select{height:44px;min-height:44px}
+.maia body :is(.hero,.dark-block){background:var(--ds-color-surface-secondary);color:var(--ds-color-text)}
+.maia body .hero p,.maia body .dark-block p{color:var(--ds-color-muted)}
+.maia body :is(.hero h1,.hero h2,.dark-block h2){color:var(--ds-color-text)}
+.maia body :is(.brand,.footer img){background:0 0}
+.maia body :is(.category-feature,.space-section,.account-profile,.empty,.notice){border-color:var(--ds-color-border);background:var(--ds-color-surface-secondary);color:var(--ds-color-text);border-radius:16px}
+.maia body .hero-controls button{border-color:var(--ds-color-border);color:var(--ds-color-text)}
+.maia body .main-nav a{color:var(--ds-color-muted)}
+.maia body .main-nav a[aria-current=page]{color:var(--ds-color-text);border-color:var(--ds-color-brand)}
+.maia body .pin-button{background:var(--ds-color-surface);color:var(--ds-color-text);border-color:var(--ds-color-border)}
+.maia body .product-body h3{font-family:var(--ds-font-ui);letter-spacing:-.01em;font-size:16px}
+.maia body .sidebar :is(h2,h3){font-family:var(--ds-font-ui);letter-spacing:.06em;font-weight:500}
+.maia body .search-field{border:1px solid var(--ds-color-control-border);background:color-mix(in oklch,var(--ds-color-control-border) 30%,transparent);box-shadow:none;border-radius:32px}
+.maia body .search-field input{box-shadow:none;background:0 0;border:0;border-radius:0}
+.maia body .search-field:focus-within{border-color:var(--ds-focus-ring);box-shadow:0 0 0 3px color-mix(in oklch,var(--ds-focus-ring) 50%,transparent)}
+.maia body .search-field input:focus-visible{box-shadow:none;outline:none}
+.maia body [data-slot=button][data-size^=icon]{width:44px;min-width:44px;height:44px;padding:0}
+.maia body .sidebar nav button{font-weight:500}
+.maia body .sidebar nav button[aria-current=page],.maia body strong,.maia body b{font-weight:600}
+.maia body dialog:modal{max-height:calc(100dvh - 32px);margin:auto}
+.maia body .space-section,.maia body :is(.feedback-panel,.catalogue-editor,.catalogue-detail,.catalogue-import-panel){padding:var(--ds-space-card)}
+.maia body .local-icon{vertical-align:middle;justify-content:center;align-items:center;display:inline-flex}
+.maia body .local-icon>svg{display:block}
+.maia body :is(.page-heading,.section-heading)>div>p{margin-top:8px}
+.maia body select:not([multiple]){padding-inline:16px 48px}
+.maia body .space-support-links>:is(a,button){align-items:center;gap:8px;min-height:44px;padding:8px 0;display:inline-flex}
+.maia body a.text-link{align-items:center;gap:8px;min-height:44px;display:inline-flex}
+
+/* Our workspace has more pages per group than the prototype: keep the pill bar inside the page and let it scroll. */
+.maia body :is(.subnav-desktop,.designer-client-navigation-desktop) { overflow-x: auto; scrollbar-width: none; }
+.maia body :is(.subnav-desktop,.designer-client-navigation-desktop) a { flex: none; white-space: nowrap; }
