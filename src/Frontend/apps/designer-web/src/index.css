@@ -1,8 +1,11 @@
 @import "@dekovino/portal-kit/primary-buttons.css";
 @import "@dekovino/portal-kit/persona-foundations.css";
+@import "@dekovino/portal-kit/maia.css";
 
-@font-face { font-family: "Nunito Sans"; src: url("/assets/nunito-sans.ttf") format("truetype"); font-weight: 100 900; font-display: swap; }
-@font-face { font-family: "Lora"; src: url("/assets/lora.ttf") format("truetype"); font-weight: 400 700; font-display: swap; }
+@font-face { font-family: "Public Sans Variable"; font-style: normal; font-display: swap; font-weight: 100 900; src: url("/assets/public-sans-latin-ext-wght-normal.woff2") format("woff2"); unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+@font-face { font-family: "Public Sans Variable"; font-style: normal; font-display: swap; font-weight: 100 900; src: url("/assets/public-sans-latin-wght-normal.woff2") format("woff2"); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: "Merriweather Variable"; font-style: normal; font-display: swap; font-weight: 300 900; src: url("/assets/merriweather-latin-ext-wght-normal.woff2") format("woff2"); unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+@font-face { font-family: "Merriweather Variable"; font-style: normal; font-display: swap; font-weight: 300 900; src: url("/assets/merriweather-latin-wght-normal.woff2") format("woff2"); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
 
 :root { color-scheme:light; --paper:var(--ds-color-page); --surface:var(--ds-color-surface); --surface-2:var(--ds-color-surface-secondary); --ink:var(--ds-color-text); --muted:var(--ds-color-muted); --line:var(--ds-color-border); --green:var(--ds-color-brand); --green-dark:var(--ds-color-brand-hover); --green-soft:var(--ds-color-brand-subtle); --lime:#d7e3a4; --warning:var(--ds-color-warning); --warning-soft:var(--ds-color-warning-subtle); --shadow:var(--ds-shadow-card); --radius:var(--ds-radius-panel); font-family:var(--ds-font-ui); }
 .dark { color-scheme:dark; --paper:var(--ds-color-page); --surface:var(--ds-color-surface); --surface-2:var(--ds-color-surface-secondary); --ink:var(--ds-color-text); --muted:var(--ds-color-muted); --line:var(--ds-color-border); --green:var(--ds-color-brand); --green-dark:var(--ds-color-brand-hover); --green-soft:var(--ds-color-brand-subtle); --lime:#536641; --warning:var(--ds-color-warning); --warning-soft:var(--ds-color-warning-subtle); --shadow:var(--ds-shadow-card); }
@@ -18,7 +21,7 @@ button { color:inherit; }
 .skip-link { position:fixed; z-index:100; top:10px; left:10px; transform:translateY(-150%); padding:10px 14px; border-radius:8px; background:var(--ink); color:var(--paper); }
 .skip-link:focus { transform:translateY(0); }
 h1,h2,h3,p { margin-top:0; }
-h1,h2 { font-family:"Lora",serif; font-weight:600; }
+h1,h2 { font-family:"Merriweather Variable",serif; font-weight:600; }
 h1 { margin-bottom:9px; font-size:clamp(31px,4vw,46px); line-height:1.08; letter-spacing:-.025em; }
 h2 { margin-bottom:7px; font-size:24px; }
 h3 { margin-bottom:7px; }
@@ -107,13 +110,13 @@ main#main-content { width:min(1220px,100%); margin:0 auto; padding:34px 38px 80p
 .priority-card .eyebrow { color:var(--lime); }
 .priority-card .button-quiet { border-color:color-mix(in srgb,var(--paper) 25%,transparent); background:transparent; color:var(--paper); }
 .priority-count { display:flex; min-width:175px; align-items:end; justify-content:end; gap:10px; border-left:1px solid color-mix(in srgb,var(--paper) 18%,transparent); padding-left:26px; }
-.priority-count strong { font-family:"Lora",serif; font-size:68px; font-weight:500; line-height:.82; }
+.priority-count strong { font-family:"Merriweather Variable",serif; font-size:68px; font-weight:500; line-height:.82; }
 .priority-count span { color:color-mix(in srgb,var(--paper) 72%,transparent); font-size:11px; font-weight:800; line-height:1.25; text-transform:uppercase; }
 .metric-strip { display:grid; grid-template-columns:repeat(3,1fr); gap:1px; overflow:hidden; margin-bottom:18px; border:1px solid var(--line); border-radius:var(--radius); background:var(--line); }
 .metric-strip button { display:flex; min-height:88px; align-items:center; gap:13px; padding:16px 20px; border:0; background:var(--surface); cursor:pointer; text-align:left; }
 .metric-strip button:hover { background:var(--green-soft); }
 .metric-strip span { display:grid; }
-.metric-strip strong { font-family:"Lora",serif; font-size:26px; }
+.metric-strip strong { font-family:"Merriweather Variable",serif; font-size:26px; }
 .metric-strip small { color:var(--muted); }
 .dashboard-grid { display:grid; grid-template-columns:1.2fr .8fr; gap:18px; }
 .side-stack { display:grid; align-content:start; gap:18px; }
@@ -141,7 +144,7 @@ main#main-content { width:min(1220px,100%); margin:0 auto; padding:34px 38px 80p
 .dashboard-overview .activity-list { grid-template-columns:repeat(3,minmax(0,1fr)); gap:24px; }
 .dashboard-overview .activity-list li { border-top:0; padding:8px 0; }
 .restriction { display:flex; gap:13px; background:var(--green-soft); color:var(--green-dark); }
-.restriction h2 { font-family:"Nunito Sans",sans-serif; font-size:16px; }
+.restriction h2 { font-family:"Public Sans Variable",sans-serif; font-size:16px; }
 .restriction p { margin:0; font-size:12px; line-height:1.5; }
 .activity-list { display:grid; margin:0; padding:0; list-style:none; }
 .activity-list li { display:grid; grid-template-columns:30px 1fr; gap:10px; padding:11px 0; border-top:1px solid var(--line); }
@@ -182,7 +185,7 @@ main#main-content { width:min(1220px,100%); margin:0 auto; padding:34px 38px 80p
 .image-placeholder p { margin:0; }
 .image-placeholder small { color:var(--muted); }
 .brief-copy { padding:5px 0; }
-.brief-copy h3 { font-family:"Lora",serif; font-size:22px; line-height:1.35; }
+.brief-copy h3 { font-family:"Merriweather Variable",serif; font-size:22px; line-height:1.35; }
 .brief-copy > p:not(.eyebrow) { color:var(--muted); line-height:1.55; }
 .brief-copy dl { display:grid; margin:20px 0 0; border-top:1px solid var(--line); }
 .brief-copy dl div { display:flex; justify-content:space-between; gap:20px; padding:11px 0; border-bottom:1px solid var(--line); }
