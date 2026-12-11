@@ -92,3 +92,12 @@ html.maia[data-theme=dark],html.maia.dark {--ds-color-page:#0a0a0a;--ds-color-su
 .maia body .list-pagination button[aria-current="page"] { background: var(--ds-color-surface); border-color: var(--ds-color-control-border); color: var(--ds-color-text); }
 .maia body .list-pagination button:disabled { opacity: .5; }
 .maia body .list-pagination-step { color: var(--ds-color-muted); font-weight: 400 !important; }
+
+/* Tables inside a list card sit flat in the card (no second bordered panel), and columns size to their content. */
+.maia body .split-card .feedback-table-wrap { border: 0; border-radius: 0; box-shadow: none; background: transparent; }
+.maia body .split-card .feedback-table-heading { display: none; }
+.maia body .split-card .feedback-table { table-layout: auto; }
+.maia body .split-card .feedback-table :is(th, td) { overflow-wrap: normal; word-break: normal; }
+.maia body .split-card .feedback-table td { min-width: 0; }
+.maia body .split-card .feedback-table td:nth-child(5) { overflow-wrap: anywhere; min-width: 190px; }
+.maia body .split-card .feedback-table td:first-child { min-width: 120px; }

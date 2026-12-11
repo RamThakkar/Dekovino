@@ -503,3 +503,9 @@ h1 { font-size: clamp(28px, 2.4vw, 34px); }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .sidebar { transition: none; } }
 
 .content-grid:has(.feedback-table) { grid-template-columns:minmax(0,1fr); }
+
+/* Overview cards as in the approved design: flat footer, roomier card. */
+.maia .metric-grid { margin-top: 28px; gap: 16px; }
+.maia .metric-card [data-slot=card-footer] { border-top: 0; background: transparent; padding-block: 8px 22px; }
+.maia .metric-card [data-slot=card-content] { padding-block: 14px 18px; }
+.maia .overview-grid { margin-top: 28px; }
