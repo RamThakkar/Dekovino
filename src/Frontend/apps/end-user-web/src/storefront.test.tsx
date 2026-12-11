@@ -283,6 +283,15 @@ describe("Customer storefront", () => {
     expect(screen.getByRole("link", { name: "Browse Catalogues" })).toHaveAttribute("href", "#catalogues")
   })
 
+  it("opens the approved design's older addresses: studio is Home, explore is Explore Products", async () => {
+    backend()
+    const first = open("#studio")
+    expect(await screen.findByRole("heading", { level: 1, name: /Find the finish|Thoughtful/ })).toBeInTheDocument()
+    first.unmount()
+    open("#explore")
+    expect(await screen.findByRole("heading", { name: "Explore Products" })).toBeInTheDocument()
+  })
+
   it("pays a confirmed order with a promo code", async () => {
     const calls = backend({ current: order({ status: "Confirmed", awaiting: "Customer", confirmedQuantity: 3, deliveryDays: 5, total: 9000 }) })
     const { user } = open(`#order/${id(40)}`, true)

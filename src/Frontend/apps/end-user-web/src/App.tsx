@@ -15,7 +15,7 @@ const isCurrent = (target: string, route: string) =>
   target === route || (target === "categories" && browseRoutes.includes(route)) || (target === "account" && accountRoutes.includes(route))
 
 const titles: Record<string, string> = {
-  home: "Find your surface", categories: "Explore Products", category: "Brands", "category-brand": "Products", designs: "Designs", product: "Design", catalogues: "E-Catalogues",
+  home: "Find your finish", categories: "Explore Products", category: "Brands", "category-brand": "Products", designs: "Designs", product: "Design", catalogues: "E-Catalogues",
   visualizer: "Room visualizer", visuals: "Saved visualizations", saved: "Wishlist", cart: "Cart", checkout: "Checkout", orders: "Orders", order: "Order", enquiries: "Enquiries",
   custom: "Custom designs", account: "My space", "account-details": "Account details", notifications: "Notifications", help: "Help",
 }
@@ -96,8 +96,10 @@ function Page({ place }: { place: Place }): ReactNode {
   const customer = useCustomer()
   const [first] = place.segments
   switch (place.route) {
-    case "home": return <Home pin={customer.pin} />
-    case "categories": return <Categories place={place} />
+    // Old links from the approved design: the studio, room and preview addresses open Home; explore and brands open the category pages.
+    case "home": case "studio": case "room": case "preview": return <Home pin={customer.pin} />
+    case "categories": case "explore": return <Categories place={place} />
+    case "brands": return <CategoryPage slug="laminates" />
     case "category": return <CategoryPage slug={first} />
     case "category-brand": return <CategoryBrandPage place={place} />
     case "designs": return <Designs place={place} />
