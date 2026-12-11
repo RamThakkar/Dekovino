@@ -49,8 +49,10 @@ export function Pagination({ label, pageNumber, pageSize, totalCount, onPage, on
   useEffect(() => {
     if (pageNumber > totalPages && totalCount > 0) onPage(totalPages);
   }, [pageNumber, totalPages, totalCount, onPage]);
-  if (totalCount === 0 || (!onPageSize && totalPages === 1)) return null;
   const sizes = pageSizes.includes(pageSize) ? pageSizes : [...pageSizes, pageSize].sort((a, b) => a - b);
+  // Nothing to page through: everything fits even at the smallest page size, so the controls
+  // would only be noise (the list already says how many rows it holds).
+  if (totalCount === 0 || (!onPageSize && totalPages === 1) || totalCount <= sizes[0]!) return null;
 
   const from = totalCount === 0 ? 0 : (page - 1) * pageSize + 1;
   const to = Math.min(page * pageSize, totalCount);

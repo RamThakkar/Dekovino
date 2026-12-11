@@ -109,7 +109,7 @@ function usePaging(place: Place) {
 /** "1–12 of 68 · Per page 12/24/48 · Previous 1 2 … 6 Next", the approved design's pager. */
 function Pager({ place, total, label }: { place: Place; total: number; label: string }) {
   const { page: asked, pageSize } = usePaging(place)
-  if (total === 0) return null
+  if (total === 0 || total <= Math.min(...PAGE_SIZES)) return null // everything fits on one page: no controls
   const pages = Math.max(1, Math.ceil(total / pageSize))
   const page = Math.min(asked, pages)
   const to = (changes: Record<string, string | null>) => { go(withQuery(place, changes)); scrollTo({ top: 0 }) }

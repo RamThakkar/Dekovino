@@ -91,9 +91,7 @@ describe("Paged lists with search as you type", () => {
     await user.type(screen.getByLabelText("Search pincodes"), "38004{Enter}")
     await waitFor(() => expect(calls.at(-1)?.get("search")).toBe("38004"))
     await waitFor(() => expect(screen.getByText("6 records")).toBeInTheDocument())
-    // Everything fits on one page: the pager stays, as in the design, with one page.
-    const pages = screen.getByRole("navigation", { name: "pincodes pages" })
-    expect(pages).toHaveTextContent("1–6 of 6")
-    expect(within(pages).getByRole("button", { name: "Next page" })).toBeDisabled()
+    // Everything fits on one page: no paging controls at all.
+    expect(screen.queryByRole("navigation", { name: "pincodes pages" })).not.toBeInTheDocument()
   })
 })
