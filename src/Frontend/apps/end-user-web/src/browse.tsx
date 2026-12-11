@@ -159,7 +159,7 @@ export function Home({ pin }: { pin: string }) {
         <div className="eyebrow">The DEKOVINO edit</div>
         <h1>{banner?.link ? <a href={banner.link}>{banner.name}</a> : banner?.name ?? "Thoughtful surfaces for spaces that feel like home."}</h1>
         <p>{banner?.description ?? "Browse laminates and surfaces from trusted brands, and try them in a room."}</p>
-        <a className={banner ? "promotion-link" : "btn"} href={banner?.link ?? "#categories"}>{banner?.actionLabel ?? "Explore Products"} <Icon name="ArrowRight" /></a>
+        <a className="btn" href={banner?.link ?? "#categories"}>{banner?.actionLabel ?? "Explore Products"} <Icon name="ArrowRight" /></a>
         {slides.length > 0 && <div className="hero-controls">
           <button type="button" aria-label="Previous banner" onClick={() => setSlide(value => value + slides.length - 1)}><Icon name="ArrowLeft" size={18} /></button>
           <span className="hero-count">{(slide % slides.length) + 1} / {slides.length}</span>
@@ -192,7 +192,7 @@ export function Home({ pin }: { pin: string }) {
     </section>
 
     <section className="dark-block section"><div className="wrap split">
-      <div><div className="eyebrow" style={{ color: "#d8dfbd" }}>Room preview</div><h2>Picture it in your space.</h2><p>Apply a design to a room photograph. The result is a concept and cannot show exact colour, scale or finish.</p><a className="btn" href="#visualizer">Try the visualizer <Icon name="ArrowRight" /></a></div>
+      <div><div className="eyebrow">Room preview</div><h2>Picture it in your space.</h2><p>Apply a design to a room photograph. The result is a concept and cannot show exact colour, scale or finish.</p><a className="btn" href="#visualizer">Try the visualizer <Icon name="ArrowRight" /></a></div>
       <img className="feature-photo" src="./assets/interior.jpg" alt="Furnished living room" />
     </div></section>
 
