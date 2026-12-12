@@ -1,8 +1,8 @@
 # Turn on real emails (staging)
 
-Until this is done the apps still show their notices (bell and pop-ups), but **no email leaves the server**: the
-sending switch is off and the mail account is not set. Order emails to customers, clients, dealers and designers
-all go out through one Gmail account.
+The worker sends the queued emails by itself (its sending switch is already on). What it needs is a mail account:
+the Gmail address and app password in the AWS secret, and the matching "from" settings. Order emails to customers,
+clients, dealers and designers all go out through that one Gmail account.
 
 SMS and WhatsApp stay off (set to `Log`) until DLT and Meta approve their wording.
 
@@ -13,7 +13,6 @@ SMS and WhatsApp stay off (set to `Log`) until DLT and Meta approve their wordin
 
 ## Steps (the person who deploys)
 1. **Settings file.** Open the `TFVARS` secret in GitHub (Settings > Secrets and variables > Actions) and make sure:
-   - `notifications_delivery_enabled = true` is in it, and
    - inside `app_settings` these are set:
      ```
      email_provider      = "Smtp"
