@@ -6,7 +6,7 @@ import { ModuleTitle } from "@dekovino/portal-kit/ModuleTitle"
 import "@dekovino/portal-kit/catalogue-console.css"
 import "@dekovino/portal-kit/feedback.css"
 import "@dekovino/portal-kit/record-toolbar.css"
-import { useEffect, useState, type ComponentType, type CSSProperties, type ReactNode } from "react"
+import { useEffect, useId, useState, type ComponentType, type CSSProperties, type ReactNode } from "react"
 import "./admin-console.css"
 
 /** The icon component the apps pass in (LocalIcon). */
@@ -172,6 +172,14 @@ export const brandSummary = (brands: { items: Brand[] } | undefined) =>
  */
 export function BrandChips({ brands, loading = false, noun = "brands", empty = "No brands assigned" }: { brands: readonly { id: string; name: string; code?: string }[] | undefined; loading?: boolean; noun?: string; empty?: string }) {
   const [pos, setPos] = useState<CSSProperties>({})
+  const [open, setOpen] = useState(false)
+  const id = useId()
+  // Only one "+N more" list may be open: opening one closes every other (they also close on leave, blur, Escape).
+  useEffect(() => {
+    const other = (event: Event) => { if ((event as CustomEvent<string>).detail !== id) setOpen(false) }
+    window.addEventListener("brand-more-open", other)
+    return () => window.removeEventListener("brand-more-open", other)
+  }, [id])
   if (!brands) return <span className="table-missing">{loading ? "…" : empty}</span>
   if (!brands.length) return <span className="table-missing">{empty}</span>
   const shown = brands.slice(0, 2)
@@ -180,11 +188,15 @@ export function BrandChips({ brands, loading = false, noun = "brands", empty = "
   const place = (event: { currentTarget: HTMLElement }) => {
     const box = event.currentTarget.getBoundingClientRect()
     const below = window.innerHeight - box.bottom > 280
+    window.dispatchEvent(new CustomEvent("brand-more-open", { detail: id }))
+    setOpen(true)
     setPos({ left: Math.min(box.left, window.innerWidth - 250), ...(below ? { top: box.bottom + 4 } : { bottom: window.innerHeight - box.top + 4 }) })
   }
   return <div className="brand-chips">
     {shown.map(brand => <span key={brand.id} className="brand-chip" title={brand.code ? `Brand ID: ${brand.code}` : brand.name}>{brand.name}</span>)}
-    {rest.length > 0 && <span className="brand-more" onMouseEnter={place} onFocus={place}>
+    {rest.length > 0 && <span className={open ? "brand-more is-open" : "brand-more"} onMouseEnter={place} onFocus={place} onMouseLeave={() => setOpen(false)}
+      onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setOpen(false) }}
+      onKeyDown={event => { if (event.key === "Escape") setOpen(false) }}>
       <button type="button" className="brand-chip brand-chip-more" aria-label={`Show all ${brands.length} ${noun}`} onClick={event => event.stopPropagation()}>+{rest.length} more</button>
       <ul className="brand-popover" style={pos} aria-label={`All ${noun}`}>{brands.map(brand => <li key={brand.id}>{brand.name}{brand.code && <small>{brand.code}</small>}</li>)}</ul>
     </span>}
