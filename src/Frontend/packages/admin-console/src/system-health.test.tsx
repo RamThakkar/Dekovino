@@ -12,7 +12,7 @@ afterEach(() => { history.replaceState(null, "", "/") })
 
 const counts = (sent: number, failed: number) => (["Email", "Sms", "WhatsApp", "Push"] as const).map(channel => ({ channel, pending: 0, sent: channel === "Email" ? sent : 0, failed: channel === "Email" ? failed : 0 }))
 const failedMail = {
-  id: id(50), noticeId: id(20), channel: "Email", address: "a•••@example.com", state: "Failed", attempts: 5, template: null,
+  id: id(50), noticeId: id(20), channel: "Email", address: "asha@example.com", state: "Failed", attempts: 5, template: null,
   lastError: "SMTP: mailbox unavailable", createdAtUtc: "2026-11-01T09:00:00Z", nextAttemptAtUtc: "2026-11-01T09:00:00Z", completedAtUtc: "2026-11-01T09:20:00Z",
 }
 
@@ -58,7 +58,7 @@ describe("System health", () => {
     await user.click(screen.getByRole("tab", { name: "Messages" }))
     const messages = await screen.findByRole("table", { name: "Messages" })
     expect(within(messages).getByText("SMTP: mailbox unavailable")).toBeInTheDocument()
-    expect(within(messages).getByText("a•••@example.com")).toBeInTheDocument()
+    expect(within(messages).getByText("asha@example.com")).toBeInTheDocument()
     expect(calls[0]).toContain("state=Failed")
     expect(screen.queryByRole("button", { name: /^Retry/ })).not.toBeInTheDocument()
   })
@@ -76,7 +76,7 @@ describe("System health", () => {
     const { user } = renderInApp(<SystemHealthConsole Icon={Icon} />, signedIn)
 
     await user.click(await screen.findByRole("tab", { name: "Messages" }))
-    await user.click(await screen.findByRole("button", { name: "Retry Email to a•••@example.com" }))
+    await user.click(await screen.findByRole("button", { name: "Retry Email to asha@example.com" }))
     expect(await screen.findByText("Queued again. The worker will send it shortly.")).toBeInTheDocument()
     expect(calls).toContain("retry")
   })

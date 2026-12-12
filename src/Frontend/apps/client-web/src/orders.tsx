@@ -2,7 +2,8 @@ import { useClientActions, useClientOrder, useClientOrders, type OrderStatus, ty
 import { QueryState, fieldError, formError, isMoney, useApi, useListPage, useNotify, useSession, useTransient } from "@dekovino/app-shell"
 import { LocalIcon } from "@dekovino/portal-kit/LocalIcon"
 import { Pagination } from "@dekovino/portal-kit/Pagination"
-import { type FormEvent } from "react"
+import { SelectControl } from "@dekovino/portal-kit/SelectControl"
+import { useState, type FormEvent } from "react"
 import { Boundary, DetailShell, Empty, Facts, PageHead, RecordList, Status, go, money, when, type Section } from "./ui"
 
 const statusLabels: Record<OrderStatus, string> = { Placed: "Needs confirmation", Confirmed: "Awaiting payment", PaymentDone: "Payment confirmed", OutForDelivery: "Out for delivery", Delivered: "Delivered" }
@@ -81,14 +82,16 @@ function OrderDetail({ id, section }: { id: string; section: Section }) {
 export function Orders({ route, selected }: { route: "Dealer" | "Direct"; selected: string | null }) {
   const api = useApi()
   const section: Section = route === "Dealer" ? "dealer-orders" : "direct-orders"
-  const list = useListPage({ resetOn: [route] })
-  const query = useClientOrders(api.client, { route, ...list.page })
+  const [show, setShow] = useState("")
+  const list = useListPage({ resetOn: [route, show] })
+  const query = useClientOrders(api.client, { route, ...(show === "overdue" ? { overdue: true } : show ? { status: show as OrderStatus } : {}), ...list.page })
   if (selected) return <OrderDetail id={selected} section={section} />
   const copy = route === "Dealer"
     ? { eyebrow: "Dealer fulfilment watch", title: "Dealer orders", body: "Orders your dealers fulfil. Follow up when one waits for the dealer.", icon: "ClipboardList" }
     : { eyebrow: "Company fulfilment", title: "Direct orders", body: "Confirm the available terms, then deliver once the customer has paid.", icon: "PackageCheck" }
 
   return <><PageHead eyebrow={copy.eyebrow} title={copy.title} body={copy.body} />
+    <div className="enquiry-filters"><label>Show<SelectControl Icon={LocalIcon} aria-label="Show orders" value={show} onChange={event => setShow(event.target.value)}><option value="">All orders</option><option value="overdue">Overdue (running late)</option>{(Object.keys(statusLabels) as OrderStatus[]).map(key => <option key={key} value={key}>{route === "Dealer" ? dealerLabels[key] ?? statusLabels[key] : statusLabels[key]}</option>)}</SelectControl></label></div>
     <section className="panel list-panel"><QueryState query={query} label={copy.title.toLowerCase()}>{page => page.items.length
       ? <><RecordList>{page.items.map(order => <button className="record-row" key={order.id} onClick={() => go(section, order.id)}><span className="record-icon"><LocalIcon name={copy.icon} size={20} /></span><span className="record-copy"><strong>{order.code} · {order.productName}</strong><small>{route === "Dealer" ? order.dealer?.name ?? "No dealer" : order.customerName ?? "Customer"} · {order.quantity} sheets</small><em>{money(order.total, order.currency)} · {when(order.placedAtUtc)}</em></span><span className="record-meta"><Status warning={warn(order)}>{label(order)}</Status><LocalIcon name="ChevronRight" size={18} /></span></button>)}</RecordList>
         <Pagination label="orders" pageNumber={list.pageNumber} pageSize={list.pageSize} totalCount={page.totalCount} onPage={list.setPage} onPageSize={list.setPageSize} busy={query.isPlaceholderData} /></>
