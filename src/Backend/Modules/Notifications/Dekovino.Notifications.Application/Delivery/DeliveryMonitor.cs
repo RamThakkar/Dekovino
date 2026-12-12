@@ -121,6 +121,10 @@ public sealed class DeliveryMonitor
         return ToItem(delivery);
     }
 
+    /// <summary>How many messages gave up (Failed) since the given time; used by the alert watcher.</summary>
+    public async Task<int> FailedSinceAsync(DateTimeOffset since, CancellationToken cancellationToken = default) =>
+        (await _deliveries.ListAsync(new DeliveriesSinceSpec(since), cancellationToken).ConfigureAwait(false)).Count(r => r.State == DeliveryState.Failed);
+
     private static List<ChannelCountsDto> Count(IEnumerable<DeliveryRow> rows)
     {
         var list = rows.ToList();

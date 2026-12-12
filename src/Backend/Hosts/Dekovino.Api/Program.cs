@@ -1,3 +1,4 @@
+using Dekovino.Api.SystemStatus;
 using Dekovino.Api.Auditing;
 using Dekovino.Api.Database;
 using Dekovino.Api.Database.SampleData;
@@ -75,6 +76,7 @@ builder.Services.AddOrderingModule(builder.Configuration);   // order console, b
 builder.Services.AddEngagementModule(builder.Configuration); // custom designs, enquiries
 builder.Services.AddNotificationsModule(builder.Configuration); // notification log
 builder.Services.AddCustomersModule(builder.Configuration); // customer sign-in, account, addresses, wishlist
+builder.Services.AddSystemStatus(builder.Configuration); // System health: job, activity, security and error views, alerts
 
 var app = builder.Build();
 
@@ -112,6 +114,7 @@ app.MapOrderingModule();
 app.MapEngagementModule();
 app.MapNotificationsModule();
 app.MapCustomersModule();
+app.MapSystemStatusEndpoints();
 app.MapOverviewEndpoints(Permissions.SuperAdmin.OverviewView); // counts from every module's IOverviewProvider
 app.MapClientOverviewEndpoints(Permissions.Client.OverviewView); // the client portal's own counts (Overview:Client)
 app.MapDesignerOverviewEndpoints(Permissions.Designer.WorkspaceView); // the designer's work desk (Overview:Designer)

@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query';
 import type { MyNotificationsApi, NotificationsAdminApi } from './api';
-import type { AdminNoticeParams, DeliveryListParams, PagedNotices, SearchMyNotificationsParams } from './schemas';
+import type { PageParams } from '../paging';
+import type { ActivityParams, AdminNoticeParams, DeliveryListParams, PagedNotices, SearchMyNotificationsParams } from './schemas';
 
 export const myNotificationKeys = {
   all: ['my-notifications'] as const,
@@ -83,6 +84,28 @@ export function useRetryDelivery(api: NotificationsAdminApi) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (id: string) => api.retryDelivery(id),
+    meta: { notifyOnError: false },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: systemKeys.all }),
+  });
+}
+
+const slow = { refetchInterval: 60_000, refetchIntervalInBackground: false } as const;
+export const useSystemJobs = (api: NotificationsAdminApi) => useQuery({ queryKey: [...systemKeys.all, 'jobs'], queryFn: api.jobs, ...slow });
+export const useSystemSetup = (api: NotificationsAdminApi) => useQuery({ queryKey: [...systemKeys.all, 'setup'], queryFn: api.setup, staleTime: 60_000 });
+export const useSystemActivity = (api: NotificationsAdminApi, params: ActivityParams = {}) =>
+  useQuery({ queryKey: [...systemKeys.all, 'activity', params], queryFn: () => api.activity(params), placeholderData: (prev) => prev });
+export const useSecurityEvents = (api: NotificationsAdminApi, params: PageParams = {}) =>
+  useQuery({ queryKey: [...systemKeys.all, 'security', params], queryFn: () => api.securityEvents(params), placeholderData: (prev) => prev, ...slow });
+export const useClientErrors = (api: NotificationsAdminApi, params: PageParams = {}) =>
+  useQuery({ queryKey: [...systemKeys.all, 'client-errors', params], queryFn: () => api.clientErrors(params), placeholderData: (prev) => prev, ...slow });
+export const useSystemAlerts = (api: NotificationsAdminApi, params: PageParams = {}) =>
+  useQuery({ queryKey: [...systemKeys.all, 'alerts', params], queryFn: () => api.alerts(params), placeholderData: (prev) => prev, ...slow });
+
+/** "Send a test email": queued through the normal delivery path; the Messages list then shows the result. */
+export function useSendTestEmail(api: NotificationsAdminApi) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: api.sendTestEmail,
     meta: { notifyOnError: false },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: systemKeys.all }),
   });

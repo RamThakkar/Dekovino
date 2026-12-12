@@ -94,6 +94,7 @@ export function NotificationConsole({ Icon }: { Icon: IconType }) {
             {page.items.length ? <ul className="notice-list">{page.items.map(row => <li key={row.id}><button type="button" onClick={() => place.go("", row.id)}>
               <span className="notice-mark"><Icon name="Bell" size={17} /></span>
               <span className="notice-copy"><strong>{row.text}</strong><small>For: {row.recipientName ? `${row.recipientName} (${row.recipient})` : row.recipient} · {row.kindLabel} · {when(row.createdAtUtc)}</small></span>
+              {row.deliveryState !== "None" && <span className="notice-delivery" data-state={row.deliveryState} title="How its email, SMS, WhatsApp or app messages went">{row.deliveryState === "Waiting" ? "Waiting to send" : row.deliveryState}</span>}
               <Pill value={row.acknowledgedAtUtc ? "Read" : "Unread"} />
               <Icon name="ChevronRight" size={18} />
             </button></li>)}</ul> : <p className="split-empty">No notifications match these filters.</p>}

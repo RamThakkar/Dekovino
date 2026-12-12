@@ -46,7 +46,14 @@ public interface INotificationsUnitOfWork : IUnitOfWork;
 public sealed record NoticeDto(
     Guid Id, string Kind, string KindLabel, RecipientKind Recipient, string? RecipientName, string Subject,
     string? RelatedType, Guid? RelatedId, Guid? ClientId, string Text, DeliveryStatus Delivery, string? LoggedBy, DateTimeOffset CreatedAtUtc,
-    DateTimeOffset? AcknowledgedAtUtc);
+    DateTimeOffset? AcknowledgedAtUtc)
+{
+    /// <summary>
+    /// How the notice's email, SMS, WhatsApp and app messages went (admin list only): <c>None</c> (shown in the app only),
+    /// <c>Waiting</c>, <c>Sent</c> or <c>Failed</c> (any message gave up).
+    /// </summary>
+    public string DeliveryState { get; init; } = "None";
+}
 
 public sealed record RequestKindDto(string Key, string Label, RecipientKind Recipient);
 
@@ -174,6 +181,18 @@ internal sealed class LastLoggedSpec : Specification<Notice, LastLoggedRow>
     }
 }
 
+internal sealed record NoticeDeliveryState(Guid NoticeId, DeliveryState State);
+
+internal sealed class DeliveryStatesOfNoticesSpec : Specification<NoticeDelivery, NoticeDeliveryState>
+{
+    public DeliveryStatesOfNoticesSpec(IReadOnlyCollection<Guid> noticeIds)
+    {
+        AddCriteria(d => noticeIds.Contains(d.NoticeId));
+        ApplySelector(d => new NoticeDeliveryState(d.NoticeId, d.State));
+        ApplyNoTracking();
+    }
+}
+
 internal sealed record LastLoggedRow(Guid RelatedId, DateTimeOffset CreatedAtUtc);
 
 /// <summary>
@@ -231,7 +250,10 @@ public sealed class NoticeService : INotificationLog
     {
         ArgumentNullException.ThrowIfNull(query);
         var page = await _notices.PageAsync(new SearchNoticesSpec(query), query.PageNumber, query.PageSize, cancellationToken).ConfigureAwait(false);
-        return new PagedResult<NoticeDto>(page.Items.Select(ToDto).ToList(), page.TotalCount, page.PageNumber, page.PageSize);
+        var states = await _deliveries.ListAsync(new DeliveryStatesOfNoticesSpec(page.Items.Select(n => n.Id).ToList()), cancellationToken).ConfigureAwait(false);
+        var byNotice = states.GroupBy(s => s.NoticeId).ToDictionary(g => g.Key, g => g.Select(s => s.State).ToList());
+        return new PagedResult<NoticeDto>(
+            page.Items.Select(n => ToDto(n) with { DeliveryState = StateOf(byNotice.GetValueOrDefault(n.Id)) }).ToList(), page.TotalCount, page.PageNumber, page.PageSize);
     }
 
     public Task<NoticeDto> LogAsync(LogRequest request, CancellationToken cancellationToken = default)
@@ -368,6 +390,11 @@ public sealed class NoticeService : INotificationLog
         _options.RequestKinds.Find(k => string.Equals(k.Key, key?.Trim(), StringComparison.OrdinalIgnoreCase));
 
     private static RequestKindDto ToKindDto(RequestKindOption k) => new(k.Key, k.Label, k.Recipient);
+
+    private static string StateOf(List<DeliveryState>? states) =>
+        states is null || states.Count == 0 ? "None"
+        : states.Contains(DeliveryState.Failed) ? "Failed"
+        : states.Contains(DeliveryState.Pending) ? "Waiting" : "Sent";
 
     private NoticeDto ToDto(Notice n) => new(
         n.Id, n.Kind, Find(n.Kind)?.Label ?? n.Kind, n.Recipient, n.RecipientName, n.Subject, n.RelatedType, n.RelatedId, n.ClientId, n.Text,

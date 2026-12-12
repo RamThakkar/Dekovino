@@ -4,10 +4,21 @@ import { SelectControl } from "@dekovino/portal-kit/SelectControl"
 import { useState } from "react"
 import { can } from "./permissions"
 import { AccessRestricted, Heading, ListPager, Status, useRun, type IconType } from "./shared"
+import { ActivityTab, AttentionTiles, ErrorsTab, JobsTab, RecentAlerts, SecurityTab, SetupTab } from "./SystemTabs"
 
+const tabList: { id: TabId; label: string; platform?: boolean }[] = [
+  { id: "status", label: "Status" }, { id: "messages", label: "Messages" }, { id: "jobs", label: "Background jobs" },
+  { id: "activity", label: "Activity log", platform: true }, { id: "security", label: "Security", platform: true }, { id: "errors", label: "Browser errors", platform: true }, { id: "setup", label: "Setup" },
+]
 const channelLabels: Record<DeliveryItem["channel"], string> = { Email: "Email", Sms: "SMS", WhatsApp: "WhatsApp", Push: "App notification" }
+type TabId = "status" | "messages" | "jobs" | "activity" | "security" | "errors" | "setup"
 const when = (value: string) => new Date(value).toLocaleString("en-IN", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })
-const friendly = (name: string) => name.replace(/[-_.]/g, " ").replace(/\b(db|ctx|context)\b/gi, "database").replace(/^./, letter => letter.toUpperCase())
+const friendly = (name: string) => {
+  if (name === "hangfire") return "Background job storage"
+  const database = /^db:/i.test(name) || /DbContext$/.test(name)
+  const words = name.replace(/^db:/i, "").replace(/DbContext$/, "").replace(/([a-z])([A-Z])/g, "$1 $2").replace(/[-_.:]/g, " ").trim().toLowerCase()
+  return (words.charAt(0).toUpperCase() + words.slice(1)) + (database ? " database" : "")
+}
 const tone: Record<string, string> = { Healthy: "All good", Degraded: "Slow or partly down", Unhealthy: "Not working" }
 
 function Totals({ rows, label }: { rows: ChannelCounts[]; label: string }) {
@@ -27,6 +38,8 @@ export function SystemHealthConsole({ Icon }: { Icon: IconType }) {
   const { user } = useSession()
   const canRetry = can(user, "Notifications", "Edit")
   const { run } = useRun()
+  const [tab, setTab] = useState<TabId>("status")
+  const platformStaff = !!user?.permissions.includes("SuperAdmin.Tenants.AccessAll")
   const [show, setShow] = useState<"Failed" | "Overdue" | "All">("Failed")
   const [channel, setChannel] = useState("")
   const listPage = useListPage({ pageSize: 10, resetOn: [show, channel] })
@@ -44,6 +57,11 @@ export function SystemHealthConsole({ Icon }: { Icon: IconType }) {
       back={() => { location.hash = "overview" }} backLabel="Back to dashboard"
       action={<button type="button" className="catalogue-button" onClick={() => { void health.refetch(); void summary.refetch(); void list.refetch() }}><Icon name="RefreshCw" size={18} />Check now</button>} />
 
+    <div className="system-tabs" role="tablist" aria-label="System health sections">
+      {tabList.filter(item => !item.platform || platformStaff).map(item => <button key={item.id} type="button" role="tab" id={`tab-${item.id}`} aria-selected={tab === item.id} aria-controls="system-panel" onClick={() => setTab(item.id)}>{item.label}</button>)}
+    </div>
+    <div id="system-panel" role="tabpanel" aria-labelledby={`tab-${tab}`}>
+    {tab === "status" && <>
     <section className="feedback-panel" aria-label="Status board">
       <h2>Status board</h2>
       <QueryState query={health} label="the status board">{board => <>
@@ -64,6 +82,10 @@ export function SystemHealthConsole({ Icon }: { Icon: IconType }) {
       </>}</QueryState>
     </section>
 
+      <section className="feedback-panel" aria-label="Needs attention"><h2>Business work that needs attention</h2><AttentionTiles /></section>
+      <section className="feedback-panel" aria-label="Recent alerts"><h2>Recent alerts</h2><p className="muted">When something goes wrong the platform sends one alert to the admin contact, and lists it here.</p><RecentAlerts /></section>
+    </>}
+    {tab === "messages" && <>
     <section className="split-card" aria-label="Messages">
       <header className="split-card-header"><h2>Messages</h2><p>{list.data ? `${list.data.totalCount} ${list.data.totalCount === 1 ? "message" : "messages"}` : "Loading…"}</p></header>
       <div className="split-filters notice-filters" role="group" aria-label="Message filters">
@@ -82,5 +104,12 @@ export function SystemHealthConsole({ Icon }: { Icon: IconType }) {
         <ListPager list={listPage} total={page.totalCount} label="messages" busy={list.isPlaceholderData} />
       </>}</QueryState>
     </section>
+    </>}
+    {tab === "jobs" && <JobsTab />}
+    {tab === "activity" && platformStaff && <ActivityTab Icon={Icon} />}
+    {tab === "security" && platformStaff && <SecurityTab />}
+    {tab === "errors" && platformStaff && <ErrorsTab />}
+    {tab === "setup" && <SetupTab canTest={canRetry} />}
+    </div>
   </section>
 }
