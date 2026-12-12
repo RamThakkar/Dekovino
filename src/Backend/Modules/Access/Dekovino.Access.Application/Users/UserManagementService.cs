@@ -75,6 +75,33 @@ public sealed class UserManagementService
         return await GetAsync(id, cancellationToken).ConfigureAwait(false);
     }
 
+    /// <summary>Stops the user signing in (and signs them out everywhere); their history stays and they can be reactivated.</summary>
+    public async Task<UserDto> DeactivateAsync(Guid id, CancellationToken cancellationToken = default)
+    {
+        await LoadAsync(id, cancellationToken).ConfigureAwait(false);
+        await _accounts.SetActiveAsync(id, false, cancellationToken).ConfigureAwait(false);
+        return await GetAsync(id, cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<UserDto> ReactivateAsync(Guid id, CancellationToken cancellationToken = default)
+    {
+        await LoadAsync(id, cancellationToken).ConfigureAwait(false);
+        await _accounts.SetActiveAsync(id, true, cancellationToken).ConfigureAwait(false);
+        return await GetAsync(id, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>Deletes the account for good. Two steps by design: only a deactivated user can be deleted.</summary>
+    public async Task RemoveAsync(Guid id, CancellationToken cancellationToken = default)
+    {
+        var user = await LoadAsync(id, cancellationToken).ConfigureAwait(false);
+        if (user.IsActive)
+        {
+            throw new DomainException("Deactivate the user first; only a deactivated user can be deleted.", AccessErrors.UserStillActive);
+        }
+
+        await _accounts.DeleteAsync(id, cancellationToken).ConfigureAwait(false);
+    }
+
     private Task SetMatrixAsync(Guid userId, IReadOnlyList<ModuleAccessInput> modules, CancellationToken cancellationToken) =>
         _accounts.SetPermissionsAsync(userId, Options.PortalPermissions(), PermissionMatrix.Granted(Options, modules), cancellationToken);
 
