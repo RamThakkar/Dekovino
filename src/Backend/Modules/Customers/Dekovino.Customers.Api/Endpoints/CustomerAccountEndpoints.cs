@@ -1,3 +1,4 @@
+using Dekovino.BuildingBlocks.Abstractions.Privacy;
 using Dekovino.BuildingBlocks.Abstractions.Security;
 using Dekovino.BuildingBlocks.Api.Routing;
 using Dekovino.BuildingBlocks.Api.Validation;
@@ -60,6 +61,21 @@ public static class CustomerAccountEndpoints
                 CustomerRequestService service, ICurrentUser user, DataRequest request, CancellationToken cancellationToken) =>
                 TypedResults.Ok(await service.DataRequestAsync(user.RequireUserId(), request, cancellationToken)))
             .WithValidation<DataRequest>().WithName("SendCustomerDataRequest").WithSummary("Data protection: ask for a copy of your data (Copy) or to delete the account (Delete).");
+        requests.MapGet("/data/export", async Task<IResult> (
+                IEnumerable<IPersonalDataSource> sources, ICurrentUser user, TimeProvider clock, CancellationToken cancellationToken) =>
+            {
+                var userId = user.RequireUserId();
+                var data = new Dictionary<string, object>(StringComparer.Ordinal) { ["exportedAtUtc"] = clock.GetUtcNow() };
+                foreach (var source in sources.OrderBy(s => s.Section, StringComparer.Ordinal))
+                {
+                    data[source.Section] = await source.ExportAsync(userId, cancellationToken);
+                }
+
+                return TypedResults.File(
+                    System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(data, new System.Text.Json.JsonSerializerOptions { WriteIndented = true }),
+                    "application/json", "my-dekovino-data.json");
+            })
+            .WithName("ExportCustomerData").WithSummary("Data protection: download everything we hold about you as a JSON file.");
         return app;
     }
 }

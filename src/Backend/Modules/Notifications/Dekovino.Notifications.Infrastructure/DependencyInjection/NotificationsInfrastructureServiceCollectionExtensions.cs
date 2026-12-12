@@ -1,3 +1,4 @@
+using Dekovino.BuildingBlocks.Abstractions.Privacy;
 using Dekovino.BuildingBlocks.Persistence.EFCore.Configuration;
 using Dekovino.BuildingBlocks.Persistence.EFCore.DependencyInjection;
 using Dekovino.BuildingBlocks.Persistence.EFCore.HealthChecks;
@@ -23,6 +24,7 @@ public static class NotificationsInfrastructureServiceCollectionExtensions
         services.AddDbContext<NotificationsDbContext>(options =>
             options.UsePlatformPostgres(connectionString, NotificationsDbContext.Schema, configuration));
         services.AddModuleDbContext<NotificationsDbContext>(configuration);
+        services.AddScoped<IPersonalDataSource, Privacy.NotificationsPersonalData>();
         services.AddScoped<INotificationsUnitOfWork, NotificationsUnitOfWork>();
         services.AddHealthChecks().AddDbContextReadinessCheck<NotificationsDbContext>();
         services.AddOptions<NoticeRetentionOptions>()

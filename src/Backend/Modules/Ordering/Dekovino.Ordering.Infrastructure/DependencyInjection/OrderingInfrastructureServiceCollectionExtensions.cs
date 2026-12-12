@@ -1,3 +1,4 @@
+using Dekovino.BuildingBlocks.Abstractions.Privacy;
 using Dekovino.BuildingBlocks.Auditing;
 using Dekovino.BuildingBlocks.Persistence.EFCore.Configuration;
 using Dekovino.BuildingBlocks.Persistence.EFCore.DependencyInjection;
@@ -26,6 +27,7 @@ public static class OrderingInfrastructureServiceCollectionExtensions
         });
 
         services.AddModuleDbContext<OrderingDbContext>(configuration);
+        services.AddScoped<IPersonalDataSource, Privacy.OrderingPersonalData>();
         services.AddScoped<IOrderingUnitOfWork, OrderingUnitOfWork>();
         services.AddHealthChecks().AddDbContextReadinessCheck<OrderingDbContext>();
         return services;

@@ -723,6 +723,13 @@ def _(t):
     t.status(t.post("/api/customer/requests/data", "customer", {"kind": "Copy", "note": None}), 200)
 
 
+@S.case("Download my data as a file", priority=P2, needs=("customer_user_id",), expected="200 JSON with the profile section and the export time")
+def _(t):
+    r = t.status(t.get("/api/customer/requests/data/export", "customer"), 200)
+    t.check({"profile", "exportedAtUtc"} <= set(r.json), "has the profile and the export time", r.json)
+    t.status(t.get("/api/customer/requests/data/export", "admin"), 403)
+
+
 @S.case("An unknown data request kind is refused", kind=VALIDATION, priority=P3, needs=("customer_user_id",), expected="400")
 def _(t):
     t.status(t.post("/api/customer/requests/data", "customer", {"kind": "Sell", "note": None}), 400)

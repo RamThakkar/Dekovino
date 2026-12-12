@@ -1,3 +1,4 @@
+using Dekovino.BuildingBlocks.Abstractions.Privacy;
 using Dekovino.BuildingBlocks.Abstractions.Messaging;
 using Dekovino.BuildingBlocks.Auditing;
 using Dekovino.BuildingBlocks.Persistence.EFCore.Configuration;
@@ -32,6 +33,7 @@ public static class CustomersInfrastructureServiceCollectionExtensions
         });
 
         services.AddModuleDbContext<CustomersDbContext>(configuration);
+        services.AddScoped<IPersonalDataSource, Privacy.CustomerPersonalData>();
         services.AddScoped<ICustomersUnitOfWork, CustomersUnitOfWork>();
         services.AddScoped<ICustomerAccounts, IdentityCustomerAccounts>();
         services.AddSingleton<IOtpSender, QueuedOtpSender>();

@@ -124,6 +124,7 @@ export function AccountDetails() {
   const [editing, setEditing] = useState<CustomerAddress | "new" | null>(null)
   const [dataRequest, setDataRequest] = useState<"Copy" | "Delete" | null>(null)
   const [confirmText, setConfirmText] = useState("")
+  const [downloading, setDownloading] = useState(false)
   const update = useCustomerMutation(({ name, email }: { name: string; email: string | null }) => api.customer.updateProfile(name, email))
   const remove = useCustomerMutation((id: string) => api.customer.removeAddress(id))
   const request = useCustomerMutation(({ kind, note }: { kind: "Copy" | "Delete"; note: string | null }) => api.customer.requestData(kind, note))
@@ -140,6 +141,18 @@ export function AccountDetails() {
     if (email && !isEmail(email)) { setError("Enter a valid email, or leave it empty."); return }
     setError("")
     try { await update.mutateAsync({ name, email: email || null }); notify.success("Your details are saved.") } catch (caught) { setError(fieldError(caught, "email") ?? fieldError(caught, "name") ?? formError(caught)) }
+  }
+
+  async function downloadData() {
+    setDownloading(true)
+    try {
+      const file = await api.customer.exportData()
+      const link = document.createElement("a")
+      link.href = URL.createObjectURL(file); link.download = "my-dekovino-data.json"
+      document.body.append(link); link.click(); link.remove()
+      setTimeout(() => URL.revokeObjectURL(link.href), 10_000)
+      notify.success("Your data file is downloaded.")
+    } catch (caught) { notify.error(caught) } finally { setDownloading(false) }
   }
 
   async function sendDataRequest(event: FormEvent<HTMLFormElement>) {
@@ -176,8 +189,8 @@ export function AccountDetails() {
       <h2>Your data and privacy</h2>
       <p>You decide what we keep. We use your mobile number to sign you in and to send updates about your orders. We never sell your data.</p>
       <div className="address-row">
-        <p><strong>Get a copy of my data</strong><br />Your details, addresses, saved designs, rooms and enquiries, sent to you in a file.</p>
-        <div className="stack"><button type="button" className="btn-outline" onClick={() => setDataRequest("Copy")}>Request a copy</button></div>
+        <p><strong>Get a copy of my data</strong><br />Your details, addresses, orders, payments, enquiries and custom designs, in one file you can download now.</p>
+        <div className="stack"><button type="button" className="btn-outline" disabled={downloading} onClick={() => void downloadData()}>{downloading ? "Preparing…" : "Download my data"}</button></div>
       </div>
       <div className="address-row">
         <p><strong>Delete my account and data</strong><br />Your name, mobile number, email, addresses, saved designs, rooms and room photos are erased. Orders and invoices are kept, without your personal details, because tax law requires it. This cannot be undone.</p>

@@ -1,3 +1,4 @@
+using Dekovino.BuildingBlocks.Abstractions.Privacy;
 using Dekovino.BuildingBlocks.Auditing;
 using Dekovino.BuildingBlocks.Persistence.EFCore.Configuration;
 using Dekovino.BuildingBlocks.Persistence.EFCore.DependencyInjection;
@@ -24,6 +25,7 @@ public static class EngagementInfrastructureServiceCollectionExtensions
             options.AddInterceptors(sp.GetRequiredService<AuditSaveChangesInterceptor>());
         });
         services.AddModuleDbContext<EngagementDbContext>(configuration);
+        services.AddScoped<IPersonalDataSource, Privacy.EngagementPersonalData>();
         services.AddScoped<IEngagementUnitOfWork, EngagementUnitOfWork>();
         services.AddHealthChecks().AddDbContextReadinessCheck<EngagementDbContext>();
         return services;
