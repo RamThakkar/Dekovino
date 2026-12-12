@@ -96,7 +96,7 @@ The Admin console has a **System health** page, so most day-to-day questions are
 | Tab | Shows | Source | Who |
 |---|---|---|---|
 | Status | Health checks (databases, cache, job storage), message counts per channel for 24 h / 7 days, overdue warning, business work that needs attention, recent alerts | `/health/ready` checks, the notification outbox, the Overview | Notifications.View |
-| Messages | Failed / overdue / all messages (address masked), last error, **Retry** for a failed one | `notifications."NoticeDeliveries"` | View; Retry needs Notifications.Edit |
+| Messages | Failed / overdue / all messages (full address; only admins can open it), last error, **Retry** for a failed one | `notifications."NoticeDeliveries"` | View; Retry needs Notifications.Edit |
 | Background jobs | Is the worker alive (heartbeat), job counts, latest failures | Hangfire storage (`ConnectionStrings:HangfireDb`, read-only) | View |
 | Activity log | Who changed what and when (field names only) | `audit."AuditEntries"` | Tenants.AccessAll (platform staff) |
 | Security | Failed sign-ins (1002), lock-outs (1003), token reuse (1004) | `ops."SystemEvents"` | platform staff |

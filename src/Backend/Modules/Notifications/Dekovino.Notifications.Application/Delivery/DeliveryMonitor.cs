@@ -141,22 +141,16 @@ public sealed class DeliveryMonitor
     }
 
     private static DeliveryItemDto ToItem(NoticeDelivery d) =>
-        new(d.Id, d.NoticeId, d.Channel, Mask(d.Address), d.State, d.Attempts, d.TemplateName, d.LastError, d.CreatedAtUtc, d.NextAttemptAtUtc, d.CompletedAtUtc);
+        new(d.Id, d.NoticeId, d.Channel, Display(d.Channel, d.Address), d.State, d.Attempts, d.TemplateName, d.LastError, d.CreatedAtUtc, d.NextAttemptAtUtc, d.CompletedAtUtc);
 
-    /// <summary>"asha.rao@example.com" becomes "a•••@example.com"; "+919876543210" becomes "+91•••••3210"; a push token is shortened.</summary>
-    internal static string Mask(string address)
+    /// <summary>Email and phone numbers are shown in full (only admins can open this page); a long push token is shortened.</summary>
+    internal static string Display(MessageChannel channel, string address)
     {
         if (string.IsNullOrEmpty(address))
         {
             return string.Empty;
         }
 
-        var at = address.IndexOf('@', StringComparison.Ordinal);
-        if (at > 0)
-        {
-            return address[0] + "•••" + address[at..];
-        }
-
-        return address.Length <= 6 ? new string('•', address.Length) : address[..3] + "•••••" + address[^4..];
+        return channel == MessageChannel.Push && address.Length > 16 ? address[..8] + "…" + address[^4..] : address;
     }
 }
