@@ -111,12 +111,16 @@ public sealed class DeliveryMonitor
         return new PagedResult<DeliveryItemDto>(page.Items.Select(ToItem).ToList(), page.TotalCount, page.PageNumber, page.PageSize);
     }
 
-    /// <summary>Puts a failed message back in the queue. Unknown id: not found; a message that has not failed: rejected.</summary>
+    /// <summary>Puts a failed message back in the queue. Unknown id: not found. A message that has not failed is returned unchanged (so a stale click is harmless).</summary>
     public async Task<DeliveryItemDto> RetryAsync(Guid id, CancellationToken cancellationToken = default)
     {
         var delivery = await _deliveries.GetByIdAsync(id, cancellationToken).ConfigureAwait(false)
             ?? throw new NotFoundException($"Message {id} was not found.", "notifications.delivery_not_found");
-        delivery.Requeue(_clock.UtcNow);
+        if (delivery.State == DeliveryState.Failed)
+        {
+            delivery.Requeue(_clock.UtcNow);
+        }
+
         await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return ToItem(delivery);
     }

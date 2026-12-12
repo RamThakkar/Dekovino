@@ -908,7 +908,7 @@ def _(t):
 
 
 @S.case("System status board and delivery monitor", priority=P2, needs=("qa_client",),
-        expected="Health lists checks; delivery summary has all four channels; list pages; retry of an unknown or unfailed message is refused; a client can't open them")
+        expected="Health lists checks; delivery summary has all four channels; list pages; retry of an unknown message is not found and retry of one that has not failed changes nothing; a client can't open them")
 def _(t):
     h = t.status(t.get("/api/system/health", "admin"), 200).json
     t.check(h.get("status") in ("Healthy", "Degraded", "Unhealthy") and h.get("checks"), "health lists its checks", h)
@@ -923,7 +923,7 @@ def _(t):
         sent = [d for d in page.items if d["state"] != "Failed"]
         if sent:
             r = t.post(f"/api/notifications/deliveries/{sent[0]['id']}/retry", "admin", {})
-            t.check(r.status in (400, 409, 422), "a message that has not failed can't be retried", r.json)
+            t.check(r.status == 200 and r.json["state"] == sent[0]["state"], "retrying a message that has not failed changes nothing", r.json)
     t.check(t.get("/api/system/health", "qa_client").status in (401, 403), "a client can't read the status board")
     t.check(t.get("/api/notifications/deliveries/summary", "qa_client").status in (401, 403), "a client can't read the delivery monitor")
 
