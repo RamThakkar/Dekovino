@@ -6,7 +6,7 @@ import { fieldError, formError, useApi, useNotify, useTransient } from "@dekovin
 import { pageItems } from "@dekovino/portal-kit/Pagination"
 import { PdfCover } from "@dekovino/portal-kit/PdfCover"
 import { usePdfViewer } from "@dekovino/portal-kit/PdfViewer"
-import { useEffect, useState, type FormEvent, type ReactNode } from "react"
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react"
 import { useCustomer } from "./customer"
 import {
   discountLabel, Empty, EmptyPage, FlowPath, FormError, go, Icon, LoadError, Loading, SectionTitle, Select, Sheet, Stepper, Title, withQuery, day, useLiveSearch, type Place,
@@ -249,6 +249,17 @@ export function CategoryPage({ slug }: { slug: string | undefined }) {
 const sorts: { value: NonNullable<StoreProductParams["sort"]>; label: string }[] = [
   { value: "Name", label: "Name: A to Z" }, { value: "NameDescending", label: "Name: Z to A" }, { value: "Newest", label: "Newest first" },
 ]
+/** Browsers ignore "download" on images from another address, so fetch the picture and save it; if that is blocked, open it instead. */
+async function saveImage(url: string, name: string) {
+  try {
+    const response = await fetch(url, { mode: "cors" })
+    if (!response.ok) throw new Error("download failed")
+    const link = document.createElement("a")
+    link.href = URL.createObjectURL(await response.blob()); link.download = name
+    document.body.append(link); link.click(); link.remove()
+    setTimeout(() => URL.revokeObjectURL(link.href), 10_000)
+  } catch { window.open(url, "_blank", "noopener,noreferrer") }
+}
 const readSort = (value: string | null) => sorts.find(item => item.value === value)?.value
 
 export function CategoryBrandPage({ place }: { place: Place }) {
@@ -266,6 +277,15 @@ export function CategoryBrandPage({ place }: { place: Place }) {
   const listingSearch = useLiveSearch(place)
   const filters = useStoreFilters(api.store, { categoryId: category?.id, brandId })
   const catalogues = useStoreCatalogues(api.store, { categoryId: category?.id, brandId })
+  const filterPanel = useRef<HTMLDetailsElement>(null)
+  // The Filter panel closes when the shopper clicks anywhere else (including the Sort box) or presses Escape.
+  useEffect(() => {
+    const close = () => filterPanel.current?.removeAttribute("open")
+    const outside = (event: PointerEvent) => { if (!filterPanel.current?.contains(event.target as Node)) close() }
+    const escape = (event: KeyboardEvent) => { if (event.key === "Escape" && filterPanel.current?.open) { close(); filterPanel.current.querySelector("summary")?.focus() } }
+    document.addEventListener("pointerdown", outside); document.addEventListener("keydown", escape)
+    return () => { document.removeEventListener("pointerdown", outside); document.removeEventListener("keydown", escape) }
+  }, [])
 
   if (categories.isPending || (category && brands.isPending)) return <section className="wrap section"><Loading label="the brand" /></section>
   if (!category || !brand) return <EmptyPage title="Brand not available" body="Choose another brand in this category." href={category ? `#category/${category.slug}` : "#categories"} />
@@ -280,7 +300,7 @@ export function CategoryBrandPage({ place }: { place: Place }) {
       <div><label htmlFor="listing-search">Search products</label><input id="listing-search" name="q" {...listingSearch.inputProps} placeholder={`Search within ${brand.name} ${category.name}`} /></div>
       <button type="submit" className="btn-outline"><Icon name="Search" /> Search</button>
       <div><Select id="listing-sort" label="Sort" value={params.sort ?? "Name"} onChange={value => go(withQuery(place, { sort: value, page: null }))}>{sorts.map(item => <option key={item.value} value={item.value}>{item.label}</option>)}</Select></div>
-      <details className="listing-filters"><summary><Icon name="SlidersHorizontal" /> Filter{active.length ? ` (${active.length})` : ""}</summary><div className="filter-options">
+      <details className="listing-filters" ref={filterPanel}><summary><Icon name="SlidersHorizontal" /> Filter{active.length ? ` (${active.length})` : ""}</summary><div className="filter-options">
         {!!filters.data?.groups.length && <fieldset><legend>Surface style</legend>{filters.data.groups.map(value => <label key={value} className="choice-row"><input type="radio" name="group" checked={group === value} onChange={() => go(withQuery(place, { group: value, page: null }))} /><span>{value}</span></label>)}</fieldset>}
         {!!filters.data?.finishes.length && <fieldset><legend>Finish</legend>{filters.data.finishes.map(value => <label key={value} className="choice-row"><input type="radio" name="finish" checked={finish === value} onChange={() => go(withQuery(place, { finish: value, page: null }))} /><span>{value}</span></label>)}</fieldset>}
         {!filters.data?.groups.length && !filters.data?.finishes.length && <p>No filter values available.</p>}
@@ -460,7 +480,7 @@ export function ProductPage({ place }: { place: Place }) {
         </div>
         <div className="pdp-support">
           <button type="button" className="text-link" onClick={() => customer.whenSignedIn(() => setAsking(true))}><Icon name="MessageCircle" size={18} /> Ask about this product</button>
-          <a className="text-link" href={product.imageUrl} download={`dekovino-${product.designCode}.jpg`} target="_blank" rel="noopener noreferrer"><Icon name="Download" size={18} /> Download design image</a>
+          <a className="text-link" href={product.imageUrl} download={`dekovino-${product.designCode}.jpg`} target="_blank" rel="noopener noreferrer" onClick={event => { event.preventDefault(); void saveImage(product.imageUrl, `dekovino-${product.designCode}.jpg`) }}><Icon name="Download" size={18} /> Download design image</a>
         </div>
         <dl className="pdp-specs">
           <div><dt>Design ID</dt><dd>{product.designCode}</dd></div>
