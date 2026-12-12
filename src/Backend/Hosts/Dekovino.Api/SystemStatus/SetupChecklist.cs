@@ -59,6 +59,9 @@ public static class SetupChecklist
         items.Add(string.Equals(c["OpenApi:Enabled"], "true", StringComparison.OrdinalIgnoreCase)
             ? new("Safety", "API documentation page (Swagger)", "Info", "Open. Turn it off in production.")
             : new("Safety", "API documentation page (Swagger)", "Ok", "Closed."));
+        items.Add(new("Data kept for", "Activity log", "Info", $"{c.GetValue("Audit:RetentionDays", 90)} days, then deleted automatically."));
+        items.Add(new("Data kept for", "Security events and browser errors", "Info", $"{c.GetValue("SystemEvents:RetentionDays", 30)} days, then deleted automatically."));
+        items.Add(new("Data kept for", "Messages (notices and deliveries)", "Info", $"{c.GetValue("Notifications:Retention:RetentionDays", 90)} days, then deleted (messages still waiting to be sent are kept)."));
         items.Add(Has("ConnectionStrings:HangfireDb") ? new("Jobs", "Job database", "Ok", "The background job database is configured.") : new("Jobs", "Job database", "Problem", "No job database: background jobs cannot run."));
         return items;
     }

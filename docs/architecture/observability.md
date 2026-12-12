@@ -110,3 +110,17 @@ The Admin console has a **System health** page, so most day-to-day questions are
   the admin contact (email when `Notifications:AdminContact:Email` is set), not again within `RepeatAfterHours` (6), also after a
   restart. `SystemAlerts:Enabled=false` switches it off.
 - The Notifications list shows how each notice's messages went (Sent / Waiting to send / Failed).
+
+### How long the data is kept
+
+Nothing is kept forever. Old rows are deleted automatically:
+
+| Data | Kept | Setting |
+|---|---|---|
+| Activity log (audit) | 90 days | `Audit:RetentionDays` (hourly worker job `audit-retention`) |
+| Security events, browser errors, alerts | 30 days | `SystemEvents:RetentionDays` (daily, in the API) |
+| Messages (notices and their deliveries) | 90 days; a notice with a message still waiting to be sent is never deleted | `Notifications:Retention:RetentionDays` (daily worker job `notice-retention`, 01:30 UTC) |
+| Background job history | handled by Hangfire | - |
+| Application logs and traces | set on the AWS log group | infrastructure |
+
+The Setup tab of System health shows the days in use.

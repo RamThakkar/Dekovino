@@ -61,7 +61,7 @@ builder.Services.AddPlatformMessaging(builder.Configuration);
 // ---- Payments (gateway chosen by Payments:Provider; synchronous with the checkout) ----
 builder.Services.AddPlatformPayments(builder.Configuration);
 
-// ---- Auditing (transactional audit trail + 10-day retention) ----
+// ---- Auditing (transactional audit trail + retention (Audit:RetentionDays, 90 days)) ----
 builder.Services.AddPlatformAuditing(builder.Configuration);
 builder.Services.AddScoped<IAuditContext, HttpAuditContext>();
 

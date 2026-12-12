@@ -5,7 +5,7 @@ using Microsoft.Extensions.Logging;
 namespace Dekovino.Worker.Jobs;
 
 /// <summary>
-/// Enforces the 10-day audit retention policy by delegating to the building-block
+/// Enforces the audit retention (90 days by default) policy by delegating to the building-block
 /// <see cref="IAuditRetentionService"/>. No business logic lives here — the job is
 /// a thin scheduler adapter.
 /// <para>

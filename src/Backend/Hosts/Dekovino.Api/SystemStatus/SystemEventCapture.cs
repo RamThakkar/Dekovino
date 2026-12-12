@@ -62,16 +62,17 @@ public sealed class SystemEventLoggerProvider : ILoggerProvider
     }
 }
 
-/// <summary>Saves the queued events, and removes events older than 30 days once a day.</summary>
+/// <summary>Saves the queued events, and removes events older than SystemEvents:RetentionDays (30 by default) once a day.</summary>
 public sealed partial class SystemEventWriter : BackgroundService
 {
-    private const int KeepDays = 30;
+    private readonly int _keepDays;
     private readonly SystemEventQueue _queue;
     private readonly SystemStatusData _data;
     private readonly ILogger<SystemEventWriter> _logger;
 
-    public SystemEventWriter(SystemEventQueue queue, SystemStatusData data, ILogger<SystemEventWriter> logger)
+    public SystemEventWriter(SystemEventQueue queue, SystemStatusData data, IConfiguration configuration, ILogger<SystemEventWriter> logger)
     {
+        _keepDays = Math.Clamp(configuration.GetValue("SystemEvents:RetentionDays", 30), 1, 3650);
         _queue = queue;
         _data = data;
         _logger = logger;
@@ -107,7 +108,7 @@ public sealed partial class SystemEventWriter : BackgroundService
                     lastPurge = DateTimeOffset.UtcNow;
                     try
                     {
-                        await _data.PurgeAsync(KeepDays, stoppingToken).ConfigureAwait(false);
+                        await _data.PurgeAsync(_keepDays, stoppingToken).ConfigureAwait(false);
                     }
                     catch (Exception exception) when (exception is Npgsql.NpgsqlException or InvalidOperationException)
                     {
