@@ -32,7 +32,7 @@ export function OrderConsole({ Icon, area = "Admin" }: { Icon: IconType; area?: 
   // The designer app's "Order watch" shows every order, without the Dealer and Direct tabs.
   const watch = area === "Designer"
   const title = watch ? "Order watch" : "Order console"
-  const orders = useAdminOrders(api.operations, { ...(watch ? {} : { route }), ...(status ? { status: status as OrderStatus } : {}), search: listPage.search, ...listPage.page })
+  const orders = useAdminOrders(api.operations, { ...(watch ? {} : { route }), ...(status === "overdue" ? { overdue: true } : status ? { status: status as OrderStatus } : {}), search: listPage.search, ...listPage.page })
   const order = useAdminOrder(api.operations, place.record || undefined)
   const quote = useOperationsMutation(({ id, total }: { id: string; total: number }) => api.operations.setQuote(id, total))
   const move = useOperationsMutation(({ id, to, note }: { id: string; to: OrderStatus; note: string | null }) => api.operations.changeOrderStatus(id, to, note))
@@ -54,7 +54,7 @@ export function OrderConsole({ Icon, area = "Admin" }: { Icon: IconType; area?: 
     <SplitLayout>
       <SplitList label="Orders" title={title} count={orders.data?.totalCount} noun={["order", "orders"]} filters={<>
         <label>Search orders<input {...listPage.searchProps} placeholder="Search by name or ID" /></label>
-        <label>Status<SelectControl Icon={Icon} value={status} onChange={event => setStatus(event.target.value)}><option value="">All statuses</option>{statuses.map(value => <option key={value} value={value}>{statusLabel(value)}</option>)}</SelectControl></label>
+        <label>Status<SelectControl Icon={Icon} value={status} onChange={event => setStatus(event.target.value)}><option value="">All statuses</option><option value="overdue">Overdue (running late)</option>{statuses.map(value => <option key={value} value={value}>{statusLabel(value)}</option>)}</SelectControl></label>
       </>}>
         <QueryState query={orders} label="the orders">{page => <>
           <RecordRows Icon={Icon} selected={place.record} onOpen={id => place.go("", id)} empty="No orders match these filters." rows={page.items.map(row => ({

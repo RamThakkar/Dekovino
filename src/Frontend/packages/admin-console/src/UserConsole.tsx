@@ -5,7 +5,7 @@ import { PasswordInput } from "@dekovino/portal-kit/PasswordInput"
 import { SelectControl } from "@dekovino/portal-kit/SelectControl"
 import { useState, type FormEvent } from "react"
 import { can } from "./permissions"
-import { AccessRestricted, BrandChips, Facts, Heading, InputError, ListPager, Status, text, useHashPlace, useRun, type IconType } from "./shared"
+import { AccessRestricted, BrandChips, ConfirmRemove, Facts, Heading, InputError, ListPager, Status, text, useHashPlace, useRun, type IconType } from "./shared"
 import { SplitList } from "./split"
 
 type Matrix = Record<string, { view: boolean; add: boolean; edit: boolean }>
@@ -28,7 +28,8 @@ export function UserConsole({ Icon }: { Icon: IconType }) {
   const { run, error, setError } = useRun()
   const [editing, setEditing] = useState<ManagedUser | "new" | null>(null)
   const [role, setRole] = useState("")
-  const place = useHashPlace("users", () => { setEditing(null); setError("") })
+  const [confirming, setConfirming] = useState<"deactivate" | "delete" | null>(null)
+  const place = useHashPlace("users", () => { setEditing(null); setConfirming(null); setError("") })
   const options = useUserOptions(api.people)
   const listPage = useListPage({ resetOn: [role] })
   const users = useManagedUsers(api.people, { search: listPage.search, ...listPage.page, ...(role ? { role } : {}) })
@@ -37,6 +38,9 @@ export function UserConsole({ Icon }: { Icon: IconType }) {
     const input = { name: text(form, "name"), role: text(form, "role"), referenceId: text(form, "referenceId"), email: text(form, "email"), whatsApp: text(form, "whatsApp"), modules }
     return previous ? api.people.updateUser(previous.id, input) : api.people.createUser({ ...input, password: String(form.get("password") ?? "") })
   })
+
+  const access = usePeopleMutation(({ id, activate }: { id: string; activate: boolean }) => (activate ? api.people.reactivateUser(id) : api.people.deactivateUser(id)))
+  const remove = usePeopleMutation((id: string) => api.people.removeUser(id))
 
   if (!can(user, "Users")) return <AccessRestricted />
   const detail = place.record ? (all.data?.items.find(item => item.id === place.record) ?? users.data?.items.find(item => item.id === place.record)) : undefined
@@ -76,7 +80,24 @@ export function UserConsole({ Icon }: { Icon: IconType }) {
             ["Modules", detail.modules.map(item => item.label).join(", ") || "None"], ["Permission Type", permissionType],
             ["Module permissions", detail.modules.map(item => `${item.label}: ${actions.filter(action => item[action]).join(" / ")}`).join(", ") || "None"],
           ]} />
-          {canEdit && <div className="feedback-actions"><button type="button" className="catalogue-button" onClick={() => { setEditing(detail); setError("") }}><Icon name="Pencil" size={18} />Edit user</button></div>}
+          {canEdit && <div className="feedback-actions">
+            <button type="button" className="catalogue-button" onClick={() => { setEditing(detail); setError("") }}><Icon name="Pencil" size={18} />Edit user</button>
+            {detail.isActive
+              ? confirming === "deactivate"
+                ? <div className="feedback-confirm" role="group" aria-label="Confirm deactivation">
+                  <p>Deactivate {detail.name}? They are signed out everywhere and cannot sign in until you reactivate them. Their history is kept.</p>
+                  <button type="button" disabled={access.isPending} onClick={() => void run(() => access.mutateAsync({ id: detail.id, activate: false }), () => `${detail.name} is deactivated.`).then(() => setConfirming(null))}>Confirm deactivation</button>
+                  <button type="button" onClick={() => setConfirming(null)}>Cancel</button>
+                </div>
+                : <button type="button" onClick={() => setConfirming("deactivate")}>Deactivate user</button>
+              : <>
+                <button type="button" disabled={access.isPending} onClick={() => void run(() => access.mutateAsync({ id: detail.id, activate: true }), () => `${detail.name} is active again.`)}>Reactivate user</button>
+                {confirming === "delete"
+                  ? <ConfirmRemove name={detail.name} note="This deletes the account for good and cannot be undone." busy={remove.isPending} onCancel={() => setConfirming(null)}
+                    onConfirm={() => void run(() => remove.mutateAsync(detail.id), () => `${detail.name} was deleted.`).then(result => { if (result.ok) { setConfirming(null); place.go() } })} />
+                  : <button type="button" onClick={() => setConfirming("delete")}>Delete user</button>}
+              </>}
+          </div>}
         </article> : <p>This user no longer exists.</p>}</QueryState>
       : <>
           <SplitList label="User management" title="Users" count={users.data?.totalCount} noun={["user", "users"]} filters={<>

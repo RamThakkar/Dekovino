@@ -5,6 +5,7 @@ public static class AccessErrors
 {
     public const string Required = "access.required_field";
     public const string UserNotFound = "access.user_not_found";
+    public const string UserStillActive = "access.user_still_active";
     public const string UnknownRole = "access.unknown_role";
     public const string UnknownModule = "access.unknown_module";
     public const string UnknownWorkArea = "access.unknown_work_area";

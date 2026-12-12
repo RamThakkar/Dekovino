@@ -73,7 +73,10 @@
 .split-action .action-row { display:flex; flex-wrap:wrap; gap:8px; }
 .split-action textarea { min-height:96px; }
 .split-note { margin:0; color:var(--muted,var(--muted-foreground)); font-size:13px; line-height:1.5; }
-.split-detail-footer .action-stack { display:flex; flex-wrap:wrap; gap:8px; }
+.split-detail-footer .action-stack { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+.split-detail-footer .action-stack > button { width:100%; justify-content:center; min-height:44px; }
+.split-detail-footer .action-stack > :first-child:not(:only-child) { grid-column:1/-1; }
+.split-detail-footer .action-stack > .feedback-confirm { grid-column:1/-1; }
 .split-detail-footer .feedback-confirm { margin:0; width:100%; }
 .split-filters > .split-filters-wide { grid-column:1/-1; }
 .split-table { display:grid; gap:12px; min-width:0; }

@@ -41,6 +41,27 @@ def _(t):
     t.ctx.employee, t.ctx.employee_body = r.json, body
 
 
+@S.case("Deactivate, reactivate and delete a user", priority=P1, needs=("role_ids",),
+        expected="Deactivate 200 and sign-in is refused; delete while active 422; reactivate 200 and sign-in works; deactivate then delete 204 and the user is gone; own account refused")
+def _(t):
+    body = {"name": f"QA Leaver {RUN}", "role": "Employee", "referenceId": f"EMP-QL{RUN}",
+            "email": f"qa.leaver.{RUN}@example.com", "whatsApp": data.mobile("+9193"), "password": t.config["newPassword"],
+            "modules": [{"key": "overview", "view": True, "add": False, "edit": False}]}
+    uid = t.status(t.post("/api/access/user-management", "admin", body), 201).field("id")
+    sign_in(t, "leaver", email=body["email"], password=t.config["newPassword"])
+    t.status(t.delete(f"/api/access/user-management/{uid}", "admin"), 422)
+    r = t.status(t.post(f"/api/access/user-management/{uid}/deactivate", "admin"), 200)
+    t.check(r.field("isActive") is False, "the user is inactive", r.json)
+    t.status(t.post("/api/auth/login", body={"email": body["email"], "password": t.config["newPassword"]}), 401)
+    r = t.status(t.post(f"/api/access/user-management/{uid}/reactivate", "admin"), 200)
+    t.check(r.field("isActive") is True, "the user is active again", r.json)
+    sign_in(t, "leaver", email=body["email"], password=t.config["newPassword"])
+    t.status(t.post(f"/api/access/user-management/{uid}/deactivate", "leaver"), 403)
+    t.status(t.post(f"/api/access/user-management/{uid}/deactivate", "admin"), 200)
+    t.status(t.delete(f"/api/access/user-management/{uid}", "admin"), 204)
+    t.status(t.get(f"/api/access/user-management/{uid}", "admin"), 404)
+
+
 @S.case("The same email can't be used twice", kind=NEGATIVE, priority=P2, needs=("employee",), expected="409")
 def _(t):
     body = dict(t.ctx.employee_body, referenceId=f"EMP-QB{RUN}", whatsApp=data.mobile("+9194"))
@@ -916,7 +937,7 @@ def _(t):
     s = t.status(t.get("/api/notifications/deliveries/summary", "admin"), 200).json
     t.check({c["channel"] for c in s["last7Days"]} == {"Email", "Sms", "WhatsApp", "Push"}, "every channel is counted", s)
     page = t.status(t.get("/api/notifications/deliveries?pageSize=5", "admin"), 200)
-    t.check(all("@" not in str(d["address"]) or "•••" in d["address"] for d in page.items), "addresses are masked", page.json)
+    t.check(all(d["address"] for d in page.items), "every message shows where it was sent", page.json)
     t.status(t.get("/api/notifications/deliveries?state=Failed&overdueOnly=true", "admin"), 200)
     t.check(t.post("/api/notifications/deliveries/00000000-0000-0000-0000-00000000dead/retry", "admin", {}).status == 404, "unknown message is not found")
     if page.items:

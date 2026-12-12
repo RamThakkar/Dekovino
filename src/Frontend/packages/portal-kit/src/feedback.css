@@ -207,6 +207,8 @@
 /* Shared forms must not stretch actions to the height of adjacent upload labels. */
 .feedback-console .feedback-actions { align-items:center; }
 .feedback-console .feedback-actions > button { min-height:48px; align-self:center; }
+.feedback-console .feedback-actions > button:not(:first-child) { flex:0 0 auto; }
+.feedback-console .feedback-actions > .feedback-confirm { flex:1 1 100%; margin-top:0; }
 
 .feedback-console .promotion-scope-note { font-size:12px; color:var(--ds-color-muted); line-height:20px; margin:0; }
 .feedback-console .eligibility-group { padding:var(--ds-space-card); }

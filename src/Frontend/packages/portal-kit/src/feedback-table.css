@@ -271,8 +271,7 @@
   background: var(--ds-color-surface, #fff);
   box-shadow: 0 8px 24px rgb(0 0 0 / 0.16);
 }
-.brand-more:hover .brand-popover,
-.brand-more:focus-within .brand-popover {
+.brand-more.is-open .brand-popover {
   display: block;
 }
 .brand-popover li {
