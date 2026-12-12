@@ -25,10 +25,6 @@ alert_emails = ["ops@dekovino.example"]
 # accounts with this password. Ignored in Production; see docs/guides/staging-logins.md.
 # sample_data_password = "A-long-Staging-password-2026!"
 
-# Send the emails (and SMS/WhatsApp) that the apps queue. Leave false until the email account is set:
-# docs/guides/staging-email.md.
-# notifications_delivery_enabled = true
-
 # Sizes (the defaults): about $50-60 a month in total; see the cost table in the guide.
 server_instance_type = "t3a.medium"
 db_instance_class    = "db.t4g.micro"
