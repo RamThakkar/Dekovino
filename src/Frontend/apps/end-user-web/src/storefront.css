@@ -12,6 +12,13 @@
 .address-choice { align-items: flex-start; border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; }
 .address-row { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; padding: 14px 0; border-top: 1px solid var(--line); }
 .address-row p { margin: 0; color: var(--ink); }
+/* Account details > Your data and privacy: text on the left, one button of a fixed width on the right. */
+.privacy-row { display: grid; grid-template-columns: minmax(0, 1fr) 200px; gap: 24px; align-items: center; padding: 18px 0; border-top: 1px solid var(--line); }
+.privacy-row p { margin: 0; color: var(--ink); line-height: 1.55; }
+.privacy-row .btn-outline { width: 100%; justify-content: center; white-space: nowrap; }
+.privacy-row .btn-danger-outline { color: var(--danger); border-color: var(--danger); }
+.privacy-note { margin: 4px 0 0; color: var(--muted, var(--ink)); font-size: 13px; }
+@media (max-width: 640px) { .privacy-row { grid-template-columns: 1fr; gap: 12px; } }
 
 .pay-summary { margin: 18px 0; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
 .pay-summary div { display: flex; justify-content: space-between; gap: 12px; padding: 10px 14px; background: var(--paper); }
