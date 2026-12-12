@@ -123,6 +123,7 @@ export function AccountDetails() {
   const [error, setError] = useTransient("", 10000)
   const [editing, setEditing] = useState<CustomerAddress | "new" | null>(null)
   const [dataRequest, setDataRequest] = useState<"Copy" | "Delete" | null>(null)
+  const [confirmText, setConfirmText] = useState("")
   const update = useCustomerMutation(({ name, email }: { name: string; email: string | null }) => api.customer.updateProfile(name, email))
   const remove = useCustomerMutation((id: string) => api.customer.removeAddress(id))
   const request = useCustomerMutation(({ kind, note }: { kind: "Copy" | "Delete"; note: string | null }) => api.customer.requestData(kind, note))
@@ -148,7 +149,7 @@ export function AccountDetails() {
     try {
       await request.mutateAsync({ kind: dataRequest, note: note || null })
       notify.success(dataRequest === "Copy" ? "We'll send a copy of your data to you." : "Your deletion request was sent. We'll confirm before anything is removed.")
-      setDataRequest(null)
+      setDataRequest(null); setConfirmText("")
     } catch (caught) { notify.error(caught) }
   }
 
@@ -172,15 +173,25 @@ export function AccountDetails() {
       </div>) : <p>No address saved yet. Add one now or at checkout.</p>}
     </div>
     <div className="panel" style={{ maxWidth: 820, marginTop: 20 }}>
-      <h2>Your data</h2>
-      <p>Ask for a copy of the data we hold about you, or for your account to be deleted.</p>
-      <div className="stack"><button type="button" className="btn-outline" onClick={() => setDataRequest("Copy")}>Request a copy</button><button type="button" className="btn-outline" onClick={() => setDataRequest("Delete")}>Request deletion</button></div>
+      <h2>Your data and privacy</h2>
+      <p>You decide what we keep. We use your mobile number to sign you in and to send updates about your orders. We never sell your data.</p>
+      <div className="address-row">
+        <p><strong>Get a copy of my data</strong><br />Your details, addresses, saved designs, rooms and enquiries, sent to you in a file.</p>
+        <div className="stack"><button type="button" className="btn-outline" onClick={() => setDataRequest("Copy")}>Request a copy</button></div>
+      </div>
+      <div className="address-row">
+        <p><strong>Delete my account and data</strong><br />Your name, mobile number, email, addresses, saved designs, rooms and room photos are erased. Orders and invoices are kept, without your personal details, because tax law requires it. This cannot be undone.</p>
+        <div className="stack"><button type="button" className="btn-outline" onClick={() => setDataRequest("Delete")}>Delete my account</button></div>
+      </div>
+      <p><small>Your request goes to our team, who confirm with you before anything is removed.</small></p>
     </div>
     {editing && <AddressSheet address={editing === "new" ? undefined : editing} onClose={() => setEditing(null)} />}
-    {dataRequest && <Sheet title={dataRequest === "Copy" ? "Request a copy of your data" : "Request account deletion"} onClose={() => setDataRequest(null)}>
+    {dataRequest && <Sheet title={dataRequest === "Copy" ? "Request a copy of your data" : "Request account deletion"} onClose={() => { setDataRequest(null); setConfirmText("") }}>
       <form className="form" onSubmit={event => void sendDataRequest(event)}>
+        {dataRequest === "Delete" && <p>This erases your account and personal data. Orders and invoices stay, without your personal details. To go ahead, type <strong>DELETE</strong> below.</p>}
+        {dataRequest === "Delete" && <div className="form-field"><label htmlFor="data-confirm">Type DELETE to confirm</label><input id="data-confirm" autoComplete="off" value={confirmText} onChange={event => setConfirmText(event.target.value)} /></div>}
         <div className="form-field"><label htmlFor="data-note">Note (optional)</label><textarea id="data-note" name="note" maxLength={1000} /></div>
-        <button type="submit" className="btn" disabled={request.isPending}>{request.isPending ? "Sending…" : "Send request"}</button>
+        <button type="submit" className="btn" disabled={request.isPending || (dataRequest === "Delete" && confirmText.trim().toUpperCase() !== "DELETE")}>{request.isPending ? "Sending…" : dataRequest === "Delete" ? "Delete my account" : "Send request"}</button>
       </form>
     </Sheet>}
   </section>
