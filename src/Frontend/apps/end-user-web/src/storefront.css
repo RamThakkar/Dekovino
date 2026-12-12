@@ -16,7 +16,7 @@
 .privacy-row { display: grid; grid-template-columns: minmax(0, 1fr) 200px; gap: 24px; align-items: center; padding: 18px 0; border-top: 1px solid var(--line); }
 .privacy-row p { margin: 0; color: var(--ink); line-height: 1.55; }
 .privacy-row .btn-outline { width: 100%; justify-content: center; white-space: nowrap; }
-.privacy-row .btn-danger-outline { color: var(--danger); border-color: var(--danger); }
+.maia body .privacy-row button.btn-danger-outline { color: var(--danger); border-color: var(--danger); }
 .privacy-note { margin: 4px 0 0; color: var(--muted, var(--ink)); font-size: 13px; }
 @media (max-width: 640px) { .privacy-row { grid-template-columns: 1fr; gap: 12px; } }
 

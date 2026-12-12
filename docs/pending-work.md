@@ -1,14 +1,13 @@
 # Pending work
 
 One place for everything still open. Update it whenever something is finished or added.
-Last updated: 12 Dec 2026.
+Last updated: 12 Dec 2026 (after the release test).
 
 Legend: [ ] not done, [~] partly done, [x] done (kept for a short while so you can see what just moved)
 
 ## 1. Open pull requests (built, not merged)
 
-- [ ] **#103 Privacy screen** (Account details > "Your data and privacy"): copy and delete options with a typed `DELETE` confirmation. Screen only.
-- [ ] **#104 DPDP stage 1, Download my data**: one file with profile, addresses, saved designs, cart, orders, enquiries, custom designs, payments, invoices and messages. Includes #103. Needs: checks green, your approval of the screen, merge, deploy.
+None. Everything up to #109 is merged and deployed. See the release test report: `docs/reports/release-test-report-2026-12.md`.
 
 ## 2. DPDP (data protection) still to build
 
@@ -71,6 +70,15 @@ Legend: [ ] not done, [~] partly done, [x] done (kept for a short while so you c
 - [ ] Full secret scan of the whole git history was offered and never run; do it before the repo stays public any longer or before sharing the code.
 - [ ] Clean up QA data on staging: orders ORD-00017, ORD-00018, ORD-00019, the "QA Tester" customer, the draft "QA hotspot room", test enquiries and design requests.
 - [ ] Never type `RESET` in the deploy box unless you really want to wipe staging data.
+
+## 7b. New findings from the release test
+
+- [ ] Storefront and visualizer buttons: the spoken label should start with the visible text (accessibility).
+- [ ] Add `Content-Security-Policy` and `X-Frame-Options` to the four web pages.
+- [ ] Restrict or switch off `/swagger` in production.
+- [ ] Run a real capacity test in load-test mode before launch (current numbers are paced).
+- [ ] Check Download design image and room photos on a normal computer (CloudFront cross-site setting).
+- [ ] Idea waiting for your yes: make the visualizer editing bar draggable (grip handle, keyboard arrows, double-click to reset).
 
 ## 8. Open stakeholder questions
 

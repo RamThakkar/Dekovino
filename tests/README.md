@@ -13,6 +13,9 @@ tests/
   EndToEnd/       browser tests (Playwright) against the combined demo bundle or a deployed environment
 ```
 
+Load tests: `tests/Load` has k6 scripts (`run-load-test.ps1`) and `paced-load.mjs`, a Node runner
+that stays under the staging request limit (`node tests/Load/paced-load.mjs`, settings at the top of the file).
+
 Conventions:
 
 - .NET test projects end in `.Tests` and are added to `Dekovino.sln`.
