@@ -17,6 +17,9 @@ export function createPeopleApi(http: HttpClient) {
     userOptions: async () => userFormOptionsSchema.parse(await http.get<unknown>(`${users}/options`)),
     users: async (params: { search?: string; role?: string } & PageParams = {}) => pagedManagedUsersSchema.parse(await http.get<unknown>(users, { query: { pageSize: 100, ...params } })),
     createUser: async (input: CreateUserInput): Promise<ManagedUser> => managedUserSchema.parse(await http.post<unknown>(users, input)),
+    deactivateUser: async (id: string): Promise<ManagedUser> => managedUserSchema.parse(await http.post<unknown>(`${users}/${enc(id)}/deactivate`)),
+    reactivateUser: async (id: string): Promise<ManagedUser> => managedUserSchema.parse(await http.post<unknown>(`${users}/${enc(id)}/reactivate`)),
+    removeUser: (id: string) => http.delete<void>(`${users}/${enc(id)}`),
     updateUser: async (id: string, input: UpdateUserInput): Promise<ManagedUser> => managedUserSchema.parse(await http.put<unknown>(`${users}/${enc(id)}`, input)),
 
     workAreas: async () => workAreasSchema.parse(await http.get<unknown>(`${designers}/work-areas`)),

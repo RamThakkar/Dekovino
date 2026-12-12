@@ -28,6 +28,20 @@ public static class UserManagementEndpoints
             .RequireAuthorization(Permissions.SuperAdmin.UsersAdd).WithName("CreateManagedUser");
         group.MapPut("/{id:guid}", UpdateAsync).WithValidation<UpdateUserRequest>()
             .RequireAuthorization(Permissions.SuperAdmin.UsersEdit).WithName("UpdateManagedUser");
+        group.MapPost("/{id:guid}/deactivate", async Task<Ok<UserDto>> (UserManagementService service, Guid id, CancellationToken cancellationToken) =>
+                TypedResults.Ok(await service.DeactivateAsync(id, cancellationToken)))
+            .RequireAuthorization(Permissions.SuperAdmin.UsersEdit).WithName("DeactivateManagedUser")
+            .WithSummary("Block sign-in and sign the user out everywhere; history is kept.");
+        group.MapPost("/{id:guid}/reactivate", async Task<Ok<UserDto>> (UserManagementService service, Guid id, CancellationToken cancellationToken) =>
+                TypedResults.Ok(await service.ReactivateAsync(id, cancellationToken)))
+            .RequireAuthorization(Permissions.SuperAdmin.UsersEdit).WithName("ReactivateManagedUser");
+        group.MapDelete("/{id:guid}", async Task<NoContent> (UserManagementService service, Guid id, CancellationToken cancellationToken) =>
+            {
+                await service.RemoveAsync(id, cancellationToken);
+                return TypedResults.NoContent();
+            })
+            .RequireAuthorization(Permissions.SuperAdmin.UsersEdit).WithName("DeleteManagedUser")
+            .WithSummary("Delete a user for good; only a deactivated user can be deleted.");
 
         return app;
     }

@@ -65,6 +65,7 @@ function backend() {
     http.get(`${api}/api/access/designers`, () => HttpResponse.json(paged([meera]))),
     http.get(`${api}/api/access/designers/work-areas`, () => HttpResponse.json([{ key: "designs", label: "Custom designs" }, { key: "products", label: "Products" }])),
     http.post(`${api}/api/access/designers`, async ({ request }) => { await log(request); return HttpResponse.json({ ...meera, id: id(41), name: "Ravi Shah" }, { status: 201 }) }),
+    http.post(`${api}/api/access/user-management/:id/deactivate`, async ({ request }) => { await log(request); return HttpResponse.json({ ...alphaUser, isActive: false }) }),
     http.post(`${api}/api/access/designers/:id/revoke`, async ({ request }) => { await log(request); return new HttpResponse(null, { status: 204 }) }),
     http.get(`${api}/api/access/user-management/options`, () => HttpResponse.json({ roles: [{ name: "Operations", kind: "Employee" }], modules: [{ key: "overview", label: "Overview", canAdd: false, canEdit: false }, { key: "orders", label: "Orders", canAdd: true, canEdit: true }] })),
     http.get(`${api}/api/access/user-management`, () => HttpResponse.json(paged([alphaUser]))),
@@ -188,6 +189,18 @@ describe("People", () => {
       name: "Asha Rao", role: "Operations", referenceId: "EMP-12", email: "asha@sample.dekovino.local", whatsApp: "+919800000099",
       modules: [{ key: "orders", view: true, add: true, edit: false }], password: "Sample-Pass-2026!",
     })}`])
+  })
+
+  it("deactivates a user after a confirmation, and offers Delete only for an inactive user", async () => {
+    const calls = backend()
+    history.replaceState(null, "", `#users?record=${alphaUser.id}`)
+    const { user } = renderInApp(<UserConsole Icon={Icon} />, signedIn)
+
+    await user.click(await screen.findByRole("button", { name: "Deactivate user" }))
+    expect(screen.queryByRole("button", { name: "Delete user" })).not.toBeInTheDocument()
+    await user.click(screen.getByRole("button", { name: "Confirm deactivation" }))
+    expect(await screen.findByText("Alpha Admin is deactivated.")).toBeInTheDocument()
+    expect(writes(calls)).toEqual([`POST /api/access/user-management/${alphaUser.id}/deactivate`])
   })
 
   it("adds a designer with work areas and revokes one", async () => {
