@@ -1,7 +1,7 @@
 import { appLinks } from "@dekovino/portal-kit/app-links"
 import {
   BannerConsole, CategoryConsole, DashboardAccessConsole, DesignRequestConsole, DesignerConsole, ECatalogueConsole, EnquiryConsole, OrderConsole,
-  NotificationConsole, PackageConsole, PartnerConsole, PaymentConsole, PincodeConsole, ProductConsole, PromotionConsole, UserConsole,
+  NotificationConsole, PackageConsole, SystemHealthConsole, PartnerConsole, PaymentConsole, PincodeConsole, ProductConsole, PromotionConsole, UserConsole,
 } from "@dekovino/admin-console"
 import { AccountMenu } from "@dekovino/portal-kit/AccountMenu"
 import { ModuleTitle } from "@dekovino/portal-kit/ModuleTitle"
@@ -119,6 +119,7 @@ function ApiScreen({ section }: { section: ModuleId }) {
     case "pincodes": return <PincodeConsole Icon={LocalIcon} />
     case "payments": return <PaymentConsole Icon={LocalIcon} />
     case "notifications": return <NotificationConsole Icon={LocalIcon} />
+    case "system": return <SystemHealthConsole Icon={LocalIcon} />
     default: return null
   }
 }

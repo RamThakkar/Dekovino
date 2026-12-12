@@ -59,6 +59,7 @@ builder.Services.AddScoped<IBackupVerifier, RdsBackupVerifier>();
 
 // Jobs.
 builder.Services.AddScoped<AuditRetentionJob>();
+builder.Services.AddScoped<NoticeRetentionJob>();
 builder.Services.AddScoped<TempFileCleanupJob>();
 builder.Services.AddScoped<BackupVerificationJob>();
 builder.Services.AddScoped<FailedJobMonitorJob>();

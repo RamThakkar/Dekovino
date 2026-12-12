@@ -7,9 +7,9 @@ public sealed class AuditOptions
 {
     public const string SectionName = "Audit";
 
-    /// <summary>Retention window. Records older than this are deleted. Default 10 days.</summary>
+    /// <summary>Retention window. Records older than this are deleted. Default 90 days.</summary>
     [Range(1, 3650)]
-    public int RetentionDays { get; set; } = 10;
+    public int RetentionDays { get; set; } = 90;
 
     /// <summary>Rows deleted per batch during cleanup (keeps transactions short).</summary>
     [Range(100, 100_000)]

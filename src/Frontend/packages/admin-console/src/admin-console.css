@@ -116,3 +116,44 @@
 /* Long header labels (e.g. "Mobile Number (WhatsApp)") wrap instead of running into the next column. */
 .shared-catalogue.feedback-console .feedback-table th button { white-space: normal; height: auto; max-width: 100%; text-align: left; line-height: 1.3; }
 .shared-catalogue.feedback-console .feedback-table th button .local-icon { flex: none; }
+
+/* System health: status board tiles and delivery counts. Colours come with a word and a dot, never colour alone. */
+.system-health .system-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; list-style: none; margin: 12px 0 0; padding: 0; }
+.system-health .system-tile { display: grid; grid-template-columns: auto 1fr; column-gap: 10px; align-items: center; padding: 12px 14px; border: 1px solid var(--ds-color-border); border-radius: var(--ds-radius-control); background: var(--ds-color-surface); }
+.system-health .system-tile small { grid-column: 2; color: var(--ds-color-muted); }
+.system-health .system-dot { grid-row: 1 / span 2; width: 12px; height: 12px; border-radius: 50%; background: var(--ds-color-brand); }
+.system-health .system-tile[data-status="Degraded"] .system-dot { background: var(--ds-color-warning); }
+.system-health .system-tile[data-status="Unhealthy"] .system-dot { background: var(--ds-color-danger); }
+.system-health .system-overall { margin: 8px 0; padding: 10px 14px; border-radius: var(--ds-radius-control); background: var(--ds-color-brand-subtle); color: var(--ds-color-brand); }
+.system-health .system-overall small { color: var(--ds-color-muted); margin-left: 8px; }
+.system-health .system-overall[data-status="Degraded"] { background: var(--ds-color-warning-subtle); color: var(--ds-color-warning); }
+.system-health .system-overall[data-status="Unhealthy"] { background: var(--ds-color-warning-subtle); color: var(--ds-color-danger); font-weight: 600; }
+.system-health .system-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; }
+.system-health .system-counts td[data-failed] { color: var(--ds-color-danger); font-weight: 600; }
+.system-health .table-status[data-status="Failed"] { background: var(--ds-color-warning-subtle); color: var(--ds-color-danger); }
+.system-health .table-status[data-status="Sent"] { background: var(--ds-color-brand-subtle); color: var(--ds-color-brand); }
+.system-health .table-status[data-status="Pending"] { background: var(--ds-color-warning-subtle); color: var(--ds-color-warning); }
+.system-health .system-columns > div { min-width: 0; }
+.system-health .system-counts { width: 100%; border-collapse: collapse; font-size: 14px; }
+.system-health .system-counts :is(th, td) { padding: 8px 12px; text-align: left; border-bottom: 1px solid var(--ds-color-border); }
+.system-health .system-counts th { color: var(--ds-color-muted); font-weight: 500; font-size: 12px; }
+.system-health .system-columns h3 { margin: 12px 0 6px; }
+.system-health .system-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 16px; border-bottom: 1px solid var(--ds-color-border); }
+.system-health .system-tabs button { padding: 10px 14px; border: 0; border-bottom: 3px solid transparent; background: none; color: var(--ds-color-muted); font: inherit; cursor: pointer; }
+.system-health .system-tabs button[aria-selected="true"] { color: var(--ds-color-brand); border-bottom-color: var(--ds-color-brand); font-weight: 600; }
+.system-health .system-tabs button:focus-visible { outline: 2px solid var(--ds-color-brand); outline-offset: 2px; }
+.system-health .feedback-panel + .feedback-panel, .system-health .feedback-panel + .split-card { margin-top: 16px; }
+.system-health .muted { color: var(--ds-color-muted); }
+.system-health .system-checklist { list-style: none; margin: 8px 0 16px; padding: 0; display: grid; gap: 8px; }
+.system-health .system-checklist li { display: grid; grid-template-columns: 64px minmax(160px, 260px) 1fr; gap: 12px; align-items: baseline; padding: 8px 12px; border: 1px solid var(--ds-color-border); border-radius: var(--ds-radius-control); }
+.system-health .system-checklist small { color: var(--ds-color-muted); }
+.system-health .system-badge { padding: 2px 8px; border-radius: var(--ds-radius-control); font-size: 12px; text-align: center; background: var(--ds-color-surface-secondary); color: var(--ds-color-muted); }
+.system-health .system-badge[data-state="Ok"] { background: var(--ds-color-brand-subtle); color: var(--ds-color-brand); }
+.system-health .system-badge[data-state="Warning"] { background: var(--ds-color-warning-subtle); color: var(--ds-color-warning); }
+.system-health .system-badge[data-state="Problem"] { background: var(--ds-color-warning-subtle); color: var(--ds-color-danger); font-weight: 600; }
+.system-health .system-test { margin-top: 20px; padding-top: 12px; border-top: 1px solid var(--ds-color-border); }
+.system-health h3 { margin: 16px 0 8px; }
+
+.notice-delivery { padding: 2px 8px; border-radius: var(--ds-radius-control); font-size: 12px; background: var(--ds-color-brand-subtle); color: var(--ds-color-brand); white-space: nowrap; }
+.notice-delivery[data-state="Waiting"] { background: var(--ds-color-warning-subtle); color: var(--ds-color-warning); }
+.notice-delivery[data-state="Failed"] { background: var(--ds-color-warning-subtle); color: var(--ds-color-danger); font-weight: 600; }

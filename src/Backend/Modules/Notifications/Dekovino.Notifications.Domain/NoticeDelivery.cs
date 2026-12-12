@@ -104,6 +104,25 @@ public sealed class NoticeDelivery : Entity, IAggregateRoot
         };
     }
 
+    /// <summary>
+    /// Support's "Retry": puts a message that gave up back in the queue, with fresh attempts, so the
+    /// dispatcher sends it again. Only a failed message can be retried.
+    /// </summary>
+    public void Requeue(DateTimeOffset now)
+    {
+        if (State != DeliveryState.Failed)
+        {
+            throw new DomainException("Only a failed message can be retried.", "notifications.not_failed");
+        }
+
+        State = DeliveryState.Pending;
+        Attempts = 0;
+        NextAttemptAtUtc = now;
+        CompletedAtUtc = null;
+        LeaseToken = null;
+        LeaseUntilUtc = null;
+    }
+
     public static string Clip(string value, int max) => (value ?? throw new ArgumentNullException(nameof(value))).Length <= max ? value : value[..max];
 }
 

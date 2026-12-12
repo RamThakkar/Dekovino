@@ -88,3 +88,39 @@ The frontends post errors to `POST /api/client-logs`. The endpoint is anonymous,
 so it has its own per-IP limit, strips control characters (no forged log lines),
 caps lengths, and lets anonymous callers log at most Warning so they cannot set off
 error alarms.
+
+## System health (Admin console)
+
+The Admin console has a **System health** page, so most day-to-day questions are answered without opening AWS.
+
+| Tab | Shows | Source | Who |
+|---|---|---|---|
+| Status | Health checks (databases, cache, job storage), message counts per channel for 24 h / 7 days, overdue warning, business work that needs attention, recent alerts | `/health/ready` checks, the notification outbox, the Overview | Notifications.View |
+| Messages | Failed / overdue / all messages (address masked), last error, **Retry** for a failed one | `notifications."NoticeDeliveries"` | View; Retry needs Notifications.Edit |
+| Background jobs | Is the worker alive (heartbeat), job counts, latest failures | Hangfire storage (`ConnectionStrings:HangfireDb`, read-only) | View |
+| Activity log | Who changed what and when (field names only) | `audit."AuditEntries"` | Tenants.AccessAll (platform staff) |
+| Security | Failed sign-ins (1002), lock-outs (1003), token reuse (1004) | `ops."SystemEvents"` | platform staff |
+| Browser errors | Warnings and errors the apps report | `ops."SystemEvents"` | platform staff |
+| Setup | On / off checklist of settings (never a value), **Send test email** | configuration | View; test needs Edit |
+
+- `ops."SystemEvents"` is created on first use (no migration). A logger provider copies only events 1002–1004 and browser
+  warnings/errors into it through a small in-memory queue; events older than 30 days are removed daily.
+- **Alerts:** every `SystemAlerts:CheckEveryMinutes` (5) the API looks for a failing health check, overdue messages, many failed
+  messages (`FailedMessagesPerHour`, 3) and a silent worker (`WorkerSilentMinutes`, 3). A problem sends one "System alert" notice to
+  the admin contact (email when `Notifications:AdminContact:Email` is set), not again within `RepeatAfterHours` (6), also after a
+  restart. `SystemAlerts:Enabled=false` switches it off.
+- The Notifications list shows how each notice's messages went (Sent / Waiting to send / Failed).
+
+### How long the data is kept
+
+Nothing is kept forever. Old rows are deleted automatically:
+
+| Data | Kept | Setting |
+|---|---|---|
+| Activity log (audit) | 90 days | `Audit:RetentionDays` (hourly worker job `audit-retention`) |
+| Security events, browser errors, alerts | 30 days | `SystemEvents:RetentionDays` (daily, in the API) |
+| Messages (notices and their deliveries) | 90 days; a notice with a message still waiting to be sent is never deleted | `Notifications:Retention:RetentionDays` (daily worker job `notice-retention`, 01:30 UTC) |
+| Background job history | handled by Hangfire | - |
+| Application logs and traces | set on the AWS log group | infrastructure |
+
+The Setup tab of System health shows the days in use.

@@ -907,6 +907,47 @@ def _(t):
     t.check(any(n["id"] == nid for n in t.status(t.get("/api/client/notifications", "qa_client"), 200).items), "the client sees it")
 
 
+@S.case("System status board and delivery monitor", priority=P2, needs=("qa_client",),
+        expected="Health lists checks; delivery summary has all four channels; list pages; retry of an unknown or unfailed message is refused; a client can't open them")
+def _(t):
+    h = t.status(t.get("/api/system/health", "admin"), 200).json
+    t.check(h.get("status") in ("Healthy", "Degraded", "Unhealthy") and h.get("checks"), "health lists its checks", h)
+    t.check(all(set(c) == {"name", "status", "durationMs"} for c in h["checks"]), "only name, status and duration are returned", h)
+    s = t.status(t.get("/api/notifications/deliveries/summary", "admin"), 200).json
+    t.check({c["channel"] for c in s["last7Days"]} == {"Email", "Sms", "WhatsApp", "Push"}, "every channel is counted", s)
+    page = t.status(t.get("/api/notifications/deliveries?pageSize=5", "admin"), 200)
+    t.check(all("@" not in str(d["address"]) or "•••" in d["address"] for d in page.items), "addresses are masked", page.json)
+    t.status(t.get("/api/notifications/deliveries?state=Failed&overdueOnly=true", "admin"), 200)
+    t.check(t.post("/api/notifications/deliveries/00000000-0000-0000-0000-00000000dead/retry", "admin", {}).status == 404, "unknown message is not found")
+    if page.items:
+        sent = [d for d in page.items if d["state"] != "Failed"]
+        if sent:
+            r = t.post(f"/api/notifications/deliveries/{sent[0]['id']}/retry", "admin", {})
+            t.check(r.status in (400, 409, 422), "a message that has not failed can't be retried", r.json)
+    t.check(t.get("/api/system/health", "qa_client").status in (401, 403), "a client can't read the status board")
+    t.check(t.get("/api/notifications/deliveries/summary", "qa_client").status in (401, 403), "a client can't read the delivery monitor")
+
+
+@S.case("System health: jobs, setup, activity, security events, errors and test email", priority=P2, needs=("qa_client",),
+        expected="Each view answers 200 for the admin and is closed to a client; setup never carries secrets; the test email queues a notice")
+def _(t):
+    jobs = t.status(t.get("/api/system/jobs", "admin"), 200).json
+    t.check("available" in jobs and "recentFailures" in jobs, "jobs answers with its fields", jobs)
+    setup = t.status(t.get("/api/system/setup", "admin"), 200).json
+    t.check(setup and all(set(i) == {"group", "name", "state", "detail"} for i in setup), "setup lists name, state and detail only", setup)
+    t.check("password" not in str(setup).lower() or "missing" in str(setup).lower() or "saved" in str(setup).lower(), "setup carries no secret value")
+    act = t.status(t.get("/api/system/activity?pageSize=5", "admin"), 200)
+    t.check(all({"action", "entity", "occurredAtUtc", "changed"} <= set(a) for a in act.items), "activity rows have their fields", act.json)
+    t.status(t.get("/api/system/activity?action=Updated&entity=Client", "admin"), 200)
+    for path in ("security-events", "client-errors", "alerts"):
+        t.status(t.get(f"/api/system/{path}", "admin"), 200)
+    r = t.status(t.post("/api/system/test-email", "admin", {}), 200)
+    t.check(r.json.get("noticeId"), "the test email queued a notice", r.json)
+    for path in ("jobs", "setup", "activity", "security-events", "client-errors", "alerts"):
+        t.check(t.get(f"/api/system/{path}", "qa_client").status in (401, 403), f"a client can't read {path}")
+    t.check(t.post("/api/system/test-email", "qa_client", {}).status in (401, 403), "a client can't send the test email")
+
+
 @S.case("An unknown notification kind is refused", kind=VALIDATION, priority=P3, needs=("qa_client",), expected="400")
 def _(t):
     t.status(t.post("/api/notifications/requests", "admin", {"kind": "made-up", "subject": "QA", "recipientName": "QA", "relatedType": "client",

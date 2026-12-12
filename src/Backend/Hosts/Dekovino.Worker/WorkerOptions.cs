@@ -17,6 +17,9 @@ public sealed class WorkerOptions
     /// <summary>Audit-retention cleanup. Default: every hour.</summary>
     public string AuditRetentionCron { get; set; } = "0 * * * *";
 
+    /// <summary>Old-notice cleanup. Default: daily at 01:30 UTC.</summary>
+    public string NoticeRetentionCron { get; set; } = "30 1 * * *";
+
     /// <summary>Temporary-file cleanup in S3. Default: daily at 02:00 UTC.</summary>
     public string TempFileCleanupCron { get; set; } = "0 2 * * *";
 

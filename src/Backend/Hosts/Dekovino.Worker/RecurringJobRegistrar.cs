@@ -26,6 +26,12 @@ public static class RecurringJobRegistrar
             options.AuditRetentionCron,
             utc);
 
+        manager.AddOrUpdate<NoticeRetentionJob>(
+            NoticeRetentionJob.JobId,
+            job => job.ExecuteAsync(CancellationToken.None),
+            options.NoticeRetentionCron,
+            utc);
+
         manager.AddOrUpdate<TempFileCleanupJob>(
             TempFileCleanupJob.JobId,
             job => job.ExecuteAsync(CancellationToken.None),

@@ -16,3 +16,4 @@ export { PincodeConsole } from './PincodeConsole';
 export { PaymentConsole } from './PaymentConsole';
 export { NotificationConsole } from './NotificationConsole';
 export { useClientBrands } from './shared';
+export { SystemHealthConsole } from "./SystemHealthConsole"

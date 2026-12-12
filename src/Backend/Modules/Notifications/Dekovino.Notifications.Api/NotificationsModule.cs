@@ -1,3 +1,4 @@
+using Dekovino.BuildingBlocks.Abstractions.Messaging;
 using Dekovino.BuildingBlocks.Abstractions.Security;
 using Dekovino.BuildingBlocks.Api.Paging;
 using Dekovino.BuildingBlocks.Api.Routing;
@@ -15,6 +16,7 @@ using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Diagnostics.HealthChecks;
 
 namespace Dekovino.Notifications.Api;
 
@@ -51,6 +53,31 @@ public static class NotificationsModule
                 DeliveryService service, Guid id, CancellationToken cancellationToken) =>
                 TypedResults.Ok(await service.DeliveriesOfAsync(id, cancellationToken)))
             .WithName("ListNoticeDeliveries").WithSummary("The notice's messages per channel: state, attempts, provider id, last error.");
+
+        // Support's view of the outbox: did the email / SMS / WhatsApp / push actually go out?
+        group.MapGet("/deliveries/summary", async Task<Ok<DeliverySummaryDto>> (DeliveryMonitor monitor, CancellationToken cancellationToken) =>
+                TypedResults.Ok(await monitor.SummaryAsync(cancellationToken)))
+            .WithName("GetDeliverySummary").WithSummary("Messages per channel by outcome (24 hours, 7 days) and how many are overdue.");
+        group.MapGet("/deliveries", async Task<Ok<PagedResponse<DeliveryItemDto>>> (
+                DeliveryMonitor monitor, [AsParameters] PageRequest page, DeliveryState? state, MessageChannel? channel, bool? overdueOnly,
+                CancellationToken cancellationToken) =>
+                TypedResults.Ok((await monitor.ListAsync(new DeliveryListQuery(state, channel, overdueOnly == true, page.PageNumber, page.PageSize), cancellationToken)).ToResponse()))
+            .WithName("ListDeliveries").WithSummary("Newest first; filter by state, channel or overdue. Addresses are masked.");
+        group.MapPost("/deliveries/{id:guid}/retry", async Task<Ok<DeliveryItemDto>> (DeliveryMonitor monitor, Guid id, CancellationToken cancellationToken) =>
+                TypedResults.Ok(await monitor.RetryAsync(id, cancellationToken)))
+            .RequireAuthorization(Permissions.SuperAdmin.NotificationsEdit).WithName("RetryDelivery")
+            .WithSummary("Put a failed message back in the queue; the worker sends it again.");
+
+        // The status board: the platform's health checks (databases, cache, job storage), names and results only.
+        app.MapApiGroup("system", "System status").RequireAuthorization(Permissions.SuperAdmin.NotificationsView)
+            .MapGet("/health", async Task<Ok<SystemHealthDto>> (HealthCheckService health, CancellationToken cancellationToken) =>
+            {
+                var report = await health.CheckHealthAsync(check => check.Tags.Contains("ready"), cancellationToken);
+                return TypedResults.Ok(new SystemHealthDto(
+                    report.Status.ToString(), DateTimeOffset.UtcNow,
+                    report.Entries.OrderBy(e => e.Key).Select(e => new HealthItemDto(e.Key, e.Value.Status.ToString(), (int)e.Value.Duration.TotalMilliseconds)).ToList()));
+            })
+            .WithName("GetSystemHealth").WithSummary("Each readiness check with its status and duration. Failure details stay in the server log.");
 
         // Any signed-in app user registers its device for push notifications.
         var devices = app.MapApiGroup("me/push-devices", "Push devices").RequireAuthorization();
@@ -110,3 +137,8 @@ public static class NotificationsModule
             .WithSummary("Ask Admin to reset the password or change the email or mobile number. Logged for Admin; nothing is sent yet.");
     }
 }
+
+/// <summary>Result of the platform's readiness checks.</summary>
+public sealed record SystemHealthDto(string Status, DateTimeOffset CheckedAtUtc, IReadOnlyList<HealthItemDto> Checks);
+
+public sealed record HealthItemDto(string Name, string Status, int DurationMs);

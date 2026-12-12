@@ -25,6 +25,11 @@ public static class NotificationsInfrastructureServiceCollectionExtensions
         services.AddModuleDbContext<NotificationsDbContext>(configuration);
         services.AddScoped<INotificationsUnitOfWork, NotificationsUnitOfWork>();
         services.AddHealthChecks().AddDbContextReadinessCheck<NotificationsDbContext>();
+        services.AddOptions<NoticeRetentionOptions>()
+            .Bind(configuration.GetSection(NoticeRetentionOptions.SectionName))
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+        services.AddScoped<NoticeRetention>();
         services.AddNotificationsDelivery(configuration);
         return services;
     }
