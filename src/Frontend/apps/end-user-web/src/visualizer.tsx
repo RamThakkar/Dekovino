@@ -61,6 +61,8 @@ export function Visualizer({ place }: { place: Place }) {
   const applied = useRef<string | null>(null)
   const stageRef = useRef<HTMLDivElement>(null)
   const sceneRef = useRef<HTMLDivElement>(null)
+  const dockRef = useRef<HTMLDivElement>(null)
+  const [dockAtTop, setDockAtTop] = useState(false)
   const [aspects, setAspects] = useState<Record<string, number>>({})
 
   const mine = myRooms.rooms.find(item => item.room.id === roomId)
@@ -87,6 +89,25 @@ export function Visualizer({ place }: { place: Place }) {
   const look = mine?.request.looks.find(item => item.id === lookId)
   const starting: Assignments = mine ? (look ? lookAssignments(look, roomProducts) : picksOf(mine.request, roomProducts)) : sceneRoom ? picksOf(sceneRoom.scene, roomProducts) : {}
   const assignments = rooms[room.id] ?? starting
+  // The editing bar sits at the bottom of the picture. If a numbered area is under it, move it to the top
+  // (below the room name) so every area stays clickable; it moves back when the room or window changes.
+  useEffect(() => {
+    const dock = dockRef.current
+    const stage = dock?.offsetParent as HTMLElement | null
+    if (!dock || !stage) return
+    const place = () => {
+      const box = stage.getBoundingClientRect(), width = dock.offsetWidth, height = dock.offsetHeight
+      const left = box.left + (box.width - width) / 2
+      const spots = [...stage.querySelectorAll<HTMLElement>(".studio-hotspot")].map(item => item.getBoundingClientRect())
+      const hits = (top: number) => spots.filter(spot => spot.right > left - 8 && spot.left < left + width + 8 && spot.bottom > top - 8 && spot.top < top + height + 8).length
+      const atBottom = hits(box.bottom - 48 - height), atTop = hits(box.top + 164)
+      setDockAtTop(atBottom > 0 && atTop < atBottom)
+    }
+    place()
+    const watch = new ResizeObserver(place)
+    watch.observe(stage); watch.observe(dock)
+    return () => watch.disconnect()
+  }, [room.id, aspects])
   const surface = room.surfaces.find(item => item.id === surfaceId) ?? room.surfaces[0]!
   const active = assignments[surface.id]
   const hasDesign = Object.keys(assignments).length > 0
@@ -251,7 +272,7 @@ export function Visualizer({ place }: { place: Place }) {
       </div>
       <p className="studio-library-note">Design photographs from each brand. Finish variations are not photographed separately.</p>
     </aside>
-    <div className="studio-surface-dock">
+    <div className={`studio-surface-dock${dockAtTop ? " is-top" : ""}`} ref={dockRef}>
       <div className="studio-editing"><span className="studio-editing-dot" /><div>
         <label className="sr-only" htmlFor="studio-surface">Surface to edit</label>
         <span className="select-control"><select id="studio-surface" aria-label="Surface to edit" value={surface.id} onChange={event => setSurfaceId(event.target.value)}>{room.surfaces.map(item => <option key={item.id} value={item.id}>Editing {item.name}</option>)}</select><Icon name="ChevronDown" size={20} /></span>
