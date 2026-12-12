@@ -68,3 +68,50 @@ export interface LogRequestInput {
   relatedId: string | null;
   clientId: string | null;
 }
+
+const channelEnum = z.enum(['Email', 'Sms', 'WhatsApp', 'Push']);
+
+/** ChannelCountsDto: messages of one channel by outcome. */
+export const channelCountsSchema = z.object({ channel: channelEnum, pending: z.number(), sent: z.number(), failed: z.number() });
+export type ChannelCounts = z.infer<typeof channelCountsSchema>;
+
+/** DeliverySummaryDto: the "did it go out?" overview. */
+export const deliverySummarySchema = z.object({
+  last24Hours: channelCountsSchema.array(),
+  last7Days: channelCountsSchema.array(),
+  overdue: z.number(),
+  oldestOverdueSinceUtc: z.string().nullable(),
+  generatedAtUtc: z.string(),
+});
+export type DeliverySummary = z.infer<typeof deliverySummarySchema>;
+
+/** DeliveryItemDto: one message in the monitor (the address is already masked by the API). */
+export const deliveryItemSchema = z.object({
+  id: z.guid(),
+  noticeId: z.guid(),
+  channel: channelEnum,
+  address: z.string(),
+  state: z.enum(['Pending', 'Sent', 'Failed']),
+  attempts: z.number(),
+  template: z.string().nullable(),
+  lastError: z.string().nullable(),
+  createdAtUtc: z.string(),
+  nextAttemptAtUtc: z.string(),
+  completedAtUtc: z.string().nullable(),
+});
+export type DeliveryItem = z.infer<typeof deliveryItemSchema>;
+export const pagedDeliveryItemsSchema = pagedSchema(deliveryItemSchema);
+
+export interface DeliveryListParams extends PageParams {
+  state?: DeliveryItem['state'];
+  channel?: DeliveryItem['channel'];
+  overdueOnly?: boolean;
+}
+
+/** SystemHealthDto: the platform's readiness checks. */
+export const systemHealthSchema = z.object({
+  status: z.enum(['Healthy', 'Degraded', 'Unhealthy']),
+  checkedAtUtc: z.string(),
+  checks: z.object({ name: z.string(), status: z.enum(['Healthy', 'Degraded', 'Unhealthy']), durationMs: z.number() }).array(),
+});
+export type SystemHealth = z.infer<typeof systemHealthSchema>;

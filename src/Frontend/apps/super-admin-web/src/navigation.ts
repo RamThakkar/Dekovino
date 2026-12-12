@@ -1,5 +1,5 @@
 // The admin app's screens and navigation. Every screen reads and saves through the API.
-export type ModuleId = "overview" | "catalogues" | "products" | "categories" | "pincodes" | "banners" | "offers" | "ranges" | "designs" | "packages" | "users" | "designers" | "onboard-clients" | "clients" | "brand-management" | "enquiries" | "access" | "dealers" | "orders" | "payments" | "notifications"
+export type ModuleId = "overview" | "catalogues" | "products" | "categories" | "pincodes" | "banners" | "offers" | "ranges" | "designs" | "packages" | "users" | "designers" | "onboard-clients" | "clients" | "brand-management" | "enquiries" | "access" | "dealers" | "orders" | "payments" | "notifications" | "system"
 
 export const modules: { id: ModuleId; label: string; icon: string; group: string; description: string }[] = [
   { id: "overview", label: "Overview", icon: "LayoutDashboard", group: "Workspace", description: "Review orders, enquiries and design requests that need attention." },
@@ -22,6 +22,7 @@ export const modules: { id: ModuleId; label: string; icon: string; group: string
   { id: "dealers", label: "Dealer management", icon: "Store", group: "Dealers", description: "Update dealer details, assigned brands, service areas and access." },
   { id: "orders", label: "Order console", icon: "ShoppingBag", group: "Buy orders", description: "Track dealer and direct orders, overdue confirmations and follow-ups." },
   { id: "payments", label: "Payments & subscriptions", icon: "WalletCards", group: "Payments & subscriptions", description: "Online payments, tax invoices (PDF and monthly CSV) and the order billing queue." },
+  { id: "system", label: "System health", icon: "Activity", group: "System health", description: "See whether the platform is working and whether messages went out." },
   { id: "notifications", label: "Notifications", icon: "Bell", group: "Notifications", description: "See order alerts and follow-up requests recorded in this workspace." },
 ]
 
@@ -32,4 +33,5 @@ export const primaryNavigation: { label: string; icon: string; landing: ModuleId
   { label: "Dealers", icon: "Store", landing: "dealers" },
   { label: "Buy orders", icon: "ShoppingBag", landing: "orders" },
   { label: "Payments & subscriptions", icon: "WalletCards", landing: "payments" },
+  { label: "System health", icon: "Activity", landing: "system" },
 ]

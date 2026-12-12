@@ -28,6 +28,7 @@ public static class NotificationsApplicationServiceCollectionExtensions
         services.AddSingleton<EmailHtml>();
         services.AddScoped<DeliveryPlanner>();
         services.AddScoped<DeliveryService>();
+        services.AddScoped<DeliveryMonitor>();
         services.AddScoped<NoticeService>();
         services.AddScoped<INotificationLog>(sp => sp.GetRequiredService<NoticeService>());
         return services;

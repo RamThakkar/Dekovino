@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query';
 import type { MyNotificationsApi, NotificationsAdminApi } from './api';
-import type { AdminNoticeParams, PagedNotices, SearchMyNotificationsParams } from './schemas';
+import type { AdminNoticeParams, DeliveryListParams, PagedNotices, SearchMyNotificationsParams } from './schemas';
 
 export const myNotificationKeys = {
   all: ['my-notifications'] as const,
@@ -60,5 +60,30 @@ export function useLogRequest(api: NotificationsAdminApi) {
     mutationFn: api.logRequest,
     meta: { notifyOnError: false },
     onSuccess: async () => { await Promise.all([adminNoticeKeys.all, myNotificationKeys.all].map((queryKey) => queryClient.invalidateQueries({ queryKey }))); },
+  });
+}
+
+export const systemKeys = {
+  all: ['system-status'] as const,
+  health: ['system-status', 'health'] as const,
+  summary: ['system-status', 'summary'] as const,
+  list: (params: DeliveryListParams) => ['system-status', 'deliveries', params] as const,
+};
+
+/** The status board; refreshed every 30 seconds while the page is open. */
+export const useSystemHealth = (api: NotificationsAdminApi) =>
+  useQuery({ queryKey: systemKeys.health, queryFn: api.health, refetchInterval: 30_000, refetchIntervalInBackground: false });
+export const useDeliverySummary = (api: NotificationsAdminApi) =>
+  useQuery({ queryKey: systemKeys.summary, queryFn: api.deliverySummary, refetchInterval: 30_000, refetchIntervalInBackground: false });
+export const useDeliveryList = (api: NotificationsAdminApi, params: DeliveryListParams = {}) =>
+  useQuery({ queryKey: systemKeys.list(params), queryFn: () => api.deliveryList(params), placeholderData: (prev) => prev, refetchInterval: 30_000, refetchIntervalInBackground: false });
+
+/** Retry puts a failed message back in the queue and refreshes the monitor. */
+export function useRetryDelivery(api: NotificationsAdminApi) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => api.retryDelivery(id),
+    meta: { notifyOnError: false },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: systemKeys.all }),
   });
 }
