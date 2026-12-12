@@ -9,7 +9,11 @@ public sealed record SystemEventDto(long Id, string Kind, string Severity, int? 
 /// <summary>One change made in the admin or portals: who, what, when, and which fields.</summary>
 public sealed record ActivityDto(long Id, string Area, string UserId, string Action, string Entity, string? EntityId, DateTimeOffset OccurredAtUtc, IReadOnlyList<string> Changed, string? CorrelationId);
 
-public sealed record PageOf<T>(IReadOnlyList<T> Items, int TotalCount, int PageNumber, int PageSize);
+public sealed record PageOf<T>(IReadOnlyList<T> Items, int TotalCount, int PageNumber, int PageSize)
+{
+    /// <summary>Same paging fields as every other list in the API (the screens read it).</summary>
+    public int TotalPages => PageSize <= 0 ? 0 : (int)Math.Ceiling(TotalCount / (double)PageSize);
+}
 
 public sealed record JobServerDto(string Name, DateTimeOffset LastHeartbeatUtc);
 public sealed record FailedJobDto(long Id, string Job, DateTimeOffset CreatedAtUtc, string? Reason);
