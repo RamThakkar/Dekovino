@@ -188,15 +188,15 @@ export function AccountDetails() {
     <div className="panel" style={{ maxWidth: 820, marginTop: 20 }}>
       <h2>Your data and privacy</h2>
       <p>You decide what we keep. We use your mobile number to sign you in and to send updates about your orders. We never sell your data.</p>
-      <div className="address-row">
+      <div className="privacy-row">
         <p><strong>Get a copy of my data</strong><br />Your details, addresses, orders, payments, enquiries and custom designs, in one file you can download now.</p>
-        <div className="stack"><button type="button" className="btn-outline" disabled={downloading} onClick={() => void downloadData()}>{downloading ? "Preparing…" : "Download my data"}</button></div>
+        <div><button type="button" className="btn-outline" disabled={downloading} onClick={() => void downloadData()}>{downloading ? "Preparing…" : "Download my data"}</button></div>
       </div>
-      <div className="address-row">
+      <div className="privacy-row">
         <p><strong>Delete my account and data</strong><br />Your name, mobile number, email, addresses, saved designs, rooms and room photos are erased. Orders and invoices are kept, without your personal details, because tax law requires it. This cannot be undone.</p>
-        <div className="stack"><button type="button" className="btn-outline" onClick={() => setDataRequest("Delete")}>Delete my account</button></div>
+        <div><button type="button" className="btn-outline btn-danger-outline" onClick={() => setDataRequest("Delete")}>Delete my account</button></div>
       </div>
-      <p><small>Your request goes to our team, who confirm with you before anything is removed.</small></p>
+      <p className="privacy-note">Your request goes to our team, who confirm with you before anything is removed.</p>
     </div>
     {editing && <AddressSheet address={editing === "new" ? undefined : editing} onClose={() => setEditing(null)} />}
     {dataRequest && <Sheet title={dataRequest === "Copy" ? "Request a copy of your data" : "Request account deletion"} onClose={() => { setDataRequest(null); setConfirmText("") }}>
