@@ -939,8 +939,10 @@ def _(t):
     act = t.status(t.get("/api/system/activity?pageSize=5", "admin"), 200)
     t.check(all({"action", "entity", "occurredAtUtc", "changed"} <= set(a) for a in act.items), "activity rows have their fields", act.json)
     t.status(t.get("/api/system/activity?action=Updated&entity=Client", "admin"), 200)
+    t.check({"items", "totalCount", "pageNumber", "pageSize", "totalPages"} <= set(act.json), "activity uses the standard paging fields", act.json)
     for path in ("security-events", "client-errors", "alerts"):
-        t.status(t.get(f"/api/system/{path}", "admin"), 200)
+        pg = t.status(t.get(f"/api/system/{path}", "admin"), 200)
+        t.check({"items", "totalCount", "pageNumber", "pageSize", "totalPages"} <= set(pg.json), f"{path} uses the standard paging fields", pg.json)
     r = t.status(t.post("/api/system/test-email", "admin", {}), 200)
     t.check(r.json.get("noticeId"), "the test email queued a notice", r.json)
     for path in ("jobs", "setup", "activity", "security-events", "client-errors", "alerts"):

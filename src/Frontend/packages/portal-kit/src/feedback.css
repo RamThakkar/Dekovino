@@ -212,3 +212,9 @@
 .feedback-console .eligibility-group { padding:var(--ds-space-card); }
 
 .client-demo-password { font-family:var(--ds-font-ui); font-size:inherit; font-weight:600; letter-spacing:.02em; user-select:all; }
+
+/* Edge draws its own "show password" eye; the field has its own button, so hide the browser's. */
+.feedback-password input::-ms-reveal,
+.feedback-password input::-ms-clear {
+  display: none;
+}
