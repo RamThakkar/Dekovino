@@ -1,3 +1,4 @@
+using Dekovino.BuildingBlocks.Abstractions.Privacy;
 using Dekovino.Billing.Application;
 using Dekovino.Billing.Application.Invoices;
 using Dekovino.Billing.Infrastructure.Persistence;
@@ -27,6 +28,7 @@ public static class BillingInfrastructureServiceCollectionExtensions
         });
 
         services.AddModuleDbContext<BillingDbContext>(configuration);
+        services.AddScoped<IPersonalDataSource, Privacy.BillingPersonalData>();
         services.AddScoped<IBillingUnitOfWork, BillingUnitOfWork>();
         services.AddScoped<IInvoiceNumbers, InvoiceNumbers>();
         services.AddHealthChecks().AddDbContextReadinessCheck<BillingDbContext>();

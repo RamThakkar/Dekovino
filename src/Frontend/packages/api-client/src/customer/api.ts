@@ -70,6 +70,7 @@ export function createCustomerApi(http: HttpClient) {
       designRequestSchema.parse(await http.put<unknown>(`/api/customer/design-requests/${enc(id)}/looks`, { looks })),
 
     sendFeedback: async (topic: string, note: string) => http.post<unknown>('/api/customer/requests/feedback', { topic, note }),
+    exportData: () => http.getBlob('/api/customer/requests/data/export'),
     requestData: async (kind: 'Copy' | 'Delete', note: string | null) => http.post<unknown>('/api/customer/requests/data', { kind, note }),
   };
 }
