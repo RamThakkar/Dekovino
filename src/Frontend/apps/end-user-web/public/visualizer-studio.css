@@ -84,3 +84,4 @@ body .visualizer-studio :is(.studio-favourite,.studio-tools>button,.studio-tools
 .studio-context > div { display:grid; gap:8px; min-width:0; }
 .studio-context label { line-height:16px; }
 @media(max-width:760px) { .studio-search-tools { grid-template-columns:minmax(0,1fr) 132px; } }
+@media(min-width:761px){.studio-surface-dock{transition:top .25s ease,bottom .25s ease}.studio-surface-dock.is-top{bottom:auto;top:164px}}
