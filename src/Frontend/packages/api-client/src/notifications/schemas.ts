@@ -87,7 +87,7 @@ export const deliverySummarySchema = z.object({
 });
 export type DeliverySummary = z.infer<typeof deliverySummarySchema>;
 
-/** DeliveryItemDto: one message in the monitor (the address is already masked by the API). */
+/** DeliveryItemDto: one message in the monitor (admins only; a long push token is shortened by the API). */
 export const deliveryItemSchema = z.object({
   id: z.guid(),
   noticeId: z.guid(),
