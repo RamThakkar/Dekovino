@@ -1,7 +1,7 @@
 # Pending work
 
 One place for everything still open. Update it whenever something is finished or added.
-Last updated: 12 Dec 2026 (after the release test).
+Last updated: 13 Dec 2026 (added Razorpay live payments and Firebase push).
 
 Legend: [ ] not done, [~] partly done, [x] done (kept for a short while so you can see what just moved)
 
@@ -33,6 +33,30 @@ None. Everything up to #109 is merged and deployed. See the release test report:
 - [ ] Self-service "change password" and "forgot password" for dealers, clients and designers (today they ask Admin).
 - [ ] Invoice email: PDF attached plus a download button. Decision needed.
 - [ ] Sample dealer account for testing (earlier declined). There is no dealer app screen; dealers sign in through the API only.
+
+## 3b. Go-live integrations (needed before real customers)
+
+### Razorpay live payments
+- [ ] Razorpay business account with KYC approved; get the **live** key id and key secret. Keep them in AWS Secrets Manager only, never in code, files or chat.
+- [ ] Webhook: register the staging/production webhook URL in the Razorpay dashboard and store its signing secret the same way.
+- [ ] Switch the payment gateway from test/mock to live in the staging settings (the Razorpay gateway already exists in the backend), then deploy.
+- [ ] Test in Razorpay **test mode** first (test cards, UPI, net banking): success, failure, user closes the window, duplicate payment, webhook arrives before/after the return page.
+- [ ] Check after a payment: payment status updates, order moves on, invoice is issued, Admin > Payments shows it, customer sees it in Orders.
+- [ ] Refunds and partial refunds: how they are started, status shown, reconciled in the Razorpay dashboard.
+- [ ] GST and invoice details (business name, GSTIN, address) confirmed by the client.
+- [ ] One small real payment and refund on production before launch; settlement and bank account confirmed.
+- [ ] Update `docs/guides/payments-and-messaging.md` with the live steps.
+
+### Firebase push notifications (FCM)
+- [ ] Firebase project created; service account key (JSON) stored in AWS Secrets Manager only.
+- [ ] Web push key (VAPID) and web app config for the storefront (and Client/Admin if they should get push).
+- [ ] Apps: ask permission politely, register the device token, remove it on sign-out; wording for consent agreed (see privacy owner question below).
+- [ ] Switch the push sender on in the Worker settings and deploy (today push is off, so "Log customer/dealer follow-up" sends nothing).
+- [ ] Test each message kind (order confirmed, direct order request, design ready, payment): arrives, opens the right screen, shows once.
+- [ ] Bad or expired tokens are removed automatically; failures show in System health > Messages (tokens are already shortened there).
+- [ ] Decide which kinds also stay on email, SMS or WhatsApp.
+
+Both need accounts and keys from your son or the business owner. Do staging first, then production.
 
 ## 4. System health follow-ups
 
