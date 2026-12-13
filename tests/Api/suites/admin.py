@@ -824,6 +824,7 @@ def _(t):
     r = t.status(t.post("/api/ordering/orders", "admin", body), 201)
     oid = r.field("summary", "id")
     t.check(r.field("summary", "status") == "Placed" and r.field("summary", "isQuotePending"), "placed, quote pending", r.json)
+    t.status(t.post(f"/api/ordering/orders/{oid}/status", "admin", {"status": "Confirmed", "note": "QA"}), 422)
     r = t.status(t.put(f"/api/ordering/orders/{oid}/quote", "admin", {"total": 2500}), 200)
     t.check(r.field("summary", "total") == 2500 and not r.field("summary", "isQuotePending"), "quoted", r.json)
     r = t.status(t.post(f"/api/ordering/orders/{oid}/status", "admin", {"status": "Confirmed", "note": "QA"}), 200)
