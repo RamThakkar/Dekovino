@@ -3,7 +3,7 @@ import { QueryState, useApi, useListPage, useSession } from "@dekovino/app-shell
 import { SelectControl } from "@dekovino/portal-kit/SelectControl"
 import { useState, type FormEvent } from "react"
 import { can } from "./permissions"
-import { AccessRestricted, ConfirmRemove, formatDate, Heading, InputError, ListPager, text, today, useHashPlace, useRun, type IconType } from "./shared"
+import { AccessRestricted, ConfirmRemove, formatDate, Heading, InputError, ListPager, text, today, useClearOnChange, useHashPlace, useRun, type IconType } from "./shared"
 import { InfoList, Pill, RecordRows, SplitDetail, SplitLayout, SplitList, SplitPlaceholder } from "./split"
 
 /**
@@ -18,6 +18,7 @@ export function DashboardAccessConsole({ Icon }: { Icon: IconType }) {
   const { run, error, setError } = useRun()
   const [editing, setEditing] = useState<DashboardGrant | "new" | null>(null)
   const [removing, setRemoving] = useState(false)
+  useClearOnChange(setError, editing, removing)
   const [status, setStatus] = useState("")
   const [formClient, setFormClient] = useState("")
   const place = useHashPlace("access", () => { setEditing(null); setRemoving(false); setError("") })
@@ -51,7 +52,7 @@ export function DashboardAccessConsole({ Icon }: { Icon: IconType }) {
 
   return <section className="shared-catalogue feedback-console">
     <Heading Icon={Icon} eyebrow="Admin / Clients" title="Dashboard access" description="Choose the dashboards a client can view and when access expires."
-      back={() => { if (editing) setEditing(null); else if (place.record) place.go(); else location.hash = "overview" }} backLabel={place.record || editing ? "Back to dashboard access" : "Back to dashboard"}
+      back={() => { if (editing) { setEditing(null); setError("") } else if (place.record) place.go(); else location.hash = "overview" }} backLabel={place.record || editing ? "Back to dashboard access" : "Back to dashboard"}
       action={!editing && !place.record && canAdd ? <button type="button" className="catalogue-button" onClick={() => { setEditing("new"); setFormClient(""); setError("") }}><Icon name="Plus" size={18} />Add dashboard grant</button> : undefined} />
     {error && <p role="alert" className="catalogue-error">{error}</p>}
     {editing ? <form className="feedback-panel feedback-grid" key={current?.id ?? "new"} noValidate onSubmit={event => void submit(event)}>

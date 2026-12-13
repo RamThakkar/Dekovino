@@ -30,7 +30,7 @@ import "@dekovino/portal-kit/feedback.css"
 import "./admin-console.css"
 import { useEffect, useState, type FormEvent } from "react"
 import { can } from "./permissions"
-import { AccessRestricted, BrandChips, ClientDirectory, Facts, InputError, ListPager, brandSummary, hashParams, list, optional, text, today, useClientBrands, useRun, type IconType } from "./shared"
+import { AccessRestricted, BrandChips, ClientDirectory, Facts, InputError, ListPager, brandSummary, hashParams, list, optional, text, today, useClientBrands, useRun, type IconType, useClearOnChange } from "./shared"
 
 type Kind = "clients" | "dealers"
 type Detail = ClientDetail | DealerDetail
@@ -95,6 +95,7 @@ export function PartnerConsole({ kind, Icon, area = "Admin", onboard = false }: 
   const [clientId, setClientId] = useState(() => hashParams().get("client") ?? "")
   const [selected, setSelected] = useState(() => hashParams().get("record") ?? "")
   const [editing, setEditing] = useState<Detail | "new" | null>(onboard ? "new" : null)
+  useClearOnChange(setError, selected, editing)
   const [statusLabel, setStatusLabel] = useState("all")
   const [action, setAction] = useState<Action>("")
 

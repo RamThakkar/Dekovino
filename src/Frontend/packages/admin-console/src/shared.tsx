@@ -1,6 +1,7 @@
 import { catalogueKeys, useClients, type Brand } from "@dekovino/api-client"
 import { useQueries } from "@tanstack/react-query"
 import { QueryState, formError, useApi, useListPage, useNotify, type ListPage, useTransient } from "@dekovino/app-shell"
+export { useClearOnChange } from "@dekovino/app-shell"
 import { Pagination } from "@dekovino/portal-kit/Pagination"
 import { ModuleTitle } from "@dekovino/portal-kit/ModuleTitle"
 import "@dekovino/portal-kit/catalogue-console.css"

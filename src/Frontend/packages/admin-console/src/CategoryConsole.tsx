@@ -7,7 +7,7 @@ import "@dekovino/portal-kit/feedback.css"
 import { useState, type FormEvent } from "react"
 import "./admin-console.css"
 import { can } from "./permissions"
-import { AccessRestricted, InputError, optional, text, useRun, type IconType } from "./shared"
+import { AccessRestricted, InputError, optional, text, useRun, type IconType, useClearOnChange } from "./shared"
 
 /**
  * Product categories on the API: list (inactive ones too), add, rename, reorder, and switch
@@ -22,6 +22,7 @@ export function CategoryConsole({ Icon }: { Icon: IconType }) {
   const canEdit = can(user, "Categories", "Edit")
   const { run, error, setError } = useRun()
   const [editing, setEditing] = useState<Category | "new" | null>(null)
+  useClearOnChange(setError, editing)
   const categories = useCategories(api.catalogue, true)
   const save = useCatalogueMutation(({ form, previous }: { form: FormData; previous: Category | null }) => {
     const sortOrder = Number(text(form, "sortOrder") || "0")

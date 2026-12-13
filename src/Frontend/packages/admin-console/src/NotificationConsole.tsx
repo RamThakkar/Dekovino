@@ -3,7 +3,7 @@ import { QueryState, useApi, useListPage, useSession } from "@dekovino/app-shell
 import { SelectControl } from "@dekovino/portal-kit/SelectControl"
 import { useState, type FormEvent } from "react"
 import { can } from "./permissions"
-import { AccessRestricted, Facts, Heading, InputError, ListPager, optional, Status, text, useHashPlace, useRun, type IconType } from "./shared"
+import { AccessRestricted, Facts, Heading, InputError, ListPager, optional, Status, text, useClearOnChange, useHashPlace, useRun, type IconType } from "./shared"
 import { Pill } from "./split"
 
 const recipients: RecipientKind[] = ["Admin", "Client", "Dealer", "Designer", "Customer"]
@@ -22,6 +22,7 @@ export function NotificationConsole({ Icon }: { Icon: IconType }) {
   const canAdd = can(user, "Notifications", "Add")
   const { run, error, setError } = useRun()
   const [adding, setAdding] = useState(false)
+  useClearOnChange(setError, adding)
   const [recipient, setRecipient] = useState("")
   const [kind, setKind] = useState("")
   const place = useHashPlace("notifications", () => { setAdding(false); setError("") })
@@ -50,7 +51,7 @@ export function NotificationConsole({ Icon }: { Icon: IconType }) {
 
   return <section className="shared-catalogue feedback-console">
     <Heading Icon={Icon} eyebrow="Admin workspace" title="Notifications" description="Review order alerts and follow-up requests recorded in this workspace."
-      back={() => { if (adding) setAdding(false); else if (place.record) place.go(); else location.hash = "overview" }} backLabel={adding || place.record ? "Back to notifications" : "Back to dashboard"}
+      back={() => { if (adding) { setAdding(false); setError("") } else if (place.record) place.go(); else location.hash = "overview" }} backLabel={adding || place.record ? "Back to notifications" : "Back to dashboard"}
       action={!adding && !place.record && canAdd ? <button type="button" className="catalogue-button" onClick={() => { setAdding(true); setError("") }}><Icon name="Plus" size={18} />Log a request</button> : undefined} />
     {error && <p role="alert" className="catalogue-error">{error}</p>}
     {adding ? <form className="feedback-panel feedback-grid" noValidate onSubmit={event => void submit(event)}>

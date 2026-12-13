@@ -22,7 +22,7 @@ import { useState, type FormEvent } from "react"
 import "./admin-console.css"
 import { can } from "./permissions"
 import { BrandDirectory, CategoryDirectory, ImportProducts, ProductLibrary, useProductPlace } from "./ProductLibrary"
-import { AccessRestricted, ClientDirectory, ConfirmRemove, Facts, formatDate, InputError, list, optional, text, useRun, type IconType } from "./shared"
+import { AccessRestricted, ClientDirectory, ConfirmRemove, Facts, formatDate, InputError, list, optional, text, useRun, type IconType, useClearOnChange } from "./shared"
 
 export interface ProductConsoleProps {
   Icon: IconType
@@ -51,6 +51,7 @@ export function ProductConsole({ Icon, area = "Admin" }: ProductConsoleProps) {
   const [editing, setEditing] = useState<Product | "new" | null>(null)
   const [importing, setImporting] = useState(false)
   const [removing, setRemoving] = useState(false)
+  useClearOnChange(setError, editing, importing, removing)
   const place = useProductPlace(() => { setEditing(null); setImporting(false); setRemoving(false); setError("") })
 
   const client = useClient(api.partners, place.client || undefined)

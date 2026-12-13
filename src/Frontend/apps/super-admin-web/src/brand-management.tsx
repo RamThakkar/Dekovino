@@ -8,7 +8,7 @@ import {
   type Brand,
 } from "@dekovino/api-client"
 import { can, useClientBrands } from "@dekovino/admin-console"
-import { FILE_RULES, QueryState, fileProblem, formError, useApi, useListPage, useNotify, useSession, useTransient } from "@dekovino/app-shell"
+import { FILE_RULES, QueryState, fileProblem, formError, useApi, useListPage, useNotify, useSession, useTransient, useClearOnChange } from "@dekovino/app-shell"
 import { Pagination } from "@dekovino/portal-kit/Pagination"
 import { LocalIcon } from "@dekovino/portal-kit/LocalIcon"
 import { ModuleTitle } from "@dekovino/portal-kit/ModuleTitle"
@@ -47,6 +47,7 @@ export function BrandManagement() {
   const viewer = usePdfViewer()
   const [adding, setAdding] = useState(false)
   const [error, setError] = useTransient("", 10000)
+  useClearOnChange(setError, adding)
   const [renewId, setRenewId] = useState("")
   const [renewDate, setRenewDate] = useState("")
   const [thumbnail, setThumbnail] = useState<File | null>(null)

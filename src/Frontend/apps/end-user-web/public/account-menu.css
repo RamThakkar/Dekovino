@@ -17,7 +17,7 @@
 .account-preview-info{margin:0 0 12px;font-size:12px;color:var(--ds-color-muted)}.account-preview-info>summary{padding:8px 0;min-height:32px;cursor:pointer}.account-preview-info>p{margin:4px 0 12px;font-size:12px;line-height:1.5}
 
 /* Customer saved-item access and personal hub. */
-@media(min-width:821px){.site-header .header-tools>a[href="#saved"],.site-header .header-tools>a[href="#notifications"]{display:inline-flex}}
+@media(min-width:821px){.site-header .header-tools>a[href="#saved"],.site-header .header-tools>a[href="#notifications"]{display:inline-grid}}
 @media(min-width:1101px) and (max-width:1340px){.site-header .header-main{flex-wrap:wrap;padding-block:12px;gap:8px}.site-header .main-nav{order:3;width:100%;justify-content:center}.site-header .header-tools{margin-left:auto}}
 .my-space{max-width:1120px}
 .my-space .space-intro{margin:16px 0 0;max-width:65ch}
