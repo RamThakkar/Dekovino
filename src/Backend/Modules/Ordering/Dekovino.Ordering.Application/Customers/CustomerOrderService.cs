@@ -144,12 +144,15 @@ public sealed class CustomerOrderService
 
     private async Task<PaymentQuoteDto> QuoteAsync(Order order, string? promoCode, CancellationToken cancellationToken)
     {
-        if (order.Status != OrderStatus.Confirmed || order.Total is not { } total || order.ConfirmedQuantity is not { } quantity)
+        if (order.Status != OrderStatus.Confirmed || order.Total is not { } total)
         {
             throw new ConflictException(
                 order.IsPaid ? "This order is already paid." : "The order can be paid once the dealer or company confirms it.",
                 OrderingErrors.NotPayable);
         }
+
+        // Orders confirmed by a plain status change have no confirmed quantity: the ordered quantity applies.
+        var quantity = order.ConfirmedQuantity ?? order.Item.Quantity;
 
         var offers = await _promoCodes.ForProductAsync(order.ClientId, order.Item.ProductId, cancellationToken).ConfigureAwait(false);
         PromoDiscount? discount = null;
