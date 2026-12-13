@@ -141,7 +141,7 @@ test("ADM-UI-009 A client account is turned away from the admin app", async () =
 
   const errorPage = page.frameLocator('iframe[title="Some rooms stay private."]')
   await expect(errorPage.getByRole("heading", { name: "Some rooms stay private." })).toBeVisible()
-  await errorPage.getByRole("button", { name: "Sign In with Another Account" }).click()
+  await errorPage.getByRole("link", { name: "Sign In with Another Account" }).click()
   await expect(signInHeading()).toBeVisible()
 })
 
