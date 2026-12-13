@@ -293,6 +293,13 @@ public sealed class Order : AuditableAggregate, ITenantOwned
             throw new DomainException($"The note must be {NoteMaxLength} characters or fewer.", OrderingErrors.TooLong);
         }
 
+        if (to == OrderStatus.Confirmed)
+        {
+            // Confirmed through a plain status change (not "Confirm availability"): the customer must still
+            // be able to pay, so the whole ordered quantity counts as confirmed.
+            ConfirmedQuantity ??= Item.Quantity;
+        }
+
         _history.Add(new OrderStatusChange(Status, to, now, by, trimmed));
         Status = to;
         StatusChangedAtUtc = now;
