@@ -50,7 +50,7 @@ export function NotificationConsole({ Icon }: { Icon: IconType }) {
 
   return <section className="shared-catalogue feedback-console">
     <Heading Icon={Icon} eyebrow="Admin workspace" title="Notifications" description="Review order alerts and follow-up requests recorded in this workspace."
-      back={() => { if (adding) setAdding(false); else if (place.record) place.go(); else location.hash = "overview" }} backLabel={adding || place.record ? "Back to notifications" : "Back to dashboard"}
+      back={() => { if (adding) { setAdding(false); setError("") } else if (place.record) place.go(); else location.hash = "overview" }} backLabel={adding || place.record ? "Back to notifications" : "Back to dashboard"}
       action={!adding && !place.record && canAdd ? <button type="button" className="catalogue-button" onClick={() => { setAdding(true); setError("") }}><Icon name="Plus" size={18} />Log a request</button> : undefined} />
     {error && <p role="alert" className="catalogue-error">{error}</p>}
     {adding ? <form className="feedback-panel feedback-grid" noValidate onSubmit={event => void submit(event)}>

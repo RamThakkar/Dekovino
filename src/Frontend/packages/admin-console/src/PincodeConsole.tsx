@@ -44,7 +44,7 @@ export function PincodeConsole({ Icon }: { Icon: IconType }) {
 
   return <section className="shared-catalogue feedback-console">
     <Heading Icon={Icon} eyebrow="Admin / Platform" title="Pincodes" description="Where the storefront delivers. Switch a pincode off to stop orders to it."
-      back={() => { if (adding) setAdding(false); else location.hash = "overview" }} backLabel={adding ? "Back to pincodes" : "Back to dashboard"}
+      back={() => { if (adding) { setAdding(false); setError("") } else location.hash = "overview" }} backLabel={adding ? "Back to pincodes" : "Back to dashboard"}
       action={!adding && canAdd ? <button type="button" className="catalogue-button" onClick={() => { setAdding(true); setError("") }}><Icon name="Plus" size={18} />Add pincode</button> : undefined} />
     {error && <p role="alert" className="catalogue-error">{error}</p>}
     {adding ? <form className="feedback-panel feedback-grid" noValidate onSubmit={event => void submit(event)}>

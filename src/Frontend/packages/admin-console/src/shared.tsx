@@ -32,6 +32,13 @@ export type RunResult<T> = { ok: true; value: T } | { ok: false }
 export function useRun() {
   const notify = useNotify()
   const [error, setError] = useTransient("", 10000)
+  // A message belongs to the screen it came from: leaving by link, back or reload clears it.
+  useEffect(() => {
+    const clear = () => setError("")
+    addEventListener("hashchange", clear)
+    addEventListener("popstate", clear)
+    return () => { removeEventListener("hashchange", clear); removeEventListener("popstate", clear) }
+  }, [setError])
   async function run<T>(work: () => Promise<T>, done: (result: T) => string): Promise<RunResult<T>> {
     setError("")
     try {

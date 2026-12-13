@@ -224,6 +224,17 @@ describe("People", () => {
     ])
   })
 
+  it("clears a form error when the user goes back to the list", async () => {
+    backend()
+    const { user } = renderInApp(<DesignerConsole Icon={Icon} />, signedIn)
+
+    await user.click(await screen.findByRole("button", { name: "Add designer" }))
+    await user.click(screen.getByRole("button", { name: "Save designer" }))
+    expect(await screen.findByText("Enter the designer's name and employee ID.")).toBeInTheDocument()
+    await user.click(screen.getByRole("button", { name: "Back to designers" }))
+    expect(screen.queryByText("Enter the designer's name and employee ID.")).not.toBeInTheDocument()
+  })
+
   it("grants a client user a dashboard until a date", async () => {
     const calls = backend()
     const { user } = renderInApp(<DashboardAccessConsole Icon={Icon} />, signedIn)

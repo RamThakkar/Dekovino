@@ -55,7 +55,7 @@ export function DesignerConsole({ Icon }: { Icon: IconType }) {
 
   return <section className="shared-catalogue feedback-console">
     <Heading Icon={Icon} eyebrow="Admin / Users" title="Designer access" description="Add designers and choose which work areas they can access."
-      back={() => { if (editing) setEditing(null); else if (place.record) place.go(); else location.hash = "overview" }} backLabel={place.record || editing ? "Back to designers" : "Back to dashboard"}
+      back={() => { if (editing) { setEditing(null); setError("") } else if (place.record) place.go(); else location.hash = "overview" }} backLabel={place.record || editing ? "Back to designers" : "Back to dashboard"}
       action={!editing && !place.record && canAdd ? <button type="button" className="catalogue-button" onClick={() => { setEditing("new"); setError("") }}><Icon name="Plus" size={18} />Add designer</button> : undefined} />
     {error && <p role="alert" className="catalogue-error">{error}</p>}
     {editing ? <form className="feedback-panel feedback-grid" key={current?.id ?? "new"} noValidate onSubmit={event => void submit(event)}>
