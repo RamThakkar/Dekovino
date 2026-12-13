@@ -1,4 +1,5 @@
 import { SEARCH_DELAY_MS, SEARCH_MAX_LENGTH, describeError } from "@dekovino/app-shell"
+import { ApiError } from "@dekovino/api-client"
 import { LocalIcon } from "@dekovino/portal-kit/LocalIcon"
 import { useEffect, useRef, useState, type ChangeEvent, type ComponentProps, type FormEvent, type ReactNode } from "react"
 
@@ -148,7 +149,9 @@ export function EmptyPage({ title, body, href, action = "Continue" }: { title: s
 /** A page whose data failed to load: the reason and a way to try again. */
 export function LoadError({ error, retry }: { error: unknown; retry: () => void }) {
   const { message, reference } = describeError(error)
-  return <div className="empty" role="alert"><Icon name="CircleAlert" size={30} /><h2>Something went wrong.</h2><p>{message}{reference ? ` Reference: ${reference}` : ""}</p><button type="button" className="btn-outline" onClick={retry}>Try again</button></div>
+  const status = error instanceof ApiError ? error.status : 0
+  const heading = status === 404 ? "We couldn't find that." : status === 409 || status === 422 ? "Not available right now." : "Something went wrong."
+  return <div className="empty" role="alert"><Icon name="CircleAlert" size={30} /><h2>{heading}</h2><p>{message}{reference ? ` Reference: ${reference}` : ""}</p><button type="button" className="btn-outline" onClick={retry}>Try again</button></div>
 }
 
 export function Empty({ icon, title, body, children }: { icon: string; title: string; body: string; children?: ReactNode }) {

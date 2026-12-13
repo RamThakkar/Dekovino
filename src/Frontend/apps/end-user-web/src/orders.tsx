@@ -281,7 +281,7 @@ export function OrderPage({ place }: { place: Place }) {
         <ol className="timeline">{steps.map((step, index) => {
           const done = reached >= index
           const at = when(step.status)
-          return <li key={step.status} className={done ? "done" : ""}><span className="timeline-mark"><Icon name={done ? "Check" : "Circle"} size={18} /></span><div><strong>{step.label}</strong><p>{step.status === "Confirmed" && o.confirmedQuantity !== null ? `Confirmed ${o.confirmedQuantity} sheets · delivery in ${o.deliveryDays} days${at ? ` · ${day(at)}` : ""}` : at && done ? day(at) : "Pending"}</p></div></li>
+          return <li key={step.status} className={done ? "done" : ""}><span className="timeline-mark"><Icon name={done ? "Check" : "Circle"} size={18} /></span><div><strong>{step.label}</strong><p>{step.status === "Confirmed" && o.confirmedQuantity !== null ? `Confirmed ${o.confirmedQuantity} sheets${o.deliveryDays !== null ? ` · delivery in ${o.deliveryDays} days` : ""}${at ? ` · ${day(at)}` : ""}` : at && done ? day(at) : "Pending"}</p></div></li>
         })}</ol>
         <h3>Design</h3>
         <p><a className="text-link" href={`#product/${o.productId}`}>{o.productName}</a> · {o.designCode}{o.brandName ? ` · ${o.brandName}` : ""}{o.finish ? ` · ${o.finish}` : ""}<br />Requested {o.quantity} sheets{o.confirmedQuantity !== null ? ` · Confirmed ${o.confirmedQuantity} sheets` : ""}</p>

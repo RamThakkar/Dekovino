@@ -274,7 +274,7 @@ public sealed class Order : AuditableAggregate, ITenantOwned
         ChangeStatus(OrderStatus.Delivered, now, by, "Delivery challan uploaded.");
     }
 
-    /// <summary>Moves the order forward (steps may be skipped, never reversed). Payment needs a quote.</summary>
+    /// <summary>Moves the order forward (steps may be skipped, never reversed). Confirming or paying needs a quote.</summary>
     public void ChangeStatus(OrderStatus to, DateTimeOffset now, string? by, string? note)
     {
         if (!Enum.IsDefined(to) || to <= Status)
@@ -282,9 +282,9 @@ public sealed class Order : AuditableAggregate, ITenantOwned
             throw new DomainException($"An order can only move forward from {Status}.", OrderingErrors.StatusBackwards);
         }
 
-        if (to >= OrderStatus.PaymentDone && Total is null)
+        if (to >= OrderStatus.Confirmed && Total is null)
         {
-            throw new DomainException("Set the quoted total before recording payment.", OrderingErrors.QuoteRequired);
+            throw new DomainException("Set the quoted total before confirming the order or recording payment.", OrderingErrors.QuoteRequired);
         }
 
         var trimmed = string.IsNullOrWhiteSpace(note) ? null : note.Trim();
