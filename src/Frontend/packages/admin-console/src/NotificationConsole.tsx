@@ -3,7 +3,7 @@ import { QueryState, useApi, useListPage, useSession } from "@dekovino/app-shell
 import { SelectControl } from "@dekovino/portal-kit/SelectControl"
 import { useState, type FormEvent } from "react"
 import { can } from "./permissions"
-import { AccessRestricted, Facts, Heading, InputError, ListPager, optional, Status, text, useHashPlace, useRun, type IconType } from "./shared"
+import { AccessRestricted, Facts, Heading, InputError, ListPager, optional, Status, text, useClearOnChange, useHashPlace, useRun, type IconType } from "./shared"
 import { Pill } from "./split"
 
 const recipients: RecipientKind[] = ["Admin", "Client", "Dealer", "Designer", "Customer"]
@@ -22,6 +22,7 @@ export function NotificationConsole({ Icon }: { Icon: IconType }) {
   const canAdd = can(user, "Notifications", "Add")
   const { run, error, setError } = useRun()
   const [adding, setAdding] = useState(false)
+  useClearOnChange(setError, adding)
   const [recipient, setRecipient] = useState("")
   const [kind, setKind] = useState("")
   const place = useHashPlace("notifications", () => { setAdding(false); setError("") })

@@ -22,7 +22,7 @@ import "@dekovino/portal-kit/record-toolbar.css"
 import { useState, type FormEvent } from "react"
 import "./admin-console.css"
 import { can } from "./permissions"
-import { AccessRestricted, ConfirmRemove, Facts, formatDate, InputError, ListPager, optional, text, today, useHashPlace, useRun, type IconType } from "./shared"
+import { AccessRestricted, ConfirmRemove, Facts, formatDate, InputError, ListPager, optional, text, today, useClearOnChange, useHashPlace, useRun, type IconType } from "./shared"
 
 export interface PromotionConsoleProps {
   kind: PromotionKind
@@ -55,6 +55,7 @@ export function PromotionConsole({ kind, Icon, area = "Admin", section }: Promot
   const { run, error, setError } = useRun()
   const [editing, setEditing] = useState<Promotion | "new" | null>(null)
   const [removing, setRemoving] = useState(false)
+  useClearOnChange(setError, editing, removing)
   const [status, setStatus] = useState("")
   const [clientId, setClientId] = useState("")
   const place = useHashPlace(section ?? labels.section, () => { setEditing(null); setRemoving(false); setError("") })

@@ -4,7 +4,7 @@ import { FeedbackTable } from "@dekovino/portal-kit/FeedbackTable"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { useState, type FormEvent } from "react"
 import { can } from "./permissions"
-import { AccessRestricted, ConfirmRemove, Filters, Heading, InputError, ListPager, Status, text, useRun, type IconType } from "./shared"
+import { AccessRestricted, ConfirmRemove, Filters, Heading, InputError, ListPager, Status, text, useRun, type IconType, useClearOnChange } from "./shared"
 
 /**
  * Serviceable pincodes on the API: where the storefront delivers. Register a pincode with its
@@ -19,6 +19,7 @@ export function PincodeConsole({ Icon }: { Icon: IconType }) {
   const { run, error, setError } = useRun()
   const [adding, setAdding] = useState(false)
   const [removing, setRemoving] = useState("")
+  useClearOnChange(setError, adding, removing)
   const [serviceableOnly, setServiceableOnly] = useState(false)
   const listPage = useListPage({ resetOn: [serviceableOnly] })
   const pincodes = useSearchPincodes(api.pincodes, { search: listPage.search, ...listPage.page, ...(serviceableOnly ? { serviceableOnly } : {}) })

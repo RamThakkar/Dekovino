@@ -5,7 +5,7 @@ import { PasswordInput } from "@dekovino/portal-kit/PasswordInput"
 import { SelectControl } from "@dekovino/portal-kit/SelectControl"
 import { useState, type FormEvent } from "react"
 import { can } from "./permissions"
-import { AccessRestricted, BrandChips, ConfirmRemove, Facts, Heading, InputError, ListPager, Status, text, useHashPlace, useRun, type IconType } from "./shared"
+import { AccessRestricted, BrandChips, ConfirmRemove, Facts, Heading, InputError, ListPager, Status, text, useClearOnChange, useHashPlace, useRun, type IconType } from "./shared"
 import { SplitList } from "./split"
 
 type Matrix = Record<string, { view: boolean; add: boolean; edit: boolean }>
@@ -29,6 +29,7 @@ export function UserConsole({ Icon }: { Icon: IconType }) {
   const [editing, setEditing] = useState<ManagedUser | "new" | null>(null)
   const [role, setRole] = useState("")
   const [confirming, setConfirming] = useState<"deactivate" | "delete" | null>(null)
+  useClearOnChange(setError, editing, confirming)
   const place = useHashPlace("users", () => { setEditing(null); setConfirming(null); setError("") })
   const options = useUserOptions(api.people)
   const listPage = useListPage({ resetOn: [role] })

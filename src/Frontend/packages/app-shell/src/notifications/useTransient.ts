@@ -44,3 +44,15 @@ export function useTransient<T>(initial: T, ms = 8000): [T, (value: T) => void] 
 
   return [value, set];
 }
+
+/**
+ * Clears a message (`setMessage('')`) whenever one of the screen's views changes (a form opens or
+ * closes, a sheet is dismissed, another record is picked), so an error never follows the person
+ * to a screen it didn't come from. Moving to another address already clears it (useTransient).
+ */
+export function useClearOnChange(setMessage: (value: '') => void, ...views: unknown[]): void {
+  useEffect(() => {
+    setMessage('');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, views);
+}

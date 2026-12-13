@@ -3,7 +3,7 @@ import { QueryState, isEmail, isPhone, passwordProblem, useApi, useListPage, use
 import { PasswordInput } from "@dekovino/portal-kit/PasswordInput"
 import { useState, type FormEvent } from "react"
 import { can } from "./permissions"
-import { AccessRestricted, ConfirmRemove, Heading, InputError, ListPager, optional, text, useHashPlace, useRun, type IconType } from "./shared"
+import { AccessRestricted, ConfirmRemove, Heading, InputError, ListPager, optional, text, useClearOnChange, useHashPlace, useRun, type IconType } from "./shared"
 import { InfoList, Pill, RecordRows, SplitDetail, SplitLayout, SplitList, SplitPlaceholder } from "./split"
 
 /**
@@ -18,6 +18,7 @@ export function DesignerConsole({ Icon }: { Icon: IconType }) {
   const { run, error, setError } = useRun()
   const [editing, setEditing] = useState<Designer | "new" | null>(null)
   const [removing, setRemoving] = useState(false)
+  useClearOnChange(setError, editing, removing)
   const place = useHashPlace("designers", () => { setEditing(null); setRemoving(false); setError("") })
   const areas = useWorkAreas(api.people)
   const listPage = useListPage({ resetOn: [] })

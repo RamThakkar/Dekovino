@@ -9,7 +9,7 @@ import "@dekovino/portal-kit/record-toolbar.css"
 import { useState, type FormEvent } from "react"
 import "./admin-console.css"
 import { can } from "./permissions"
-import { AccessRestricted, ConfirmRemove, formatDate, InputError, ListPager, optional, text, today, useHashPlace, useRun, type IconType } from "./shared"
+import { AccessRestricted, ConfirmRemove, formatDate, InputError, ListPager, optional, text, today, useClearOnChange, useHashPlace, useRun, type IconType } from "./shared"
 
 export interface BannerConsoleProps {
   Icon: IconType
@@ -34,6 +34,7 @@ export function BannerConsole({ Icon, area = "Admin" }: BannerConsoleProps) {
   const { run, error, setError } = useRun()
   const [editing, setEditing] = useState<Banner | "new" | null>(null)
   const [removing, setRemoving] = useState(false)
+  useClearOnChange(setError, editing, removing)
   const [status, setStatus] = useState("")
   const place = useHashPlace("banners", () => { setEditing(null); setRemoving(false); setError("") })
   const listPage = useListPage({ resetOn: [status] })

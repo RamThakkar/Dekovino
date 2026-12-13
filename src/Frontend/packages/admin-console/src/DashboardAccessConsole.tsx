@@ -3,7 +3,7 @@ import { QueryState, useApi, useListPage, useSession } from "@dekovino/app-shell
 import { SelectControl } from "@dekovino/portal-kit/SelectControl"
 import { useState, type FormEvent } from "react"
 import { can } from "./permissions"
-import { AccessRestricted, ConfirmRemove, formatDate, Heading, InputError, ListPager, text, today, useHashPlace, useRun, type IconType } from "./shared"
+import { AccessRestricted, ConfirmRemove, formatDate, Heading, InputError, ListPager, text, today, useClearOnChange, useHashPlace, useRun, type IconType } from "./shared"
 import { InfoList, Pill, RecordRows, SplitDetail, SplitLayout, SplitList, SplitPlaceholder } from "./split"
 
 /**
@@ -18,6 +18,7 @@ export function DashboardAccessConsole({ Icon }: { Icon: IconType }) {
   const { run, error, setError } = useRun()
   const [editing, setEditing] = useState<DashboardGrant | "new" | null>(null)
   const [removing, setRemoving] = useState(false)
+  useClearOnChange(setError, editing, removing)
   const [status, setStatus] = useState("")
   const [formClient, setFormClient] = useState("")
   const place = useHashPlace("access", () => { setEditing(null); setRemoving(false); setError("") })

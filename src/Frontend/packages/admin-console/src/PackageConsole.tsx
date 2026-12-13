@@ -8,7 +8,7 @@ import "@dekovino/portal-kit/record-toolbar.css"
 import { useState, type FormEvent } from "react"
 import "./admin-console.css"
 import { can } from "./permissions"
-import { AccessRestricted, ConfirmRemove, InputError, ListPager, optional, text, useHashPlace, useRun, type IconType } from "./shared"
+import { AccessRestricted, ConfirmRemove, InputError, ListPager, optional, text, useClearOnChange, useHashPlace, useRun, type IconType } from "./shared"
 import { InfoList, Pill, RecordRows, SplitDetail, SplitLayout, SplitList, SplitPlaceholder } from "./split"
 
 export const packagePrice = (item: Package) => item.price.toLocaleString("en-IN", { style: "currency", currency: item.currency, minimumFractionDigits: 0, maximumFractionDigits: 2 })
@@ -26,6 +26,7 @@ export function PackageConsole({ Icon }: { Icon: IconType }) {
   const { run, error, setError } = useRun()
   const [editing, setEditing] = useState<Package | "new" | null>(null)
   const [removing, setRemoving] = useState(false)
+  useClearOnChange(setError, editing, removing)
   const [active, setActive] = useState("")
   const place = useHashPlace("packages", () => { setEditing(null); setRemoving(false); setError("") })
   const listPage = useListPage({ resetOn: [active] })

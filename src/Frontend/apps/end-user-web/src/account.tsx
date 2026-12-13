@@ -2,7 +2,7 @@ import {
   useAcknowledgeNotification, useCustomerDesignRequests, useCustomerEnquiries, useCustomerMutation, useCustomerOrders, useMyNotifications, usePackagePurchases, useStorePackages, useWishlist,
   type CustomerAddress, type DesignRequest, type Enquiry, type Package, type TaxInvoiceInput, type WishlistItem,
 } from "@dekovino/api-client"
-import { FILE_RULES, fieldError, fileProblem, formError, isEmail, isPincode, useApi, useNotify, useListPage, useTransient } from "@dekovino/app-shell"
+import { FILE_RULES, fieldError, fileProblem, formError, isEmail, isPincode, useApi, useNotify, useListPage, useTransient, useClearOnChange } from "@dekovino/app-shell"
 import { Pagination } from "@dekovino/portal-kit/Pagination"
 import { useState, type FormEvent } from "react"
 import { useCustomer } from "./customer"
@@ -122,6 +122,7 @@ export function AccountDetails() {
   const profile = customer.profile
   const [error, setError] = useTransient("", 10000)
   const [editing, setEditing] = useState<CustomerAddress | "new" | null>(null)
+  useClearOnChange(setError, editing)
   const [dataRequest, setDataRequest] = useState<"Copy" | "Delete" | null>(null)
   const [confirmText, setConfirmText] = useState("")
   const [downloading, setDownloading] = useState(false)
