@@ -284,8 +284,9 @@ describe("Customer storefront", () => {
   it("shows the 404 page for an address that isn't a page", async () => {
     backend()
     open("#no-such-page")
-    expect(await screen.findByRole("heading", { name: "Looks like you opened the wrong door." })).toBeInTheDocument()
-    expect(screen.getByRole("link", { name: /Back to Homepage/ })).toHaveAttribute("href", "#home")
+    const frame = await screen.findByTitle("This page has moved out.")
+    expect(frame.getAttribute("src")).toContain("/errors/404-")
+    expect(frame.getAttribute("src")).toContain("label=Back+to+Homepage")
     expect(screen.getByRole("link", { name: "Browse Catalogues" })).toHaveAttribute("href", "#catalogues")
   })
 

@@ -51,4 +51,22 @@ public static class PhoneNumber
         var digits = new string(trimmed.Where(char.IsAsciiDigit).ToArray());
         return trimmed.StartsWith('+') ? "+" + digits : digits;
     }
+
+    /// <summary>
+    /// Every way the same Indian number may be stored: the 10 digits, with <c>+91</c>, <c>91</c> or <c>0</c> in front.
+    /// A number that isn't one of these comes back alone. Use to find a person whichever way the number was typed.
+    /// </summary>
+    public static string[] Variants(string normalized)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(normalized);
+        var digits = new string(normalized.Where(char.IsAsciiDigit).ToArray());
+        var local = digits.Length switch
+        {
+            10 => digits,
+            11 when digits[0] == '0' => digits[1..],
+            12 when digits.StartsWith("91", StringComparison.Ordinal) => digits[2..],
+            _ => null,
+        };
+        return local is null ? [normalized] : [local, "+91" + local, "91" + local, "0" + local];
+    }
 }

@@ -175,6 +175,16 @@ def _(t):
     t.check(r.field("isNewCustomer") is False, "the customer is recognised", r.json)
 
 
+@S.case("The same mobile typed another way is the same customer", priority=P2, needs=("customer_mobile",),
+        expected="200 with isNewCustomer = false (no second account for the same person)")
+def _(t):
+    digits = "".join(ch for ch in t.ctx.customer_mobile if ch.isdigit())[-10:]
+    other = digits if t.ctx.customer_mobile.startswith("+") else "+91" + digits
+    t.status(t.post("/api/customer/auth/code", body={"mobile": other}), 200)
+    r = t.status(t.post("/api/customer/auth/verify", body={"mobile": other, "code": t.config["customerOtpCode"]}), 200)
+    t.check(r.field("isNewCustomer") is False, "the existing customer is found, not a new one made", r.json)
+
+
 @S.case("The customer token carries only customer permissions", kind=SECURITY, priority=P1, needs=("tokens",),
         expected="/me lists the Customer role and EndUser.* permissions, no SuperAdmin.* ones")
 def _(t):

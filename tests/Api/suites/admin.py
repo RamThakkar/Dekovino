@@ -830,6 +830,8 @@ def _(t):
     r = t.status(t.post(f"/api/ordering/orders/{oid}/status", "admin", {"status": "Confirmed", "note": "QA"}), 200)
     t.check(r.field("summary", "status") == "Confirmed" and r.field("history"), "confirmed with history", r.json)
     t.check(r.field("summary", "confirmedQuantity") == 5, "a plain status change to Confirmed counts the ordered quantity, so the customer can pay", r.json)
+    t.status(t.post(f"/api/ordering/orders/{oid}/status", "admin", {"status": "Delivered", "note": "QA skip"}), 422)
+    t.status(t.post(f"/api/ordering/orders/{oid}/status", "admin", {"status": "OutForDelivery", "note": "QA skip"}), 422)
     r = t.post(f"/api/ordering/orders/{oid}/status", "admin", {"status": "Placed", "note": "QA back"})
     t.check(r.status in (409, 422), "an order can't move backwards", r.json)
     listed = t.status(t.get(f"/api/ordering/orders?clientId={t.ctx.qa_client['id']}&status=Confirmed", "admin"), 200)

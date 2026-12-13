@@ -9,6 +9,10 @@
     "./vite": {
       "types": "./vite-app.d.ts",
       "default": "./vite-app.js"
+    },
+    "./vite-error-pages": {
+      "types": "./vite-error-pages.d.ts",
+      "default": "./vite-error-pages.js"
     }
   }
 }
