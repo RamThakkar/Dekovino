@@ -1,14 +1,15 @@
 # Error pages (client design)
 
-The 403, 404, 500 and 503 pages, the tab icon (`favicon.ico`) and their assets.
+One page per code, in a light and a dark version: 400, 401, 403, 404, 408, 409, 429, 500, 502,
+503 and 504 (`<code>-light.html`, `<code>-dark.html`), each a self-contained page of the client.
 
-- **The server** (Caddy, `deploy/starter/Caddyfile`) shows these HTML pages for its own
-  errors: an address that doesn't exist (404), or the API unreachable (503). The site build
-  (`scripts/build-demo-bundle.mjs`) copies this folder to `/errors/`.
-- **The apps** show the same design from React (`packages/app-shell/src/errors/ErrorPage.tsx`),
-  using the images in `assets/`. In the apps, a 404 is an unknown page (`#something`), a 403
-  an account without access to the app, a 500 a crash, and a 503 the server not reachable.
+- `<code>.html` is a small wrapper that opens the light or dark page by the visitor's colour
+  scheme. **The server** (Caddy, `deploy/starter/Caddyfile`) shows it for its own errors, with the
+  real status code. The site build (`scripts/build-demo-bundle.mjs`) copies this folder to `/errors/`.
+- **The apps** (`packages/app-shell/src/errors/ErrorPage.tsx`) show the same page in a frame with
+  `?app=1&label=...`: the page's main button then tells the app, which runs its own action
+  (sign out, try again, go to the dashboard).
 
-Changes to the delivered files: links point to the real pages (`/#catalogues`, `/#help`, …),
-asset paths are absolute (`/errors/assets/…`), and a phone layout was added at the end of
-`assets/styles.css`.
+Changes to the delivered files (kept small so a new delivery can be re-applied): a tab icon,
+`noindex`, links and reload act on the whole window (`<base target="_top">`), the sign-in link
+goes to `/`, and a short script at the end for the label and the app hand-off.

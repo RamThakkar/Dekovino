@@ -287,6 +287,12 @@ public sealed class Order : AuditableAggregate, ITenantOwned
             throw new DomainException("Set the quoted total before confirming the order or recording payment.", OrderingErrors.QuoteRequired);
         }
 
+        // Delivery follows payment: an unpaid order must not be sent out or marked delivered (it would also show as paid).
+        if (to >= OrderStatus.OutForDelivery && Status < OrderStatus.PaymentDone)
+        {
+            throw new DomainException("Record the payment before the order goes out for delivery.", OrderingErrors.PaymentRequired);
+        }
+
         var trimmed = string.IsNullOrWhiteSpace(note) ? null : note.Trim();
         if (trimmed?.Length > NoteMaxLength)
         {

@@ -57,7 +57,8 @@ internal sealed class LatestChallengeSpec : Specification<OtpChallenge>
 {
     public LatestChallengeSpec(string mobile)
     {
-        AddCriteria(c => c.Mobile == mobile);
+        var forms = PhoneNumber.Variants(mobile);
+        AddCriteria(c => forms.Contains(c.Mobile));
         AddOrderByDescending(c => c.SentAtUtc);
         AddOrderByDescending(c => c.Id);
     }
@@ -68,7 +69,8 @@ internal sealed class ChallengesSpec : Specification<OtpChallenge>
 {
     public ChallengesSpec(string mobile, DateTimeOffset moment, bool since)
     {
-        AddCriteria(c => c.Mobile == mobile);
+        var forms = PhoneNumber.Variants(mobile);
+        AddCriteria(c => forms.Contains(c.Mobile));
         if (since)
         {
             AddCriteria(c => c.SentAtUtc >= moment);
@@ -82,7 +84,12 @@ internal sealed class ChallengesSpec : Specification<OtpChallenge>
 
 internal sealed class CustomerByMobileSpec : Specification<Customer>
 {
-    public CustomerByMobileSpec(string mobile) => AddCriteria(c => c.Mobile == mobile);
+    public CustomerByMobileSpec(string mobile)
+    {
+        // One person, however the number was typed (9000000012, +919000000012, 09000000012).
+        var forms = PhoneNumber.Variants(mobile);
+        AddCriteria(c => forms.Contains(c.Mobile));
+    }
 }
 
 /// <summary>

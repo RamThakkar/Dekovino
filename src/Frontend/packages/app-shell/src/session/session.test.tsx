@@ -107,10 +107,10 @@ describe('sign-in gate', () => {
     backend({ user: fixtures.user({ email: 'alpha.admin@sample.dekovino.local', permissions: ['Client.Overview.View'] }) });
     renderInApp(<Workspace />, { signIn, accessToken: fixtures.tokens().accessToken });
 
-    expect(await screen.findByRole('heading', { name: 'This door is locked.' })).toBeInTheDocument();
-    expect(screen.getByText('ERROR CODE: 403')).toBeInTheDocument();
+    const frame = await screen.findByTitle('Some rooms stay private.');
+    expect(frame.getAttribute('src')).toContain('/errors/403-');
+    expect(frame.getAttribute('src')).toContain('label=Sign+In+with+Another+Account');
     expect(screen.getByText(/Signed in as alpha.admin@sample.dekovino.local/)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Sign In with Another Account' })).toBeInTheDocument();
   });
 
   it('asks for a new password before anything else when one is required', async () => {

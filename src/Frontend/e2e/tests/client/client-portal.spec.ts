@@ -169,8 +169,9 @@ test("CLT-UI-010 Signing out ends the session; a designer account can't use the 
   await expect(signInHeading()).toBeVisible()
 
   await signIn(page, accounts.designer, samplePassword)
-  await expect(page.getByRole("heading", { name: "This door is locked." })).toBeVisible()
-  await page.getByRole("button", { name: "Sign In with Another Account" }).click()
+  const errorPage = page.frameLocator('iframe[title="Some rooms stay private."]')
+  await expect(errorPage.getByRole("heading", { name: "Some rooms stay private." })).toBeVisible()
+  await errorPage.getByRole("button", { name: "Sign In with Another Account" }).click()
   await expect(signInHeading()).toBeVisible()
 })
 

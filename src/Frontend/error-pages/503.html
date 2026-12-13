@@ -1,45 +1,18 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="robots" content="noindex">
-<link rel="icon" href="/favicon.ico">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Under maintenance | Dekovino</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Newsreader:opsz,wght@6..72,600;6..72,700&family=Playfair+Display:wght@700;800&family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/errors/assets/styles.css">
-<style>
-  :root {
-    --page-bg:#f9f8f4;
-    --code-y:169px; --art-y:325px; --art-w:454px;
-    --pill-y:479px; --pill-h:27px; --pill-size:13.4px; --pill-px:13px;
-    --h1-y:528px; --h1-font:'Source Serif 4', Georgia, serif; --h1-size:39.3px; --h1-ls:-0.005em;
-    --lead-y:584px; --lead-size:15.4px; --lead-lh:23px;
-    --btn-y:652px; --btn-h:40px; --btn-size:15.5px; --btn-gap:17px;
-    --links-y:723px; --links-size:12.8px;
-  }
-</style>
+<link rel="icon" href="/favicon.ico">
+<title>503, We're refinishing a few things · DEKOVINO</title>
+<style>html,body{margin:0;height:100%}iframe{display:block;border:0;width:100%;height:100%}</style>
 </head>
 <body>
-<div class="viewport">
-  <main class="stage">
-    <a class="logo" href="/#home" aria-label="Dekovino home"><img src="/errors/assets/logo.png" alt="Dekovino"></a>
-    <p class="code">ERROR CODE: 503</p>
-    <div class="art"><img src="/errors/assets/503-illustration.jpg" alt="503 illustration"></div>
-    <p class="pill">503 — UNDER MAINTENANCE</p>
-    <h1>Applying a fresh coat of laminate.</h1>
-    <p class="lead">Our digital showroom is temporarily undergoing maintenance while we<br>update our finish catalogues and door panel collections.</p>
-    <div class="actions">
-      <button class="btn btn-primary" type="button" onclick="location.reload()">Check Again</button>
-      <a class="btn btn-outline" href="/#help">Contact Support</a>
-    </div>
-    <nav class="links" aria-label="Helpful links">
-      <a href="/#help">Need assistance? Contact Support</a><a href="/#catalogues">Browse Catalogues</a>
-    </nav>
-  </main>
-</div>
-<script src="/errors/assets/fit.js"></script>
+<iframe id="f" title="We're refinishing a few things."></iframe>
+<script>
+/* The page in the visitor's colour scheme (a static server page cannot know it any other way). */
+document.getElementById('f').src = '/errors/503-' + (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') + '.html';
+</script>
 </body>
 </html>
