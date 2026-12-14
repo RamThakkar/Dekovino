@@ -1,0 +1,57 @@
+/*
+ * Refreshed actions for Admin, Client and Designer: the same modern look as the storefront, on the shared button
+ * families (main: catalogue-button, button primary; quiet: button-quiet, button quiet; shadcn buttons).
+ * Size, spacing, colours and wording are NOT changed, so no screen moves: only depth, hover, focus and disabled states.
+ * Rules start with body:not(#actions-refresh) on purpose: the id raises their weight above maia.css, which would otherwise win.
+ */
+:root {
+  --actions-shadow: 0 1px 2px rgb(16 40 28 / 0.16), 0 6px 14px -6px rgb(27 107 74 / 0.5);
+  --actions-shadow-hover: 0 2px 4px rgb(16 40 28 / 0.18), 0 10px 20px -8px rgb(27 107 74 / 0.55);
+}
+
+body:not(#actions-refresh) :is(.catalogue-button, .button.primary, .button-primary, [data-slot="button"][data-variant="default"]),
+body:not(#actions-refresh) :is(.button-quiet, .button.quiet, [data-slot="button"][data-variant="outline"]) {
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  transition: transform 140ms cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 140ms cubic-bezier(0.2, 0.8, 0.2, 1), background-color 140ms, border-color 140ms, color 140ms;
+}
+
+/* The main action: a soft depth and a gentle lift. */
+body:not(#actions-refresh) :is(.catalogue-button, .button.primary, .button-primary, [data-slot="button"][data-variant="default"]) {
+  background-image: linear-gradient(180deg, rgb(255 255 255 / 0.16), rgb(255 255 255 / 0) 60%);
+  box-shadow: var(--actions-shadow);
+}
+body:not(#actions-refresh) :is(.catalogue-button, .button.primary, .button-primary, [data-slot="button"][data-variant="default"]):hover:not(:disabled):not([aria-disabled="true"]) {
+  transform: translateY(-1px);
+  box-shadow: var(--actions-shadow-hover);
+}
+body:not(#actions-refresh) :is(.catalogue-button, .button.primary, .button-primary, [data-slot="button"][data-variant="default"]):active:not(:disabled) {
+  transform: translateY(0);
+  box-shadow: var(--actions-shadow);
+}
+
+/* The quiet action: a clean surface that tints softly on hover. */
+body:not(#actions-refresh) :is(.button-quiet, .button.quiet, [data-slot="button"][data-variant="outline"]):hover:not(:disabled):not([aria-disabled="true"]) {
+  background: color-mix(in srgb, var(--ds-color-brand, #176b50) 10%, transparent);
+  border-color: var(--ds-color-brand, #176b50);
+  color: var(--ds-color-brand, #176b50);
+}
+
+/* Clear keyboard focus, and a clearly unavailable state. */
+body:not(#actions-refresh) :is(.catalogue-button, .button.primary, .button-primary, .button-quiet, .button.quiet, [data-slot="button"]):focus-visible {
+  outline: 3px solid var(--ds-color-brand, #176b50);
+  outline-offset: 3px;
+}
+body:not(#actions-refresh) :is(.catalogue-button, .button.primary, .button-primary, .button-quiet, .button.quiet, [data-slot="button"]):is(:disabled, [aria-disabled="true"]) {
+  box-shadow: none;
+  background-image: none;
+  transform: none;
+  cursor: not-allowed;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body:not(#actions-refresh) :is(.catalogue-button, .button.primary, .button-primary, .button-quiet, .button.quiet, [data-slot="button"]) {
+    transition: none;
+    transform: none !important;
+  }
+}
