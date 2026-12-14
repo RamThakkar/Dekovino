@@ -343,6 +343,28 @@ describe("Customer storefront", () => {
     expect(await screen.findByText(/kept for you until/)).toBeInTheDocument()
   })
 
+  it("shows the design's offers as cards that apply and remove the code", async () => {
+    backend({ current: order({ status: "Confirmed", awaiting: "Customer", confirmedQuantity: 3, deliveryDays: 5, total: 9000 }) })
+    server.use(http.get(`${api}/api/customer/orders/:id/payment`, ({ request }) => {
+      const code = new URL(request.url).searchParams.get("promoCode")
+      return HttpResponse.json({
+        orderId: id(40), confirmedQuantity: 3, deliveryDays: 5, total: 9000, promoCode: code, discount: code ? 900 : 0, payable: code ? 8100 : 9000, currency: "INR",
+        offers: [{ code: "OAK10", discountType: "Percentage", discountValue: 10, condition: "Orders above ₹2,000", validTill: "2026-12-31" }],
+      })
+    }))
+    const { user } = open(`#order/${id(40)}`, true)
+
+    const offer = await screen.findByRole("button", { name: /OAK10/ })
+    expect(offer).toHaveTextContent("10% off")
+    expect(offer).toHaveAttribute("aria-pressed", "false")
+    await user.click(offer)
+    expect(await screen.findByRole("button", { name: /Pay ₹8,100 online/ })).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: /OAK10/ })).toHaveAttribute("aria-pressed", "true")
+    await user.click(screen.getByRole("button", { name: /OAK10/ }))
+    expect(await screen.findByRole("button", { name: /Pay ₹9,000 online/ })).toBeInTheDocument()
+    expect(screen.getByLabelText("Promo code")).toHaveValue("")
+  })
+
   it("pays a confirmed order with a promo code", async () => {
     const calls = backend({ current: order({ status: "Confirmed", awaiting: "Customer", confirmedQuantity: 3, deliveryDays: 5, total: 9000 }) })
     const { user } = open(`#order/${id(40)}`, true)
