@@ -66,6 +66,10 @@ public sealed class OrderingOptions
     /// </summary>
     public List<OrderStatus> FulfilmentStatuses { get; set; } = [];
 
+    /// <summary>Days a confirmation stays valid. An order not paid by then goes back to the fulfiller to confirm again.</summary>
+    [Range(1, 365)]
+    public int ConfirmationValidityDays { get; set; } = 7;
+
     /// <summary>Currency of order totals; set from <c>Platform:Currency</c>.</summary>
     [Required]
     public string Currency { get; set; } = "INR";

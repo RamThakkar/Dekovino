@@ -36,6 +36,7 @@ public sealed class OrderingDbContext : AuditableDbContext
             b.Property(o => o.Id).ValueGeneratedNever();
             b.Ignore(o => o.ClientId);
             b.Ignore(o => o.IsQuotePending);
+            b.Ignore(o => o.NeedsReconfirmation);
             b.Ignore(o => o.IsPaid);
             b.Property(o => o.Code).HasMaxLength(Order.CodeMaxLength).IsUnicode(false).IsRequired();
             b.Property(o => o.Route).HasConversion<string>().HasMaxLength(16).IsUnicode(false);

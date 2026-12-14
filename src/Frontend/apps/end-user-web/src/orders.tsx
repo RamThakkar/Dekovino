@@ -29,7 +29,8 @@ const steps: { status: OrderStatus; label: string }[] = [
 ]
 const stepIndex = (status: OrderStatus) => steps.findIndex(step => step.status === status)
 
-export function orderStatusLabel(order: Pick<CustomerOrder, "status" | "awaiting">) {
+export function orderStatusLabel(order: Pick<CustomerOrder, "status" | "awaiting"> & { needsReconfirmation?: boolean }) {
+  if (order.status === "Placed" && order.needsReconfirmation) return "Waiting for fresh confirmation"
   if (order.status === "Placed") return "Waiting for dealer confirmation"
   if (order.status === "Confirmed") return order.awaiting === "Customer" ? "Confirmed · ready to pay" : "Confirmed"
   return steps[stepIndex(order.status)]?.label ?? order.status
@@ -247,8 +248,8 @@ function PayPanel({ order }: { order: CustomerOrder }) {
     </dl>
     <form className="form" noValidate onSubmit={event => { event.preventDefault(); setApplied(code.trim().toUpperCase()) }}>
       <div className="form-field"><label htmlFor="promo">Promo code</label><div className="stack"><input id="promo" value={code} onChange={event => { const next = event.target.value; setCode(next); if (next.trim().toUpperCase() !== applied) setApplied("") }} placeholder="Enter code" style={{ flex: 1, minWidth: 120 }} /><button type="submit" className="btn-outline">Apply</button></div>
-        {applied && quote.isError && <p className="form-error" role="alert">{fieldError(quote.error, "promoCode") ?? formError(quote.error)} <button type="button" className="text-link" onClick={() => { setCode(""); setApplied("") }}>Remove code</button></p>}
-        {applied && quote.data?.promoCode && <p className="tiny">Code {quote.data.promoCode} applied. <button type="button" className="text-link" onClick={() => { setCode(""); setApplied("") }}>Remove code</button></p>}
+        {applied && quote.isError && <p className="form-error" role="alert">{fieldError(quote.error, "promoCode") ?? formError(quote.error)}</p>}
+        {applied && quote.data?.promoCode && <p className="tiny">Code {quote.data.promoCode} applied.</p>}
         {!!base.data?.offers.length && <p className="tiny muted">Offers for this design: {base.data.offers.map(offer => <button key={offer.code} type="button" className="text-link" onClick={() => { setCode(offer.code); setApplied(offer.code) }}>{offer.code}</button>)}</p>}
       </div>
     </form>
@@ -277,7 +278,7 @@ export function OrderPage({ place }: { place: Place }) {
     <div className="cart-layout" style={{ marginTop: 28 }}>
       <div className="panel">
         <h2>Track your order</h2>
-        <p>{o.status === "Placed" ? `Waiting for ${o.route === "Dealer" ? "the dealer" : "the company"} to confirm the quantity, price and delivery days.` : `Last update ${day(o.statusChangedAtUtc)}.`}</p>
+        <p>{o.status === "Placed" && o.needsReconfirmation ? `Your confirmation was not paid within the allowed days, so ${o.route === "Dealer" ? "the dealer" : "the company"} must confirm the stock again. Your order stays here.` : o.status === "Placed" ? `Waiting for ${o.route === "Dealer" ? "the dealer" : "the company"} to confirm the quantity, price and delivery days.` : `Last update ${day(o.statusChangedAtUtc)}.`}</p>
         <ol className="timeline">{steps.map((step, index) => {
           const done = reached >= index
           const at = when(step.status)
@@ -292,7 +293,9 @@ export function OrderPage({ place }: { place: Place }) {
       </div>
       <aside className="panel">
         <h2>Next step</h2>
-        {o.status === "Placed" && <p>The dealer confirms the available quantity and delivery days. We'll notify you, and you can pay here.</p>}
+        {o.status === "Placed" && o.needsReconfirmation && <p>The stock may have changed since the last confirmation, so we asked {o.route === "Dealer" ? "the dealer" : "the company"} to confirm again. We'll notify you, and you can pay here once it is confirmed.</p>}
+        {o.status === "Placed" && !o.needsReconfirmation && <p>The dealer confirms the available quantity and delivery days. We'll notify you, and you can pay here.</p>}
+        {o.status === "Confirmed" && o.awaiting === "Customer" && o.confirmationExpiresAtUtc && <p className="tiny muted">The confirmed stock is kept for you until {day(o.confirmationExpiresAtUtc)}. After that the dealer confirms again.</p>}
         {o.status === "Confirmed" && o.awaiting === "Customer" && <PayPanel order={o} />}
         {o.status === "Confirmed" && o.awaiting !== "Customer" && <p>Your order is confirmed and being prepared.</p>}
         {(o.status === "PaymentDone" || o.status === "OutForDelivery") && <p>Paid {money(o.amountPaid ?? o.total, o.currency)}{o.promoCode ? ` with code ${o.promoCode}` : ""}. {o.status === "PaymentDone" ? "The dealer will dispatch it soon." : "It's on the way."}</p>}

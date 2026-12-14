@@ -6,6 +6,7 @@ using Dekovino.BuildingBlocks.Abstractions.Persistence;
 using Dekovino.BuildingBlocks.Abstractions.Security;
 using Dekovino.BuildingBlocks.Abstractions.Specifications;
 using Dekovino.BuildingBlocks.Abstractions.Storage;
+using Dekovino.BuildingBlocks.Abstractions.Time;
 using Dekovino.Customers.Contracts;
 using Dekovino.Marketing.Contracts;
 using Dekovino.Ordering.Application.Orders;
@@ -73,6 +74,7 @@ public sealed class CustomerOrderService
     private readonly IPayments _payments;
     private readonly ICustomerDirectory _customers;
     private readonly IFileStorageService _files;
+    private readonly IClock _clock;
     private readonly OrderingOptions _options;
 
     public CustomerOrderService(
@@ -81,10 +83,12 @@ public sealed class CustomerOrderService
         IPayments payments,
         ICustomerDirectory customers,
         IFileStorageService files,
+        IClock clock,
         IOptions<OrderingOptions> options)
     {
         ArgumentNullException.ThrowIfNull(options);
         _orders = orders;
+        _clock = clock;
         _promoCodes = promoCodes;
         _payments = payments;
         _customers = customers;
@@ -151,6 +155,14 @@ public sealed class CustomerOrderService
                 OrderingErrors.NotPayable);
         }
 
+        // A confirmation the customer left unpaid for too long no longer holds: the stock may be gone.
+        if (order.StatusChangedAtUtc.AddDays(_options.ConfirmationValidityDays) < _clock.UtcNow)
+        {
+            throw new ConflictException(
+                $"This confirmation is more than {_options.ConfirmationValidityDays} days old. The {(order.Route == OrderRoute.Dealer ? "dealer" : "company")} will confirm the stock again; we'll let you know.",
+                OrderingErrors.ConfirmationExpired);
+        }
+
         // Orders confirmed by a plain status change have no confirmed quantity: the ordered quantity applies.
         var quantity = order.ConfirmedQuantity ?? order.Item.Quantity;
 
@@ -181,7 +193,9 @@ public sealed class CustomerOrderService
                 o.Item.Quantity, o.ConfirmedQuantity, o.DeliveryDays, o.Total, o.PromoCode, o.DiscountAmount, o.AmountPaid, _options.Currency,
                 o.Customer.Name, o.Customer.Mobile, o.Customer.DeliveryAddress, o.Customer.DeliveryPincode, o.PlacedAtUtc, o.StatusChangedAtUtc,
                 o.History.OrderBy(h => h.AtUtc).Select(h => new OrderHistoryDto(h.From, h.To, h.AtUtc, h.By, h.Note)).ToList(),
-                o.ChallanKey is null ? null : await _files.GetDownloadUrlAsync(o.ChallanKey).ConfigureAwait(false)));
+                o.ChallanKey is null ? null : await _files.GetDownloadUrlAsync(o.ChallanKey).ConfigureAwait(false),
+                o.NeedsReconfirmation,
+                o.Status == OrderStatus.Confirmed && o.Total is not null ? o.StatusChangedAtUtc.AddDays(_options.ConfirmationValidityDays) : null));
         }
 
         return result;

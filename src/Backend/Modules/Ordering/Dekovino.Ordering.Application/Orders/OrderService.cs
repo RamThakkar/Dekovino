@@ -178,6 +178,40 @@ public sealed class OrderService
         return true;
     }
 
+    /// <summary>
+    /// A confirmed order the customer did not pay in time goes back to the fulfiller to confirm again (the stock may be gone);
+    /// the fulfiller is asked, as for a new order. Does nothing when the order was paid or confirmed again meanwhile.
+    /// </summary>
+    public async Task<bool> ExpireConfirmationAsync(Guid id, CancellationToken cancellationToken = default)
+    {
+        var order = await LoadAsync(id, cancellationToken).ConfigureAwait(false);
+        var now = _clock.UtcNow;
+        if (order.Status != OrderStatus.Confirmed || order.StatusChangedAtUtc.AddDays(_options.ConfirmationValidityDays) >= now)
+        {
+            return false;
+        }
+
+        order.ExpireConfirmation(now, "System", _options.ConfirmationValidityDays);
+        await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+
+        if (order.Route == OrderRoute.Dealer)
+        {
+            var dealer = order.DealerId is { } dealerId
+                ? (await _dealers.FindManyAsync([dealerId], cancellationToken).ConfigureAwait(false)).FirstOrDefault()
+                : null;
+            await NotifyDealerAsync(_options.OrderRequestKind, order, dealer, cancellationToken).ConfigureAwait(false);
+        }
+        else
+        {
+            await _notices.LogAsync(
+                new NoticeEntry(_options.DirectOrderRequestKind, $"{order.Code} {order.Item.ProductName}", null, "order", order.Id, order.ClientId,
+                    $"Confirm the stock again: {order.Item.Quantity} sheets to {order.Customer.DeliveryPincode}."),
+                cancellationToken).ConfigureAwait(false);
+        }
+
+        return true;
+    }
+
     public async Task<OrderDetailDto> SetQuoteAsync(Guid id, SetQuoteRequest request, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
