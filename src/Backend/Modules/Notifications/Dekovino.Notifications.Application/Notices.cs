@@ -330,7 +330,7 @@ public sealed class NoticeService : INotificationLog
     {
         ArgumentNullException.ThrowIfNull(entry);
         var notice = await AddAsync(entry.Kind, entry.Subject, entry.RecipientName, entry.RelatedType, entry.RelatedId, entry.ClientId, entry.Note,
-            entry.Contact, cancellationToken).ConfigureAwait(false);
+            entry.Contact, cancellationToken, entry.Attachment).ConfigureAwait(false);
         return new LoggedNotice(notice.Id, notice.Kind, notice.Text, notice.CreatedAtUtc, notice.LoggedBy);
     }
 
@@ -349,7 +349,7 @@ public sealed class NoticeService : INotificationLog
 
     private async Task<NoticeDto> AddAsync(
         string kindKey, string subject, string? recipientName, string? relatedType, Guid? relatedId, Guid? clientId, string? note,
-        NoticeContact? contact, CancellationToken cancellationToken)
+        NoticeContact? contact, CancellationToken cancellationToken, NoticeAttachment? attachment = null)
     {
         var kind = Find(kindKey) ?? throw new BadRequestException($"Unknown request kind '{kindKey}'.", "notifications.unknown_kind");
 
@@ -366,7 +366,7 @@ public sealed class NoticeService : INotificationLog
         await _notices.AddAsync(notice, cancellationToken).ConfigureAwait(false);
 
         // Outbox: the messages are saved with the notice (one transaction) and sent in the background.
-        var deliveries = await _planner.PlanAsync(notice, kind.Channels, values, contact, cancellationToken).ConfigureAwait(false);
+        var deliveries = await _planner.PlanAsync(notice, kind.Channels, values, contact, cancellationToken, attachment).ConfigureAwait(false);
         foreach (var delivery in deliveries)
         {
             await _deliveries.AddAsync(delivery, cancellationToken).ConfigureAwait(false);

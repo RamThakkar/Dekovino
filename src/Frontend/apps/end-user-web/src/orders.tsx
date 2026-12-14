@@ -7,7 +7,7 @@ import { Pagination } from "@dekovino/portal-kit/Pagination"
 import { useState, type FormEvent } from "react"
 import { useCustomer } from "./customer"
 import { InvoiceLink, readInvoiceChoice, TaxInvoiceFields, useInvoiceChoice } from "./invoices"
-import { completePayment, PaymentCancelled, payOnce } from "./payments"
+import { completePayment, PaymentCancelled, PaymentFailed, payOnce } from "./payments"
 import { day, Empty, EmptyPage, FormError, go, Icon, LoadError, Loading, Stepper, Title, money, type Place } from "./ui"
 
 /** Asks guests to sign in before showing their own pages. */
@@ -234,6 +234,7 @@ function PayPanel({ order }: { order: CustomerOrder }) {
       else setError(payment.failureReason ?? "The payment did not go through. Try again.")
     } catch (caught) {
       if (caught instanceof PaymentCancelled) notify.info(caught.message)
+      else if (caught instanceof PaymentFailed) setError(caught.message)
       else setError(fieldError(caught, "promoCode") ?? fieldError(caught, "invoice.gstin") ?? formError(caught))
     }
   }

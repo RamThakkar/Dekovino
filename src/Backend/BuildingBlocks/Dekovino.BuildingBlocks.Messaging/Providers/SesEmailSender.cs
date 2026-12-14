@@ -23,7 +23,9 @@ internal sealed class SesEmailSender(IAmazonSimpleEmailServiceV2 ses, IOptions<M
         {
             FromEmailAddress = from,
             Destination = new Destination { ToAddresses = [message.To] },
-            Content = new EmailContent
+            Content = message.Attachment is { } file
+                ? new EmailContent { Raw = new RawMessage { Data = new MemoryStream(RawEmail.Build(from, message, file)) } }
+                : new EmailContent
             {
                 Simple = new Message
                 {

@@ -37,6 +37,11 @@ internal sealed class SmtpEmailSender(IOptions<MessagingOptions> options) : IMes
                 mail.AlternateViews.Add(AlternateView.CreateAlternateViewFromString(message.Body, System.Text.Encoding.UTF8, "text/html"));
             }
 
+            if (message.Attachment is { } file)
+            {
+                mail.Attachments.Add(new Attachment(new MemoryStream(file.Content), file.FileName, file.ContentType));
+            }
+
             mail.To.Add(new MailAddress(message.To));
             mail.Headers.Add("X-Dekovino-Reference", message.Reference);
 
