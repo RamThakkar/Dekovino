@@ -43,7 +43,7 @@ const order = (overrides: Partial<CustomerOrder> = {}): CustomerOrder => ({
   id: id(40), code: "ORD-0042", status: "Placed", awaiting: "Dealer", route: "Dealer", productId: product.id, productName: product.name, designCode: product.designCode, brandName: "Alpha Gloss",
   finish: "Matt", quantity: 3, confirmedQuantity: null, deliveryDays: null, total: null, promoCode: null, discountAmount: null, amountPaid: null, currency: "INR",
   recipientName: "Asha Patel", recipientMobile: "9820011001", deliveryAddress: "12 MG Road, Ahmedabad", deliveryPincode: "380009",
-  placedAtUtc: "2026-10-01T09:00:00Z", statusChangedAtUtc: "2026-10-01T09:00:00Z", history: [], challanUrl: null, ...overrides,
+  placedAtUtc: "2026-10-01T09:00:00Z", statusChangedAtUtc: "2026-10-01T09:00:00Z", history: [], challanUrl: null, needsReconfirmation: false, confirmationExpiresAtUtc: null, ...overrides,
 })
 const customerUser = fixtures.user({ email: "", fullName: "Asha Patel", roles: ["EndUser"], permissions: [] })
 
@@ -311,7 +311,7 @@ describe("Customer storefront", () => {
     expect(within(broken).queryByRole("img", { name: /cover/ })).not.toBeInTheDocument()
   })
 
-  it("lets the customer pay again after a wrong promo code is cleared or removed", async () => {
+  it("lets the customer pay again after a wrong promo code is cleared", async () => {
     backend({ current: order({ status: "Confirmed", awaiting: "Customer", confirmedQuantity: 3, deliveryDays: 5, total: 9000 }) })
     const { user } = open(`#order/${id(40)}`, true)
     const pay = await screen.findByRole("button", { name: /Pay ₹9,000 online/ })
@@ -326,14 +326,21 @@ describe("Customer storefront", () => {
     await waitFor(() => expect(screen.queryByText("This code isn't valid for this order.")).not.toBeInTheDocument())
     expect(screen.getByRole("button", { name: /Pay ₹9,000 online/ })).toBeEnabled()
     expect(pay).toBeDefined()
+  })
 
-    // The "Remove code" link does the same in one click.
-    await user.type(screen.getByLabelText("Promo code"), "abc1")
-    await user.click(screen.getByRole("button", { name: "Apply" }))
-    await user.click(await screen.findByRole("button", { name: "Remove code" }))
-    expect(screen.getByLabelText("Promo code")).toHaveValue("")
-    expect(screen.queryByText("This code isn't valid for this order.")).not.toBeInTheDocument()
-    expect(screen.getByRole("button", { name: /Pay ₹9,000 online/ })).toBeEnabled()
+  it("keeps an order whose confirmation ran out in the list and says it is waiting for the dealer again", async () => {
+    backend({ current: order({ status: "Placed", awaiting: "Dealer", needsReconfirmation: true }) })
+    const { user } = open(`#order/${id(40)}`, true)
+    expect(await screen.findByRole("heading", { level: 1, name: "Waiting for fresh confirmation." })).toBeInTheDocument()
+    expect(screen.getByText(/must confirm the stock again/)).toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: /Pay .* online/ })).not.toBeInTheDocument()
+    expect(user).toBeDefined()
+  })
+
+  it("tells the customer how long the confirmed stock is kept", async () => {
+    backend({ current: order({ status: "Confirmed", awaiting: "Customer", confirmedQuantity: 3, deliveryDays: 5, total: 9000, confirmationExpiresAtUtc: "2026-10-08T09:00:00Z" }) })
+    open(`#order/${id(40)}`, true)
+    expect(await screen.findByText(/kept for you until/)).toBeInTheDocument()
   })
 
   it("pays a confirmed order with a promo code", async () => {

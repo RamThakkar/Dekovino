@@ -26,6 +26,7 @@ public static class OrderingErrors
     public const string NotOutForDelivery = "ordering.not_out_for_delivery";
     public const string BrandNotActive = "ordering.brand_not_active";
     public const string NotPayable = "ordering.not_payable";
+    public const string ConfirmationExpired = "ordering.confirmation_expired";
     public const string PromoNotApplicable = "ordering.promo_not_applicable";
     public const string CartLimit = "ordering.cart_limit";
     public const string CartEmpty = "ordering.cart_empty";

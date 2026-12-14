@@ -55,7 +55,9 @@ public sealed record CustomerOrderDto(
     DateTimeOffset PlacedAtUtc,
     DateTimeOffset StatusChangedAtUtc,
     IReadOnlyList<OrderHistoryDto> History,
-    Uri? ChallanUrl);
+    Uri? ChallanUrl,
+    bool NeedsReconfirmation = false,
+    DateTimeOffset? ConfirmationExpiresAtUtc = null);
 
 /// <summary>What the customer will pay: the quoted total, the promo code's discount, and the codes that apply.</summary>
 public sealed record PaymentQuoteDto(
