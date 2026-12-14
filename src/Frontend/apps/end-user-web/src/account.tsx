@@ -11,7 +11,7 @@ import { InvoiceLink, readInvoiceChoice, TaxInvoiceFields, useInvoiceChoice } fr
 import { completePayment, PaymentCancelled, payOnce } from "./payments"
 import { useRoomLookup } from "./my-rooms"
 import { readVisuals } from "./rooms"
-import { day, Empty, FormError, go, Icon, LoadError, Loading, money, Sheet, Title, type Place } from "./ui"
+import { day, Empty, FormError, go, Icon, LoadError, Loading, money, Sheet, Title, usePagedRows, type Place } from "./ui"
 
 const enquiryStatus: Record<Enquiry["status"], string> = { AwaitingClient: "Waiting for an answer", Answered: "Answered", Closed: "Closed" }
 const designStatus: Record<DesignRequest["status"], string> = { New: "Received", Assigned: "Designer assigned", InProgress: "In progress", Delivered: "Delivered", Cancelled: "Cancelled" }
@@ -229,11 +229,12 @@ export function Saved() {
   const api = useApi()
   const customer = useCustomer()
   const wishlist = useWishlist(api.customer, customer.signedIn)
+  const paged = usePagedRows(wishlist.data ?? [], "saved designs")
   if (!customer.signedIn) return <SignInFirst eyebrow="Your wishlist" heading="Saved designs." title="Keep an idea for later." body="Sign in to save designs to your wishlist." />
   return <section className="wrap section">
     <div className="eyebrow">Your wishlist</div><Title back="#account">Saved designs.</Title>
     {wishlist.isPending ? <Loading label="your wishlist" /> : wishlist.isError ? <LoadError error={wishlist.error} retry={() => void wishlist.refetch()} />
-      : wishlist.data.length ? <div className="grid">{wishlist.data.map(item => <SavedCard key={item.productId} item={item} />)}</div>
+      : wishlist.data.length ? <><div className="grid">{paged.rows.map(item => <SavedCard key={item.productId} item={item} />)}</div>{paged.pager}</>
         : <Empty icon="Heart" title="Keep an idea for later." body="Save any design to see it here."><a className="btn" href="#categories">Product categories</a></Empty>}
   </section>
 }
@@ -242,18 +243,19 @@ export function Enquiries() {
   const api = useApi()
   const customer = useCustomer()
   const enquiries = useCustomerEnquiries(api.customer, customer.signedIn)
+  const paged = usePagedRows(enquiries.data ?? [], "enquiries")
   if (!customer.signedIn) return <SignInFirst eyebrow="My enquiries" heading="Questions, kept together." title="No enquiries yet." body="Sign in to see your questions and their answers." />
   return <section className="wrap section">
     <div className="eyebrow">My enquiries</div><Title back="#account">Questions, kept together.</Title>
     {enquiries.isPending ? <Loading label="enquiries" /> : enquiries.isError ? <LoadError error={enquiries.error} retry={() => void enquiries.refetch()} />
-      : enquiries.data.length ? enquiries.data.map(enquiry => <article key={enquiry.id} className="panel order-card">
+      : enquiries.data.length ? <>{paged.rows.map(enquiry => <article key={enquiry.id} className="panel order-card">
         <span className="tag"><Icon name="MessageCircle" size={15} /> {enquiryStatus[enquiry.status]}</span>
         <h2 style={{ fontSize: "1.5rem", margin: "12px 0" }}>Enquiry {enquiry.code}</h2>
         <p><strong>{enquiry.productName ?? enquiry.subject}</strong> · {enquiry.client.name ?? "DEKOVINO"} · {day(enquiry.raisedAtUtc)}</p>
         <p>{enquiry.question}</p>
         {enquiry.answer && <div className="notice"><strong>Answer{enquiry.answeredAtUtc ? ` · ${day(enquiry.answeredAtUtc)}` : ""}</strong><p style={{ margin: "6px 0 0" }}>{enquiry.answer}</p></div>}
         {enquiry.productId && <p style={{ marginTop: 14 }}><a className="btn-outline" href={`#product/${enquiry.productId}`}>View design</a></p>}
-      </article>)
+      </article>)}{paged.pager}</>
         : <Empty icon="MessageCircle" title="No enquiries yet." body="Open a design and ask a question about it."><a className="btn" href="#categories">Product categories</a></Empty>}
   </section>
 }
@@ -272,6 +274,9 @@ export function CustomDesigns() {
   const raise = useCustomerMutation(async ({ packageId, title, brief, file }: { packageId: string; title: string; brief: string | null; file: File | null }) =>
     api.customer.requestDesign({ packageId, title, brief, referenceImageUploadKey: file ? await api.files.upload("design-reference", file) : null }))
   const usable = (purchases.data ?? []).filter(item => item.isUsable)
+  const packagePages = usePagedRows(packages.data ?? [], "design packages")
+  const purchasePages = usePagedRows(purchases.data ?? [], "your packages")
+  const requestPages = usePagedRows(requests.data ?? [], "design requests")
 
   const purchase = (item: Package) => customer.whenSignedIn(() => setBuying(item))
 
@@ -296,21 +301,21 @@ export function CustomDesigns() {
     <p style={{ maxWidth: 720 }}>Send a photo of your room and a short brief. A DEKOVINO designer suggests surfaces from our brands and returns a designed picture of your room.</p>
     <h2 style={{ marginTop: 32 }}>Design packages</h2>
     {packages.isPending ? <Loading label="packages" /> : packages.isError ? <LoadError error={packages.error} retry={() => void packages.refetch()} />
-      : packages.data.length ? <div className="source-product-grid">{packages.data.map(item => <article key={item.id} className="panel promotion-card">
+      : packages.data.length ? <><div className="source-product-grid">{packagePages.rows.map(item => <article key={item.id} className="panel promotion-card">
         <span className="tag">Valid {item.validityDays} days</span><h3>{item.name}</h3>{item.description && <p>{item.description}</p>}<p><strong>{money(item.price, item.currency)}</strong></p>
         <button type="button" className="btn" onClick={() => purchase(item)}>Buy package</button>
-      </article>)}</div> : <p>No design packages are on offer right now.</p>}
+      </article>)}</div>{packagePages.pager}</> : <p>No design packages are on offer right now.</p>}
 
     {customer.signedIn && <>
       <div className="section-head" style={{ marginTop: 40 }}><h2>Your packages</h2>{usable.length > 0 && <button type="button" className="btn" onClick={() => setRequesting(true)}><Icon name="ImagePlus" size={18} /> Request a design</button>}</div>
-      {purchases.data?.length ? purchases.data.map(item => <article key={item.id} className="panel order-card">
+      {purchases.data?.length ? <>{purchasePages.rows.map(item => <article key={item.id} className="panel order-card">
         <span className="tag">{item.isUsable ? "Ready to use" : item.usedAtUtc ? `Used ${day(item.usedAtUtc)}` : "Expired"}</span>
         <h3 style={{ margin: "10px 0" }}>{item.packageName}</h3><p>Bought {day(item.purchasedAtUtc)} for {money(item.price, item.currency)} · Valid until {day(item.validUntil)}</p>
         <InvoiceLink relatedId={item.id} />
-      </article>) : <p>Buy a package to request a custom design.</p>}
+      </article>)}{purchasePages.pager}</> : <p>Buy a package to request a custom design.</p>}
 
       <h2 style={{ marginTop: 40 }}>Your design requests</h2>
-      {requests.data?.length ? requests.data.map(item => <article key={item.id} className="panel order-card room-request-card">
+      {requests.data?.length ? <>{requestPages.rows.map(item => <article key={item.id} className="panel order-card room-request-card">
         <span className="tag"><Icon name="Palette" size={15} /> {designStatus[item.status]}</span>
         <h3 style={{ margin: "10px 0" }}>{item.title} · {item.code}</h3>
         <p>Sent {day(item.raisedAtUtc)}{item.designer?.name ? ` · Designer ${item.designer.name}` : ""}</p>
@@ -320,7 +325,7 @@ export function CustomDesigns() {
           {item.referenceImageUrl && <figure className="request-figure"><img className="request-image" src={item.referenceImageUrl} alt={`Your room photo for ${item.code}`} /><figcaption className="tiny muted">Your photo</figcaption></figure>}
           {item.resultImageUrl && <figure className="request-figure"><img className="request-image" src={item.resultImageUrl} alt={`Designed room for ${item.code}`} /><figcaption className="tiny"><a className="text-link" href={item.resultImageUrl} target="_blank" rel="noopener noreferrer" download>Download the design</a></figcaption></figure>}
         </div>
-      </article>) : <p>No requests yet.</p>}
+      </article>)}{requestPages.pager}</> : <p>No requests yet.</p>}
     </>}
     {!customer.signedIn && <p style={{ marginTop: 24 }}><button type="button" className="text-link" onClick={customer.openSignIn}>Sign in</button> to see your packages and requests.</p>}
 

@@ -9,7 +9,7 @@ import {
   allRooms, composeRoom, readVisuals, writeVisuals, type Assignments, type RoomImage, type RoomType, type SavedVisual,
 } from "./rooms"
 import { hotspotProductIds, lookAssignments, mergeRoomTypes, myRoomId, picksOf, useMyRooms, useRoomLookup, useRoomProducts, useSceneRooms } from "./my-rooms"
-import { Empty, Icon, Sheet, Title, type Place } from "./ui"
+import { Empty, Icon, Sheet, Title, usePagedRows, type Place } from "./ui"
 
 const safeReturn = (value: string | null) => (value && /^#[\w/?=&%:.,+-]*$/.test(value) && !value.startsWith("#visualizer") ? value : "#home")
 
@@ -328,11 +328,12 @@ function MyRoomVersions() {
 export function Visuals() {
   const [visuals, setVisuals] = useState(readVisuals)
   const rooms = useRoomLookup()
+  const paged = usePagedRows([...visuals].reverse(), "saved visualizations")
   const remove = (id: string) => { const next = visuals.filter(item => item.id !== id); writeVisuals(next); setVisuals(next) }
   return <section className="wrap section">
     <div className="eyebrow">Saved room ideas</div><Title back="#account">Saved visualizations.</Title>
     <MyRoomVersions />
-    {visuals.length ? <div className="grid">{[...visuals].reverse().map(visual => {
+    {visuals.length ? <><div className="grid">{paged.rows.map(visual => {
       const room = rooms.find(visual.roomId)
       if (!room) return rooms.pending ? null : <article key={visual.id} className="panel">
         <h3>Room no longer available</h3><p>This sample room was taken off the visualizer.</p>
@@ -345,6 +346,6 @@ export function Visuals() {
         <h3>{names.join(", ") || room.name}</h3><p>{room.name} · Concept preview</p>
         <div className="stack"><a className="btn-outline" href={`#visualizer${first ? `/${first.productId}` : ""}?room=${room.id}&saved=${visual.id}&return=%23visuals`}>Open saved preview</a><button type="button" className="text-link" onClick={() => remove(visual.id)}>Remove</button></div>
       </article>
-    })}</div> : <Empty icon="ScanEye" title="No room ideas saved." body="Apply a design and save your room to see it here."><a className="btn" href="#visualizer">Open visualizer</a></Empty>}
+    })}</div>{paged.pager}</> : <Empty icon="ScanEye" title="No room ideas saved." body="Apply a design and save your room to see it here."><a className="btn" href="#visualizer">Open visualizer</a></Empty>}
   </section>
 }
