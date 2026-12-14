@@ -1,4 +1,4 @@
-import { useRef, useState, type ComponentType, type FormEvent, type ReactNode } from 'react';
+import { useState, type ComponentType, type FormEvent, type ReactNode } from 'react';
 import { ApiError } from '@dekovino/api-client';
 import { describeError, fieldError, type ErrorDescription } from '../errors/describeError';
 import { ErrorPage } from '../errors/ErrorPage';
@@ -55,6 +55,12 @@ function signInError(error: unknown, identifier: 'email' | 'mobile' = 'email'): 
 }
 
 /**
+ * What was last sent from a sign-in form. Kept outside the component: after a sign-in that worked but was turned away
+ * the form is built again, empty, and the browser fills the same saved login into it; that must not wipe the message.
+ */
+let lastSubmitted: string[] = [];
+
+/**
  * Signing in, for any sign-in screen: `submit(identifier, password)`, whether it's `busy`,
  * and the `error` to show (one wording for a wrong email or password).
  */
@@ -71,9 +77,8 @@ export function useSignIn(identifier: 'email' | 'mobile' = 'email'): {
   const { signIn, accessNotice, clearAccessNotice } = useSession();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useTransient<ErrorDescription | undefined>(undefined, 10000);
-  const submitted = useRef<string[]>([]);
   async function submit(login: string, password: string): Promise<void> {
-    submitted.current = [login, password];
+    lastSubmitted = [login, password];
     setBusy(true);
     setError(undefined);
     try {
@@ -89,7 +94,7 @@ export function useSignIn(identifier: 'email' | 'mobile' = 'email'): {
     error: error ?? (accessNotice ? { message: accessNotice } : undefined),
     clearError: (event) => {
       const box = event?.target;
-      if (box instanceof HTMLInputElement && submitted.current.includes(box.value)) {
+      if (box instanceof HTMLInputElement && lastSubmitted.includes(box.value)) {
         return;
       }
       setError(undefined);

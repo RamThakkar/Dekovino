@@ -1,6 +1,7 @@
 import { describe, expect, it, http, HttpResponse, fireEvent, screen, setupMockServer, waitFor } from '@dekovino/testing';
 import { fixtures, renderInApp, testApiBaseUrl as api, testSessionKey } from '../testing';
 import { useSession } from './SessionProvider';
+import { useSignIn } from './SessionScreens';
 import type { SignInOptions } from './RequireSignIn';
 
 const signIn: SignInOptions = {
@@ -124,6 +125,44 @@ describe('sign-in gate', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent("This account can't open");
     expect(screen.getByLabelText('Email')).toBeInTheDocument();
     expect(screen.queryByTitle('Some rooms stay private.')).not.toBeInTheDocument();
+  });
+
+  it('keeps the "not for this app" message when the browser re-fills the saved login into the rebuilt form', async () => {
+    backend({ login: fixtures.tokens(), user: fixtures.user({ email: 'alpha.admin@sample.dekovino.local', permissions: ['Client.Overview.View'] }) });
+    function OwnSignIn() {
+      const { submit, error, clearError } = useSignIn();
+      return (
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            const form = new FormData(event.currentTarget);
+            void submit(String(form.get('email')), String(form.get('password')));
+          }}
+          onInput={clearError}
+        >
+          <input aria-label="Own email" name="email" />
+          <input aria-label="Own password" name="password" type="password" />
+          {error && <p role="alert">{error.message}</p>}
+          <button type="submit">Go</button>
+        </form>
+      );
+    }
+    const { user } = renderInApp(<Workspace />, { signIn: { ...signIn, SignInScreen: OwnSignIn } });
+    await user.type(screen.getByLabelText('Own email'), 'alpha.admin@sample.dekovino.local');
+    await user.type(screen.getByLabelText('Own password'), 'right-password');
+    await user.click(screen.getByRole('button', { name: 'Go' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent("This account can't open");
+
+    // The form was built again (empty); the browser fills the same saved login back in.
+    const set = (el: HTMLElement, value: string) => Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(el, value);
+    set(screen.getByLabelText('Own email'), 'alpha.admin@sample.dekovino.local');
+    fireEvent.input(screen.getByLabelText('Own email'));
+    set(screen.getByLabelText('Own password'), 'right-password');
+    fireEvent.input(screen.getByLabelText('Own password'));
+    expect(screen.getByRole('alert')).toHaveTextContent("This account can't open");
+
+    await user.type(screen.getByLabelText('Own password'), '2');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
   it('asks for a new password before anything else when one is required', async () => {
