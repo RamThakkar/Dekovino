@@ -1,0 +1,116 @@
+/*
+ * Refreshed actions: one modern look for the storefront's buttons, loaded last so it applies on every page.
+ *   .btn          the main action (Pay, Place order, Save ...)
+ *   .btn-outline  the second action (Apply, Order again, Track order ...)
+ *   .offer-card   a tappable offer (coupon) on the payment screen
+ * Colours come from the design tokens, so light and dark themes both follow.
+ */
+:root {
+  --refresh-btn-height: 46px;
+  --refresh-shadow: 0 1px 2px rgb(16 40 28 / 0.16), 0 6px 14px -6px rgb(27 107 74 / 0.55);
+  --refresh-shadow-hover: 0 2px 4px rgb(16 40 28 / 0.18), 0 10px 20px -8px rgb(27 107 74 / 0.6);
+}
+
+body :is(.btn, .btn-outline) {
+  min-height: var(--refresh-btn-height);
+  padding-inline: 22px;
+  border-radius: 999px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  transition: transform var(--motion-fast, 140ms) var(--ease-out, ease-out), box-shadow var(--motion-fast, 140ms) var(--ease-out, ease-out),
+    background-color var(--motion-fast, 140ms), border-color var(--motion-fast, 140ms), color var(--motion-fast, 140ms);
+}
+
+/* The main action: a soft depth and a gentle lift. */
+body .btn {
+  background-image: linear-gradient(180deg, rgb(255 255 255 / 0.16), rgb(255 255 255 / 0) 60%);
+  box-shadow: var(--refresh-shadow);
+}
+body .btn:hover:not(:disabled):not([aria-disabled="true"]) {
+  transform: translateY(-1px);
+  box-shadow: var(--refresh-shadow-hover);
+}
+body .btn:active:not(:disabled) { transform: translateY(0); box-shadow: var(--refresh-shadow); }
+
+/* The second action: a clean outline that fills softly on hover. */
+body .btn-outline {
+  background: var(--bg-surface);
+  border: 1.5px solid var(--border-default);
+  color: var(--text-primary);
+  box-shadow: none;
+}
+body .btn-outline:hover:not(:disabled):not([aria-disabled="true"]) {
+  background: var(--brand-subtle);
+  border-color: var(--brand-primary);
+  color: var(--brand-primary);
+  transform: translateY(-1px);
+}
+
+/* Both: a clear keyboard focus and a clearly unavailable state. */
+body :is(.btn, .btn-outline):focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 3px; }
+body :is(.btn, .btn-outline):disabled,
+body :is(.btn, .btn-outline)[aria-disabled="true"] {
+  opacity: 0.5;
+  box-shadow: none;
+  transform: none;
+  background-image: none;
+  cursor: not-allowed;
+}
+
+/* A search or promo box and its button read as one control. */
+.promo-bar { display: flex; align-items: stretch; gap: 8px; }
+.promo-bar input { flex: 1; min-width: 120px; min-height: var(--refresh-btn-height); border-radius: 999px; padding-inline: 18px; }
+.promo-bar .btn-outline { flex: none; }
+
+/* Offers: tappable coupon cards. */
+.offer-list { display: grid; gap: 8px; margin-top: 12px; }
+.offer-heading { margin: 0; font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-secondary); }
+.offer-card {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 14px;
+  text-align: left;
+  color: var(--text-primary);
+  background: var(--brand-subtle);
+  border: 1.5px dashed color-mix(in srgb, var(--brand-primary) 55%, transparent);
+  border-radius: 14px;
+  cursor: pointer;
+  transition: transform var(--motion-fast, 140ms) var(--ease-out, ease-out), border-color var(--motion-fast, 140ms), background-color var(--motion-fast, 140ms),
+    box-shadow var(--motion-fast, 140ms);
+}
+.offer-card:hover { transform: translateY(-1px); border-style: solid; border-color: var(--brand-primary); box-shadow: 0 6px 14px -8px rgb(27 107 74 / 0.5); }
+.offer-card:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
+.offer-icon {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--bg-surface);
+  color: var(--brand-primary);
+  box-shadow: 0 1px 2px rgb(16 40 28 / 0.15);
+}
+.offer-text { display: grid; gap: 1px; min-width: 0; }
+.offer-text strong { font-size: 15px; letter-spacing: 0.04em; }
+.offer-text span { font-size: 12px; color: var(--text-secondary); overflow-wrap: anywhere; }
+.offer-action {
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--brand-primary);
+  background: var(--bg-surface);
+  border: 1px solid color-mix(in srgb, var(--brand-primary) 40%, transparent);
+}
+.offer-card[aria-pressed="true"] { background: var(--brand-primary); border-style: solid; border-color: var(--brand-primary); color: var(--on-brand); }
+.offer-card[aria-pressed="true"] .offer-text span { color: inherit; opacity: 0.85; }
+.offer-card[aria-pressed="true"] .offer-icon { background: rgb(255 255 255 / 0.2); color: inherit; box-shadow: none; }
+.offer-card[aria-pressed="true"] .offer-action { background: transparent; color: inherit; border-color: rgb(255 255 255 / 0.55); }
+
+@media (prefers-reduced-motion: reduce) {
+  body :is(.btn, .btn-outline, .offer-card) { transition: none; transform: none !important; }
+}

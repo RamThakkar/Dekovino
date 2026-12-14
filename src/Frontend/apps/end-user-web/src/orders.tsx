@@ -8,7 +8,7 @@ import { useState, type FormEvent } from "react"
 import { useCustomer } from "./customer"
 import { InvoiceLink, readInvoiceChoice, TaxInvoiceFields, useInvoiceChoice } from "./invoices"
 import { completePayment, PaymentCancelled, PaymentFailed, payOnce } from "./payments"
-import { day, Empty, EmptyPage, FormError, go, Icon, LoadError, Loading, Stepper, Title, money, type Place } from "./ui"
+import { day, discountLabel, Empty, EmptyPage, FormError, go, Icon, LoadError, Loading, Stepper, Title, money, type Place } from "./ui"
 
 /** Asks guests to sign in before showing their own pages. */
 /** A page for signed-in customers, shown to a guest: the page's own heading, then a prompt to sign in. */
@@ -248,10 +248,21 @@ function PayPanel({ order }: { order: CustomerOrder }) {
       <div className="pay-total"><dt>To pay</dt><dd>{money(shown.payable, shown.currency)}</dd></div>
     </dl>
     <form className="form" noValidate onSubmit={event => { event.preventDefault(); setApplied(code.trim().toUpperCase()) }}>
-      <div className="form-field"><label htmlFor="promo">Promo code</label><div className="stack"><input id="promo" value={code} onChange={event => { const next = event.target.value; setCode(next); if (next.trim().toUpperCase() !== applied) setApplied("") }} placeholder="Enter code" style={{ flex: 1, minWidth: 120 }} /><button type="submit" className="btn-outline">Apply</button></div>
+      <div className="form-field"><label htmlFor="promo">Promo code</label><div className="promo-bar"><input id="promo" value={code} onChange={event => { const next = event.target.value; setCode(next); if (next.trim().toUpperCase() !== applied) setApplied("") }} placeholder="Enter code" /><button type="submit" className="btn-outline">Apply</button></div>
         {applied && quote.isError && <p className="form-error" role="alert">{fieldError(quote.error, "promoCode") ?? formError(quote.error)}</p>}
         {applied && quote.data?.promoCode && <p className="tiny">Code {quote.data.promoCode} applied.</p>}
-        {!!base.data?.offers.length && <p className="tiny muted">Offers for this design: {base.data.offers.map(offer => <button key={offer.code} type="button" className="text-link" onClick={() => { setCode(offer.code); setApplied(offer.code) }}>{offer.code}</button>)}</p>}
+        {!!base.data?.offers.length && <div className="offer-list" role="group" aria-label="Offers for this design">
+          <p className="offer-heading">Offers for this design</p>
+          {base.data.offers.map(offer => {
+            const on = applied === offer.code.toUpperCase() && !quote.isError
+            const title = discountLabel(offer.discountType === "Percentage" ? "Percentage" : "Amount", offer.discountValue)
+            return <button key={offer.code} type="button" className="offer-card" aria-pressed={on} onClick={() => { if (on) { setCode(""); setApplied("") } else { setCode(offer.code); setApplied(offer.code.toUpperCase()) } }}>
+              <span className="offer-icon"><Icon name={on ? "Check" : "BadgePercent"} size={18} /></span>
+              <span className="offer-text"><strong>{offer.code}</strong><span>{[title, offer.condition, `Valid till ${day(offer.validTill)}`].filter(Boolean).join(" · ")}</span></span>
+              <span className="offer-action">{on ? "Applied" : "Apply"}</span>
+            </button>
+          })}
+        </div>}
       </div>
     </form>
     <TaxInvoiceFields id="pay-invoice" choice={invoiceChoice} onChange={setInvoiceChoice} />
