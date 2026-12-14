@@ -1,4 +1,4 @@
-import { useState, type ComponentType, type FormEvent, type ReactNode } from 'react';
+import { useRef, useState, type ComponentType, type FormEvent, type ReactNode } from 'react';
 import { ApiError } from '@dekovino/api-client';
 import { describeError, fieldError, type ErrorDescription } from '../errors/describeError';
 import { ErrorPage } from '../errors/ErrorPage';
@@ -48,6 +48,9 @@ function signInError(error: unknown, identifier: 'email' | 'mobile' = 'email'): 
     return { message: `The ${identifier === 'mobile' ? 'mobile number' : 'email'} or password is incorrect.` };
   }
   const field = fieldError(error, identifier) ?? fieldError(error, 'password');
+  if (field && /valid email/i.test(field)) {
+    return { message: 'Enter a valid email address, like name@company.com.' };
+  }
   return field ? { message: field } : describeError(error);
 }
 
@@ -59,13 +62,18 @@ export function useSignIn(identifier: 'email' | 'mobile' = 'email'): {
   submit: (login: string, password: string) => Promise<void>;
   busy: boolean;
   error: ErrorDescription | undefined;
-  /** Hides the error (call it when the person starts typing again). */
-  clearError: () => void;
+  /**
+   * Hides the error when the person changes what they typed. Pass the input event: a browser re-filling
+   * the same saved sign-in after the failure is not a change, so the message stays.
+   */
+  clearError: (event?: { target: EventTarget | null }) => void;
 } {
   const { signIn, accessNotice, clearAccessNotice } = useSession();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useTransient<ErrorDescription | undefined>(undefined, 10000);
+  const submitted = useRef<string[]>([]);
   async function submit(login: string, password: string): Promise<void> {
+    submitted.current = [login, password];
     setBusy(true);
     setError(undefined);
     try {
@@ -79,7 +87,11 @@ export function useSignIn(identifier: 'email' | 'mobile' = 'email'): {
     submit,
     busy,
     error: error ?? (accessNotice ? { message: accessNotice } : undefined),
-    clearError: () => {
+    clearError: (event) => {
+      const box = event?.target;
+      if (box instanceof HTMLInputElement && submitted.current.includes(box.value)) {
+        return;
+      }
       setError(undefined);
       clearAccessNotice();
     },
@@ -111,7 +123,7 @@ export function SignInPage({ options }: { options: SessionScreenOptions }): Reac
       <form className="dk-session-form" onSubmit={(event) => void submit(event)} noValidate>
         <label>
           {byMobile ? 'Mobile number' : 'Email'}
-          <input type={byMobile ? 'tel' : 'email'} name={byMobile ? 'mobile' : 'email'} autoComplete="username" required maxLength={256} value={email} onChange={(e) => { setEmail(e.target.value); clearError(); setMissing(false); }} />
+          <input type={byMobile ? 'tel' : 'email'} name={byMobile ? 'mobile' : 'email'} autoComplete="username" required maxLength={256} value={email} onChange={(e) => { setEmail(e.target.value); clearError(e); setMissing(false); }} />
         </label>
         <label>
           Password
@@ -122,7 +134,7 @@ export function SignInPage({ options }: { options: SessionScreenOptions }): Reac
             required
             maxLength={128}
             value={password}
-            onChange={(e) => { setPassword(e.target.value); clearError(); setMissing(false); }}
+            onChange={(e) => { setPassword(e.target.value); clearError(e); setMissing(false); }}
           />
         </label>
         <ErrorText error={error ?? (missing ? { message: byMobile ? 'Enter your mobile number and password.' : 'Enter your email and password.' } : undefined)} />
