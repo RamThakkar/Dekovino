@@ -169,9 +169,8 @@ test("CLT-UI-010 Signing out ends the session; a designer account can't use the 
   await expect(signInHeading()).toBeVisible()
 
   await signIn(page, accounts.designer, samplePassword)
-  const errorPage = page.frameLocator('iframe[title="Some rooms stay private."]')
-  await expect(errorPage.getByRole("heading", { name: "Some rooms stay private." })).toBeVisible()
-  await errorPage.getByRole("link", { name: "Sign In with Another Account" }).click()
+  // The sign-in worked but the account is for another app: the form stays, with a message (no 403 page).
+  await expect(page.getByRole("alert")).toContainText("can't open")
   await expect(signInHeading()).toBeVisible()
 })
 

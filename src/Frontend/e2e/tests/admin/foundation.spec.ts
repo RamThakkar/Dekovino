@@ -139,9 +139,8 @@ test("ADM-UI-008 Signing out ends the session, also after a reload", async () =>
 test("ADM-UI-009 A client account is turned away from the admin app", async () => {
   await signIn(page, accounts.client, samplePassword)
 
-  const errorPage = page.frameLocator('iframe[title="Some rooms stay private."]')
-  await expect(errorPage.getByRole("heading", { name: "Some rooms stay private." })).toBeVisible()
-  await errorPage.getByRole("link", { name: "Sign In with Another Account" }).click()
+  // The sign-in worked but the account is for another app: the form stays, with a message (no 403 page).
+  await expect(page.getByRole("alert")).toContainText("can't open")
   await expect(signInHeading()).toBeVisible()
 })
 
