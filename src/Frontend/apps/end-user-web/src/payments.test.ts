@@ -28,7 +28,8 @@ describe("payOnce", () => {
 function fakeRazorpay(script: (window: { fail(description?: string): void; pay(): void; close(): void }) => void) {
   class Checkout {
     private failed?: (response: { error?: { description?: string } }) => void
-    constructor(private readonly options: Record<string, unknown>) {}
+    private readonly options: Record<string, unknown>
+    constructor(options: Record<string, unknown>) { this.options = options }
     on(_event: "payment.failed", handler: (response: { error?: { description?: string } }) => void) { this.failed = handler }
     open() {
       const modal = this.options.modal as { ondismiss: () => void }
