@@ -246,9 +246,9 @@ function PayPanel({ order }: { order: CustomerOrder }) {
       <div className="pay-total"><dt>To pay</dt><dd>{money(shown.payable, shown.currency)}</dd></div>
     </dl>
     <form className="form" noValidate onSubmit={event => { event.preventDefault(); setApplied(code.trim().toUpperCase()) }}>
-      <div className="form-field"><label htmlFor="promo">Promo code</label><div className="stack"><input id="promo" value={code} onChange={event => setCode(event.target.value)} placeholder="Enter code" style={{ flex: 1, minWidth: 120 }} /><button type="submit" className="btn-outline">Apply</button></div>
-        {applied && quote.isError && <p className="form-error" role="alert">{fieldError(quote.error, "promoCode") ?? formError(quote.error)}</p>}
-        {applied && quote.data?.promoCode && <p className="tiny">Code {quote.data.promoCode} applied.</p>}
+      <div className="form-field"><label htmlFor="promo">Promo code</label><div className="stack"><input id="promo" value={code} onChange={event => { const next = event.target.value; setCode(next); if (next.trim().toUpperCase() !== applied) setApplied("") }} placeholder="Enter code" style={{ flex: 1, minWidth: 120 }} /><button type="submit" className="btn-outline">Apply</button></div>
+        {applied && quote.isError && <p className="form-error" role="alert">{fieldError(quote.error, "promoCode") ?? formError(quote.error)} <button type="button" className="text-link" onClick={() => { setCode(""); setApplied("") }}>Remove code</button></p>}
+        {applied && quote.data?.promoCode && <p className="tiny">Code {quote.data.promoCode} applied. <button type="button" className="text-link" onClick={() => { setCode(""); setApplied("") }}>Remove code</button></p>}
         {!!base.data?.offers.length && <p className="tiny muted">Offers for this design: {base.data.offers.map(offer => <button key={offer.code} type="button" className="text-link" onClick={() => { setCode(offer.code); setApplied(offer.code) }}>{offer.code}</button>)}</p>}
       </div>
     </form>
