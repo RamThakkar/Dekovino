@@ -8,6 +8,7 @@ public static class CustomersErrors
     public const string InvalidMobile = "customers.invalid_mobile";
     public const string InvalidPincode = "customers.invalid_pincode";
     public const string AddressLimit = "customers.address_limit";
+    public const string AddressExists = "customers.address_exists";
     public const string AddressNotFound = "customers.address_not_found";
     public const string WishlistLimit = "customers.wishlist_limit";
     public const string ProductNotAvailable = "customers.product_not_available";

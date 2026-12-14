@@ -201,6 +201,18 @@ def _(t):
     t.check(edited.get("line") == "7 Hill Road" and edited.get("isDefault"), "the line changed", r.json)
 
 
+@S.case("The same address is not saved twice", priority=P2, needs=("office",),
+        expected="Adding the home address again (other case, extra spaces) keeps two addresses; editing another one into it gives 422")
+def _(t):
+    home = t.ctx.home
+    again = dict(home, label="Flat", line="  12  marine DRIVE ", recipientName="RIYA MEHTA", isDefault=False)
+    r = t.status(t.post("/api/customer/addresses", "customer", again), 200)
+    t.check(len(r.field("addresses", default=[])) == 2, "still two addresses", r.json)
+    o = t.ctx.office
+    clash = {k: home[k] for k in ("recipientName", "recipientMobile", "line", "city", "state", "pincode")}
+    t.status(t.put(f"/api/customer/addresses/{o['id']}", "customer", dict(clash, label=o["label"], isDefault=True)), 422)
+
+
 @S.case("Removing the default makes the other address the default", priority=P2, needs=("office",),
         expected="One address left, and it is the default")
 def _(t):

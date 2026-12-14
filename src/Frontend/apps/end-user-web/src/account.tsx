@@ -93,6 +93,7 @@ export function FeedbackSheet({ onClose }: { onClose: () => void }) {
 
 function AddressSheet({ address, onClose }: { address?: CustomerAddress; onClose: () => void }) {
   const api = useApi()
+  const customer = useCustomer()
   const notify = useNotify()
   const [error, setError] = useTransient("", 10000)
   const save = useCustomerMutation((input: ReturnType<typeof readAddress>) => {
@@ -103,7 +104,12 @@ function AddressSheet({ address, onClose }: { address?: CustomerAddress; onClose
     event.preventDefault()
     const input = readAddress(new FormData(event.currentTarget))
     if (typeof input === "string") { setError(input); return }
-    try { await save.mutateAsync(input); notify.success(address ? "Address updated." : "Address added."); onClose() } catch (caught) { setError(formError(caught)) }
+    try {
+      const before = customer.profile?.addresses.length ?? 0
+      const profile = await save.mutateAsync(input)
+      notify.success(address ? "Address updated." : profile.addresses.length > before ? "Address added." : "This address was already saved.")
+      onClose()
+    } catch (caught) { setError(formError(caught)) }
   }
   return <Sheet title={address ? "Edit address" : "Add an address"} onClose={onClose}>
     <form className="form" noValidate onSubmit={event => void submit(event)}>

@@ -49,6 +49,15 @@ public sealed class CustomerAddress
         return address;
     }
 
+    /// <summary>True when both are the same place for the same recipient (case, extra spaces and the label are ignored).</summary>
+    internal bool SameAs(CustomerAddress other)
+    {
+        ArgumentNullException.ThrowIfNull(other);
+        static string Key(string? text) => string.Join(' ', (text ?? string.Empty).Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)).ToUpperInvariant();
+        return Key(RecipientName) == Key(other.RecipientName) && RecipientMobile == other.RecipientMobile && Key(Line) == Key(other.Line)
+            && Key(City) == Key(other.City) && Key(State) == Key(other.State) && Pincode == other.Pincode;
+    }
+
     internal void Set(AddressDetails details)
     {
         ArgumentNullException.ThrowIfNull(details);
@@ -147,12 +156,25 @@ public sealed class Customer : AuditableAggregate
     /// <summary>Saves an address (the first one, or one marked default, becomes the default).</summary>
     public CustomerAddress AddAddress(AddressDetails details, bool makeDefault, int maxAddresses)
     {
+        // The same address again is not saved twice: the one already saved is used (and made default when asked).
+        var candidate = CustomerAddress.Create(details);
+        var existing = _addresses.Find(a => a.SameAs(candidate));
+        if (existing is not null)
+        {
+            if (makeDefault)
+            {
+                MakeDefault(existing);
+            }
+
+            return existing;
+        }
+
         if (_addresses.Count >= maxAddresses)
         {
             throw new DomainException($"You can save up to {maxAddresses} addresses.", CustomersErrors.AddressLimit);
         }
 
-        var address = CustomerAddress.Create(details);
+        var address = candidate;
         _addresses.Add(address);
         if (makeDefault || _addresses.Count == 1)
         {
@@ -165,6 +187,12 @@ public sealed class Customer : AuditableAggregate
     public void UpdateAddress(Guid addressId, AddressDetails details, bool makeDefault)
     {
         var address = FindAddress(addressId);
+        var candidate = CustomerAddress.Create(details);
+        if (_addresses.Exists(a => a.Id != addressId && a.SameAs(candidate)))
+        {
+            throw new DomainException("You already saved this address.", CustomersErrors.AddressExists);
+        }
+
         address.Set(details);
         if (makeDefault)
         {
