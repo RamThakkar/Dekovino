@@ -62,7 +62,7 @@ export function useSignIn(identifier: 'email' | 'mobile' = 'email'): {
   /** Hides the error (call it when the person starts typing again). */
   clearError: () => void;
 } {
-  const { signIn } = useSession();
+  const { signIn, accessNotice, clearAccessNotice } = useSession();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useTransient<ErrorDescription | undefined>(undefined, 10000);
   async function submit(login: string, password: string): Promise<void> {
@@ -75,7 +75,15 @@ export function useSignIn(identifier: 'email' | 'mobile' = 'email'): {
       setBusy(false);
     }
   }
-  return { submit, busy, error, clearError: () => setError(undefined) };
+  return {
+    submit,
+    busy,
+    error: error ?? (accessNotice ? { message: accessNotice } : undefined),
+    clearError: () => {
+      setError(undefined);
+      clearAccessNotice();
+    },
+  };
 }
 
 export function SignInPage({ options }: { options: SessionScreenOptions }): ReactNode {

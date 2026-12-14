@@ -113,6 +113,19 @@ describe('sign-in gate', () => {
     expect(screen.getByText(/Signed in as alpha.admin@sample.dekovino.local/)).toBeInTheDocument();
   });
 
+  it('keeps someone who just signed in with an account for another app on the sign-in form', async () => {
+    backend({ login: fixtures.tokens(), user: fixtures.user({ email: 'alpha.admin@sample.dekovino.local', permissions: ['Client.Overview.View'] }) });
+    const { user } = renderInApp(<Workspace />, { signIn });
+
+    await user.type(screen.getByLabelText('Email'), 'alpha.admin@sample.dekovino.local');
+    await user.type(screen.getByLabelText('Password'), 'right-password');
+    await user.click(screen.getByRole('button', { name: 'Sign in' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent("This account can't open");
+    expect(screen.getByLabelText('Email')).toBeInTheDocument();
+    expect(screen.queryByTitle('Some rooms stay private.')).not.toBeInTheDocument();
+  });
+
   it('asks for a new password before anything else when one is required', async () => {
     backend({ user: fixtures.user({ passwordChangeRequired: true }) });
     renderInApp(<Workspace />, { signIn, accessToken: fixtures.tokens().accessToken });

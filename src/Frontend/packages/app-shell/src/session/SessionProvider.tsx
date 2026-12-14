@@ -3,6 +3,7 @@ import { authKeys, useCurrentUser, type CurrentUser } from '@dekovino/api-client
 import { useAuth } from '@dekovino/auth';
 import { useQueryClient, type UseQueryResult } from '@tanstack/react-query';
 import { useApi } from '../api/ApiProvider';
+import { useTransient } from '../notifications/useTransient';
 
 export type SessionStatus = 'restoring' | 'signedOut' | 'signedIn';
 
@@ -18,6 +19,13 @@ export interface Session {
   signInWithTokens(tokens: { accessToken: string; refreshToken: string }): void;
   changePassword(currentPassword: string, newPassword: string): Promise<void>;
   signOut(): Promise<void>;
+  /** True when the person typed their sign-in on this page (not a session restored after a reload). */
+  signedInHere: boolean;
+  /** Why the account that just signed in was turned away; the sign-in screen shows it. */
+  accessNotice: string | undefined;
+  /** Signs the account out and leaves `message` for the sign-in screen (the account may not use this app). */
+  denyAccess(message: string): Promise<void>;
+  clearAccessNotice(): void;
 }
 
 const SessionContext = createContext<Session | undefined>(undefined);
@@ -30,6 +38,8 @@ export function SessionProvider({ children }: { children: ReactNode }): ReactNod
   const auth = useAuth();
   const api = useApi();
   const queryClient = useQueryClient();
+  const [signedInHere, setSignedInHere] = useState(false);
+  const [accessNotice, setAccessNotice] = useTransient<string | undefined>(undefined, 10000);
   const [restoring, setRestoring] = useState(() => !auth.isAuthenticated && auth.getRefreshToken() !== null);
 
   // Once per page load. A refresh token works once (the API rotates it and ends the whole
@@ -58,9 +68,11 @@ export function SessionProvider({ children }: { children: ReactNode }): ReactNod
     async (identity: string | { mobile: string }, password: string) => {
       const tokens = await api.auth.login(typeof identity === 'string' ? identity.trim() : { mobile: identity.mobile.trim() }, password);
       queryClient.removeQueries({ queryKey: authKeys.all });
+      setAccessNotice(undefined);
+      setSignedInHere(true);
       auth.login(tokens.accessToken, tokens.refreshToken);
     },
-    [api, auth, queryClient],
+    [api, auth, queryClient, setAccessNotice],
   );
 
   const signInWithTokens = useCallback(
@@ -88,7 +100,17 @@ export function SessionProvider({ children }: { children: ReactNode }): ReactNod
     }
     auth.logout();
     queryClient.clear();
+    setSignedInHere(false);
   }, [api, auth, queryClient]);
+
+  const denyAccess = useCallback(
+    async (message: string) => {
+      await signOut();
+      setAccessNotice(message);
+    },
+    [signOut, setAccessNotice],
+  );
+  const clearAccessNotice = useCallback(() => setAccessNotice(undefined), [setAccessNotice]);
 
   const session = useMemo<Session>(
     () => ({
@@ -99,8 +121,12 @@ export function SessionProvider({ children }: { children: ReactNode }): ReactNod
       signInWithTokens,
       changePassword,
       signOut,
+      signedInHere,
+      accessNotice,
+      denyAccess,
+      clearAccessNotice,
     }),
-    [restoring, auth.isAuthenticated, userQuery, signIn, signInWithTokens, changePassword, signOut],
+    [restoring, auth.isAuthenticated, userQuery, signIn, signInWithTokens, changePassword, signOut, signedInHere, accessNotice, denyAccess, clearAccessNotice],
   );
 
   return <SessionContext value={session}>{children}</SessionContext>;
