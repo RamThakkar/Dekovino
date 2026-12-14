@@ -311,6 +311,31 @@ describe("Customer storefront", () => {
     expect(within(broken).queryByRole("img", { name: /cover/ })).not.toBeInTheDocument()
   })
 
+  it("lets the customer pay again after a wrong promo code is cleared or removed", async () => {
+    backend({ current: order({ status: "Confirmed", awaiting: "Customer", confirmedQuantity: 3, deliveryDays: 5, total: 9000 }) })
+    const { user } = open(`#order/${id(40)}`, true)
+    const pay = await screen.findByRole("button", { name: /Pay ₹9,000 online/ })
+
+    await user.type(screen.getByLabelText("Promo code"), "abc1")
+    await user.click(screen.getByRole("button", { name: "Apply" }))
+    expect(await screen.findByText("This code isn't valid for this order.")).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: /Pay ₹9,000 online/ })).toBeDisabled()
+
+    // Emptying the box alone is enough: the error goes and Pay works again.
+    await user.clear(screen.getByLabelText("Promo code"))
+    await waitFor(() => expect(screen.queryByText("This code isn't valid for this order.")).not.toBeInTheDocument())
+    expect(screen.getByRole("button", { name: /Pay ₹9,000 online/ })).toBeEnabled()
+    expect(pay).toBeDefined()
+
+    // The "Remove code" link does the same in one click.
+    await user.type(screen.getByLabelText("Promo code"), "abc1")
+    await user.click(screen.getByRole("button", { name: "Apply" }))
+    await user.click(await screen.findByRole("button", { name: "Remove code" }))
+    expect(screen.getByLabelText("Promo code")).toHaveValue("")
+    expect(screen.queryByText("This code isn't valid for this order.")).not.toBeInTheDocument()
+    expect(screen.getByRole("button", { name: /Pay ₹9,000 online/ })).toBeEnabled()
+  })
+
   it("pays a confirmed order with a promo code", async () => {
     const calls = backend({ current: order({ status: "Confirmed", awaiting: "Customer", confirmedQuantity: 3, deliveryDays: 5, total: 9000 }) })
     const { user } = open(`#order/${id(40)}`, true)
