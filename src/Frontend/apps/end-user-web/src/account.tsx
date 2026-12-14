@@ -8,7 +8,7 @@ import { useState, type FormEvent } from "react"
 import { useCustomer } from "./customer"
 import { AddressFields, orderStatusLabel, readAddress, SignInFirst } from "./orders"
 import { InvoiceLink, readInvoiceChoice, TaxInvoiceFields, useInvoiceChoice } from "./invoices"
-import { completePayment, PaymentCancelled, payOnce } from "./payments"
+import { completePayment, PaymentCancelled, PaymentFailed, payOnce } from "./payments"
 import { useRoomLookup } from "./my-rooms"
 import { readVisuals } from "./rooms"
 import { day, Empty, FormError, go, Icon, LoadError, Loading, money, Sheet, Title, usePagedRows, type Place } from "./ui"
@@ -369,6 +369,7 @@ function BuyPackageSheet({ item, onClose }: { item: Package; onClose: () => void
       else setError(payment.failureReason ?? "The payment did not go through. Try again.")
     } catch (caught) {
       if (caught instanceof PaymentCancelled) notify.info(caught.message)
+      else if (caught instanceof PaymentFailed) setError(caught.message)
       else setError(fieldError(caught, "invoice.gstin") ?? formError(caught))
     }
   }

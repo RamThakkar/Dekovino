@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Dekovino.BuildingBlocks.Abstractions.Messaging;
+using Dekovino.BuildingBlocks.Abstractions.Storage;
 using Dekovino.BuildingBlocks.Abstractions.Time;
 using Dekovino.BuildingBlocks.Messaging;
 using Dekovino.Notifications.Domain;
@@ -68,13 +69,15 @@ public sealed partial class DeliveryDispatcher
     private readonly DeliveryOptions _options;
     private readonly ILogger<DeliveryDispatcher> _logger;
     private readonly EmailHtml _html;
+    private readonly IFileStorageService? _storage;
 
     public DeliveryDispatcher(
         IDeliveryQueue queue, IMessageSenders senders, IClock clock, IOptions<DeliveryOptions> options, ILogger<DeliveryDispatcher> logger,
-        EmailHtml html)
+        EmailHtml html, IFileStorageService? storage = null)
     {
         ArgumentNullException.ThrowIfNull(options);
         _html = html;
+        _storage = storage;
         _queue = queue;
         _senders = senders;
         _clock = clock;
@@ -104,7 +107,7 @@ public sealed partial class DeliveryDispatcher
             return;
         }
 
-        var result = await MessagingTelemetry.SendAsync(sender, ToMessage(delivery), cancellationToken).ConfigureAwait(false);
+        var result = await MessagingTelemetry.SendAsync(sender, await ToMessageAsync(delivery, cancellationToken).ConfigureAwait(false), cancellationToken).ConfigureAwait(false);
         if (result.Succeeded)
         {
             await _queue.MarkSentAsync(delivery, sender.Provider, result.ProviderMessageId, cancellationToken).ConfigureAwait(false);
@@ -140,6 +143,49 @@ public sealed partial class DeliveryDispatcher
 #pragma warning restore CA5394
     }
 
+    /// <summary>
+    /// The file an email carries (a tax invoice PDF), read from storage now. If it can't be read the email still goes
+    /// without it: the message matters more than the copy, and the customer can download the file from the app.
+    /// </summary>
+    private async Task<MessageAttachment?> AttachmentAsync(NoticeDelivery d, CancellationToken cancellationToken)
+    {
+        if (d.Channel != MessageChannel.Email || d.Data is null || _storage is null)
+        {
+            return null;
+        }
+
+        try
+        {
+            var data = JsonSerializer.Deserialize<Dictionary<string, string>>(d.Data);
+            if (data is null || !data.TryGetValue(DeliveryPlanner.AttachmentKeyField, out var key) || string.IsNullOrWhiteSpace(key))
+            {
+                return null;
+            }
+
+            var name = data.TryGetValue(DeliveryPlanner.AttachmentNameField, out var file) && !string.IsNullOrWhiteSpace(file) ? file : "attachment.pdf";
+            var stream = await _storage.OpenReadAsync(key, cancellationToken).ConfigureAwait(false);
+            await using (stream.ConfigureAwait(false))
+            {
+                using var copy = new MemoryStream();
+                await stream.CopyToAsync(copy, cancellationToken).ConfigureAwait(false);
+                return new MessageAttachment(name, name.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase) ? "application/pdf" : "application/octet-stream", copy.ToArray());
+            }
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            LogAttachmentMissing(_logger, ex, d.Id);
+            return null;
+        }
+    }
+
+    private async Task<OutgoingMessage> ToMessageAsync(NoticeDelivery d, CancellationToken cancellationToken)
+    {
+        var message = ToMessage(d);
+        return message.Channel == MessageChannel.Email && await AttachmentAsync(d, cancellationToken).ConfigureAwait(false) is { } file
+            ? message with { Attachment = file }
+            : message;
+    }
+
     private OutgoingMessage ToMessage(NoticeDelivery d)
     {
         var parameters = d.TemplateParameters is null ? null : JsonSerializer.Deserialize<List<string>>(d.TemplateParameters);
@@ -163,6 +209,9 @@ public sealed partial class DeliveryDispatcher
             parameters,
             d.Data is null ? null : JsonSerializer.Deserialize<Dictionary<string, string>>(d.Data));
     }
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Delivery {DeliveryId}: its attachment could not be read; the email is sent without it.")]
+    private static partial void LogAttachmentMissing(ILogger logger, Exception exception, Guid deliveryId);
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Delivery {DeliveryId} sent by {Channel} through {Provider} (attempt {Attempt}).")]
     private static partial void LogSent(ILogger logger, Guid deliveryId, MessageChannel channel, string provider, int attempt);

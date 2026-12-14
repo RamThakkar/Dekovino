@@ -12,6 +12,7 @@ namespace Dekovino.BuildingBlocks.Messaging;
 /// <see cref="TemplateLanguage"/> and positional <see cref="TemplateParameters"/>.</item>
 /// <item><see cref="Data"/>: extra key/values for push (e.g. a deep link).</item>
 /// <item><see cref="Reference"/>: the caller's id for this delivery, for logs and provider idempotency.</item>
+/// <item><see cref="Attachment"/>: one file to attach (email only), for example a tax invoice PDF.</item>
 /// </list>
 /// </summary>
 public sealed record OutgoingMessage(
@@ -23,7 +24,11 @@ public sealed record OutgoingMessage(
     string? TemplateName = null,
     string? TemplateLanguage = null,
     IReadOnlyList<string>? TemplateParameters = null,
-    IReadOnlyDictionary<string, string>? Data = null);
+    IReadOnlyDictionary<string, string>? Data = null,
+    MessageAttachment? Attachment = null);
+
+/// <summary>A file sent with an email.</summary>
+public sealed record MessageAttachment(string FileName, string ContentType, byte[] Content);
 
 /// <summary>
 /// The outcome of one send. <see cref="Retryable"/>: a later attempt may succeed

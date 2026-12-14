@@ -31,7 +31,7 @@ None. Everything up to #109 is merged and deployed. See the release test report:
 
 - [ ] Email the login (password) to new dealers, clients and designers. Customers never get a password. Proposed safer way: a one-time "set your password" link that expires in 24 to 48 hours; acceptable early on: a temporary password that must be changed at first sign-in.
 - [ ] Self-service "change password" and "forgot password" for dealers, clients and designers (today they ask Admin).
-- [ ] Invoice email: PDF attached plus a download button. Decision needed.
+- [x] Invoice email: the tax invoice PDF is attached to the email (plus the Download button). The PDF is made when the invoice is issued, kept privately in storage (purpose `invoice-email`) and attached when the email is sent; if it can't be made or read, the email still goes without it.
 - [ ] Sample dealer account for testing (earlier declined). There is no dealer app screen; dealers sign in through the API only.
 
 ## 4. System health follow-ups

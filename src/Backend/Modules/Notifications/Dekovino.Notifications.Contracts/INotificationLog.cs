@@ -19,7 +19,11 @@ public sealed record NoticeEntry(
     Guid RelatedId,
     Guid? ClientId,
     string? Note = null,
-    NoticeContact? Contact = null);
+    NoticeContact? Contact = null,
+    NoticeAttachment? Attachment = null);
+
+/// <summary>A file stored in the platform storage that the notice's email carries as an attachment (for example a tax invoice PDF).</summary>
+public sealed record NoticeAttachment(string StorageKey, string FileName);
 
 /// <summary>A logged notice as the caller sees it.</summary>
 public sealed record LoggedNotice(Guid Id, string Kind, string Text, DateTimeOffset LoggedAtUtc, string? LoggedBy);

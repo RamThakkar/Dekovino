@@ -67,7 +67,8 @@ public sealed class DeliveryPlanner
     }
 
     public async Task<IReadOnlyList<NoticeDelivery>> PlanAsync(
-        Notice notice, ChannelTemplates? channels, TemplateValues values, NoticeContact? contact, CancellationToken cancellationToken)
+        Notice notice, ChannelTemplates? channels, TemplateValues values, NoticeContact? contact, CancellationToken cancellationToken,
+        NoticeAttachment? attachment = null)
     {
         ArgumentNullException.ThrowIfNull(notice);
         ArgumentNullException.ThrowIfNull(values);
@@ -109,11 +110,11 @@ public sealed class DeliveryPlanner
                 // The HTML page is made when it is sent (it is longer than a stored body): keep what it needs.
                 var parts = new[] { values.Label, values.Subject, values.Recipient, values.Note, _html.Appearance.ActionUrlFor(notice.Recipient) };
                 Add(MessageChannel.Email, contact.Email, subject, values.Render(email.Body), EmailHtml.Prefix + email.Html.Trim(), null,
-                    parts, null);
+                    parts, AttachmentData(attachment));
             }
             else
             {
-                Add(MessageChannel.Email, contact.Email, subject, values.Render(email.Body));
+                Add(MessageChannel.Email, contact.Email, subject, values.Render(email.Body), data: AttachmentData(attachment));
             }
         }
 
@@ -158,6 +159,21 @@ public sealed class DeliveryPlanner
                 return null;
         }
     }
+
+    /// <summary>The email's attachment, kept with the delivery (its file waits in storage until the email is sent).</summary>
+    private static string? AttachmentData(NoticeAttachment? attachment) =>
+        attachment is null
+            ? null
+            : JsonSerializer.Serialize(new Dictionary<string, string>
+            {
+                [AttachmentKeyField] = attachment.StorageKey,
+                [AttachmentNameField] = attachment.FileName,
+            });
+
+    /// <summary>Delivery data fields that name an email's attachment.</summary>
+    public const string AttachmentKeyField = "attachmentKey";
+
+    public const string AttachmentNameField = "attachmentName";
 
     /// <summary>Push data: what the app needs to open the related record.</summary>
     private static string? Data(Notice notice) =>

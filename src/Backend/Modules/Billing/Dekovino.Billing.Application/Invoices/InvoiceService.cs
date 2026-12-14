@@ -8,6 +8,7 @@ using Dekovino.BuildingBlocks.Abstractions.Errors;
 using Dekovino.BuildingBlocks.Abstractions.Paging;
 using Dekovino.BuildingBlocks.Abstractions.Persistence;
 using Dekovino.BuildingBlocks.Abstractions.Specifications;
+using Dekovino.BuildingBlocks.Abstractions.Storage;
 using Dekovino.BuildingBlocks.Abstractions.Time;
 using Dekovino.BuildingBlocks.Abstractions.Values;
 using Dekovino.Notifications.Contracts;
@@ -167,6 +168,7 @@ public sealed partial class InvoiceService
     private readonly IBusinessCalendar _calendar;
     private readonly ILogger<InvoiceService> _logger;
     private readonly InvoiceOptions _options;
+    private readonly IFileStorageService? _storage;
 
     public InvoiceService(
         IRepository<Invoice> invoices,
@@ -177,9 +179,11 @@ public sealed partial class InvoiceService
         IClock clock,
         IBusinessCalendar calendar,
         ILogger<InvoiceService> logger,
-        IOptions<InvoiceOptions> options)
+        IOptions<InvoiceOptions> options,
+        IFileStorageService? storage = null)
     {
         ArgumentNullException.ThrowIfNull(options);
+        _storage = storage;
         _invoices = invoices;
         _payments = payments;
         _unitOfWork = unitOfWork;
@@ -250,7 +254,8 @@ public sealed partial class InvoiceService
             await _notices.LogAsync(
                 new NoticeEntry(_options.IssuedKind, invoice.Number, invoice.BuyerName, invoice.Purpose, invoice.RelatedId, null,
                     $"{invoice.Currency} {invoice.Total.ToString("0.00", CultureInfo.InvariantCulture)} for {invoice.Reference}.",
-                    new NoticeContact(invoice.BuyerEmail, invoice.BuyerMobile, invoice.CustomerUserId)),
+                    new NoticeContact(invoice.BuyerEmail, invoice.BuyerMobile, invoice.CustomerUserId),
+                    await StoreEmailCopyAsync(invoice, cancellationToken).ConfigureAwait(false)),
                 cancellationToken).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
@@ -258,6 +263,34 @@ public sealed partial class InvoiceService
             LogNoticeFailed(_logger, ex, invoice.Number);
         }
     }
+
+    /// <summary>
+    /// The PDF the invoice email carries: made now, kept in private storage until the email is sent. Never throws: without
+    /// a copy the email still goes (with its Download button).
+    /// </summary>
+    private async Task<NoticeAttachment?> StoreEmailCopyAsync(Invoice invoice, CancellationToken cancellationToken)
+    {
+        if (_storage is null || string.IsNullOrWhiteSpace(invoice.BuyerEmail))
+        {
+            return null;
+        }
+
+        try
+        {
+            var name = $"{invoice.Number.Replace('/', '-')}.pdf";
+            using var pdf = new MemoryStream(InvoicePdf.Render(ToSheet(invoice)));
+            var stored = await _storage.UploadAsync(InvoiceEmailPurpose, pdf, name, "application/pdf", cancellationToken).ConfigureAwait(false);
+            return new NoticeAttachment(stored.Key, name);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            LogAttachmentFailed(_logger, ex, invoice.Number);
+            return null;
+        }
+    }
+
+    /// <summary>The storage purpose (upload policy) for the invoice copies kept for emails.</summary>
+    public const string InvoiceEmailPurpose = "invoice-email";
 
     /// <summary>
     /// The customer's invoices, newest first; <paramref name="relatedId"/>: just those of one
@@ -420,4 +453,7 @@ public sealed partial class InvoiceService
 
     [LoggerMessage(EventId = 4022, Level = LogLevel.Warning, Message = "Invoice {Number} was issued but the customer could not be told.")]
     private static partial void LogNoticeFailed(ILogger logger, Exception exception, string number);
+
+    [LoggerMessage(EventId = 4023, Level = LogLevel.Warning, Message = "Invoice {Number}: its PDF copy for the email could not be stored; the email goes without it.")]
+    private static partial void LogAttachmentFailed(ILogger logger, Exception exception, string number);
 }

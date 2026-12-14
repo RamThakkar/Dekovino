@@ -38,6 +38,14 @@ export class PaymentCancelled extends Error {
   constructor() { super("Payment cancelled. You can pay whenever you're ready.") }
 }
 
+/**
+ * A payment attempt failed (declined card, bank said no) and the customer then closed the payment window.
+ * The message carries the gateway's own reason, so the page can say what happened.
+ */
+export class PaymentFailed extends Error {
+  constructor(reason: string) { super(`The payment did not go through: ${reason.replace(/[.\s]+$/, "")}. You have not paid yet; you can try again.`) }
+}
+
 /** The gateway that only exists in Development, CI and local staging (never in Production). */
 export const isTestGateway = (session: Pick<PaymentSession, "gateway">) => session.gateway.toLowerCase() === "fake"
 
@@ -83,6 +91,9 @@ export async function completePayment(api: CustomerApi, session: PaymentSession)
   const Razorpay = window.Razorpay
   if (!Razorpay) throw new Error("The payment window could not be loaded.")
   const data = session.checkoutData
+  // A failed attempt does NOT end the payment: Razorpay's window stays open so the customer can try
+  // another card or UPI, and a later success still arrives through `handler`. Only closing the window ends it.
+  let lastFailure: string | undefined
   const result = await new Promise<RazorpayResponse>((resolve, reject) => {
     const checkout = new Razorpay({
       key: data.keyId,
@@ -94,9 +105,9 @@ export async function completePayment(api: CustomerApi, session: PaymentSession)
       prefill: { name: data.prefillName, email: data.prefillEmail, contact: data.prefillContact },
       theme: { color: "#1e3b30" },
       handler: resolve,
-      modal: { ondismiss: () => reject(new PaymentCancelled()) },
+      modal: { ondismiss: () => reject(lastFailure ? new PaymentFailed(lastFailure) : new PaymentCancelled()) },
     })
-    checkout.on("payment.failed", response => reject(new Error(response.error?.description ?? "The payment did not go through.")))
+    checkout.on("payment.failed", response => { lastFailure = response.error?.description ?? "the bank or card was declined" })
     checkout.open()
   })
   return api.verifyPayment(session.paymentId, result.razorpay_order_id, result.razorpay_payment_id, result.razorpay_signature)
