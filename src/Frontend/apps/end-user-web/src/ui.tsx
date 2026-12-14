@@ -1,6 +1,7 @@
 import { SEARCH_DELAY_MS, SEARCH_MAX_LENGTH, describeError } from "@dekovino/app-shell"
 import { ApiError } from "@dekovino/api-client"
 import { LocalIcon } from "@dekovino/portal-kit/LocalIcon"
+import { Pagination } from "@dekovino/portal-kit/Pagination"
 import { useEffect, useRef, useState, type ChangeEvent, type ComponentProps, type FormEvent, type ReactNode } from "react"
 
 /**
@@ -202,4 +203,20 @@ export function Sheet({ title, className, onClose, children }: { title: string; 
 
 export function FormError({ message }: { message: string }) {
   return message ? <p className="form-error" role="alert">{message}</p> : null
+}
+
+/**
+ * Pages a list the API returns whole (wishlist, enquiries, packages...): shows one page of rows and the same
+ * "1–12 of 40 · Per page · Previous / Next" controls as the other lists. Controls appear only once there is more than one page.
+ */
+export function usePagedRows<T>(rows: readonly T[], label: string) {
+  const [pageNumber, setPageNumber] = useState(1)
+  const [pageSize, setPageSize] = useState(12)
+  const pages = Math.max(1, Math.ceil(rows.length / pageSize))
+  const page = Math.min(pageNumber, pages)
+  return {
+    rows: rows.slice((page - 1) * pageSize, page * pageSize),
+    pager: <Pagination label={label} pageNumber={page} pageSize={pageSize} totalCount={rows.length}
+      onPage={next => { setPageNumber(next); scrollTo({ top: 0 }) }} onPageSize={size => { setPageSize(size); setPageNumber(1) }} />,
+  }
 }
