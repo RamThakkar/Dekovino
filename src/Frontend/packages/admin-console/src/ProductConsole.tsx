@@ -234,7 +234,7 @@ function ProductForm({ Icon, clientId, editing, busy, onSubmit, onError, onCance
       <div className={`product-finish-box${finishPickerOpen ? " open" : ""}`}>
         <button type="button" className="product-finish-toggle" aria-expanded={finishPickerOpen} onClick={() => setFinishPickerOpen(value => !value)}>{finishes.length ? finishes.join(", ") : "Choose finishes"}</button>
         {finishPickerOpen && <div className="product-finish-options">{finishOptions.map(finish => <label key={finish}><input type="checkbox" checked={finishes.includes(finish)}
-          onChange={event => setFinishes(list => event.target.checked ? [...list, finish] : list.filter(item => item !== finish))} /> {finish}{FINISH_CODES[finish] ? ` (${FINISH_CODES[finish]})` : ""}</label>)}</div>}
+          onChange={event => setFinishes(list => event.target.checked ? [...list, finish] : list.filter(item => item !== finish))} /><span>{finish}{FINISH_CODES[finish] ? ` (${FINISH_CODES[finish]})` : ""}</span></label>)}</div>}
       </div></fieldset>
     <label className="full">Description<textarea name="description" maxLength={2000} rows={3} defaultValue={current?.description ?? ""} /></label>
     <label>Image (JPG, PNG or WebP)<FileUpload Icon={Icon} aria-label="Image" accept="image/jpeg,image/png,image/webp" placeholder={current ? "Keep the current image" : "Attach an image"}
