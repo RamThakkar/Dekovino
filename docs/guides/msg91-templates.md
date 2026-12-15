@@ -19,25 +19,25 @@ Variable meanings: `{recipient}` = the person's name, `{subject}` = the order/re
 
 ## WhatsApp (Meta-approved templates in MSG91)
 
-Create each as a **Utility** template, language `en`, body only, with `{{1}}`, `{{2}}`, ... in the order shown. Set `Messaging__WhatsApp__Msg91__IntegratedNumber` and `__Namespace`.
+Create each as a **Utility** template, language `en`, body only, with exactly as many variables `{{1}}`, `{{2}}`, ... as listed (the app fills them in this order). The wording below is the suggested text; the client may adjust the wording but not the number or order of variables. Set `Messaging__WhatsApp__Msg91__IntegratedNumber` and `__Namespace`.
 
-| Template name | Sent to | Body (variables in order) |
-|---|---|---|
-| `client_escalation` | Client | Escalation for {{2}}. {{3}} ({recipient}, {subject}) |
-| `dealer_order_follow_up` | Dealer | Hello {{1}}, please act on order {{2}}. {{3}} ({recipient}, {subject}) |
-| `customer_follow_up` | Customer | Hello {{1}}, an update on {{2}}. {{3}} ({recipient}, {subject}) |
-| `designer_reminder` | Designer | Hello {{1}}, a reminder about {{2}}. {{3}} ({recipient}, {subject}) |
-| `dealer_activation_reminder` | Dealer | Hello {{1}}, please activate your Dekovino dealer account. ({recipient}) |
-| `dealer_password_changed` | Dealer | Hello {{1}}, your Dekovino password was changed by the platform administrator. ({recipient}) |
-| `design_request_assigned` | Designer | Hello {{1}}, {{2}} is assigned to you. ({recipient}, {subject}) |
-| `custom_design_ready` | Customer | Hello {{1}}, your custom design {{2}} is ready. ({recipient}, {subject}) |
-| `order_confirmed` | Customer | Hello {{1}}, your order {{2}} is confirmed: {{3}} Please complete the payment. ({recipient}, {subject}, {note}) |
-| `order_paid_dealer` | Dealer | Hello {{1}}, order {{2}} is paid. Customer details are now in the Dekovino app. ({recipient}, {subject}) |
-| `order_request_dealer` | Dealer | Hello {{1}}, a new order {{2}} is waiting. Confirm the quantity and delivery days in the Dekovino app. ({recipient}, {subject}) |
-| `direct_order_request` | Client | New direct order {{1}}: {{2}} Confirm it in the Dekovino client portal. ({subject}, {note}) |
-| `enquiry_answered` | Customer | Hello {{1}}, your enquiry {{2}} has been answered. Open Enquiries in the Dekovino app to read the reply. ({recipient}, {subject}) |
-| `direct_order_paid` | Client | The customer paid order {{1}}. Deliver it and mark it out for delivery in the Dekovino client portal. ({subject}) |
-| `order_dispatched` | Customer | Hello {{1}}, your order {{2}} is out for delivery. ({recipient}, {subject}) |
-| `order_delivered` | Customer | Hello {{1}}, your order {{2}} has been delivered. Thank you for choosing Dekovino. ({recipient}, {subject}) |
-| `payment_received` | Customer | Hello {{1}}, we received your payment for {{2}}: {{3}} ({recipient}, {subject}, {note}) |
-| `enquiry_raised` | Client | New customer enquiry {{1}}. Answer it in the Dekovino client portal. ({subject}) |
+| Template name | Sent to | Variables (in order) | Suggested text |
+|---|---|---|---|
+| `client_escalation` | Client | {{1}} = {recipient}, {{2}} = {subject} | Escalation for {{2}}. |
+| `dealer_order_follow_up` | Dealer | {{1}} = {recipient}, {{2}} = {subject} | Hello {{1}}, please act on order {{2}}. |
+| `customer_follow_up` | Customer | {{1}} = {recipient}, {{2}} = {subject} | Hello {{1}}, an update on {{2}}. |
+| `designer_reminder` | Designer | {{1}} = {recipient}, {{2}} = {subject} | Hello {{1}}, a reminder about {{2}}. |
+| `dealer_activation_reminder` | Dealer | {{1}} = {recipient} | Hello {{1}}, please activate your Dekovino dealer account. |
+| `dealer_password_changed` | Dealer | {{1}} = {recipient} | Hello {{1}}, your Dekovino password was changed by the platform administrator. |
+| `design_request_assigned` | Designer | {{1}} = {recipient}, {{2}} = {subject} | Hello {{1}}, {{2}} is assigned to you. |
+| `custom_design_ready` | Customer | {{1}} = {recipient}, {{2}} = {subject} | Hello {{1}}, your custom design {{2}} is ready. |
+| `order_confirmed` | Customer | {{1}} = {recipient}, {{2}} = {subject}, {{3}} = {note} | Hello {{1}}, your order {{2}} is confirmed: Please complete the payment. |
+| `order_paid_dealer` | Dealer | {{1}} = {recipient}, {{2}} = {subject} | Hello {{1}}, order {{2}} is paid. Customer details are now in the Dekovino app. |
+| `order_request_dealer` | Dealer | {{1}} = {recipient}, {{2}} = {subject} | Hello {{1}}, a new order {{2}} is waiting. Confirm the quantity and delivery days in the Dekovino app. |
+| `direct_order_request` | Client | {{1}} = {subject}, {{2}} = {note} | New direct order {{1}}: Confirm it in the Dekovino client portal. |
+| `enquiry_answered` | Customer | {{1}} = {recipient}, {{2}} = {subject} | Hello {{1}}, your enquiry {{2}} has been answered. Open Enquiries in the Dekovino app to read the reply. |
+| `direct_order_paid` | Client | {{1}} = {subject} | The customer paid order {{1}}. Deliver it and mark it out for delivery in the Dekovino client portal. |
+| `order_dispatched` | Customer | {{1}} = {recipient}, {{2}} = {subject} | Hello {{1}}, your order {{2}} is out for delivery. |
+| `order_delivered` | Customer | {{1}} = {recipient}, {{2}} = {subject} | Hello {{1}}, your order {{2}} has been delivered. Thank you for choosing Dekovino. |
+| `payment_received` | Customer | {{1}} = {recipient}, {{2}} = {subject}, {{3}} = {note} | Hello {{1}}, we received your payment for {{2}}: |
+| `enquiry_raised` | Client | {{1}} = {subject} | New customer enquiry {{1}}. Answer it in the Dekovino client portal. |
