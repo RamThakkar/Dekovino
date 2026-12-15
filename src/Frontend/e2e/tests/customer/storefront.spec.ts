@@ -83,7 +83,7 @@ test("CUS-UI-002 A guest opens a design and signs in with a mobile code to add i
 test("CUS-UI-003 Checkout places the order, which goes to the company for an unserved pincode", async () => {
   await page.getByLabel("Cart with 1 items").click()
   await expect(page.getByRole("heading", { name: "Cart" })).toBeVisible()
-  await page.getByRole("link", { name: /Continue to delivery details/ }).click()
+  await page.getByRole("link", { name: /Continue to order request/ }).click()
 
   await expect(page.getByLabel("Name", { exact: true })).toHaveValue(name)
   await page.getByLabel("Pincode", { exact: true }).fill(pincode)

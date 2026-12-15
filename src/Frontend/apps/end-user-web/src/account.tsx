@@ -444,9 +444,8 @@ export function Help() {
   </section>
 }
 
-/** The delivery pincode: checked against dealer coverage and kept in this browser. */
+/** The delivery pincode, kept in this browser. */
 export function PinSheet({ onClose }: { onClose: () => void }) {
-  const api = useApi()
   const notify = useNotify()
   const customer = useCustomer()
   const [error, setError] = useTransient("", 10000)
@@ -457,9 +456,8 @@ export function PinSheet({ onClose }: { onClose: () => void }) {
     if (!isPincode(pin)) { setError("Enter a 6-digit pincode (it doesn't start with 0)."); return }
     setBusy(true); setError("")
     try {
-      const result = await api.store.pincode(pin)
       customer.setPin(pin)
-      notify.success(result.isServiceable ? `We deliver to ${pin}${result.region ? ` (${result.region})` : ""}.` : `${pin} saved. We don't deliver there yet; you can still browse and save designs.`)
+      notify.success(`Delivery pincode ${pin} saved.`)
       onClose()
     } catch (caught) { setError(fieldError(caught, "code") ?? formError(caught)); setBusy(false) }
   }

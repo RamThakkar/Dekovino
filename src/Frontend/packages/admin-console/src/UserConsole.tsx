@@ -52,7 +52,7 @@ export function UserConsole({ Icon }: { Icon: IconType }) {
     const previous = editing && editing !== "new" ? editing : null
     const modules = Object.entries(matrix).filter(([, flags]) => flags.view || flags.add || flags.edit).map(([key, flags]) => ({ key, ...flags }))
     const saved = await run(async () => {
-      if (!text(form, "name") || !text(form, "role") || !text(form, "referenceId") || !text(form, "email")) throw new InputError("Enter the name, role, Role ID and email.")
+      if (!text(form, "name") || !text(form, "role") || !text(form, "referenceId") || !text(form, "email")) throw new InputError("Enter the name, role, Employee ID and email.")
       if (text(form, "name").length < 2) throw new InputError("The name needs at least 2 characters.")
       if (!isEmail(text(form, "email"))) throw new InputError("Enter a valid email.")
       if (!isPhone(text(form, "whatsApp"))) throw new InputError("Enter the mobile (WhatsApp) number with 10 digits.")
@@ -83,6 +83,7 @@ export function UserConsole({ Icon }: { Icon: IconType }) {
           ]} />
           {canEdit && <div className="feedback-actions">
             <button type="button" className="catalogue-button" onClick={() => { setEditing(detail); setError("") }}><Icon name="Pencil" size={18} />Edit user</button>
+            <button type="button" className="catalogue-button" onClick={() => { setEditing(detail); setError("") }}><Icon name="ShieldCheck" size={18} />Manage module access</button>
             {detail.isActive
               ? confirming === "deactivate"
                 ? <div className="feedback-confirm" role="group" aria-label="Confirm deactivation">
@@ -102,7 +103,7 @@ export function UserConsole({ Icon }: { Icon: IconType }) {
         </article> : <p>This user no longer exists.</p>}</QueryState>
       : <>
           <SplitList label="User management" title="Users" count={users.data?.totalCount} noun={["user", "users"]} filters={<>
-            <label>Search users<input {...listPage.searchProps} placeholder="Name, email, Role ID or WhatsApp" /></label>
+            <label>Search users<input {...listPage.searchProps} placeholder="Name, ID, role or email" /></label>
             <label>Role<SelectControl Icon={Icon} value={role} onChange={event => setRole(event.target.value)}><option value="">All roles</option>{options.data?.roles.map(item => <option key={item.name}>{item.name}</option>)}</SelectControl></label>
           </>}>
           <QueryState query={users} label="the users">{page => <div className="split-table"><FeedbackTable<ManagedUser> totalCount={page.totalCount} rows={page.items} Icon={Icon} label="Users" onOpen={row => place.go("", row.id)} columns={[
@@ -137,9 +138,10 @@ function UserForm({ Icon, editing, choices, busy, onSubmit, onCancel, onEdit }: 
   return <form className="feedback-panel feedback-grid" noValidate onInput={onEdit} onChange={onEdit} onSubmit={event => onSubmit(event, matrix)}>
     <h2 className="full">{current ? `Edit ${current.name}` : "Create user"}</h2>
     <label>Name<input name="name" required maxLength={200} defaultValue={current?.name ?? ""} /></label>
-    <label>Role<SelectControl Icon={Icon} name="role" defaultValue={current?.role ?? ""}><option value="">Choose a role</option>{choices.roles.map(item => <option key={item.name}>{item.name}</option>)}</SelectControl></label>
-    <label>Role ID<input name="referenceId" required maxLength={64} placeholder="Employee ID, client or dealer code" defaultValue={current?.referenceId ?? ""} /></label>
-    <label>Email<input name="email" type="email" required maxLength={256} defaultValue={current?.email ?? ""} /></label>
+    <label>User ID<input name="userCode" readOnly tabIndex={-1} placeholder="Generated when saved" defaultValue={current?.userCode ?? ""} /></label>
+    <label>User Role<SelectControl Icon={Icon} name="role" defaultValue={current?.role ?? ""}><option value="">Select a role</option>{choices.roles.map(item => <option key={item.name}>{item.name}</option>)}</SelectControl></label>
+    <label>Employee ID<input name="referenceId" required maxLength={64} placeholder="Employee ID, client or dealer code" defaultValue={current?.referenceId ?? ""} /></label>
+    <label>Email ID<input name="email" type="email" required maxLength={256} defaultValue={current?.email ?? ""} /></label>
     <label>Mobile Number (WhatsApp)<input name="whatsApp" type="tel" required data-digits="mobile" inputMode="numeric" defaultValue={current?.whatsApp ?? ""} /></label>
     {!current && <>
       <label>Password<PasswordInput Icon={Icon} name="password" required autoComplete="new-password" /></label>

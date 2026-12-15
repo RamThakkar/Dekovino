@@ -296,9 +296,9 @@ export function CategoryBrandPage({ place }: { place: Place }) {
 
   return <section className="wrap section directory-page">
     <FlowPath steps={[{ label: "Explore Products", href: "#categories" }, { label: category.name, href: `#category/${category.slug}` }, { label: brand.name }]} />
-    <div className="directory-heading"><div><div className="eyebrow">{category.name} · {brand.name}</div><Title back={`#category/${category.slug}`}>{brand.name} {category.name}</Title><p>Explore the brand's products. Open a design for its specifications and availability.</p></div></div>
+    <div className="directory-heading"><div><div className="eyebrow">{category.name} · {brand.name}</div><Title back={`#category/${category.slug}`}>{brand.name} {category.name}</Title><p>Explore source-linked products and ranges. Check individual listings for specifications and availability.</p></div></div>
     <form className="listing-toolbar" onSubmit={listingSearch.submit}>
-      <div><label htmlFor="listing-search">Search products</label><input id="listing-search" name="q" {...listingSearch.inputProps} placeholder={`Search within ${brand.name} ${category.name}`} /></div>
+      <div><label htmlFor="listing-search">Search products and ranges</label><input id="listing-search" name="q" {...listingSearch.inputProps} placeholder={`Search within ${brand.name} ${category.name}`} /></div>
       <button type="submit" className="btn-outline"><Icon name="Search" /> Search</button>
       <div><Select id="listing-sort" label="Sort" value={params.sort ?? "Name"} onChange={value => go(withQuery(place, { sort: value, page: null }))}>{sorts.map(item => <option key={item.value} value={item.value}>{item.label}</option>)}</Select></div>
       <details className="listing-filters" ref={filterPanel}><summary><Icon name="SlidersHorizontal" /> Filter{active.length ? ` (${active.length})` : ""}</summary><div className="filter-options">

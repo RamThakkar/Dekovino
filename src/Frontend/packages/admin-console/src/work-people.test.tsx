@@ -171,9 +171,9 @@ describe("People", () => {
 
     await user.click(await screen.findByRole("button", { name: "Add User" }))
     await user.type(await screen.findByLabelText("Name"), "Asha Rao")
-    await user.selectOptions(screen.getByLabelText("Role"), "Operations")
-    await user.type(screen.getByLabelText("Role ID"), "EMP-12")
-    await user.type(screen.getByLabelText("Email"), "asha@sample.dekovino.local")
+    await user.selectOptions(screen.getByLabelText("User Role"), "Operations")
+    await user.type(screen.getByLabelText("Employee ID"), "EMP-12")
+    await user.type(screen.getByLabelText("Email ID"), "asha@sample.dekovino.local")
     await user.type(screen.getByLabelText("Mobile Number (WhatsApp)"), "+919800000099")
     await user.type(screen.getByLabelText("Password"), "Sample-Pass-2026!")
     await user.type(screen.getByLabelText("Confirm password"), "Sample-Pass-2026!")

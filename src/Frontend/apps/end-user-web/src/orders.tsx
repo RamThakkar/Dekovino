@@ -100,7 +100,7 @@ export function CartPage() {
         <p>{cart.data.designCount} {cart.data.designCount === 1 ? "design" : "designs"} · {cart.data.itemCount} sheets</p>
         <p><strong>Quote pending · No total yet</strong></p>
         <p className="tiny muted">Each design becomes its own order. The dealer serving your pincode confirms the quantity, price and delivery days; you pay after that, and can use a promo code then.</p>
-        {blocked ? <p className="form-error">Remove the unavailable designs to continue.</p> : <a className="btn" href="#checkout">Continue to delivery details <Icon name="ArrowRight" /></a>}
+        {blocked ? <p className="form-error">Remove the unavailable designs to continue.</p> : <a className="btn" href="#checkout">Continue to order request <Icon name="ArrowRight" /></a>}
       </aside>
     </div> : <Empty icon="ShoppingBag" title="Your cart is ready for ideas." body="Add a design to begin an order."><a className="btn" href="#categories">Product categories</a></Empty>}
   </section>
@@ -135,12 +135,9 @@ export function Checkout() {
   if (cart.data.lines.some(line => !line.isAvailable)) return <EmptyPage title="A selected design is no longer available" body="Remove unavailable designs from your cart before continuing." href="#cart" />
   const selected = choice ?? addresses.find(item => item.isDefault)?.id ?? addresses[0]?.id ?? "new"
 
-  async function checkPin(pin: string) {
-    if (!/^\d{6}$/.test(pin)) { setCoverage(""); return }
-    try {
-      const result = await api.store.pincode(pin)
-      setCoverage(result.isServiceable ? `We deliver to ${pin}${result.region ? ` (${result.region})` : ""}.` : `We don't deliver to ${pin} yet. Choose another address, or ask us about it from Help.`)
-    } catch { setCoverage("") }
+  function checkPin(pin: string) {
+    // Customers are never told whether a pincode is served; the order is routed after it is placed.
+    setCoverage(/^\d{6}$/.test(pin) ? `Delivery to ${pin} is confirmed after you place the order.` : "")
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -168,7 +165,7 @@ export function Checkout() {
   return <section className="wrap section">
     <div className="eyebrow">Checkout</div><Title back="#cart">Delivery details</Title>
     <form className="panel form" style={{ maxWidth: 820, marginTop: 28 }} noValidate onSubmit={event => void submit(event)}
-      onBlur={event => { const target = event.target as EventTarget as HTMLInputElement; if (target.name === "pincode") void checkPin(target.value.trim()) }}>
+      onBlur={event => { const target = event.target as EventTarget as HTMLInputElement; if (target.name === "pincode") checkPin(target.value.trim()) }}>
       <h2>Where should it go?</h2>
       {addresses.length > 0 && <fieldset className="address-choices"><legend className="sr-only">Delivery address</legend>
         {addresses.map(item => <label key={item.id} className="choice-row address-choice"><input type="radio" name="addressId" checked={selected === item.id} onChange={() => setChoice(item.id)} /><span><strong>{item.label ?? item.recipientName}</strong><br />{item.recipientName} · {item.recipientMobile}<br />{item.line}{item.city ? `, ${item.city}` : ""} {item.pincode}</span></label>)}
