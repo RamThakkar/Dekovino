@@ -71,12 +71,19 @@ test("ADM-PRT-001 Manage clients lists the clients the API returns", async () =>
   await expect(page.getByRole("note")).toHaveCount(0)
 })
 
-test("ADM-PRT-002 Onboarding a client saves the record, the ID proof and a working sign-in", async () => {
+test("ADM-PRT-002 Onboarding a client needs every field, saves the record and a working sign-in", async () => {
   await open("onboard-clients")
   await page.getByLabel("Company name").fill(company.name)
   await page.getByLabel("Login email").fill(company.email)
+  // Saving with fields empty outlines them in red and sends nothing.
+  await page.getByRole("button", { name: "Save client" }).click()
+  await expect(page.getByLabel("GST number")).toHaveAttribute("aria-invalid", "true")
+  await expect(page.getByText("GST number is required.")).toBeVisible()
+  await expect(page.getByLabel("ID proof")).toHaveCount(0)
+  await page.getByLabel("GST number").fill("27AAPFU0939F1ZV")
+  await page.getByLabel("Enquiry contact number").fill("9876543210")
+  await page.getByLabel("Sales contact number").fill("9876543211")
   await page.getByLabel("Access end date").fill(nextYear)
-  await page.getByLabel("ID proof").setInputFiles({ name: "id-proof.png", mimeType: "image/png", buffer: tinyPng })
   await page.getByLabel("Password", { exact: true }).fill(company.password)
   await page.getByLabel("Confirm password").fill(company.password)
   const saved = page.waitForResponse(r => r.url().endsWith("/api/partners/clients") && r.request().method() === "POST")
@@ -89,7 +96,6 @@ test("ADM-PRT-002 Onboarding a client saves the record, the ID proof and a worki
 
   const record = await client()
   expect(record).toMatchObject({ name: company.name, email: company.email, hasSignIn: true, status: "Active" })
-  expect(record.idProofUrl).not.toBeNull()
   const asClient = await apiAs(company.email, company.password)
   await asClient.dispose()
 })
