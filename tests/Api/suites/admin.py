@@ -406,6 +406,21 @@ def _(t):
         "accessValidTill": day_offset(t, 365), "thumbnailUploadKey": None}), 400)
 
 
+@S.case("Revoke a brand's access and restore it", priority=P2, needs=("qa_client", "laminates"),
+        expected="revoke 200 Revoked; a second revoke 4xx; activate with a new date restores it to Active")
+def _(t):
+    r = t.status(t.post(f"/api/catalogue/clients/{t.ctx.qa_client['id']}/brands", "admin", {
+        "name": f"QA Revoke Brand {RUN}", "categoryIds": [t.ctx.laminates["id"]], "onboardedOn": day_offset(t, 0),
+        "accessValidTill": day_offset(t, 365), "thumbnailUploadKey": None}), 201)
+    bid = r.field("id")
+    t.status(t.post(f"/api/catalogue/brands/{bid}/activate", "admin", {"accessValidTill": day_offset(t, 365)}), 200)
+    r = t.status(t.post(f"/api/catalogue/brands/{bid}/revoke", "admin"), 200)
+    t.check(r.field("status") == "Revoked", "revoked", r.json)
+    t.status(t.post(f"/api/catalogue/brands/{bid}/revoke", "admin"), 422)
+    r = t.status(t.post(f"/api/catalogue/brands/{bid}/activate", "admin", {"accessValidTill": day_offset(t, 365)}), 200)
+    t.check(r.field("status") == "Active", "restored", r.json)
+
+
 @S.case("Upload an e-catalogue for the brand", priority=P1, needs=("qa_brand",),
         expected="201; detail 200; listed for the brand and the client")
 def _(t):

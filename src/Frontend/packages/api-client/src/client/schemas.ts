@@ -36,7 +36,7 @@ export const clientBrandSchema = z.object({
   categories: z.array(z.object({ id: z.guid(), slug: z.string(), name: z.string(), sortOrder: z.number(), isActive: z.boolean() })),
   onboardedOn: z.string(),
   accessValidTill: z.string(),
-  status: z.enum(['PendingActivation', 'Active', 'Expired']),
+  status: z.enum(['PendingActivation', 'Active', 'Expired', 'Revoked']),
   thumbnailUrl: z.string().nullable(),
   productCount: z.number(),
 });

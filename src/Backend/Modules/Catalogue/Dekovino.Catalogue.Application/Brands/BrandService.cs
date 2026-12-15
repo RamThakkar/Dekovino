@@ -146,6 +146,14 @@ public sealed class BrandService : IBrandDirectory
         return await GetAsync(id, cancellationToken).ConfigureAwait(false);
     }
 
+    public async Task<BrandDto> RevokeAsync(Guid id, CancellationToken cancellationToken = default)
+    {
+        var brand = await LoadAsync(id, cancellationToken).ConfigureAwait(false);
+        brand.Revoke();
+        await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        return await GetAsync(id, cancellationToken).ConfigureAwait(false);
+    }
+
     public Task<IReadOnlyList<BrandRef>> GetAsync(
         Guid clientId,
         IReadOnlyCollection<Guid> brandIds,
@@ -163,7 +171,8 @@ public sealed class BrandService : IBrandDirectory
             : _brands.ListAsync(new BrandRefsSpec(clientId, null, names), cancellationToken);
 
     private BrandAccessState State(BrandStatus status, DateOnly validTill) =>
-        status == BrandStatus.PendingActivation ? BrandAccessState.PendingActivation
+        status == BrandStatus.Revoked ? BrandAccessState.Revoked
+        : status == BrandStatus.PendingActivation ? BrandAccessState.PendingActivation
         : validTill < _calendar.Today ? BrandAccessState.Expired
         : BrandAccessState.Active;
 
