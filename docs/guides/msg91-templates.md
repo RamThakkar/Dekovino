@@ -31,13 +31,13 @@ Create each as a **Utility** template, language `en`, body only, with exactly as
 | `dealer_password_changed` | Dealer | {{1}} = {recipient} | Hello {{1}}, your Dekovino password was changed by the platform administrator. |
 | `design_request_assigned` | Designer | {{1}} = {recipient}, {{2}} = {subject} | Hello {{1}}, {{2}} is assigned to you. |
 | `custom_design_ready` | Customer | {{1}} = {recipient}, {{2}} = {subject} | Hello {{1}}, your custom design {{2}} is ready. |
-| `order_confirmed` | Customer | {{1}} = {recipient}, {{2}} = {subject}, {{3}} = {note} | Hello {{1}}, your order {{2}} is confirmed: Please complete the payment. |
+| `order_confirmed` | Customer | {{1}} = {recipient}, {{2}} = {subject}, {{3}} = {note} | Hello {{1}}, your order {{2}} is confirmed: {{3}} Please complete the payment. |
 | `order_paid_dealer` | Dealer | {{1}} = {recipient}, {{2}} = {subject} | Hello {{1}}, order {{2}} is paid. Customer details are now in the Dekovino app. |
 | `order_request_dealer` | Dealer | {{1}} = {recipient}, {{2}} = {subject} | Hello {{1}}, a new order {{2}} is waiting. Confirm the quantity and delivery days in the Dekovino app. |
-| `direct_order_request` | Client | {{1}} = {subject}, {{2}} = {note} | New direct order {{1}}: Confirm it in the Dekovino client portal. |
+| `direct_order_request` | Client | {{1}} = {subject}, {{2}} = {note} | New direct order {{1}}: {{2}} Confirm it in the Dekovino client portal. |
 | `enquiry_answered` | Customer | {{1}} = {recipient}, {{2}} = {subject} | Hello {{1}}, your enquiry {{2}} has been answered. Open Enquiries in the Dekovino app to read the reply. |
 | `direct_order_paid` | Client | {{1}} = {subject} | The customer paid order {{1}}. Deliver it and mark it out for delivery in the Dekovino client portal. |
 | `order_dispatched` | Customer | {{1}} = {recipient}, {{2}} = {subject} | Hello {{1}}, your order {{2}} is out for delivery. |
 | `order_delivered` | Customer | {{1}} = {recipient}, {{2}} = {subject} | Hello {{1}}, your order {{2}} has been delivered. Thank you for choosing Dekovino. |
-| `payment_received` | Customer | {{1}} = {recipient}, {{2}} = {subject}, {{3}} = {note} | Hello {{1}}, we received your payment for {{2}}: |
+| `payment_received` | Customer | {{1}} = {recipient}, {{2}} = {subject}, {{3}} = {note} | Hello {{1}}, we received your payment for {{2}}: {{3}} |
 | `enquiry_raised` | Client | {{1}} = {subject} | New customer enquiry {{1}}. Answer it in the Dekovino client portal. |
