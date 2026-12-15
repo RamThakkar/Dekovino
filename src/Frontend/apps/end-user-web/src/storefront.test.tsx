@@ -251,7 +251,7 @@ describe("Customer storefront", () => {
     await user.click(screen.getByRole("checkbox", { name: /terms and conditions/ }))
     await user.click(screen.getByRole("button", { name: /Place order request/ }))
     await waitFor(() => expect(calls).toContain(`checkout ${JSON.stringify({ addressId: address.id, address: null, acceptTerms: true })}`))
-    expect(await screen.findByRole("heading", { level: 1, name: "Waiting for dealer confirmation." })).toBeInTheDocument()
+    expect(await screen.findByRole("heading", { level: 1, name: "Waiting for dealer confirmation" })).toBeInTheDocument()
   })
 
   it("closes the account menu on a click outside it, and signs out to the home page", async () => {
@@ -331,7 +331,7 @@ describe("Customer storefront", () => {
   it("keeps an order whose confirmation ran out in the list and says it is waiting for the dealer again", async () => {
     backend({ current: order({ status: "Placed", awaiting: "Dealer", needsReconfirmation: true }) })
     const { user } = open(`#order/${id(40)}`, true)
-    expect(await screen.findByRole("heading", { level: 1, name: "Waiting for fresh confirmation." })).toBeInTheDocument()
+    expect(await screen.findByRole("heading", { level: 1, name: "Waiting for fresh confirmation" })).toBeInTheDocument()
     expect(screen.getByText(/must confirm the stock again/)).toBeInTheDocument()
     expect(screen.queryByRole("button", { name: /Pay .* online/ })).not.toBeInTheDocument()
     expect(user).toBeDefined()
@@ -397,7 +397,7 @@ describe("Customer storefront", () => {
     await waitFor(() => expect(calls).toContain("verify-payment fake_order_1 signed"))
     expect(calls).toContain(`pay ${JSON.stringify({ promoCode: "OAK10", acceptTerms: true, invoice: {
       stateCode: "24", companyName: "Patel Interiors LLP", gstin: "24AAMFI3667H1Z5", billingAddress: "4 CG Road, Ahmedabad 380009" } })}`)
-    expect(await screen.findByRole("heading", { level: 1, name: "Payment done." })).toBeInTheDocument()
+    expect(await screen.findByRole("heading", { level: 1, name: "Payment done" })).toBeInTheDocument()
 
     // The tax invoice opens in the app's PDF viewer.
     await user.click(await screen.findByRole("button", { name: "Tax invoice DKV/26-27/000001" }))

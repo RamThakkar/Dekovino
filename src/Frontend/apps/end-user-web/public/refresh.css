@@ -125,3 +125,6 @@ body:not(#refresh-skin) :is(.card-heart, .pdp-utilities .icon-button)[aria-press
 /* Long names in the visualizer: cut with an ellipsis (the full text shows on hover) */
 body:not(#refresh-skin) .studio-room-name { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; text-overflow: ellipsis; }
 body:not(#refresh-skin) .studio-context select { width: 100%; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* My space: the Wishlist card heart is filled once something is saved */
+body:not(#refresh-skin) .space-saved-link.has-items[href="#saved"] .space-saved-heading > .ui-icon:first-child svg { fill: var(--brand-primary); color: var(--brand-primary); }

@@ -138,7 +138,7 @@ if (typeof window !== "undefined") {
  * A page heading with the approved back arrow beside it. With `previous`, the arrow returns to the
  * screen the customer came from (when it was inside the app) and falls back to `back` otherwise.
  */
-export function Title({ back, previous, children }: { back?: string; previous?: boolean; children: ReactNode }) {
+export function Title({ back, previous = true, children }: { back?: string; previous?: boolean; children: ReactNode }) {
   function goBack(event: MouseEvent<HTMLAnchorElement>) {
     if (!previous || visited.length < 2) return
     event.preventDefault()

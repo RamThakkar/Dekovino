@@ -86,13 +86,13 @@ export function CartPage() {
   const api = useApi()
   const customer = useCustomer()
   const cart = useCart(api.customer, customer.signedIn)
-  if (!customer.signedIn) return <SignInFirst eyebrow="Your selection" heading="Cart." back="#home" title="Your cart is ready for ideas." body="Sign in with your mobile number to add designs and order them." />
+  if (!customer.signedIn) return <SignInFirst eyebrow="Your selection" heading="Cart" back="#home" title="Your cart is ready for ideas." body="Sign in with your mobile number to add designs and order them." />
   if (cart.isPending) return <section className="wrap section"><Loading label="your cart" /></section>
   if (cart.isError) return <section className="wrap section"><LoadError error={cart.error} retry={() => void cart.refetch()} /></section>
   const { lines } = cart.data
   const blocked = lines.some(line => !line.isAvailable)
   return <section className="wrap section">
-    <div className="eyebrow">Your selection</div><Title back="#home">Cart.</Title>
+    <div className="eyebrow">Your selection</div><Title back="#home">Cart</Title>
     {lines.length ? <div className="cart-layout" style={{ marginTop: 28 }}>
       <div className="panel">{lines.map(line => <CartRow key={line.productId} line={line} />)}</div>
       <aside className="panel summary">
@@ -166,7 +166,7 @@ export function Checkout() {
   }
 
   return <section className="wrap section">
-    <div className="eyebrow">Checkout</div><Title back="#cart">Delivery details.</Title>
+    <div className="eyebrow">Checkout</div><Title back="#cart">Delivery details</Title>
     <form className="panel form" style={{ maxWidth: 820, marginTop: 28 }} noValidate onSubmit={event => void submit(event)}
       onBlur={event => { const target = event.target as EventTarget as HTMLInputElement; if (target.name === "pincode") void checkPin(target.value.trim()) }}>
       <h2>Where should it go?</h2>
@@ -192,9 +192,9 @@ export function Orders() {
   const customer = useCustomer()
   const list = useListPage({ pageSize: 10 })
   const orders = useCustomerOrders(api.customer, customer.signedIn, list.page)
-  if (!customer.signedIn) return <SignInFirst eyebrow="Your orders" heading="Order history." title="No orders yet." body="Sign in to see your orders and their status." />
+  if (!customer.signedIn) return <SignInFirst eyebrow="Your orders" heading="Order history" title="No orders yet." body="Sign in to see your orders and their status." />
   return <section className="wrap section">
-    <div className="eyebrow">Your orders</div><Title back="#account">Order history.</Title>
+    <div className="eyebrow">Your orders</div><Title back="#account">Order history</Title>
     {orders.isPending ? <Loading label="orders" /> : orders.isError ? <LoadError error={orders.error} retry={() => void orders.refetch()} />
       : orders.data.items.length ? <div style={{ marginTop: 24 }}>{orders.data.items.map(order => <article key={order.id} className="panel order-card">
         <span className="tag"><Icon name="PackageCheck" size={15} /> {orderStatusLabel(order)}</span>
@@ -286,7 +286,7 @@ export function OrderPage({ place }: { place: Place }) {
   return <section className="wrap section">
     <a className="text-link back-link" href="#orders"><Icon name="ArrowLeft" size={16} /> All orders</a>
     <div className="eyebrow" style={{ marginTop: 28 }}>Order {o.code}</div>
-    <h1>{orderStatusLabel(o)}.</h1>
+    <h1>{orderStatusLabel(o)}</h1>
     <div className="cart-layout" style={{ marginTop: 28 }}>
       <div className="panel">
         <h2>Track your order</h2>
