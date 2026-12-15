@@ -449,7 +449,7 @@ export function ProductPage({ place }: { place: Place }) {
     <div className="pdp-layout">
       <div className="pdp-identity">
         <div className="eyebrow">{product.category.name} · {product.brand.name}</div>
-        <div className="pdp-title-row"><Title back={back}>{product.name}</Title>
+        <div className="pdp-title-row"><Title back={back} previous={false}>{product.name}</Title>
           <div className="pdp-utilities" role="group" aria-label="Save and share">
             <button type="button" className="icon-button" aria-label={saved ? "Remove from wishlist" : "Save to wishlist"} title={saved ? "Remove from wishlist" : "Save to wishlist"} aria-pressed={saved} onClick={() => customer.toggleSaved(product.id, product.name)}><Icon name="Heart" /></button>
             <button type="button" className="icon-button" aria-label="Share this product" title="Share this product" onClick={() => void share()}><Icon name="Share2" /></button>
@@ -518,7 +518,7 @@ export function Catalogues({ place }: { place: Place }) {
 
   return <section className="wrap section directory-page catalogue-library">
     <FlowPath steps={[{ label: "E-Catalogues" }]} />
-    <div className="directory-heading"><div><div className="eyebrow">Material library</div><Title back="#home" previous>E-Catalogues</Title><p>Browse full collections from each brand as PDF catalogues.</p></div></div>
+    <div className="directory-heading"><div><div className="eyebrow">Material library</div><Title back="#home">E-Catalogues</Title><p>Browse full collections from each brand as PDF catalogues.</p></div></div>
     <form className="directory-toolbar catalogue-toolbar" role="search" onSubmit={catalogueSearch.submit}>
       <div className="form-field"><label htmlFor="catalogue-search">Search catalogues</label><input id="catalogue-search" name="q" {...catalogueSearch.inputProps} placeholder="Search catalogue or brand" /></div>
       <div className="form-field"><Select id="catalogue-brand" label="Brand" value={brand} onChange={value => go(withQuery(place, { brand: value || null }))}><option value="">All available brands</option>{brands.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</Select></div>

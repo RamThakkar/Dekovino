@@ -331,7 +331,7 @@ export function Visuals() {
   const paged = usePagedRows([...visuals].reverse(), "saved visualizations")
   const remove = (id: string) => { const next = visuals.filter(item => item.id !== id); writeVisuals(next); setVisuals(next) }
   return <section className="wrap section">
-    <div className="eyebrow">Saved room ideas</div><Title back="#account">Saved visualizations.</Title>
+    <div className="eyebrow">Saved room ideas</div><Title back="#account">Saved visualizations</Title>
     <MyRoomVersions />
     {visuals.length ? <><div className="grid">{paged.rows.map(visual => {
       const room = rooms.find(visual.roomId)

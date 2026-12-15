@@ -32,7 +32,7 @@ export function Account({ place }: { place: Place }) {
   const latestDesign = designs.data?.[0]
 
   const savedLink = (name: string, href: string, count: number, description: string, icon: string, previews: string[]) =>
-    <a className="space-saved-link" href={href}>
+    <a className={`space-saved-link${count > 0 ? " has-items" : ""}`} href={href}>
       <span className="space-saved-heading"><Icon name={icon} size={22} /><strong>{name}</strong><span className="space-count">{count}</span><Icon name="ChevronRight" size={20} /></span>
       <span className="space-saved-description">{description}</span>
       {previews.length > 0 && <span className="space-previews" aria-hidden="true">{previews.slice(0, 3).map((src, index) => <img key={`${src}-${index}`} src={src} alt="" loading="lazy" />)}</span>}
@@ -41,7 +41,7 @@ export function Account({ place }: { place: Place }) {
     <a href={href}><Icon name={icon} size={22} /><span><strong>{name} <span className="space-count">{count ?? 0}</span></strong><small>{text}</small></span><Icon name="ChevronRight" size={20} /></a>
 
   return <section className="wrap section my-space">
-    <Title back="#home">My space.</Title>
+    <Title back="#home">My space</Title>
     <p className="space-intro">{customer.profile?.name ? `Hello, ${customer.profile.name}. ` : ""}Find your saved ideas and pick up where you left off.</p>
     <section className="space-section" aria-labelledby="space-saved-title"><h2 id="space-saved-title">Saved ideas</h2><div className="space-saved-grid">
       {savedLink("Wishlist", "#saved", saved.length, saved.length ? "Revisit your saved products." : "Save products with the heart while you browse.", "Heart", saved.map(item => item.thumbnailUrl).slice(-3))}
@@ -136,7 +136,7 @@ export function AccountDetails() {
   const remove = useCustomerMutation((id: string) => api.customer.removeAddress(id))
   const request = useCustomerMutation(({ kind, note }: { kind: "Copy" | "Delete"; note: string | null }) => api.customer.requestData(kind, note))
 
-  if (!customer.signedIn) return <section className="wrap section account-details-page"><Title back="#account">Account details.</Title><div className="panel account-profile"><h2>Keep your plans together.</h2><p>Register or sign in to continue with enquiries and orders.</p><button type="button" className="btn" onClick={customer.openSignIn}>Register or sign in</button></div></section>
+  if (!customer.signedIn) return <section className="wrap section account-details-page"><Title back="#account">Account details</Title><div className="panel account-profile"><h2>Keep your plans together.</h2><p>Register or sign in to continue with enquiries and orders.</p><button type="button" className="btn" onClick={customer.openSignIn}>Register or sign in</button></div></section>
   if (!profile) return <section className="wrap section"><Loading label="your account" /></section>
 
   async function saveProfile(event: FormEvent<HTMLFormElement>) {
@@ -174,7 +174,7 @@ export function AccountDetails() {
   }
 
   return <section className="wrap section account-details-page">
-    <Title back="#account">Account details.</Title>
+    <Title back="#account">Account details</Title>
     <form className="panel form account-profile" noValidate onSubmit={event => void saveProfile(event)} style={{ maxWidth: 820 }}>
       <h2>Your details</h2>
       <p>Mobile {profile.mobile} · Terms accepted {day(profile.termsAcceptedAtUtc)}</p>
@@ -236,9 +236,9 @@ export function Saved() {
   const customer = useCustomer()
   const wishlist = useWishlist(api.customer, customer.signedIn)
   const paged = usePagedRows(wishlist.data ?? [], "saved designs")
-  if (!customer.signedIn) return <SignInFirst eyebrow="Your wishlist" heading="Saved designs." title="Keep an idea for later." body="Sign in to save designs to your wishlist." />
+  if (!customer.signedIn) return <SignInFirst eyebrow="Your wishlist" heading="Saved designs" title="Keep an idea for later." body="Sign in to save designs to your wishlist." />
   return <section className="wrap section">
-    <div className="eyebrow">Your wishlist</div><Title back="#account">Saved designs.</Title>
+    <div className="eyebrow">Your wishlist</div><Title back="#account">Saved designs</Title>
     {wishlist.isPending ? <Loading label="your wishlist" /> : wishlist.isError ? <LoadError error={wishlist.error} retry={() => void wishlist.refetch()} />
       : wishlist.data.length ? <><div className="grid">{paged.rows.map(item => <SavedCard key={item.productId} item={item} />)}</div>{paged.pager}</>
         : <Empty icon="Heart" title="Keep an idea for later." body="Save any design to see it here."><a className="btn" href="#categories">Product categories</a></Empty>}
@@ -250,9 +250,9 @@ export function Enquiries() {
   const customer = useCustomer()
   const enquiries = useCustomerEnquiries(api.customer, customer.signedIn)
   const paged = usePagedRows(enquiries.data ?? [], "enquiries")
-  if (!customer.signedIn) return <SignInFirst eyebrow="My enquiries" heading="Questions, kept together." title="No enquiries yet." body="Sign in to see your questions and their answers." />
+  if (!customer.signedIn) return <SignInFirst eyebrow="My enquiries" heading="Questions, kept together" title="No enquiries yet." body="Sign in to see your questions and their answers." />
   return <section className="wrap section">
-    <div className="eyebrow">My enquiries</div><Title back="#account">Questions, kept together.</Title>
+    <div className="eyebrow">My enquiries</div><Title back="#account">Questions, kept together</Title>
     {enquiries.isPending ? <Loading label="enquiries" /> : enquiries.isError ? <LoadError error={enquiries.error} retry={() => void enquiries.refetch()} />
       : enquiries.data.length ? <>{paged.rows.map(enquiry => <article key={enquiry.id} className="panel order-card">
         <span className="tag"><Icon name="MessageCircle" size={15} /> {enquiryStatus[enquiry.status]}</span>
@@ -303,7 +303,7 @@ export function CustomDesigns() {
   }
 
   return <section className="wrap section">
-    <div className="eyebrow">Design service</div><Title back="#account" previous>Your room, designed.</Title>
+    <div className="eyebrow">Design service</div><Title back="#account">Your room, designed</Title>
     <p style={{ maxWidth: 720 }}>Send a photo of your room and a short brief. A DEKOVINO designer suggests surfaces from our brands and returns a designed picture of your room.</p>
     <h2 style={{ marginTop: 32 }}>Design packages</h2>
     {packages.isPending ? <Loading label="packages" /> : packages.isError ? <LoadError error={packages.error} retry={() => void packages.refetch()} />
@@ -391,7 +391,7 @@ export function Notifications() {
   const list = useListPage()
   const notices = useMyNotifications(api.myNotifications, list.page)
   const acknowledge = useAcknowledgeNotification(api.myNotifications)
-  if (!customer.signedIn) return <SignInFirst eyebrow="Updates" heading="Notifications." title="Nothing new yet." body="Sign in to see updates about your orders, enquiries and designs." />
+  if (!customer.signedIn) return <SignInFirst eyebrow="Updates" heading="Notifications" title="Nothing new yet." body="Sign in to see updates about your orders, enquiries and designs." />
   const link = (type: string | null, id: string | null) => {
     if (!id) return null
     if (type?.includes("Order")) return `#order/${id}`
@@ -400,7 +400,7 @@ export function Notifications() {
     return null
   }
   return <section className="wrap section">
-    <div className="eyebrow">Updates</div><Title back="#account">Notifications.</Title>
+    <div className="eyebrow">Updates</div><Title back="#account">Notifications</Title>
     {notices.isPending ? <Loading label="notifications" /> : notices.isError ? <LoadError error={notices.error} retry={() => void notices.refetch()} />
       : notices.data.items.length ? <>{notices.data.items.map(notice => {
         const href = link(notice.relatedType, notice.relatedId)
@@ -423,7 +423,7 @@ export function Help() {
   const customer = useCustomer()
   const [feedback, setFeedback] = useState(false)
   return <section className="wrap section">
-    <div className="eyebrow">Help and data protection</div><Title back="#home">How it works.</Title>
+    <div className="eyebrow">Help and data protection</div><Title back="#home">How it works</Title>
     <div className="panel" style={{ maxWidth: 800 }}>
       <h2>Ordering</h2>
       <p>Add designs to your cart and place an order request. The dealer serving your pincode (or DEKOVINO directly) confirms the quantity, price and delivery days. You then pay online with card or UPI, and track the delivery here.</p>

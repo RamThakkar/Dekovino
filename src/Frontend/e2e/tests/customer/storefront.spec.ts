@@ -82,7 +82,7 @@ test("CUS-UI-002 A guest opens a design and signs in with a mobile code to add i
 
 test("CUS-UI-003 Checkout places the order, which goes to the company for an unserved pincode", async () => {
   await page.getByLabel("Cart with 1 items").click()
-  await expect(page.getByRole("heading", { name: "Cart." })).toBeVisible()
+  await expect(page.getByRole("heading", { name: "Cart" })).toBeVisible()
   await page.getByRole("link", { name: /Continue to delivery details/ }).click()
 
   await expect(page.getByLabel("Name", { exact: true })).toHaveValue(name)
@@ -92,7 +92,7 @@ test("CUS-UI-003 Checkout places the order, which goes to the company for an uns
   await page.getByRole("checkbox", { name: /terms and conditions/ }).check()
   await page.getByRole("button", { name: /Place order request/ }).click()
 
-  await expect(page.getByRole("heading", { level: 1, name: "Waiting for dealer confirmation." })).toBeVisible()
+  await expect(page.getByRole("heading", { level: 1, name: "Waiting for dealer confirmation" })).toBeVisible()
   orderId = new URL(page.url()).hash.replace("#order/", "")
   expect((await order())).toMatchObject({ status: "Placed", route: "Direct" })
 })
@@ -110,7 +110,7 @@ test("CUS-UI-004 Once the company confirms, the customer pays online and opens t
   await page.getByLabel("Your state (place of supply)").selectOption({ label: "Gujarat" })
   await page.getByRole("button", { name: "Pay ₹5,000 online" }).click()
 
-  await expect(page.getByRole("heading", { level: 1, name: "Payment done." })).toBeVisible()
+  await expect(page.getByRole("heading", { level: 1, name: "Payment done" })).toBeVisible()
   expect((await order()).status).toBe("PaymentDone")
 
   // The invoice opens in the app's PDF viewer (drawn by PDF.js in the browser).
