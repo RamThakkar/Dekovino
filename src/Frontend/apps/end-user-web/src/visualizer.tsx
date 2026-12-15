@@ -297,25 +297,22 @@ export function Visualizer({ place }: { place: Place }) {
   </section>
 }
 
-const FOLD_KEY = "dk-visualizer-panels"
+const OLD_FOLD_KEY = "dk-visualizer-panels" // an earlier version remembered the panels; the stored value is cleared
 const AUTO_TUCK_MS = 5000
-function remember(next: object) { try { localStorage.setItem(FOLD_KEY, JSON.stringify(next)) } catch { /* private mode */ } }
 
 /**
  * The desktop tool panels (rooms, materials, editing bar): all open when the visualizer first
- * opens, they slide away by themselves after a few seconds unless the customer is using them,
- * and each folds or opens with its arrow. The choice is remembered. A hotspot tap brings the
+ * opens (every time), they slide away by themselves after a few seconds unless the customer is
+ * using them, and each folds or opens with its arrow. Nothing is remembered between visits. A hotspot tap brings the
  * materials and the editing bar back; Esc or a tap on the photo tucks away what it opened.
  */
 export function useFoldablePanels() {
   type Folded = { rooms: boolean; materials: boolean; dock: boolean }
-  const [folded, setFolded] = useState<Folded>(() => {
-    try { const stored = localStorage.getItem(FOLD_KEY); if (stored) return { rooms: false, materials: false, dock: false, ...JSON.parse(stored) as Partial<Folded> } } catch { /* nothing remembered */ }
-    return { rooms: false, materials: false, dock: false }
-  })
-  const touched = useRef(localStorage.getItem(FOLD_KEY) !== null)
+  const [folded, setFolded] = useState<Folded>({ rooms: false, materials: false, dock: false })
+  const touched = useRef(false)
   const openedByHotspot = useRef<Array<keyof Folded>>([])
   useEffect(() => {
+    try { localStorage.removeItem(OLD_FOLD_KEY) } catch { /* private mode */ }
     if (touched.current || matchMedia("(prefers-reduced-motion: reduce)").matches) return
     const stop = (event: Event) => { if ((event.target as HTMLElement | null)?.closest?.(".studio-room-picker, .studio-materials, .studio-surface-dock")) touched.current = true }
     document.addEventListener("pointerover", stop); document.addEventListener("focusin", stop)
@@ -325,7 +322,7 @@ export function useFoldablePanels() {
       if (!document.querySelector(".studio-room-picker")) { timer = window.setTimeout(tuck, 1000); return }
       touched.current = true
       const next = { rooms: true, materials: true, dock: true }
-      setFolded(next); remember(next)
+      setFolded(next)
     }
     timer = window.setTimeout(tuck, AUTO_TUCK_MS)
     return () => { window.clearTimeout(timer); document.removeEventListener("pointerover", stop); document.removeEventListener("focusin", stop) }
@@ -337,7 +334,7 @@ export function useFoldablePanels() {
   })
   function fold(which: keyof Folded) {
     touched.current = true; openedByHotspot.current = []
-    setFolded(current => { const next = { ...current, [which]: !current[which] }; remember(next); return next })
+    setFolded(current => ({ ...current, [which]: !current[which] }))
   }
   function openForEditing() {
     touched.current = true
@@ -351,7 +348,7 @@ export function useFoldablePanels() {
     const keys = openedByHotspot.current
     if (!keys.length) return
     openedByHotspot.current = []
-    setFolded(current => { const next = { ...current }; for (const key of keys) next[key] = true; remember(next); return next })
+    setFolded(current => { const next = { ...current }; for (const key of keys) next[key] = true; return next })
   }
   return { folded, fold, openForEditing, tuckAfterHotspot }
 }
