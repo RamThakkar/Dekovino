@@ -240,15 +240,15 @@ export function Visualizer({ place }: { place: Place }) {
       </nav>
       <aside className="studio-room-list" aria-label={`${type.name} images`}>
         <div className="studio-panel-heading"><h2>{type.id === "my-rooms" ? "My rooms" : `${type.name} rooms`}</h2><span>{type.images.length}</span></div>
-        <div className="studio-room-thumbnails">{type.images.map(item => <button key={item.id} type="button" aria-pressed={item.id === room.id} onClick={() => chooseRoom(item)}><img src={item.image} alt={item.name} /><span>{item.name}</span>{item.id === room.id && <Icon name="Check" size={16} />}</button>)}</div>
+        <div className="studio-room-thumbnails">{type.images.map(item => <button key={item.id} type="button" title={item.name} aria-pressed={item.id === room.id} onClick={() => chooseRoom(item)}><img src={item.image} alt={item.name} /><span className="studio-room-name">{item.name}</span>{item.id === room.id && <Icon name="Check" size={16} />}</button>)}</div>
         <p>{type.id === "my-rooms" ? "Your room photos, marked by your designer. Select a numbered area to try designs." : sceneRoom ? "Marked by our designers. Select a numbered area, then a design." : "Choose a room, then select a surface to edit."}</p>
       </aside>
     </div>
     <aside className="studio-materials" aria-label="Material library">
       <div className="studio-panel-heading"><div><span className="studio-kicker">Material library</span><h2>Find your finish</h2></div><button type="button" className="studio-info" aria-label="How the visualizer works" onClick={() => setHelp(true)}><Icon name="CircleHelp" size={20} /></button></div>
       <div className="studio-context">
-        <div><label htmlFor="studio-category">Category</label><select id="studio-category" value={category} onChange={event => { setCategoryId(event.target.value); setBrandId(""); setGroup(""); setFinish("") }}>{categories.data?.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></div>
-        <div><label htmlFor="studio-brand">Brand</label><select id="studio-brand" value={brand} onChange={event => { setBrandId(event.target.value); setGroup(""); setFinish("") }}><option value="">All brands</option>{brands.data?.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></div>
+        <div><label htmlFor="studio-category">Category</label><select id="studio-category" title={categories.data?.find(item => item.id === category)?.name} value={category} onChange={event => { setCategoryId(event.target.value); setBrandId(""); setGroup(""); setFinish("") }}>{categories.data?.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></div>
+        <div><label htmlFor="studio-brand">Brand</label><select id="studio-brand" title={brands.data?.find(item => item.id === brand)?.name ?? "All brands"} value={brand} onChange={event => { setBrandId(event.target.value); setGroup(""); setFinish("") }}><option value="">All brands</option>{brands.data?.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></div>
       </div>
       <div className="studio-style-tabs" aria-label="Surface style">
         {suggestions.length > 0 && <button type="button" aria-pressed={showSuggested} onClick={() => { setSuggestedOnly(true); setShortlist(false) }}><span className="studio-style-orb"><Icon name="Sparkles" size={20} /></span><span>Suggested</span></button>}
