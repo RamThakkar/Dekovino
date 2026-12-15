@@ -20,6 +20,14 @@ public sealed class EngagementOptions
     [Required]
     public string SceneImagePurpose { get; set; } = "scene-image";
 
+    /// <summary>Notice kind sent to the admin when a customer raises a custom design request.</summary>
+    [Required]
+    public string DesignRequestedKind { get; set; } = "design-requested";
+
+    /// <summary>Notice kind sent to the customer when the client answers their enquiry.</summary>
+    [Required]
+    public string EnquiryAnsweredKind { get; set; } = "enquiry-answered";
+
     /// <summary>Notice kind (Notifications:RequestKinds) sent to a designer when a request is assigned.</summary>
     [Required]
     public string DesignAssignedKind { get; set; } = "design-request-assigned";

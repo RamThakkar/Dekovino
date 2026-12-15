@@ -25,6 +25,8 @@ public static class EngagementApplicationServiceCollectionExtensions
             kinds.Add(o.DesignerReminderKind, $"{EngagementOptions.SectionName}:{nameof(o.DesignerReminderKind)}");
             kinds.Add(o.DesignReadyKind, $"{EngagementOptions.SectionName}:{nameof(o.DesignReadyKind)}");
             kinds.Add(o.CustomerFollowUpKind, $"{EngagementOptions.SectionName}:{nameof(o.CustomerFollowUpKind)}");
+            kinds.Add(o.DesignRequestedKind, $"{EngagementOptions.SectionName}:{nameof(o.DesignRequestedKind)}");
+            kinds.Add(o.EnquiryAnsweredKind, $"{EngagementOptions.SectionName}:{nameof(o.EnquiryAnsweredKind)}");
             kinds.Add(o.EnquiryRaisedKind, $"{EngagementOptions.SectionName}:{nameof(o.EnquiryRaisedKind)}");
         });
         services.AddValidatorsFromAssemblyContaining<EnquiryService>(ServiceLifetime.Scoped, includeInternalTypes: true);

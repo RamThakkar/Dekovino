@@ -285,6 +285,17 @@ public sealed class EnquiryService
         var enquiry = await LoadAsync(id, cancellationToken).ConfigureAwait(false);
         enquiry.Reply(request.Answer, _clock.UtcNow);
         await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+
+        // "Your enquiry was answered" to the customer who asked (app, email, WhatsApp).
+        if (enquiry.CustomerUserId is { } customerUserId)
+        {
+            var account = await _customers.FindAsync(customerUserId, cancellationToken).ConfigureAwait(false);
+            await _notices.LogAsync(
+                new NoticeEntry(_options.EnquiryAnsweredKind, $"{enquiry.Code} {enquiry.Subject}", enquiry.CustomerName, "enquiry", enquiry.Id, enquiry.ClientId, null,
+                    new NoticeContact(account?.Email, enquiry.CustomerMobile ?? account?.Mobile, customerUserId)),
+                cancellationToken).ConfigureAwait(false);
+        }
+
         return await GetAsync(id, cancellationToken).ConfigureAwait(false);
     }
 

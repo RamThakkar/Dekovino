@@ -31,6 +31,9 @@ public static class OrderingApplicationServiceCollectionExtensions
             kinds.Add(o.OrderPaidKind, $"{OrderingOptions.SectionName}:{nameof(o.OrderPaidKind)}");
             kinds.Add(o.OrderRequestKind, $"{OrderingOptions.SectionName}:{nameof(o.OrderRequestKind)}");
             kinds.Add(o.DirectOrderRequestKind, $"{OrderingOptions.SectionName}:{nameof(o.DirectOrderRequestKind)}");
+            kinds.Add(o.DirectOrderPaidKind, $"{OrderingOptions.SectionName}:{nameof(o.DirectOrderPaidKind)}");
+            kinds.Add(o.OrderDispatchedKind, $"{OrderingOptions.SectionName}:{nameof(o.OrderDispatchedKind)}");
+            kinds.Add(o.OrderDeliveredKind, $"{OrderingOptions.SectionName}:{nameof(o.OrderDeliveredKind)}");
             kinds.Add(o.PaymentReceivedKind, $"{OrderingOptions.SectionName}:{nameof(o.PaymentReceivedKind)}");
         });
         services.AddValidatorsFromAssemblyContaining<OrderService>(ServiceLifetime.Scoped, includeInternalTypes: true);
