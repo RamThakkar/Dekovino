@@ -102,7 +102,7 @@ test("CUS-UI-004 Once the company confirms, the customer pays online and opens t
   expect(confirmed.status(), await confirmed.text()).toBe(200)
 
   await page.reload()
-  await expect(page.getByRole("heading", { level: 1, name: "Confirmed · ready to pay." })).toBeVisible()
+  await expect(page.getByRole("heading", { level: 1, name: "Confirmed · ready to pay" })).toBeVisible()
   await page.getByRole("checkbox", { name: /confirmed quantity/ }).check()
   // The QA pincode belongs to no state, so the customer picks the place of supply.
   await page.getByRole("button", { name: "Pay ₹5,000 online" }).click()
