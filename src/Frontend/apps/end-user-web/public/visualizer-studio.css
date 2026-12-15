@@ -102,3 +102,4 @@ body .visualizer-studio :is(.studio-favourite,.studio-tools>button,.studio-tools
   .studio-materials>:not(.studio-fold){min-width:0}
 }
 @media (prefers-reduced-motion:reduce){.studio-room-picker,.studio-materials,.studio-surface-dock{transition:none!important}}
+@media (min-width:901px){.fold-dock .studio-surface-dock{background:transparent;border-color:transparent;box-shadow:none;backdrop-filter:none}}
