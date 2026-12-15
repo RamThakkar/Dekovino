@@ -173,6 +173,7 @@ function ProductForm({ Icon, clientId, editing, busy, onSubmit, onError, onCance
   const brandChoices = (brands.data?.items ?? []).filter(brand => !categoryId || brand.categories.some(category => category.id === categoryId))
   const catalogueChoices = (catalogues.data?.items ?? []).filter(item => item.category?.id === categoryId && item.brand?.id === brandId)
   const brandName = brands.data?.items.find(brand => brand.id === brandId)?.name ?? ""
+  const [finishPickerOpen, setFinishPickerOpen] = useState(false)
   const finishOptions = [...FINISH_CHOICES, ...finishes.filter(finish => !FINISH_CHOICES.includes(finish))]
 
   function submit(event: FormEvent<HTMLFormElement>) {
@@ -230,10 +231,11 @@ function ProductForm({ Icon, clientId, editing, busy, onSubmit, onError, onCance
       <datalist id="product-groups">{groups.data?.map(group => <option key={group} value={group} />)}</datalist></label>
     <label>Dimensions<input name="dimensions" maxLength={100} placeholder="Leave blank when unconfirmed" defaultValue={current?.dimensions ?? ""} /></label>
     <fieldset className="product-finishes"><legend>Finishes</legend>
-      <details><summary>{finishes.length ? finishes.join(", ") : "Choose finishes"}</summary>
-        <div className="product-finish-options">{finishOptions.map(finish => <label key={finish}><input type="checkbox" checked={finishes.includes(finish)}
-          onChange={event => setFinishes(list => event.target.checked ? [...list, finish] : list.filter(item => item !== finish))} /> {finish}{FINISH_CODES[finish] ? ` (${FINISH_CODES[finish]})` : ""}</label>)}</div>
-      </details></fieldset>
+      <div className={`product-finish-box${finishPickerOpen ? " open" : ""}`}>
+        <button type="button" className="product-finish-toggle" aria-expanded={finishPickerOpen} onClick={() => setFinishPickerOpen(value => !value)}>{finishes.length ? finishes.join(", ") : "Choose finishes"}</button>
+        {finishPickerOpen && <div className="product-finish-options">{finishOptions.map(finish => <label key={finish}><input type="checkbox" checked={finishes.includes(finish)}
+          onChange={event => setFinishes(list => event.target.checked ? [...list, finish] : list.filter(item => item !== finish))} /> {finish}{FINISH_CODES[finish] ? ` (${FINISH_CODES[finish]})` : ""}</label>)}</div>}
+      </div></fieldset>
     <label className="full">Description<textarea name="description" maxLength={2000} rows={3} defaultValue={current?.description ?? ""} /></label>
     <label>Image (JPG, PNG or WebP)<FileUpload Icon={Icon} aria-label="Image" accept="image/jpeg,image/png,image/webp" placeholder={current ? "Keep the current image" : "Attach an image"}
       helper="JPG, PNG or WebP · maximum 12 MB" onChange={event => setImage(event.target.files?.[0] ?? null)} /></label>
