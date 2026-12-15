@@ -67,6 +67,15 @@ public sealed class EmailTemplate
 public sealed class TextTemplate
 {
     public string Body { get; set; } = string.Empty;
+
+    /// <summary>
+    /// India DLT: the name of the registered SMS template (the provider maps it to its flow id,
+    /// e.g. <c>Messaging:Sms:Msg91:Flows</c>). Empty uses the provider's default template with the whole text.
+    /// </summary>
+    public string? Template { get; set; }
+
+    /// <summary>The values of the template's variables, in order (same placeholders as the body).</summary>
+    public List<string> Parameters { get; set; } = [];
 }
 
 /// <summary>A Meta-approved template: its name, language and the values of its body parameters, in order.</summary>

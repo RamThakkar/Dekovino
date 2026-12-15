@@ -120,7 +120,9 @@ public sealed class DeliveryPlanner
 
         if (channels.Sms is { } sms)
         {
-            Add(MessageChannel.Sms, contact.Mobile, null, values.Render(sms.Body));
+            Add(MessageChannel.Sms, contact.Mobile, null, values.Render(sms.Body),
+                string.IsNullOrWhiteSpace(sms.Template) ? null : sms.Template, null,
+                sms.Parameters.Count == 0 ? null : sms.Parameters.Select(values.Render).ToList());
         }
 
         if (channels.WhatsApp is { } whatsApp)

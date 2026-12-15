@@ -135,6 +135,12 @@ public sealed class Msg91Options
 
     /// <summary>The flow (DLT-approved template) used when a message names none.</summary>
     public string FlowId { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Flow id of each template by the template's name in the app (for example <c>order_confirmed</c>);
+    /// a template name not listed here is taken as the flow id itself.
+    /// </summary>
+    public Dictionary<string, string> Flows { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 }
 
 /// <summary>Gupshup Enterprise SMS gateway (HTTP API v1.1).</summary>
