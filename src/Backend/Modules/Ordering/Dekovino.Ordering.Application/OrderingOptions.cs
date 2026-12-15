@@ -40,6 +40,18 @@ public sealed class OrderingOptions
     [Required]
     public string DirectOrderRequestKind { get; set; } = "direct-order-request";
 
+    /// <summary>Notice kind sent to the client when the customer has paid a direct order.</summary>
+    [Required]
+    public string DirectOrderPaidKind { get; set; } = "direct-order-paid";
+
+    /// <summary>Notice kind sent to the customer when the order goes out for delivery.</summary>
+    [Required]
+    public string OrderDispatchedKind { get; set; } = "order-dispatched";
+
+    /// <summary>Notice kind sent to the customer when the order is delivered.</summary>
+    [Required]
+    public string OrderDeliveredKind { get; set; } = "order-delivered";
+
     /// <summary>Notice kind sent to the customer when the online payment is received.</summary>
     [Required]
     public string PaymentReceivedKind { get; set; } = "payment-received";

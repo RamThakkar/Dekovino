@@ -171,6 +171,7 @@ public sealed class OrderService
             await NotifyDealerAsync(_options.OrderPaidKind, order, dealer, cancellationToken).ConfigureAwait(false);
         }
 
+        await NotifyDirectPaidAsync(order, cancellationToken).ConfigureAwait(false);
         await _notices.LogAsync(
             new NoticeEntry(_options.PaymentReceivedKind, $"{order.Code} {order.Item.ProductName}", order.Customer.Name, "order", order.Id, order.ClientId,
                 $"{amountPaid:0.00} {_options.Currency} received ({reference}).", CustomerContact(order)),
@@ -236,6 +237,12 @@ public sealed class OrderService
             await NotifyDealerAsync(_options.OrderPaidKind, order, dealer, cancellationToken).ConfigureAwait(false);
         }
 
+        if (!wasPaid && order.IsPaid)
+        {
+            await NotifyDirectPaidAsync(order, cancellationToken).ConfigureAwait(false);
+        }
+
+        await NotifyProgressAsync(order, cancellationToken).ConfigureAwait(false);
         return await GetAsync(id, cancellationToken).ConfigureAwait(false);
     }
 
@@ -292,6 +299,7 @@ public sealed class OrderService
 
         order.ChangeStatus(OrderStatus.OutForDelivery, _clock.UtcNow, Actor, "Delivery scheduled for today.");
         await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        await NotifyProgressAsync(order, cancellationToken).ConfigureAwait(false);
         return await GetForDealerAsync(userId, id, cancellationToken).ConfigureAwait(false);
     }
 
@@ -316,6 +324,8 @@ public sealed class OrderService
             await _files.DeleteAsync(stored.Key, CancellationToken.None).ConfigureAwait(false);
             throw;
         }
+
+        await NotifyProgressAsync(order, cancellationToken).ConfigureAwait(false);
 
         return await GetForDealerAsync(userId, id, cancellationToken).ConfigureAwait(false);
     }
@@ -370,6 +380,34 @@ public sealed class OrderService
             cancellationToken).ConfigureAwait(false);
     }
 
+    /// <summary>Tells the customer when the order goes out for delivery and when it is delivered.</summary>
+    private async Task NotifyProgressAsync(Order order, CancellationToken cancellationToken)
+    {
+        var (kind, note) = order.Status switch
+        {
+            OrderStatus.OutForDelivery => (_options.OrderDispatchedKind, "It is on its way."),
+            OrderStatus.Delivered => (_options.OrderDeliveredKind, "It has been delivered."),
+            _ => (null, null),
+        };
+        if (kind is null)
+        {
+            return;
+        }
+
+        await _notices.LogAsync(
+            new NoticeEntry(kind, $"{order.Code} {order.Item.ProductName}", order.Customer.Name, "order", order.Id, order.ClientId, note, CustomerContact(order)),
+            cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>Tells the client that the customer paid a direct order (no dealer is involved).</summary>
+    private Task NotifyDirectPaidAsync(Order order, CancellationToken cancellationToken) =>
+        order.Route == OrderRoute.Dealer
+            ? Task.CompletedTask
+            : _notices.LogAsync(
+                new NoticeEntry(_options.DirectOrderPaidKind, $"{order.Code} {order.Item.ProductName}", null, "order", order.Id, order.ClientId,
+                    "Paid. Deliver it and mark it out for delivery in the client portal."),
+                cancellationToken);
+
     /// <summary>The customer's mobile, and the customer account (in-app and push) when ordered in the app.</summary>
     private static NoticeContact CustomerContact(Order order) => new(null, order.Customer.Mobile, order.CustomerUserId);
 
@@ -401,6 +439,7 @@ public sealed class OrderService
 
         order.ChangeStatus(request.Status, _clock.UtcNow, Actor, request.Note);
         await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        await NotifyProgressAsync(order, cancellationToken).ConfigureAwait(false);
         return await GetAsync(id, cancellationToken).ConfigureAwait(false);
     }
 

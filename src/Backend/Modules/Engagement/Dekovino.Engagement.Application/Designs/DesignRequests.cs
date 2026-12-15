@@ -370,6 +370,11 @@ public sealed class DesignRequestService
             throw;
         }
 
+        // "New design request" to the admin, who assigns it to a designer.
+        await _notices.LogAsync(
+            new NoticeEntry(_options.DesignRequestedKind, $"{design.Code} {design.Title}", design.CustomerName, DesignRelatedType, design.Id, null,
+                "Assign it to a designer in Custom designs."),
+            cancellationToken).ConfigureAwait(false);
         return await GetAsync(design.Id, cancellationToken).ConfigureAwait(false);
     }
 
