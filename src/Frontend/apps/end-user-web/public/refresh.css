@@ -128,3 +128,14 @@ body:not(#refresh-skin) .studio-context select { width: 100%; min-width: 0; over
 
 /* My space: the Wishlist card heart is filled once something is saved */
 body:not(#refresh-skin) .space-saved-link.has-items[href="#saved"] .space-saved-heading > .ui-icon:first-child svg { fill: var(--brand-primary); color: var(--brand-primary); }
+
+/* Register form: mandatory fields are marked and an empty or wrong one is outlined in red. */
+.form .form-field:has(> input[required]) > label::after{content:" *";color:#c62828}
+.form input[aria-invalid="true"],.form textarea[aria-invalid="true"]{border-color:#c62828;box-shadow:0 0 0 3px rgb(198 40 40 / 14%)}
+.form .field-error,.choice-row + .field-error{display:block;margin-top:6px;color:#c62828;font-size:.82rem;font-weight:600}
+
+/* Rate your experience */
+.rating-stars{display:flex;gap:6px;margin:6px 0 18px}
+.rating-stars .star{border:0;background:transparent;color:var(--muted);padding:4px;border-radius:8px;display:inline-grid;place-items:center}
+.rating-stars .star.on{color:#d49a1a}
+.rating-stars .star.on svg{fill:currentColor}

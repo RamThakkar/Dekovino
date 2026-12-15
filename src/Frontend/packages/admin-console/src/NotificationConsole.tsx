@@ -56,7 +56,7 @@ export function NotificationConsole({ Icon }: { Icon: IconType }) {
     {error && <p role="alert" className="catalogue-error">{error}</p>}
     {adding ? <form className="feedback-panel feedback-grid" noValidate onSubmit={event => void submit(event)}>
         <h2 className="full">Log a request</h2>
-        <label>Kind of request<SelectControl Icon={Icon} name="kind" defaultValue=""><option value="">Choose the kind</option>
+        <label>Kind of request<SelectControl Icon={Icon} name="kind" required defaultValue=""><option value="">Choose the kind</option>
           {kinds.data?.map(item => <option key={item.key} value={item.key}>{item.label} (to {item.recipient.toLowerCase()})</option>)}</SelectControl></label>
         <label>About<input name="subject" maxLength={200} required placeholder="Order ORD-0001, client Alpha Laminates, ..." /></label>
         <label>Recipient name (optional)<input name="recipientName" maxLength={200} /></label>

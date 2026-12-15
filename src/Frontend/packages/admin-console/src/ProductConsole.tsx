@@ -171,7 +171,7 @@ function ProductForm({ Icon, clientId, editing, busy, onSubmit, onError, onCance
     const quantity = text(form, "quantity")
     const discountValue = text(form, "discountValue")
     try {
-      if (!text(form, "name") || !text(form, "designCode")) throw new InputError("Enter the product name and design code.")
+      if (!text(form, "name")) throw new InputError("Enter the product name.")
       if (!categoryId || !brandId) throw new InputError("Choose the product category and brand.")
       if (!current && !image) throw new InputError("Attach the product image.")
       if (quantity && !/^\d+$/.test(quantity)) throw new InputError("The quantity is a whole number, 0 or more.")
@@ -199,7 +199,7 @@ function ProductForm({ Icon, clientId, editing, busy, onSubmit, onError, onCance
   return <form className="feedback-panel feedback-grid" noValidate onSubmit={submit}>
     <h2 className="full">{current ? `Edit ${current.name}` : "Add product"}</h2>
     <label>Product name<input name="name" required maxLength={200} defaultValue={current?.name ?? ""} /></label>
-    <label>Design code<input name="designCode" required maxLength={64} defaultValue={current?.designCode ?? ""} /></label>
+    <label>Design code<input name="designCode" maxLength={64} placeholder="Generated if left empty" defaultValue={current?.designCode ?? ""} /></label>
     <label>Product category<SelectControl Icon={Icon} required value={categoryId} onChange={event => { setCategoryId(event.target.value); setBrandId("") }}>
       <option value="">Choose a category</option>{categories.data?.map(category => <option key={category.id} value={category.id}>{category.name}</option>)}
     </SelectControl></label>

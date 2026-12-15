@@ -9,6 +9,7 @@ import "@dekovino/portal-kit/feedback.css"
 import "@dekovino/portal-kit/record-toolbar.css"
 import { useEffect, useId, useState, type ComponentType, type CSSProperties, type ReactNode } from "react"
 import "./admin-console.css"
+import "./required-fields"
 
 /** The icon component the apps pass in (LocalIcon). */
 export type IconType = ComponentType<{ name: string; size?: number }>

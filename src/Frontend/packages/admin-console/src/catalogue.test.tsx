@@ -263,7 +263,8 @@ describe("E-catalogues", () => {
     expect(open).toHaveFocus()
 
     await user.click(screen.getByRole("button", { name: "Upload e-catalogue" }))
-    expect(await screen.findByRole("alert")).toHaveTextContent("Choose the product category and brand.")
+    expect(await screen.findByText("Product category is required.")).toBeInTheDocument()
+    expect(screen.getByText("Brand is required.")).toBeInTheDocument()
     await user.selectOptions(screen.getByLabelText("Product category"), "Decorative Laminates")
     await user.selectOptions(await screen.findByLabelText("Brand"), "Alpha Gloss (BRD-001)")
     await user.type(screen.getByLabelText("Catalogue name (optional)"), "Matt 2027")

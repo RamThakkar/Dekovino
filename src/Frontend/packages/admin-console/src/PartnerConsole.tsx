@@ -386,9 +386,9 @@ function PartnerForm({ kind, Icon, editing, clientId, clientName, busy, saving, 
     {kind === "clients" ? <>
       <label>Company name<input name="name" required maxLength={200} defaultValue={value(d => d.name)} /></label>
       <label>Login email<input name="email" type="email" required maxLength={256} defaultValue={value(d => d.email)} /></label>
-      <label>GST number<input name="gst" maxLength={15} placeholder="27AAPFU0939F1ZV" defaultValue={value(d => d.gst)} /></label>
-      <label>Enquiry contact number<input name="enquiryMobile" type="tel" data-digits="mobile" inputMode="numeric" defaultValue={clientDetail?.enquiryMobile ?? ""} /></label>
-      <label>Sales contact number<input name="salesMobile" type="tel" data-digits="mobile" inputMode="numeric" defaultValue={clientDetail?.salesMobile ?? ""} /></label>
+      <label>GST number<input name="gst" required maxLength={15} placeholder="27AAPFU0939F1ZV" defaultValue={value(d => d.gst)} /></label>
+      <label>Enquiry contact number<input name="enquiryMobile" type="tel" required data-digits="mobile" inputMode="numeric" defaultValue={clientDetail?.enquiryMobile ?? ""} /></label>
+      <label>Sales contact number<input name="salesMobile" type="tel" required data-digits="mobile" inputMode="numeric" defaultValue={clientDetail?.salesMobile ?? ""} /></label>
     </> : <>
       <label>Dealer name<input name="name" required maxLength={200} defaultValue={value(d => d.name)} /></label>
       <label>Login mobile number<input name="mobile" type="tel" required data-digits="mobile" inputMode="numeric" defaultValue={dealerDetail?.mobile ?? ""} /></label>
@@ -404,8 +404,8 @@ function PartnerForm({ kind, Icon, editing, clientId, clientName, busy, saving, 
       </fieldset>
     </>}
     <label>Onboard Date<input name="onboarded" type="date" required defaultValue={value(d => d.onboardedOn, today())} /></label>
-    <label>Access end date<input name="validTill" type="date" aria-describedby="partner-valid-till-help" defaultValue={value(d => d.accessValidTill)} /><small id="partner-valid-till-help">Leave empty to keep the account pending activation: it can't sign in until access is renewed.</small></label>
-    <label>{kind === "clients" ? "Client" : "Dealer"} ID proof<FileUpload Icon={Icon} name="idProof" placeholder="Attach the ID proof" helper="JPG, PNG, WebP or PDF · up to 5 MB" aria-label="ID proof" accept="image/jpeg,image/png,image/webp,application/pdf" /></label>
+    <label>Access end date<input name="validTill" type="date" required={kind === "clients"} aria-describedby={kind === "clients" ? undefined : "partner-valid-till-help"} defaultValue={value(d => d.accessValidTill)} />{kind === "dealers" && <small id="partner-valid-till-help">Leave empty to keep the account pending activation: it can't sign in until access is renewed.</small>}</label>
+    {kind === "dealers" && <label>Dealer ID proof<FileUpload Icon={Icon} name="idProof" placeholder="Attach the ID proof" helper="JPG, PNG, WebP or PDF · up to 5 MB" aria-label="ID proof" accept="image/jpeg,image/png,image/webp,application/pdf" /></label>}
     {!current && <fieldset className="full feedback-grid feedback-password-setup"><legend>First password</legend>
       <p className="full">Creates the sign-in. At least 12 characters, with an upper-case and a lower-case letter, a digit and a symbol. They change it at their first sign-in.</p>
       <label>Password<PasswordInput Icon={Icon} name="password" required autoComplete="new-password" /></label>
@@ -424,9 +424,11 @@ function partnerProblem(form: FormData, kind: Kind, isNew: boolean): string | nu
   if (!value("name")) return `Enter the ${kind === "clients" ? "company" : "dealer"} name.`
   if (kind === "clients") {
     if (!isEmail(value("email"))) return "Enter a valid login email."
+    if (!value("gst")) return "Enter the GST number."
     for (const [name, label] of [["enquiryMobile", "enquiry contact"], ["salesMobile", "sales contact"]] as const) {
-      if (value(name) && !isPhone(value(name))) return `Enter the ${label} number with 10 digits.`
+      if (!isPhone(value(name))) return `Enter the ${label} number with 10 digits.`
     }
+    if (!value("validTill")) return "Choose the access end date."
   } else {
     if (!isPhone(value("mobile"))) return "Enter the login mobile number with 10 digits."
     if (value("email") && !isEmail(value("email"))) return "Enter a valid email, or leave it empty."

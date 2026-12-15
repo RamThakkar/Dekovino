@@ -67,7 +67,7 @@ export function CustomerProvider({ children }: { children: ReactNode }) {
     whenSignedIn,
     openSignIn: () => { setPending(null); setAsking(true) },
     // Back to the home page: the customer's own pages (orders, account) need a sign-in.
-    signOut: async () => { await session.signOut(); go("home"); window.scrollTo({ top: 0 }); notify.success("Signed out.") },
+    signOut: async () => { await session.signOut(); go("home"); window.scrollTo({ top: 0 }); notify.success("Signed out."); setPending(null); setAsking(true) },
     pin,
     setPin: (next: string) => { localStorage.setItem(PIN_KEY, next); setPinState(next) },
     isSaved: (id: string) => !!wishlist.data?.some(item => item.productId === id),
@@ -115,7 +115,12 @@ function SignInSheet({ pin, onPin, onClose, onSignedIn }: { pin: string; onPin: 
   const [sentTo, setSentTo] = useState("")
   const [error, setError] = useTransient("", 10000)
   const [busy, setBusy] = useState(false)
-  const set = (field: keyof typeof details) => (event: { target: { value: string } }) => setDetails(current => ({ ...current, [field]: event.target.value }))
+  // Mobile, pincode and name are mandatory: an empty or wrong one is outlined in red with its message.
+  const [problems, setProblems] = useState<Partial<Record<"mobile" | "pincode" | "name" | "email" | "terms", string>>>({})
+  const set = (field: keyof typeof details) => (event: { target: { value: string } }) => {
+    setDetails(current => ({ ...current, [field]: event.target.value }))
+    setProblems(current => ({ ...current, [field]: undefined }))
+  }
   const digits = details.mobile.replace(/\D/g, "").replace(/^(91|0)(?=\d{10}$)/, "")
 
   async function run(work: () => Promise<void>) {
@@ -127,11 +132,21 @@ function SignInSheet({ pin, onPin, onClose, onSignedIn }: { pin: string; onPin: 
   function register(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const form = new FormData(event.currentTarget)
-    if (!/^[6-9]\d{9}$/.test(digits)) { setError("Enter your 10-digit mobile number."); return }
-    if (!isPincode(details.pincode.trim())) { setError("Enter the 6-digit pincode of your address."); return }
-    if (!details.name.trim()) { setError("Enter your name."); return }
-    if (details.email.trim() && !isEmail(details.email.trim())) { setError("Enter a valid email, or leave it empty."); return }
-    if (form.get("terms") !== "on") { setError("Accept the terms to register."); return }
+    const found: typeof problems = {}
+    if (!details.mobile.trim()) found.mobile = "Mobile number is required."
+    else if (!/^[6-9]\d{9}$/.test(digits)) found.mobile = "Enter your 10-digit mobile number."
+    if (!details.pincode.trim()) found.pincode = "Address pincode is required."
+    else if (!isPincode(details.pincode.trim())) found.pincode = "Enter the 6-digit pincode of your address."
+    if (!details.name.trim()) found.name = "Name is required."
+    if (details.email.trim() && !isEmail(details.email.trim())) found.email = "Enter a valid email, or leave it empty."
+    if (form.get("terms") !== "on") found.terms = "Accept the terms to register."
+    setProblems(found)
+    if (Object.keys(found).length) {
+      setError("")
+      const first = (["mobile", "pincode", "name", "email", "terms"] as const).find(key => found[key])
+      document.querySelector<HTMLElement>(first === "pincode" ? "#auth-pin" : first === "terms" ? "[name=terms]" : `#auth-${first}`)?.focus()
+      return
+    }
     void run(async () => {
       const sent = await api.customer.requestCode(`+91${digits}`)
       setSentTo(sent.mobile)
@@ -163,13 +178,14 @@ function SignInSheet({ pin, onPin, onClose, onSignedIn }: { pin: string; onPin: 
     {step === "register" && <form className="form auth-form" noValidate onSubmit={register}>
       <p className="auth-intro">Register with your mobile number and pincode. Your current page and selections stay right here.</p>
       <div className="auth-fields">
-        <div className="form-field"><label htmlFor="auth-mobile">Mobile number</label><input id="auth-mobile" name="mobile" type="tel" inputMode="numeric" data-digits="mobile" autoComplete="tel-national" value={details.mobile} onChange={set("mobile")} /></div>
-        <div className="form-field"><label htmlFor="auth-pin">Address pincode</label><input id="auth-pin" name="pin" data-digits="pincode" inputMode="numeric" autoComplete="postal-code" maxLength={6} value={details.pincode} onChange={set("pincode")} /></div>
-        <div className="form-field"><label htmlFor="auth-name">Name</label><input id="auth-name" name="name" autoComplete="name" maxLength={200} value={details.name} onChange={set("name")} /></div>
-        <div className="form-field"><label htmlFor="auth-email">Email (optional)</label><input id="auth-email" name="email" type="email" autoComplete="email" maxLength={256} value={details.email} onChange={set("email")} /></div>
+        <div className="form-field"><label htmlFor="auth-mobile">Mobile number</label><input id="auth-mobile" name="mobile" required aria-invalid={problems.mobile ? true : undefined} aria-describedby={problems.mobile ? "auth-mobile-error" : undefined} type="tel" inputMode="numeric" data-digits="mobile" autoComplete="tel-national" value={details.mobile} onChange={set("mobile")} />{problems.mobile && <small id="auth-mobile-error" className="field-error" role="alert">{problems.mobile}</small>}</div>
+        <div className="form-field"><label htmlFor="auth-pin">Address pincode</label><input id="auth-pin" name="pin" required aria-invalid={problems.pincode ? true : undefined} aria-describedby={problems.pincode ? "auth-pin-error" : undefined} data-digits="pincode" inputMode="numeric" autoComplete="postal-code" maxLength={6} value={details.pincode} onChange={set("pincode")} />{problems.pincode && <small id="auth-pin-error" className="field-error" role="alert">{problems.pincode}</small>}</div>
+        <div className="form-field"><label htmlFor="auth-name">Name</label><input id="auth-name" name="name" required aria-invalid={problems.name ? true : undefined} aria-describedby={problems.name ? "auth-name-error" : undefined} autoComplete="name" maxLength={200} value={details.name} onChange={set("name")} />{problems.name && <small id="auth-name-error" className="field-error" role="alert">{problems.name}</small>}</div>
+        <div className="form-field"><label htmlFor="auth-email">Email (optional)</label><input id="auth-email" name="email" type="email" aria-invalid={problems.email ? true : undefined} autoComplete="email" maxLength={256} value={details.email} onChange={set("email")} />{problems.email && <small className="field-error" role="alert">{problems.email}</small>}</div>
       </div>
       <div className="form-field"><label htmlFor="auth-address">Address (optional)</label><textarea id="auth-address" name="address" autoComplete="street-address" maxLength={300} value={details.address} onChange={set("address")} /></div>
-      <label className="choice-row"><input type="checkbox" name="terms" /><span>I accept the <a className="text-link" href="#help" target="_blank" rel="noopener noreferrer">terms</a></span></label>
+      <label className="choice-row"><input type="checkbox" name="terms" aria-invalid={problems.terms ? true : undefined} onChange={() => setProblems(current => ({ ...current, terms: undefined }))} /><span>I accept the <a className="text-link" href="#help" target="_blank" rel="noopener noreferrer">terms</a></span></label>
+      {problems.terms && <small className="field-error" role="alert">{problems.terms}</small>}
       <FormError message={error} />
       <button className="btn auth-submit" type="submit" disabled={busy}>{busy ? "Sending the code…" : "Register"} <Icon name="ArrowRight" /></button>
       <button className="btn-outline auth-guest" type="button" onClick={onClose}>Continue as Guest</button>

@@ -2,6 +2,7 @@ import { useUnreadNotifications } from "@dekovino/api-client"
 import { ErrorPage, useNoticeToasts, useApi, useSession, useTheme } from "@dekovino/app-shell"
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react"
 import { Account, AccountDetails, CustomDesigns, Enquiries, Help, Notifications, PinSheet, Saved } from "./account"
+import { RecentlyViewed } from "./recent"
 import { CategoryBrandPage, CategoryPage, Catalogues, Categories, Designs, Home, ProductPage } from "./browse"
 import { CustomerProvider, useCustomer } from "./customer"
 import { CartPage, Checkout, OrderPage, Orders } from "./orders"
@@ -10,14 +11,14 @@ import { Visualizer, Visuals } from "./visualizer"
 
 const nav: [string, string, string][] = [["home", "House", "Home"], ["categories", "LayoutGrid", "Explore Products"], ["catalogues", "BookOpen", "E-Catalogues"], ["visualizer", "ScanEye", "Visualizer"]]
 const browseRoutes = ["categories", "category", "category-brand", "designs", "product"]
-const accountRoutes = ["account", "account-details", "saved", "visuals", "orders", "order", "enquiries", "notifications", "custom"]
+const accountRoutes = ["account", "recent", "account-details", "saved", "visuals", "orders", "order", "enquiries", "notifications", "custom"]
 const isCurrent = (target: string, route: string) =>
   target === route || (target === "categories" && browseRoutes.includes(route)) || (target === "account" && accountRoutes.includes(route))
 
 const titles: Record<string, string> = {
   home: "Find your finish", categories: "Explore Products", category: "Brands", "category-brand": "Products", designs: "Designs", product: "Design", catalogues: "E-Catalogues",
   visualizer: "Room visualizer", visuals: "Saved visualizations", saved: "Wishlist", cart: "Cart", checkout: "Checkout", orders: "Orders", order: "Order", enquiries: "Enquiries",
-  custom: "Custom designs", account: "My space", "account-details": "Account details", notifications: "Notifications", help: "Help",
+  custom: "Custom designs", account: "My space", "account-details": "Account details", notifications: "Notifications", recent: "Recently viewed", help: "Help",
 }
 
 function useResolvedTheme() {
@@ -118,6 +119,7 @@ function Page({ place }: { place: Place }): ReactNode {
     case "custom": return <CustomDesigns />
     case "account": return <Account place={place} />
     case "account-details": return <AccountDetails />
+    case "recent": return <RecentlyViewed />
     case "notifications": return <Notifications />
     case "help": return <Help />
     default: return <ErrorPage code={404} home="#home" primary={{ label: "Back to Homepage", href: "#home" }} secondary={{ label: "Browse Catalogues", href: "#catalogues" }}

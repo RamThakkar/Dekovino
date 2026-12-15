@@ -58,13 +58,13 @@ export function DashboardAccessConsole({ Icon }: { Icon: IconType }) {
     {editing ? <form className="feedback-panel feedback-grid" key={current?.id ?? "new"} noValidate onSubmit={event => void submit(event)}>
         <h2 className="full">{current ? `Edit access for ${current.user?.name ?? current.code}` : "Grant dashboard access"}</h2>
         {current ? <label>User<input value={`${current.user?.name ?? "Unknown"} · ${current.client.name ?? ""}`} readOnly /></label> : <>
-          <label>Client<SelectControl Icon={Icon} value={formClient} onChange={event => setFormClient(event.target.value)}><option value="">Choose a client</option>{clients.data?.items.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</SelectControl></label>
-          <label>User<SelectControl Icon={Icon} name="userId" disabled={!formClient} defaultValue="">
+          <label>Client<SelectControl Icon={Icon} required value={formClient} onChange={event => setFormClient(event.target.value)}><option value="">Choose a client</option>{clients.data?.items.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</SelectControl></label>
+          <label>User<SelectControl Icon={Icon} name="userId" required disabled={!formClient} defaultValue="">
             <option value="">{formClient ? (clientUsers.length ? "Choose a user" : "This client has no users yet") : "Choose the client first"}</option>
             {clientUsers.map(item => <option key={item.id} value={item.id}>{item.name}{item.email ? ` (${item.email})` : ""}</option>)}
           </SelectControl></label>
         </>}
-        <label>Dashboard<SelectControl Icon={Icon} name="dashboard" defaultValue={current?.dashboard.key ?? ""}><option value="">Choose a dashboard</option>{dashboards.data?.map(item => <option key={item.key} value={item.key}>{item.label}</option>)}</SelectControl></label>
+        <label>Dashboard<SelectControl Icon={Icon} name="dashboard" required defaultValue={current?.dashboard.key ?? ""}><option value="">Choose a dashboard</option>{dashboards.data?.map(item => <option key={item.key} value={item.key}>{item.label}</option>)}</SelectControl></label>
         <label>Access end date<input name="validTill" type="date" min={today()} required defaultValue={current?.validTill ?? ""} /></label>
         <div className="full feedback-actions">
           <button type="submit" className="catalogue-button" disabled={save.isPending}><Icon name="Save" size={18} />{save.isPending ? "Saving…" : "Save access"}</button>

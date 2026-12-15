@@ -7,6 +7,7 @@ import { pageItems } from "@dekovino/portal-kit/Pagination"
 import { PdfCover } from "@dekovino/portal-kit/PdfCover"
 import { usePdfViewer } from "@dekovino/portal-kit/PdfViewer"
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react"
+import { recordViewed } from "./recent-store"
 import { useCustomer } from "./customer"
 import {
   discountLabel, Empty, EmptyPage, FlowPath, FormError, go, Icon, LoadError, Loading, SectionTitle, Select, Sheet, Stepper, Title, withQuery, day, useLiveSearch, type Place,
@@ -415,6 +416,8 @@ export function ProductPage({ place }: { place: Place }) {
   const [asking, setAsking] = useState(false)
   const [view, setView] = useState<"full" | "detail">("full")
   const [zoom, setZoom] = useState(false)
+  const viewedId = detail.data?.product.id
+  useEffect(() => { if (viewedId) recordViewed(viewedId) }, [viewedId])
 
   if (detail.isPending) return <section className="wrap section"><Loading label="the design" /></section>
   if (detail.isError) return <section className="wrap section"><LoadError error={detail.error} retry={() => void detail.refetch()} /></section>
