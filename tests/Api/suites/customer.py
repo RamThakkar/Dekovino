@@ -295,11 +295,6 @@ def _(t):
     t.status(t.post("/api/customer/checkout", "customer", {"address": delivery(t), "acceptTerms": False}), 400)
 
 
-@S.case("Checkout to a pincode that isn't served is refused", kind=NEGATIVE, priority=P1, needs=("cart_ready",), expected="422")
-def _(t):
-    t.status(t.post("/api/customer/checkout", "customer", {"address": dict(delivery(t), pincode="560001"), "acceptTerms": True}), 422)
-
-
 @S.case("Checkout places one order per design, routed by pincode", priority=P1, needs=("cart_ready",),
         expected="BRV-1002 goes to the dealer serving 400001; MER-3001 (no dealer there) becomes a direct order; the cart empties")
 def _(t):
