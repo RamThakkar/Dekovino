@@ -45,6 +45,12 @@ function backend() {
       Object.assign(brand, { status: "Active", accessValidTill: body.accessValidTill })
       return HttpResponse.json(brand)
     }),
+    http.post(`${api}/api/catalogue/brands/:id/revoke`, ({ params }) => {
+      calls.push(`revoke ${params.id}`)
+      const brand = brands.find(item => item.id === params.id)!
+      Object.assign(brand, { status: "Revoked" })
+      return HttpResponse.json(brand)
+    }),
     http.get(`${api}/api/catalogue/brands/:id/catalogues`, () => HttpResponse.json([{
       id: "1a2b3c4d-5e6f-0718-293a-4b5c6d7e8f51", code: "CAT-001", clientId, name: "Gloss 2027", category, brand: { id: gloss.id, code: gloss.code, name: gloss.name },
       sizeBytes: 2_400_000, productCount: 12, downloadUrl: `${api}/api/files/local/cat-1`, uploadedAtUtc: "2026-03-01T09:00:00Z",
@@ -104,6 +110,25 @@ describe("Brand Management", () => {
     expect(await screen.findByText(/Alpha Gloss access is active until/)).toBeInTheDocument()
     expect(calls).toEqual([`activate ${gloss.id} {"accessValidTill":"2099-06-30"}`])
     expect(await screen.findByRole("button", { name: "Renew" })).toBeInTheDocument()
+  })
+
+  it("revokes an active brand after a confirmation and offers to restore it", async () => {
+    const calls = backend()
+    history.replaceState(null, "", `#brand-management?client=${clientId}`)
+    const { user } = renderInApp(<BrandManagement />, signedIn)
+
+    await user.click(await screen.findByRole("button", { name: "Activate" }))
+    fireEvent.change(screen.getByLabelText("Activate access until"), { target: { value: "2099-06-30" } })
+    await user.click(screen.getByRole("button", { name: "Save access" }))
+    await user.click(await screen.findByRole("button", { name: "Revoke access" }))
+    expect(await screen.findByText("Revoke Alpha Gloss?")).toBeInTheDocument()
+    expect(calls).toEqual([`activate ${gloss.id} {"accessValidTill":"2099-06-30"}`])
+    await user.click(screen.getByRole("button", { name: "Yes, revoke access" }))
+
+    expect(await screen.findByText(/Alpha Gloss access is revoked/)).toBeInTheDocument()
+    expect(calls).toEqual([`activate ${gloss.id} {"accessValidTill":"2099-06-30"}`, `revoke ${gloss.id}`])
+    expect(await screen.findByRole("button", { name: "Restore" })).toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: "Revoke access" })).not.toBeInTheDocument()
   })
 
   it("lists a brand's e-catalogues", async () => {

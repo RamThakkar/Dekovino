@@ -9,6 +9,9 @@ public enum BrandStatus
     PendingActivation = 0,
 
     Active = 1,
+
+    /// <summary>Access withdrawn by Super Admin; "Activate / Renew" with a new date restores it.</summary>
+    Revoked = 2,
 }
 
 /// <summary>What the portals show: <see cref="Expired"/> is derived from the end date, never stored.</summary>
@@ -17,6 +20,7 @@ public enum BrandAccessState
     PendingActivation = 0,
     Active = 1,
     Expired = 2,
+    Revoked = 3,
 }
 
 /// <summary>A product category the brand covers.</summary>
@@ -92,7 +96,8 @@ public sealed class Brand : CatalogueEntity, ITenantOwned
     }
 
     public BrandAccessState AccessState(DateOnly today) =>
-        Status == BrandStatus.PendingActivation ? BrandAccessState.PendingActivation
+        Status == BrandStatus.Revoked ? BrandAccessState.Revoked
+        : Status == BrandStatus.PendingActivation ? BrandAccessState.PendingActivation
         : AccessValidTill < today ? BrandAccessState.Expired
         : BrandAccessState.Active;
 
@@ -111,6 +116,17 @@ public sealed class Brand : CatalogueEntity, ITenantOwned
 
         AccessValidTill = accessValidTill;
         Status = BrandStatus.Active;
+    }
+
+    /// <summary>"Revoke access": the brand leaves the storefront at once; a new Activate / Renew restores it.</summary>
+    public void Revoke()
+    {
+        if (Status == BrandStatus.Revoked)
+        {
+            throw new DomainException("This brand's access is already revoked.", CatalogueErrors.BrandAlreadyRevoked);
+        }
+
+        Status = BrandStatus.Revoked;
     }
 
     public void SetCategories(IEnumerable<Guid> categoryIds)

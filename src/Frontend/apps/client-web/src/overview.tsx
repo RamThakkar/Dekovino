@@ -40,7 +40,7 @@ export function Overview() {
     <div className="dashboard-grid">
       <section className="panel"><QueryState query={brands} label="your brands">{page => <>
         <div className="panel-head"><div><p className="eyebrow">Assigned portfolio</p><h2>Brand scope</h2></div><Status>{page.totalCount} assigned {page.totalCount === 1 ? "brand" : "brands"}</Status></div>
-        <div className="brand-list">{page.items.map(brand => <div key={brand.id}><span>{brand.name.split(/\s+/).map(word => word[0]).join("").slice(0, 2).toUpperCase()}</span><p><strong>{brand.name}</strong><small>{brand.productCount} products · {brand.status === "Active" ? "Active" : brand.status === "Expired" ? "Access expired" : "Pending activation"} · valid till {day(brand.accessValidTill)}</small></p></div>)}</div>
+        <div className="brand-list">{page.items.map(brand => <div key={brand.id}><span>{brand.name.split(/\s+/).map(word => word[0]).join("").slice(0, 2).toUpperCase()}</span><p><strong>{brand.name}</strong><small>{brand.productCount} products · {brand.status === "Active" ? "Active" : brand.status === "Expired" ? "Access expired" : brand.status === "Revoked" ? "Access revoked" : "Pending activation"} · valid till {day(brand.accessValidTill)}</small></p></div>)}</div>
       </>}</QueryState></section>
       <section className="panel"><QueryState query={profile} label="your company">{company => <>
         <div className="panel-head"><div><p className="eyebrow">Company</p><h2>{company.name}</h2></div><Status warning={company.isAccessExpired}>{company.isAccessExpired ? "Access expired" : "Access active"}</Status></div>

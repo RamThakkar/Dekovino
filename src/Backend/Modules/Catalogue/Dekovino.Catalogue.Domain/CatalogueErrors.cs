@@ -14,6 +14,7 @@ public static class CatalogueErrors
     public const string BrandNeedsCategory = "catalogue.brand_needs_category";
     public const string InvalidAccessPeriod = "catalogue.invalid_access_period";
     public const string ActivationInPast = "catalogue.activation_in_past";
+    public const string BrandAlreadyRevoked = "catalogue.brand_already_revoked";
     public const string ClientNotFound = "catalogue.client_not_found";
     public const string ProductNotFound = "catalogue.product_not_found";
     public const string DesignCodeTaken = "catalogue.design_code_taken";
