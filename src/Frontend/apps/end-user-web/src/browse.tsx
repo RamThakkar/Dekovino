@@ -161,7 +161,7 @@ export function Home({ pin }: { pin: string }) {
         <h1>{banner?.link ? <a href={banner.link}>{banner.name}</a> : banner?.name ?? "Thoughtful surfaces for spaces that feel like home."}</h1>
         <p>{banner?.description ?? "Browse laminates and surfaces from trusted brands, and try them in a room."}</p>
         <a className="btn" href={banner?.link ?? "#categories"}>{banner?.actionLabel ?? "Explore Products"} <Icon name="ArrowRight" /></a>
-        {slides.length > 0 && <div className="hero-controls">
+        {slides.length > 1 && <div className="hero-controls">
           <button type="button" aria-label="Previous banner" onClick={() => setSlide(value => value + slides.length - 1)}><Icon name="ArrowLeft" size={18} /></button>
           <span className="hero-count">{(slide % slides.length) + 1} / {slides.length}</span>
           <button type="button" aria-label="Next banner" onClick={() => setSlide(value => value + 1)}><Icon name="ArrowRight" size={18} /></button>
