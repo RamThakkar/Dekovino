@@ -5,7 +5,8 @@
   "type": "module",
   "description": "Platform screens wired to the API, shared by the Super Admin app and the designer app (a designer sees the ones their work areas grant).",
   "sideEffects": [
-    "**/*.css"
+    "**/*.css",
+    "./src/required-fields.ts"
   ],
   "exports": {
     ".": "./src/index.ts"
