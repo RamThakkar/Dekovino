@@ -55,6 +55,7 @@ export function Visualizer({ place }: { place: Place }) {
   const [roomsOpen, setRoomsOpen] = useState(() => matchMedia("(min-width: 900px)").matches)
   const [materialsOpen, setMaterialsOpen] = useState(true)
   const [panels, setPanels] = useState(true)
+  const { folded, fold, openForEditing, tuckAfterHotspot } = useFoldablePanels()
   const [help, setHelp] = useState(false)
   const [fullscreen, setFullscreen] = useState(false)
   const [suggestedOnly, setSuggestedOnly] = useState(true)
@@ -205,16 +206,16 @@ export function Visualizer({ place }: { place: Place }) {
   const type = types.find(item => item.images.some(image => image.id === room.id)) ?? types[0]!
   if (designId && !mine && myRooms.pending) return <section className="wrap section"><div className="loading" role="status" aria-label="Loading your room" /></section>
   if (loadingRooms) return <section className="wrap section"><div className="loading" role="status" aria-label="Loading the rooms" /></section>
-  return <section className={`visualizer-studio ${materialsOpen ? "" : "materials-closed"} ${panels ? "" : "panels-hidden"}`} aria-label="Interactive room visualizer">
+  return <section className={`visualizer-studio ${materialsOpen ? "" : "materials-closed"} ${panels ? "" : "panels-hidden"}${folded.rooms ? " fold-rooms" : ""}${folded.materials ? " fold-materials" : ""}${folded.dock ? " fold-dock" : ""}`} aria-label="Interactive room visualizer">
     <h1 className="sr-only">DEKOVINO room visualizer</h1>
-    <div ref={stageRef} className="studio-stage"><div ref={sceneRef} className="studio-scene">
+    <div ref={stageRef} className="studio-stage" onClick={event => { if (!(event.target as HTMLElement).closest(".studio-hotspot")) tuckAfterHotspot() }}><div ref={sceneRef} className="studio-scene">
       <img className="studio-room-image" src={room.image} alt={`${room.name} · Illustrative interior`}
         onLoad={event => { const { naturalWidth: w, naturalHeight: h } = event.currentTarget; if (w && h) setAspects(current => ({ ...current, [room.image]: w / h })) }} />
       <div className="studio-surface-layers">{room.surfaces.map(item => {
         const assigned = assignments[item.id]
         return assigned ? <SurfaceTexture key={item.id} surface={item} className="studio-surface-texture" imageUrl={assigned.imageUrl} alt={`${assigned.name} on ${item.name}`} /> : null
       })}</div>
-      {room.surfaces.map((item, index) => <button key={item.id} type="button" className={`studio-hotspot ${item.id === surface.id ? "is-active" : ""}`} style={{ left: `${(item.x + item.w / 2) * 100}%`, top: `${(item.y + item.h / 2) * 100}%` }} aria-label={`Edit ${item.name}`} aria-pressed={item.id === surface.id} onClick={() => setSurfaceId(item.id)}><Icon name="Paintbrush" size={18} /><span>{index + 1}</span></button>)}
+      {room.surfaces.map((item, index) => <button key={item.id} type="button" className={`studio-hotspot ${item.id === surface.id ? "is-active" : ""}`} style={{ left: `${(item.x + item.w / 2) * 100}%`, top: `${(item.y + item.h / 2) * 100}%` }} aria-label={`Edit ${item.name}`} aria-pressed={item.id === surface.id} onClick={() => { setSurfaceId(item.id); openForEditing() }}><Icon name="Paintbrush" size={18} /><span>{index + 1}</span></button>)}
     </div></div>
     <div className="studio-vignette" aria-hidden="true" />
     <header className="studio-topbar">
@@ -234,6 +235,7 @@ export function Visualizer({ place }: { place: Place }) {
       <button type="button" aria-expanded={materialsOpen} onClick={() => setMaterialsOpen(value => !value)}><Icon name="SwatchBook" size={18} /> Materials</button>
     </div>
     <div className="studio-room-picker" data-open={roomsOpen}>
+      <button type="button" className="studio-fold studio-fold-rooms" aria-expanded={!folded.rooms} aria-label={folded.rooms ? "Show rooms" : "Hide rooms"} title={folded.rooms ? "Show rooms" : "Hide rooms"} onClick={() => fold("rooms")}><Icon name={folded.rooms ? "ChevronRight" : "ChevronLeft"} size={18} /></button>
       <nav className="studio-room-rail" aria-label="Room types">
         {types.map(item => <button key={item.id} type="button" aria-pressed={item.id === type.id} onClick={() => chooseRoom(item.images[0]!)}><Icon name={item.icon} size={24} /><span>{item.name}</span></button>)}
         <a className="studio-upload" href="#custom" aria-label="Get your own room designed"><Icon name="ImagePlus" size={24} /><span>Your room</span></a>
@@ -245,6 +247,7 @@ export function Visualizer({ place }: { place: Place }) {
       </aside>
     </div>
     <aside className="studio-materials" aria-label="Material library">
+      <button type="button" className="studio-fold studio-fold-materials" aria-expanded={!folded.materials} aria-label={folded.materials ? "Show materials" : "Hide materials"} title={folded.materials ? "Show materials" : "Hide materials"} onClick={() => fold("materials")}><Icon name={folded.materials ? "ChevronLeft" : "ChevronRight"} size={18} /></button>
       <div className="studio-panel-heading"><div><span className="studio-kicker">Material library</span><h2>Find your finish</h2></div><button type="button" className="studio-info" aria-label="How the visualizer works" onClick={() => setHelp(true)}><Icon name="CircleHelp" size={20} /></button></div>
       <div className="studio-context">
         <div><label htmlFor="studio-category">Category</label><select id="studio-category" title={categories.data?.find(item => item.id === category)?.name} value={category} onChange={event => { setCategoryId(event.target.value); setBrandId(""); setGroup(""); setFinish("") }}>{categories.data?.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></div>
@@ -273,6 +276,7 @@ export function Visualizer({ place }: { place: Place }) {
       <p className="studio-library-note">Design photographs from each brand. Finish variations are not photographed separately.</p>
     </aside>
     <div className={`studio-surface-dock${dockAtTop ? " is-top" : ""}`} ref={dockRef}>
+      <button type="button" className="studio-fold studio-fold-dock" aria-expanded={!folded.dock} aria-label={folded.dock ? "Show editing tools" : "Hide editing tools"} title={folded.dock ? "Show editing tools" : "Hide editing tools"} onClick={() => fold("dock")}><Icon name={folded.dock ? "ChevronUp" : "ChevronDown"} size={18} /></button>
       <div className="studio-editing"><span className="studio-editing-dot" /><div>
         <label className="sr-only" htmlFor="studio-surface">Surface to edit</label>
         <span className="select-control"><select id="studio-surface" aria-label="Surface to edit" value={surface.id} onChange={event => setSurfaceId(event.target.value)}>{room.surfaces.map(item => <option key={item.id} value={item.id}>Editing {item.name}</option>)}</select><Icon name="ChevronDown" size={20} /></span>
@@ -291,6 +295,65 @@ export function Visualizer({ place }: { place: Place }) {
       <p>This is a concept preview on sample room photographs. For your own room, our designers can prepare a custom design. <a className="text-link" href="#custom">See design packages</a></p>
     </Sheet>}
   </section>
+}
+
+const FOLD_KEY = "dk-visualizer-panels"
+const AUTO_TUCK_MS = 5000
+function remember(next: object) { try { localStorage.setItem(FOLD_KEY, JSON.stringify(next)) } catch { /* private mode */ } }
+
+/**
+ * The desktop tool panels (rooms, materials, editing bar): all open when the visualizer first
+ * opens, they slide away by themselves after a few seconds unless the customer is using them,
+ * and each folds or opens with its arrow. The choice is remembered. A hotspot tap brings the
+ * materials and the editing bar back; Esc or a tap on the photo tucks away what it opened.
+ */
+export function useFoldablePanels() {
+  type Folded = { rooms: boolean; materials: boolean; dock: boolean }
+  const [folded, setFolded] = useState<Folded>(() => {
+    try { const stored = localStorage.getItem(FOLD_KEY); if (stored) return { rooms: false, materials: false, dock: false, ...JSON.parse(stored) as Partial<Folded> } } catch { /* nothing remembered */ }
+    return { rooms: false, materials: false, dock: false }
+  })
+  const touched = useRef(localStorage.getItem(FOLD_KEY) !== null)
+  const openedByHotspot = useRef<Array<keyof Folded>>([])
+  useEffect(() => {
+    if (touched.current || matchMedia("(prefers-reduced-motion: reduce)").matches) return
+    const stop = (event: Event) => { if ((event.target as HTMLElement | null)?.closest?.(".studio-room-picker, .studio-materials, .studio-surface-dock")) touched.current = true }
+    document.addEventListener("pointerover", stop); document.addEventListener("focusin", stop)
+    let timer = 0
+    const tuck = () => {
+      if (touched.current) return
+      if (!document.querySelector(".studio-room-picker")) { timer = window.setTimeout(tuck, 1000); return }
+      touched.current = true
+      const next = { rooms: true, materials: true, dock: true }
+      setFolded(next); remember(next)
+    }
+    timer = window.setTimeout(tuck, AUTO_TUCK_MS)
+    return () => { window.clearTimeout(timer); document.removeEventListener("pointerover", stop); document.removeEventListener("focusin", stop) }
+  }, [])
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") tuckAfterHotspot() }
+    document.addEventListener("keydown", onKey)
+    return () => document.removeEventListener("keydown", onKey)
+  })
+  function fold(which: keyof Folded) {
+    touched.current = true; openedByHotspot.current = []
+    setFolded(current => { const next = { ...current, [which]: !current[which] }; remember(next); return next })
+  }
+  function openForEditing() {
+    touched.current = true
+    setFolded(current => {
+      const opened = (["materials", "dock"] as const).filter(key => current[key])
+      if (opened.length) openedByHotspot.current = opened
+      return { ...current, materials: false, dock: false }
+    })
+  }
+  function tuckAfterHotspot() {
+    const keys = openedByHotspot.current
+    if (!keys.length) return
+    openedByHotspot.current = []
+    setFolded(current => { const next = { ...current }; for (const key of keys) next[key] = true; remember(next); return next })
+  }
+  return { folded, fold, openForEditing, tuckAfterHotspot }
 }
 
 /** A room painted with designs (a saved card's picture). */
