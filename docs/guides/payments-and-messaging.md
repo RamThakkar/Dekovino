@@ -87,6 +87,14 @@ template. Ask the client which provider they signed with, then set **one** of th
 | `Messaging__Sms__Msg91__AuthKey` | the auth key (secret) |
 | `Messaging__Sms__Msg91__FlowId` | the flow (template) to use by default |
 
+Every SMS the app sends has a template name (for example `order_confirmed`). Give each one's
+MSG91 flow id with `Messaging__Sms__Msg91__Flows__order_confirmed` = the flow id (one setting per
+template). The full list of templates, their texts and variables is in
+[msg91-templates.md](msg91-templates.md); the client registers them on DLT and in MSG91, and
+the same file lists the WhatsApp templates to get approved. A template whose flow is not set is
+sent using its name as the flow id, which MSG91 rejects; the failure shows in System health >
+Messages.
+
 A flow's variables are filled in order as `var1`, `var2`, ... In the MSG91 flow, name the
 variables `var1`, `var2`, ... (a message without variables fills `var1` with its text).
 

@@ -10,7 +10,7 @@ output "container_secrets" {
 
 output "environment" {
   description = "Plain settings shared by the API and the worker."
-  value       = local.environment
+  value       = merge(local.environment, local.sms_flow_environment)
 }
 
 output "providers_secret_name" {

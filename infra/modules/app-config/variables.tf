@@ -45,6 +45,7 @@ variable "settings" {
     sms_dlt_entity_id          = optional(string, "1000000000000000000")
     sms_dlt_template_id        = optional(string, "1000000000000000001")
     msg91_flow_id              = optional(string, "dummy-flow-id")
+    msg91_sms_flows            = optional(map(string), {})
     whatsapp_provider          = optional(string, "Msg91")
     whatsapp_integrated_number = optional(string, "919000000000")
     whatsapp_namespace         = optional(string, "dummy_namespace")

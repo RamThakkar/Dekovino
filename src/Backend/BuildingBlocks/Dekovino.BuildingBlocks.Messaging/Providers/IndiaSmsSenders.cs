@@ -33,7 +33,9 @@ internal sealed class Msg91SmsSender(HttpClient http, IOptions<MessagingOptions>
     {
         ArgumentNullException.ThrowIfNull(message);
         var settings = options.Value.Sms.Msg91;
-        var flow = string.IsNullOrWhiteSpace(message.TemplateName) ? settings.FlowId : message.TemplateName;
+        var flow = string.IsNullOrWhiteSpace(message.TemplateName) ? settings.FlowId
+            : settings.Flows.TryGetValue(message.TemplateName, out var mapped) && !string.IsNullOrWhiteSpace(mapped) ? mapped
+            : message.TemplateName;
         if (string.IsNullOrWhiteSpace(flow))
         {
             return SendResult.Permanent("No MSG91 flow: set Messaging:Sms:Msg91:FlowId or the message's template.");
