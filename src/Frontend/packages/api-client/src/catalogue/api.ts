@@ -44,6 +44,9 @@ export function createCatalogueApi(http: HttpClient) {
     /** Activates a pending brand, or renews an active one, until `accessValidTill`. */
     activateBrand: async (id: string, accessValidTill: string): Promise<Brand> =>
       brandSchema.parse(await http.post<unknown>(`/api/catalogue/brands/${enc(id)}/activate`, { accessValidTill })),
+    /** Withdraws a brand's access at once; `activateBrand` with a new date restores it. */
+    revokeBrand: async (id: string): Promise<Brand> =>
+      brandSchema.parse(await http.post<unknown>(`/api/catalogue/brands/${enc(id)}/revoke`)),
     brandCatalogues: async (brandId: string): Promise<ECatalogue[]> =>
       eCatalogueSchema.array().parse(await http.get<unknown>(`/api/catalogue/brands/${enc(brandId)}/catalogues`)),
 

@@ -28,6 +28,8 @@ public static class BrandEndpoints
         brands.MapGet("/{id:guid}", GetAsync).WithName("GetBrand");
         brands.MapPost("/{id:guid}/activate", ActivateAsync).RequireAuthorization(Permissions.SuperAdmin.BrandsEdit).WithValidation<ActivateBrandRequest>().WithName("ActivateBrand")
             .WithSummary("Activate or renew a brand until a date (today or later).");
+        brands.MapPost("/{id:guid}/revoke", RevokeAsync).RequireAuthorization(Permissions.SuperAdmin.BrandsEdit).WithName("RevokeBrand")
+            .WithSummary("Withdraw a brand's access at any time; Activate / Renew restores it.");
 
         return app;
     }
@@ -45,6 +47,9 @@ public static class BrandEndpoints
 
     private static async Task<Ok<BrandDto>> GetAsync(BrandService service, Guid id, CancellationToken cancellationToken) =>
         TypedResults.Ok(await service.GetAsync(id, cancellationToken));
+
+    private static async Task<Ok<BrandDto>> RevokeAsync(BrandService service, Guid id, CancellationToken cancellationToken) =>
+        TypedResults.Ok(await service.RevokeAsync(id, cancellationToken));
 
     private static async Task<Ok<BrandDto>> ActivateAsync(BrandService service, Guid id, ActivateBrandRequest request, CancellationToken cancellationToken) =>
         TypedResults.Ok(await service.ActivateAsync(id, request, cancellationToken));

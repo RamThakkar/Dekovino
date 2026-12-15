@@ -19,7 +19,7 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 
-const statusLabels: Record<Brand["status"], string> = { PendingActivation: "Pending activation", Active: "Active", Expired: "Expired" }
+const statusLabels: Record<Brand["status"], string> = { PendingActivation: "Pending activation", Active: "Active", Expired: "Expired", Revoked: "Revoked" }
 const today = () => new Date().toLocaleDateString("en-CA")
 const formatDate = (value: string) => new Date(`${value}T00:00:00`).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })
 const formatSize = (bytes: number) => bytes >= 1_000_000 ? `${(bytes / 1_000_000).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1000))} KB`
@@ -74,6 +74,8 @@ export function BrandManagement() {
       thumbnailUploadKey,
     })
   })
+  const revoke = useCatalogueMutation((id: string) => api.catalogue.revokeBrand(id))
+  const [revokeId, setRevokeId] = useState("")
   const activate = useCatalogueMutation(({ id, date }: { id: string; date: string }) => api.catalogue.activateBrand(id, date))
 
   const setSearchText = listPage.setQuery
@@ -128,6 +130,17 @@ export function BrandManagement() {
     }
   }
 
+  async function revokeBrand(item: Brand) {
+    setError("")
+    try {
+      await revoke.mutateAsync(item.id)
+      setRevokeId("")
+      notify.success(`${item.name} access is revoked. It is hidden from customers until you restore it.`)
+    } catch (caught) {
+      setError(formError(caught))
+    }
+  }
+
   const empty = (title: string, description: string) => <div className="product-empty"><LocalIcon name="PackageOpen" size={25} /><h2>{title}</h2><p>{description}</p></div>
   const back = (label: string, onClick: () => void) => <Button variant="outline" className="product-back" onClick={onClick}><LocalIcon name="ArrowLeft" size={18} data-icon="inline-start" />{label}</Button>
   const searchBox = (label: string) => <div className="product-toolbar"><label htmlFor="brand-search">{label}</label><div className="product-search-field"><LocalIcon name="Search" size={18} /><Input id="brand-search" {...listPage.searchProps} placeholder={label} /></div></div>
@@ -171,8 +184,8 @@ export function BrandManagement() {
       <QueryState query={brands} label="the brands">{page => <div className="product-table-wrap"><table className="product-table brand-table"><thead><tr><th>Brand</th><th>Product Categories</th><th>Onboard Date</th><th>Access Validity</th><th>Action</th></tr></thead><tbody>{page.items.map(item => <Fragment key={item.id}><tr>
         <td><div className="brand-identity"><Thumbnail brand={item} /><span><button type="button" className="product-table-link" onClick={() => navigate(path.clientId, item.id)}>{item.name}</button><small>{item.code} · {item.productCount} {item.productCount === 1 ? "product" : "products"}</small></span></div></td>
         <td>{item.categories.map(category => category.name).join(", ") || "None"}</td><td>{formatDate(item.onboardedOn)}</td><td><div className="brand-access"><strong>{formatDate(item.accessValidTill)}</strong><Badge variant={item.status === "Active" ? "secondary" : "outline"}>{statusLabels[item.status]}</Badge></div></td>
-        <td>{canEdit && <Button variant="outline" size="sm" onClick={() => { setRenewId(renewId === item.id ? "" : item.id); setRenewDate(item.accessValidTill >= today() ? item.accessValidTill : ""); setError("") }}>{item.status === "PendingActivation" ? "Activate" : "Renew"}</Button>}</td>
-      </tr>{renewId === item.id && <tr><td colSpan={5}><div className="brand-renew"><label htmlFor={`renew-${item.id}`}>{item.status === "PendingActivation" ? "Activate access until" : "Renew access until"}</label><Input id={`renew-${item.id}`} type="date" min={today()} value={renewDate} onChange={event => setRenewDate(event.target.value)} /><Button size="sm" disabled={activate.isPending} onClick={() => void activateBrand(item)}>Save access</Button><Button size="sm" variant="ghost" onClick={() => { setRenewId(""); setError("") }}>Cancel</Button>{error && <span role="alert">{error}</span>}</div></td></tr>}</Fragment>)}</tbody></table>{!page.items.length && empty(search ? "No matching brands" : "No brands yet", search ? "Try another brand name or ID." : "Add the first brand for this client.")}
+        <td>{canEdit && <Button variant="outline" size="sm" onClick={() => { setRenewId(renewId === item.id ? "" : item.id); setRenewDate(item.accessValidTill >= today() ? item.accessValidTill : ""); setError("") }}>{item.status === "PendingActivation" ? "Activate" : item.status === "Revoked" ? "Restore" : "Renew"}</Button>}{canEdit && item.status !== "PendingActivation" && item.status !== "Revoked" && <Button variant="outline" size="sm" className="brand-revoke" onClick={() => { setRevokeId(revokeId === item.id ? "" : item.id); setRenewId(""); setError("") }}>Revoke access</Button>}</td>
+      </tr>{revokeId === item.id && <tr><td colSpan={5}><div className="brand-renew"><strong>Revoke {item.name}?</strong><span>Its products leave the storefront at once. Orders already paid are not affected. You can restore it later.</span><Button size="sm" disabled={revoke.isPending} onClick={() => void revokeBrand(item)}>Yes, revoke access</Button><Button size="sm" variant="ghost" onClick={() => { setRevokeId(""); setError("") }}>Cancel</Button>{error && <span role="alert">{error}</span>}</div></td></tr>}{renewId === item.id && <tr><td colSpan={5}><div className="brand-renew"><label htmlFor={`renew-${item.id}`}>{item.status === "PendingActivation" ? "Activate access until" : item.status === "Revoked" ? "Restore access until" : "Renew access until"}</label><Input id={`renew-${item.id}`} type="date" min={today()} value={renewDate} onChange={event => setRenewDate(event.target.value)} /><Button size="sm" disabled={activate.isPending} onClick={() => void activateBrand(item)}>Save access</Button><Button size="sm" variant="ghost" onClick={() => { setRenewId(""); setError("") }}>Cancel</Button>{error && <span role="alert">{error}</span>}</div></td></tr>}</Fragment>)}</tbody></table>{!page.items.length && empty(search ? "No matching brands" : "No brands yet", search ? "Try another brand name or ID." : "Add the first brand for this client.")}
         <Pagination label="brands" pageNumber={listPage.pageNumber} pageSize={listPage.pageSize} totalCount={page.totalCount} onPage={listPage.setPage} onPageSize={listPage.setPageSize} busy={brands.isPlaceholderData} /></div>}</QueryState>
     </div>
 
