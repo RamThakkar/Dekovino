@@ -409,8 +409,8 @@ export function Notifications() {
           <p>{notice.text}</p>
           <p className="tiny muted">{day(notice.createdAtUtc)}</p>
           <div className="stack">
-            {href && <a className="btn-outline" href={href} onClick={() => !notice.acknowledgedAtUtc && acknowledge.mutate(notice.id)}>Open</a>}
-            {!notice.acknowledgedAtUtc && <button type="button" className="text-link" disabled={acknowledge.isPending} onClick={() => acknowledge.mutate(notice.id)}>Mark as read</button>}
+            {href && <a className="btn" href={href} onClick={() => !notice.acknowledgedAtUtc && acknowledge.mutate(notice.id)}>Open</a>}
+            {!notice.acknowledgedAtUtc && <button type="button" className="btn-outline" disabled={acknowledge.isPending} onClick={() => acknowledge.mutate(notice.id)}><Icon name="Check" size={16} /> Mark as read</button>}
           </div>
         </div>
       })}
