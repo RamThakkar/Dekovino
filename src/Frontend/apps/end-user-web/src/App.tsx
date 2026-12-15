@@ -71,7 +71,7 @@ function Header({ route, onPin }: { route: string; onPin: () => void }) {
           <summary aria-label="Account menu" title="Account"><Icon name="UserRound" size={20} /></summary>
           <div className="account-menu-panel" onClick={menu}>
             <div className="account-menu-identity"><span><Icon name="UserRound" size={20} /></span><div><strong>{customer.profile?.name ?? (customer.signedIn ? customer.profile?.mobile ?? "Customer" : "Guest")}</strong><small>Customer</small></div></div>
-            {[["Heart", "Wishlist", "#saved"], ["ScanEye", "Saved visualizations", "#visuals"], ["Package", "Orders", "#orders"], ["MessageCircle", "Enquiries", "#enquiries"], ["Palette", "Custom designs", "#custom"], ["UserRound", "Account details", "#account-details"]].map(([icon, name, href]) => <a key={href} href={href}><Icon name={icon!} size={18} /> {name}</a>)}
+            {[["LayoutDashboard", "My space", "#account"], ["Heart", "Wishlist", "#saved"], ["ScanEye", "Saved visualizations", "#visuals"], ["Package", "Orders", "#orders"], ["MessageCircle", "Enquiries", "#enquiries"], ["Palette", "Custom designs", "#custom"], ["UserRound", "Account details", "#account-details"]].map(([icon, name, href]) => <a key={href} href={href}><Icon name={icon!} size={18} /> {name}</a>)}
             {customer.signedIn
               ? <button type="button" className="account-signout" onClick={() => void customer.signOut()}><Icon name="LogOut" size={18} /><span>Sign out</span></button>
               : <button type="button" className="account-signout" onClick={customer.openSignIn}><Icon name="LogIn" size={18} /><span>Register or sign in</span></button>}

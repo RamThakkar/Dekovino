@@ -88,7 +88,7 @@ export function PromotionConsole({ kind, Icon, area = "Admin", section }: Promot
         <ModuleTitle Icon={Icon} onBack={back} label={place.record ? `Back to ${labels.title.toLowerCase()}` : "Back to dashboard"}>{labels.title}</ModuleTitle>
         <p>Manage product eligibility, discounts and expiry dates. Checkout doesn't apply promotions yet.</p>
       </div>
-      {!place.record && !editing && canAdd && <button type="button" className="catalogue-button" onClick={() => { setEditing("new"); setError("") }}><Icon name="Plus" size={18} />Add {labels.one}</button>}
+      {!place.record && !editing && canAdd && <button type="button" className="catalogue-button" onClick={() => { setEditing("new"); setError("") }}><Icon name="Plus" size={18} />{kind === "discounted-ranges" ? "Add range" : `Add ${labels.one}`}</button>}
     </header>
     {error && <p role="alert" className="catalogue-error">{error}</p>}
 

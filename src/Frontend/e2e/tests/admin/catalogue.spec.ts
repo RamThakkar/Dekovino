@@ -185,11 +185,11 @@ test("ADM-CAT-007 Banners: an outside link is refused; a banner with an image is
 test("ADM-CAT-008 Upload e-catalogue saves the PDF for the client's brand", async () => {
   const category = brand.categories.find(item => item.isActive)!
   await open(`catalogues?client=${client.id}`)
-  await page.getByLabel("Product category").selectOption({ label: category.name })
+  await page.getByLabel("Product Category").selectOption({ label: category.name })
   await page.getByRole("combobox", { name: /^Brand/ }).selectOption({ label: `${brand.name} (${brand.code})` })
   await page.getByLabel("Catalogue name (optional)").fill(catalogueName)
   const pdf = Buffer.from("%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj 2 0 obj<</Type/Pages/Kids[]/Count 0>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n")
-  await page.getByLabel("Catalogue PDF").setInputFiles({ name: "qa.pdf", mimeType: "application/pdf", buffer: pdf })
+  await page.getByLabel("Upload File").setInputFiles({ name: "qa.pdf", mimeType: "application/pdf", buffer: pdf })
   await page.getByRole("button", { name: "Upload e-catalogue" }).click()
 
   await expect(page.getByText(new RegExp(`${catalogueName} uploaded \\(`))).toBeVisible()

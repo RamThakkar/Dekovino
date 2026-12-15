@@ -99,13 +99,13 @@ function UploadForm({ Icon, clientId, onClient, canAdd, busy, onUpload, onError 
     <label>Client<SelectControl Icon={Icon} required value={clientId} onChange={event => { onClient(event.target.value); setCategoryId(""); setBrandId("") }}>
       <option value="">Choose client</option>{clients.data?.items.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
     </SelectControl></label>
-    <label>Product category<SelectControl Icon={Icon} required value={categoryId} onChange={event => { setCategoryId(event.target.value); setBrandId("") }}>
-      <option value="">Choose a category</option>{categories.data?.map(category => <option key={category.id} value={category.id}>{category.name}</option>)}
+    <label>Product Category<SelectControl Icon={Icon} required value={categoryId} onChange={event => { setCategoryId(event.target.value); setBrandId("") }}>
+      <option value="">Choose category</option>{categories.data?.map(category => <option key={category.id} value={category.id}>{category.name}</option>)}
     </SelectControl></label>
     <label>Brand<SelectControl Icon={Icon} required value={brandId} onChange={event => setBrandId(event.target.value)}>
       <option value="">{categoryId && !brandChoices.length ? "No brand in this category" : "Choose a brand"}</option>{brandChoices.map(brand => <option key={brand.id} value={brand.id}>{brand.name} ({brand.code})</option>)}
     </SelectControl></label>
-    <label>Catalogue PDF<FileUpload Icon={Icon} aria-label="Catalogue PDF" accept="application/pdf" placeholder="Attach the PDF" helper="PDF only · maximum 20 MB." onChange={event => setFile(event.target.files?.[0] ?? null)} /></label>
+    <label>Upload File<FileUpload Icon={Icon} aria-label="Upload File" accept="application/pdf" placeholder="Choose a PDF" helper="PDF only · maximum 20 MB." onChange={event => setFile(event.target.files?.[0] ?? null)} /></label>
     <label>Catalogue name (optional)<input name="name" maxLength={200} placeholder="The file's name" /></label>
     {canAdd && <div className="full feedback-actions">
       <button type="submit" className="catalogue-button" disabled={busy}><Icon name="Upload" size={18} />{busy ? "Uploading…" : "Upload e-catalogue"}</button>
