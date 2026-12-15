@@ -84,14 +84,16 @@ test("ADM-CAT-001 Products lists the client's products from the API, with their 
 test("ADM-CAT-002 Add product uploads the image and saves the product", async () => {
   const category = brand.categories.find(item => item.isActive)!
   await page.getByRole("button", { name: "Add product" }).click()
-  await page.getByLabel("Product name").fill(product.name)
-  await page.getByLabel("Design code").fill(product.designCode)
-  await page.getByLabel("Product category").selectOption({ label: category.name })
-  await page.getByRole("combobox", { name: /^Brand/ }).selectOption({ label: `${brand.name} (${brand.code})` })
-  await page.getByLabel("Finishes").fill("Matt, Suede")
-  await page.getByLabel("Quantity").fill("40")
-  await page.getByLabel("Product image").setInputFiles({ name: "oak.png", mimeType: "image/png", buffer: tinyPng })
-  await page.getByRole("button", { name: "Save product" }).click()
+  await page.getByLabel("Name", { exact: true }).fill(product.name)
+  await page.getByLabel("Sample code").fill(product.designCode)
+  await page.getByLabel("Category", { exact: true }).selectOption({ label: category.name })
+  await page.getByRole("combobox", { name: /^Brand/ }).selectOption({ label: brand.name })
+  await page.getByText("Choose finishes").click()
+  await page.getByLabel(/^Matt/).check()
+  await page.getByLabel(/^Suede/).check()
+  await page.getByLabel("Available Qty").fill("40")
+  await page.getByLabel("Image", { exact: true }).setInputFiles({ name: "oak.png", mimeType: "image/png", buffer: tinyPng })
+  await page.getByRole("button", { name: "Save changes" }).click()
 
   await expect(page.getByText(`${product.name} saved.`)).toBeVisible()
   productId = new URLSearchParams(new URL(page.url()).hash.split("?")[1]).get("record") ?? ""
@@ -103,7 +105,7 @@ test("ADM-CAT-002 Add product uploads the image and saves the product", async ()
 test("ADM-CAT-003 Edit product publishes it", async () => {
   await page.getByRole("button", { name: "Edit product" }).click()
   await page.getByLabel("Status").selectOption("Published")
-  await page.getByRole("button", { name: "Save product" }).click()
+  await page.getByRole("button", { name: "Save changes" }).click()
 
   await expect(page.getByLabel("Product details")).toContainText("Published")
   expect((await json<{ status: string }>(`/api/catalogue/products/${productId}`)).status).toBe("Published")
@@ -113,12 +115,12 @@ test("ADM-CAT-004 A taken design code is refused with the API's message", async 
   const category = brand.categories.find(item => item.isActive)!
   await open(`products?client=${client.id}&category=${category.id}&brand=${brand.id}`)
   await page.getByRole("button", { name: "Add product" }).click()
-  await page.getByLabel("Product name").fill(`${product.name} copy`)
-  await page.getByLabel("Design code").fill(product.designCode)
-  await page.getByLabel("Product category").selectOption({ label: category.name })
-  await page.getByRole("combobox", { name: /^Brand/ }).selectOption({ label: `${brand.name} (${brand.code})` })
-  await page.getByLabel("Product image").setInputFiles({ name: "oak.png", mimeType: "image/png", buffer: tinyPng })
-  await page.getByRole("button", { name: "Save product" }).click()
+  await page.getByLabel("Name", { exact: true }).fill(`${product.name} copy`)
+  await page.getByLabel("Sample code").fill(product.designCode)
+  await page.getByLabel("Category", { exact: true }).selectOption({ label: category.name })
+  await page.getByRole("combobox", { name: /^Brand/ }).selectOption({ label: brand.name })
+  await page.getByLabel("Image", { exact: true }).setInputFiles({ name: "oak.png", mimeType: "image/png", buffer: tinyPng })
+  await page.getByRole("button", { name: "Save changes" }).click()
 
   await expect(page.getByRole("alert")).toContainText(product.designCode)
   const found = await json<Paged<unknown>>(`/api/catalogue/clients/${client.id}/products?search=${encodeURIComponent(product.designCode)}`)
@@ -160,14 +162,14 @@ test("ADM-CAT-006 Product categories: add one, then switch it off", async () => 
 test("ADM-CAT-007 Banners: an outside link is refused; a banner with an image is saved, then removed", async () => {
   await open("banners")
   await page.getByRole("button", { name: "Add banner" }).click()
-  await page.getByLabel("Banner name").fill(bannerName)
+  await page.getByLabel("Name", { exact: true }).fill(bannerName)
   await page.getByLabel("Display order").fill("9")
-  await page.getByLabel("Link", { exact: true }).fill("https://example.com")
+  await page.getByLabel("Destination", { exact: true }).fill("https://example.com")
   await page.getByLabel("Banner image").setInputFiles({ name: "banner.png", mimeType: "image/png", buffer: tinyPng })
   await page.getByRole("button", { name: "Save banner" }).click()
   await expect(page.getByRole("alert")).toContainText("Use an internal storefront link")
 
-  await page.getByLabel("Link", { exact: true }).fill("#catalogue")
+  await page.getByLabel("Destination", { exact: true }).fill("#catalogue")
   await page.getByRole("button", { name: "Save banner" }).click()
   await expect(page.getByText(`${bannerName} saved.`)).toBeVisible()
   const saved = await json<Paged<{ name: string; sequence: number; link: string; status: string }>>(`/api/catalogue/banners?search=${run}`)
@@ -183,8 +185,8 @@ test("ADM-CAT-007 Banners: an outside link is refused; a banner with an image is
 test("ADM-CAT-008 Upload e-catalogue saves the PDF for the client's brand", async () => {
   const category = brand.categories.find(item => item.isActive)!
   await open(`catalogues?client=${client.id}`)
-  await page.getByLabel("Product category").selectOption({ label: category.name })
-  await page.getByRole("combobox", { name: /^Brand/ }).selectOption({ label: `${brand.name} (${brand.code})` })
+  await page.getByLabel("Category", { exact: true }).selectOption({ label: category.name })
+  await page.getByRole("combobox", { name: /^Brand/ }).selectOption({ label: brand.name })
   await page.getByLabel("Catalogue name (optional)").fill(catalogueName)
   const pdf = Buffer.from("%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj 2 0 obj<</Type/Pages/Kids[]/Count 0>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n")
   await page.getByLabel("Catalogue PDF").setInputFiles({ name: "qa.pdf", mimeType: "application/pdf", buffer: pdf })

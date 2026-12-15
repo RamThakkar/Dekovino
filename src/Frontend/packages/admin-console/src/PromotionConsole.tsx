@@ -188,17 +188,17 @@ function PromotionForm({ kind, Icon, editing, busy, onSubmit, onError, onCancel 
   return <form className="feedback-panel feedback-grid" noValidate onSubmit={submit}>
     <h2 className="full">{current ? `Edit ${current.name}` : `Add ${copy[kind].one}`}</h2>
     <label>Offer name<input name="name" required maxLength={150} defaultValue={current?.name ?? ""} /></label>
-    <label>Expiry date<input name="validTill" type="date" required min={today()} defaultValue={current?.validTill ?? ""} /></label>
     <label>Discount type<SelectControl Icon={Icon} value={discountType} onChange={event => setDiscountType(event.target.value as DiscountType)}>
       <option value="Percentage">Percentage</option><option value="Amount">Amount (₹)</option>
     </SelectControl></label>
     <label>Discount value<input name="discountValue" inputMode="decimal" required defaultValue={current?.discountValue ?? ""} /></label>
+    <label>Expiry Date<input name="validTill" type="date" required min={today()} defaultValue={current?.validTill ?? ""} /></label>
     <fieldset className="full feedback-grid"><legend>Applies to</legend>
       {select("Client", "clientId", clients.data?.items ?? [], "Choose a client", !!current)}
-      {select("Product category", "categoryId", categories.data ?? [], scope.clientId ? "Choose a category" : "Choose the client first", !scope.clientId)}
+      {select("Product Category", "categoryId", categories.data ?? [], scope.clientId ? "Choose a category" : "Choose the client first", !scope.clientId)}
       {select("Brand", "brandId", brandChoices.map(brand => ({ id: brand.id, name: `${brand.name} (${brand.code})` })), scope.categoryId ? (brandChoices.length ? "Choose a brand" : "No brand in this category") : "Choose the category first", !scope.categoryId)}
       {select("Product", "productId", (products.data?.items ?? []).map(item => ({ id: item.id, name: `${item.name} (${item.designCode})` })), scope.brandId ? "Choose a product" : "Choose the brand first", !scope.brandId)}
-      {select(range ? "E-catalogue" : "E-catalogue (optional)", "catalogueId", catalogueChoices, scope.brandId ? (catalogueChoices.length ? (range ? "Choose the e-catalogue" : "None") : "No e-catalogue for this brand") : "Choose the brand first", !scope.brandId)}
+      {select(range ? "Catalogue" : "Catalogue (optional)", "catalogueId", catalogueChoices, scope.brandId ? (catalogueChoices.length ? (range ? "Choose the e-catalogue" : "None") : "No e-catalogue for this brand") : "Choose the brand first", !scope.brandId)}
       {current && <p className="full">A {copy[kind].one} stays with its client; add a new one for another client.</p>}
     </fieldset>
     <label className="full">Eligibility conditions<textarea name="condition" maxLength={500} rows={3} defaultValue={current?.condition ?? ""} /></label>

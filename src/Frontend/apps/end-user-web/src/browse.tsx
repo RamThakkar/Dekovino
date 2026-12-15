@@ -416,6 +416,7 @@ export function ProductPage({ place }: { place: Place }) {
   const [asking, setAsking] = useState(false)
   const [view, setView] = useState<"full" | "detail">("full")
   const [zoom, setZoom] = useState(false)
+  const [fullSheet, setFullSheet] = useState(false)
   const viewedId = detail.data?.product.id
   useEffect(() => { if (viewedId) recordViewed(viewedId) }, [viewedId])
 
@@ -467,6 +468,7 @@ export function ProductPage({ place }: { place: Place }) {
         <div className="pdp-thumbnails" aria-label="Design views">
           <button className="pdp-thumb" type="button" aria-label="Full sheet view" aria-pressed={view === "full"} onClick={() => setView("full")}><img src={product.imageUrl} alt="" /></button>
           <button className="pdp-thumb" type="button" aria-label="Close-up view" aria-pressed={view === "detail"} onClick={() => setView("detail")}><img src={product.thumbnailUrl} alt="" /></button>
+          {product.fullSheetUrl && <button className="pdp-thumb" type="button" aria-label="Open full sheet picture" aria-haspopup="dialog" onClick={() => setFullSheet(true)}><img src={product.fullSheetUrl} alt="" /></button>}
         </div>
         <p className="pdp-media-note">Colour, scale and finish should be checked with a physical sample.</p>
       </div>
@@ -501,6 +503,7 @@ export function ProductPage({ place }: { place: Place }) {
     {related.length > 0 && <section className="pdp-related"><SectionTitle kicker="More to discover" title="Related designs" body="Compare other designs from this brand." /><ProductGrid products={related.slice(0, 4)} back={back} /></section>}
     {asking && <EnquirySheet product={product} onClose={() => setAsking(false)} />}
     {viewer.element}
+    {fullSheet && product.fullSheetUrl && <Sheet title={`${product.name} · Full sheet view`} className="pdp-zoom" onClose={() => setFullSheet(false)}><img className="pdp-zoom-image" src={product.fullSheetUrl} alt={`${product.name} full sheet`} /></Sheet>}
     {zoom && <Sheet title={product.name} className="pdp-zoom" onClose={() => setZoom(false)}><img className="pdp-zoom-image" src={image} alt={`${product.name} enlarged`} /></Sheet>}
   </section>
 }

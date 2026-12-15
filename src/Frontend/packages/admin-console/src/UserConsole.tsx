@@ -107,6 +107,7 @@ export function UserConsole({ Icon }: { Icon: IconType }) {
           </>}>
           <QueryState query={users} label="the users">{page => <div className="split-table"><FeedbackTable<ManagedUser> totalCount={page.totalCount} rows={page.items} Icon={Icon} label="Users" onOpen={row => place.go("", row.id)} columns={[
             { key: "name", label: "Name", value: row => row.name, render: row => <strong className="table-record-name">{row.name}</strong> },
+            { key: "userCode", label: "User ID", value: row => row.userCode ?? "" },
             { key: "role", label: "User Role", value: row => row.role ?? "" },
             { key: "ref", label: "Role-Specific ID", value: row => row.referenceId ?? "", render: row => <span className="user-role-id"><small>{roleIdLabel(row.roleKind)}</small> {row.referenceId}</span> },
             { key: "email", label: "Email ID", value: row => row.email ?? "" },

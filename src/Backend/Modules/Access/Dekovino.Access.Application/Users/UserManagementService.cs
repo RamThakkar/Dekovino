@@ -107,7 +107,8 @@ public sealed class UserManagementService
 
     private UserDto ToDto(UserAccount a) => new(
         a.Id, a.Name, a.Role, Options.FindRole(a.Role)?.Kind, a.ReferenceId, a.Email, a.WhatsApp, a.IsActive, a.TenantId,
-        PermissionMatrix.Read(Options, a.EffectivePermissions), a.CreatedAtUtc);
+        PermissionMatrix.Read(Options, a.EffectivePermissions), a.CreatedAtUtc,
+        "USR-" + a.Id.ToString("N")[..6].ToUpperInvariant());
 
     private async Task<UserAccount> LoadAsync(Guid id, CancellationToken cancellationToken) =>
         await _accounts.FindAsync(id, cancellationToken).ConfigureAwait(false)

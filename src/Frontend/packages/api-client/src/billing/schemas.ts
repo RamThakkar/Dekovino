@@ -41,6 +41,7 @@ export const paymentSchema = z.object({
   failureReason: z.string().nullable(),
   createdAtUtc: z.string(),
   paidAtUtc: z.string().nullable(),
+  customerName: z.string().nullable().optional(),
 });
 export type Payment = z.infer<typeof paymentSchema>;
 

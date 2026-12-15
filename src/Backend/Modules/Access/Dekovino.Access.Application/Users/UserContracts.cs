@@ -20,7 +20,8 @@ public sealed record UserDto(
     bool IsActive,
     Guid? ClientId,
     IReadOnlyList<ModuleAccessDto> Modules,
-    DateTimeOffset CreatedAtUtc);
+    DateTimeOffset CreatedAtUtc,
+    string UserCode = "");
 
 public sealed record RoleChoiceDto(string Name, UserKind Kind);
 

@@ -26,6 +26,7 @@ public sealed record ProductDto(
     PublicationStatus Status,
     Uri ImageUrl,
     Uri? ThumbnailUrl,
+    Uri? FullSheetUrl,
     DateTimeOffset UpdatedAtUtc);
 
 public enum ProductSort
@@ -67,4 +68,5 @@ public sealed record SaveProductRequest(
     decimal? DiscountValue,
     PublicationStatus Status,
     string? ImageUploadKey,
-    string? ThumbnailUploadKey);
+    string? ThumbnailUploadKey,
+    string? FullSheetUploadKey = null);
