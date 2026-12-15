@@ -10,7 +10,6 @@ using Dekovino.Ordering.Domain;
 using Dekovino.Ordering.Domain.Carts;
 using Dekovino.Ordering.Domain.Orders;
 using Dekovino.Partners.Contracts;
-using Dekovino.Serviceability.Contracts;
 using Microsoft.Extensions.Options;
 
 namespace Dekovino.Ordering.Application.Customers;
@@ -31,7 +30,6 @@ public sealed class CartService
     private readonly IOrderingUnitOfWork _unitOfWork;
     private readonly IStoreCatalogue _catalogue;
     private readonly ICustomerDirectory _customers;
-    private readonly IPincodeDirectory _pincodes;
     private readonly IDealerDirectory _dealers;
     private readonly ITenantScope _tenant;
     private readonly OrderService _orders;
@@ -45,7 +43,6 @@ public sealed class CartService
         IOrderingUnitOfWork unitOfWork,
         IStoreCatalogue catalogue,
         ICustomerDirectory customers,
-        IPincodeDirectory pincodes,
         IDealerDirectory dealers,
         ITenantScope tenant,
         OrderService orders,
@@ -59,7 +56,6 @@ public sealed class CartService
         _unitOfWork = unitOfWork;
         _catalogue = catalogue;
         _customers = customers;
-        _pincodes = pincodes;
         _dealers = dealers;
         _tenant = tenant;
         _orders = orders;
@@ -107,7 +103,7 @@ public sealed class CartService
     }
 
     /// <summary>
-    /// "Place order": checks the profile, the address and its pincode, and that every design can
+    /// "Place order": checks the profile and the address, and that every design can
     /// still be bought, then places one order per design and empties the cart. A design whose
     /// order was placed leaves the cart at once, so a failure part-way leaves only the rest.
     /// </summary>
@@ -122,10 +118,8 @@ public sealed class CartService
         }
 
         var delivery = Delivery(customer, request);
-        if (!await _pincodes.IsServiceableAsync(delivery.Pincode, cancellationToken).ConfigureAwait(false))
-        {
-            throw new DomainException($"We don't deliver to {delivery.Pincode} yet.", OrderingErrors.NotServiceable);
-        }
+        // Coverage is not checked here: the customer is never told whether a pincode is served.
+        // The order goes to the dealer serving the pincode, or directly to the company.
 
         var cart = await _carts.FirstOrDefaultAsync(new CartOfCustomerSpec(customerUserId), cancellationToken).ConfigureAwait(false);
         if (cart is null || cart.Lines.Count == 0)
