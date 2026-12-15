@@ -303,7 +303,7 @@ export function CustomDesigns() {
   }
 
   return <section className="wrap section">
-    <div className="eyebrow">Design service</div><Title back="#account">Your room, designed.</Title>
+    <div className="eyebrow">Design service</div><Title back="#account" previous>Your room, designed.</Title>
     <p style={{ maxWidth: 720 }}>Send a photo of your room and a short brief. A DEKOVINO designer suggests surfaces from our brands and returns a designed picture of your room.</p>
     <h2 style={{ marginTop: 32 }}>Design packages</h2>
     {packages.isPending ? <Loading label="packages" /> : packages.isError ? <LoadError error={packages.error} retry={() => void packages.refetch()} />

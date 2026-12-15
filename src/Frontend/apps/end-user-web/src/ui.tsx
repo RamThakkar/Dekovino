@@ -2,7 +2,7 @@ import { SEARCH_DELAY_MS, SEARCH_MAX_LENGTH, describeError } from "@dekovino/app
 import { ApiError } from "@dekovino/api-client"
 import { LocalIcon } from "@dekovino/portal-kit/LocalIcon"
 import { Pagination } from "@dekovino/portal-kit/Pagination"
-import { useEffect, useRef, useState, type ChangeEvent, type ComponentProps, type FormEvent, type ReactNode } from "react"
+import { useEffect, useRef, useState, type ChangeEvent, type ComponentProps, type FormEvent, type MouseEvent, type ReactNode } from "react"
 
 /**
  * The storefront icon. The approved CSS styles icons as `.ui-icon` children (`.select-control >
@@ -127,10 +127,25 @@ export function PageBack({ href }: { href: string }) {
   return <nav className="wrap page-back" aria-label="Return navigation"><a className="text-link" href={href}><Icon name="ArrowLeft" size={18} /> Back</a></nav>
 }
 
-/** A page heading with the approved back arrow beside it. */
-export function Title({ back, children }: { back?: string; children: ReactNode }) {
+/** Pages visited in this tab, so a back arrow can return to the screen the customer came from. */
+const visited: string[] = []
+if (typeof window !== "undefined") {
+  visited.push(window.location.hash)
+  window.addEventListener("hashchange", () => { visited.push(window.location.hash); if (visited.length > 50) visited.shift() })
+}
+
+/**
+ * A page heading with the approved back arrow beside it. With `previous`, the arrow returns to the
+ * screen the customer came from (when it was inside the app) and falls back to `back` otherwise.
+ */
+export function Title({ back, previous, children }: { back?: string; previous?: boolean; children: ReactNode }) {
+  function goBack(event: MouseEvent<HTMLAnchorElement>) {
+    if (!previous || visited.length < 2) return
+    event.preventDefault()
+    window.history.back()
+  }
   return back
-    ? <div className="customer-title-row"><a className="customer-title-back" href={back} aria-label="Back"><Icon name="ArrowLeft" size={22} /></a><h1>{children}</h1></div>
+    ? <div className="customer-title-row"><a className="customer-title-back" href={back} aria-label="Back" onClick={goBack}><Icon name="ArrowLeft" size={22} /></a><h1>{children}</h1></div>
     : <h1>{children}</h1>
 }
 

@@ -301,9 +301,10 @@ export function CategoryBrandPage({ place }: { place: Place }) {
       <button type="submit" className="btn-outline"><Icon name="Search" /> Search</button>
       <div><Select id="listing-sort" label="Sort" value={params.sort ?? "Name"} onChange={value => go(withQuery(place, { sort: value, page: null }))}>{sorts.map(item => <option key={item.value} value={item.value}>{item.label}</option>)}</Select></div>
       <details className="listing-filters" ref={filterPanel}><summary><Icon name="SlidersHorizontal" /> Filter{active.length ? ` (${active.length})` : ""}</summary><div className="filter-options">
-        {!!filters.data?.groups.length && <fieldset><legend>Surface style</legend>{filters.data.groups.map(value => <label key={value} className="choice-row"><input type="radio" name="group" checked={group === value} onChange={() => go(withQuery(place, { group: value, page: null }))} /><span>{value}</span></label>)}</fieldset>}
-        {!!filters.data?.finishes.length && <fieldset><legend>Finish</legend>{filters.data.finishes.map(value => <label key={value} className="choice-row"><input type="radio" name="finish" checked={finish === value} onChange={() => go(withQuery(place, { finish: value, page: null }))} /><span>{value}</span></label>)}</fieldset>}
+        {!!filters.data?.groups.length && <fieldset><legend>Surface style</legend><label className="choice-row"><input type="radio" name="group" checked={!group} onChange={() => go(withQuery(place, { group: null, page: null }))} /><span>All</span></label>{filters.data.groups.map(value => <label key={value} className="choice-row"><input type="radio" name="group" checked={group === value} onChange={() => go(withQuery(place, { group: value, page: null }))} /><span>{value}</span></label>)}</fieldset>}
+        {!!filters.data?.finishes.length && <fieldset><legend>Finish</legend><label className="choice-row"><input type="radio" name="finish" checked={!finish} onChange={() => go(withQuery(place, { finish: null, page: null }))} /><span>All</span></label>{filters.data.finishes.map(value => <label key={value} className="choice-row"><input type="radio" name="finish" checked={finish === value} onChange={() => go(withQuery(place, { finish: value, page: null }))} /><span>{value}</span></label>)}</fieldset>}
         {!filters.data?.groups.length && !filters.data?.finishes.length && <p>No filter values available.</p>}
+        {(group || finish) && <a className="text-link" href={withQuery(place, { group: null, finish: null, page: null })}>Clear filters</a>}
       </div></details>
     </form>
     <div className="active-filters">{active.map(value => <span key={value} className="tag">{value}</span>)}{(term || active.length > 0) && <a className="text-link" href={reset}>Clear all</a>}</div>
@@ -455,7 +456,7 @@ export function ProductPage({ place }: { place: Place }) {
           </div>
         </div>
         <p className="pdp-code">Design ID {product.designCode} · {product.group}{offer ? ` · ${offer}` : ""}</p>
-        <p className="pdp-intro">{description ?? "Explore this design and confirm specifications, pricing and availability before ordering."}</p>
+        {!description && <p className="pdp-intro">Explore this design and confirm specifications, pricing and availability before ordering.</p>}
         {promo && <p className="notice">Use promo code <strong>{promo}</strong> when you pay for this order.</p>}
       </div>
       <div className="pdp-media">
@@ -488,6 +489,7 @@ export function ProductPage({ place }: { place: Place }) {
           <div><dt>Brand</dt><dd>{product.brand.name}</dd></div>
           <div><dt>Size</dt><dd>{product.dimensions ?? "To be confirmed"}</dd></div>
           <div><dt>Price</dt><dd>On request</dd></div>
+          {description && <div className="pdp-spec-description"><dt>Description</dt><dd>{description}</dd></div>}
         </dl>
         {catalogue ? <a className="text-link" {...viewer.link({ url: catalogue.downloadUrl, title: catalogue.name, subtitle: `${catalogue.brand.name} · ${product.category.name}` })} target="_blank" rel="noopener noreferrer"><Icon name="BookOpen" size={16} /> Open {catalogue.brand.name} {catalogue.name} PDF</a> : <p className="tiny muted"><a className="text-link" href="#catalogues">Browse catalogues</a></p>}
         <p><a className="text-link" href={back}><Icon name="ArrowLeft" size={16} /> Back to products</a></p>
@@ -516,7 +518,7 @@ export function Catalogues({ place }: { place: Place }) {
 
   return <section className="wrap section directory-page catalogue-library">
     <FlowPath steps={[{ label: "E-Catalogues" }]} />
-    <div className="directory-heading"><div><div className="eyebrow">Material library</div><Title back="#home">E-Catalogues.</Title><p>Browse full collections from each brand as PDF catalogues.</p></div></div>
+    <div className="directory-heading"><div><div className="eyebrow">Material library</div><Title back="#home" previous>E-Catalogues</Title><p>Browse full collections from each brand as PDF catalogues.</p></div></div>
     <form className="directory-toolbar catalogue-toolbar" role="search" onSubmit={catalogueSearch.submit}>
       <div className="form-field"><label htmlFor="catalogue-search">Search catalogues</label><input id="catalogue-search" name="q" {...catalogueSearch.inputProps} placeholder="Search catalogue or brand" /></div>
       <div className="form-field"><Select id="catalogue-brand" label="Brand" value={brand} onChange={value => go(withQuery(place, { brand: value || null }))}><option value="">All available brands</option>{brands.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</Select></div>

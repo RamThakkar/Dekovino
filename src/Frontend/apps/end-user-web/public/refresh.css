@@ -115,3 +115,13 @@ body:not(#refresh-skin) :is(.btn, .btn-outline)[aria-disabled="true"] {
 @media (prefers-reduced-motion: reduce) {
   body:not(#refresh-skin) :is(.btn, .btn-outline, .offer-card) { transition: none; transform: none !important; }
 }
+
+/* Review round 1 */
+/* Register pop-up: terms checkbox sits on the same line as its text */
+body:not(#refresh-skin) .auth-form label.choice-row { align-items: center; min-height: 32px; padding-block: 4px; }
+body:not(#refresh-skin) .auth-form label.choice-row > input:is([type=checkbox], [type=radio]) { margin: 0; align-self: center; }
+/* Saved products show a filled heart */
+body:not(#refresh-skin) :is(.card-heart, .pdp-utilities .icon-button)[aria-pressed="true"] svg { fill: currentColor; color: var(--brand-primary); }
+/* Long names in the visualizer: cut with an ellipsis (the full text shows on hover) */
+body:not(#refresh-skin) .studio-room-name { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; text-overflow: ellipsis; }
+body:not(#refresh-skin) .studio-context select { width: 100%; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
