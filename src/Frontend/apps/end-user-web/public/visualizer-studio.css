@@ -85,3 +85,20 @@ body .visualizer-studio :is(.studio-favourite,.studio-tools>button,.studio-tools
 .studio-context label { line-height:16px; }
 @media(max-width:760px) { .studio-search-tools { grid-template-columns:minmax(0,1fr) 132px; } }
 @media(min-width:761px){.studio-surface-dock{transition:top .25s ease,bottom .25s ease}.studio-surface-dock.is-top{bottom:auto;top:164px}}
+
+/* Desktop: foldable tool panels (rooms, materials, editing bar). Each keeps a small arrow tab on screen. */
+.studio-fold{display:none}
+@media (min-width:901px){
+  .studio-fold{display:grid;place-items:center;position:absolute;width:28px;height:44px;padding:0;border:1px solid var(--studio-line);background:var(--studio-panel);color:var(--text-primary);box-shadow:0 4px 14px #12241c24;cursor:pointer;z-index:7;visibility:visible}
+  .studio-fold:hover{background:var(--brand-subtle)}
+  .studio-fold-rooms{right:-30px;top:16px;border-radius:0 10px 10px 0}
+  .studio-fold-materials{left:-30px;top:16px;border-radius:10px 0 0 10px}
+  .studio-fold-dock{top:-30px;left:50%;transform:translateX(-50%);width:44px;height:28px;border-radius:10px 10px 0 0;border-bottom:0}
+  .studio-room-picker,.studio-materials,.studio-surface-dock{transition:transform .22s ease,visibility 0s}
+  .fold-rooms .studio-room-picker{transform:translateX(calc(-100% - 24px));visibility:hidden;transition:transform .22s ease,visibility 0s .22s}
+  .fold-materials .studio-materials{transform:translateX(calc(100% + 24px));visibility:hidden;transition:transform .22s ease,visibility 0s .22s}
+  .fold-dock .studio-surface-dock{transform:translate(-50%,calc(100% + 48px - 30px));visibility:hidden;transition:transform .22s ease,visibility 0s .22s}
+  .studio-room-picker,.studio-materials{overflow:visible}
+  .studio-materials>:not(.studio-fold){min-width:0}
+}
+@media (prefers-reduced-motion:reduce){.studio-room-picker,.studio-materials,.studio-surface-dock{transition:none!important}}
