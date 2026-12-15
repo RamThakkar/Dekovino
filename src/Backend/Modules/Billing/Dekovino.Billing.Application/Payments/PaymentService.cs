@@ -9,6 +9,7 @@ using Dekovino.BuildingBlocks.Abstractions.Specifications;
 using Dekovino.BuildingBlocks.Abstractions.Time;
 using Dekovino.BuildingBlocks.Abstractions.Values;
 using Dekovino.BuildingBlocks.Payments;
+using Dekovino.Customers.Contracts;
 using FluentValidation;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -28,7 +29,8 @@ public sealed record PaymentDto(
     string? Method,
     string? FailureReason,
     DateTimeOffset CreatedAtUtc,
-    DateTimeOffset? PaidAtUtc);
+    DateTimeOffset? PaidAtUtc,
+    string? CustomerName = null);
 
 /// <summary>What the gateway's checkout returned to the app (order, payment and signature).</summary>
 public sealed record VerifyPaymentRequest(string GatewayOrderId, string GatewayPaymentId, string Signature);
@@ -132,6 +134,7 @@ public sealed partial class PaymentService : IPayments
     private readonly ILogger<PaymentService> _logger;
     private readonly BillingOptions _options;
     private readonly InvoiceService _invoices;
+    private readonly ICustomerDirectory _customers;
 
     public PaymentService(
         IRepository<Payment> payments,
@@ -142,7 +145,8 @@ public sealed partial class PaymentService : IPayments
         IClock clock,
         ILogger<PaymentService> logger,
         IOptions<BillingOptions> options,
-        InvoiceService invoices)
+        InvoiceService invoices,
+        ICustomerDirectory customers)
     {
         ArgumentNullException.ThrowIfNull(gateways);
         ArgumentNullException.ThrowIfNull(options);
@@ -155,6 +159,7 @@ public sealed partial class PaymentService : IPayments
         _logger = logger;
         _options = options.Value;
         _invoices = invoices;
+        _customers = customers;
     }
 
     public async Task<PaymentSessionDto> StartAsync(PaymentRequest request, CancellationToken cancellationToken = default)
@@ -276,7 +281,14 @@ public sealed partial class PaymentService : IPayments
     {
         ArgumentNullException.ThrowIfNull(query);
         var page = await _payments.PageAsync(new SearchPaymentsSpec(query), query.PageNumber, query.PageSize, cancellationToken).ConfigureAwait(false);
-        return new PagedResult<PaymentDto>(page.Items.Select(ToDto).ToList(), page.TotalCount, page.PageNumber, page.PageSize);
+        var items = new List<PaymentDto>(page.Items.Count);
+        foreach (var p in page.Items)
+        {
+            var customer = await _customers.FindAsync(p.CustomerUserId, cancellationToken).ConfigureAwait(false);
+            items.Add(ToDto(p) with { CustomerName = customer?.Name ?? customer?.Mobile });
+        }
+
+        return new PagedResult<PaymentDto>(items, page.TotalCount, page.PageNumber, page.PageSize);
     }
 
     /// <summary>Paid payments counted and summed by the database, however many there are.</summary>

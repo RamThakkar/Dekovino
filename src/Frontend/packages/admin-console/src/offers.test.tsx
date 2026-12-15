@@ -63,7 +63,7 @@ const writes = (calls: string[]) => calls.filter(call => !call.startsWith("GET")
 /** Fills the "Applies to" levels: client, category, brand, product (each list loads from the API). */
 async function chooseScope(user: ReturnType<typeof renderInApp>["user"]) {
   await user.selectOptions(await screen.findByLabelText("Client"), "Alpha Laminates")
-  await user.selectOptions(screen.getByLabelText("Product category"), "Decorative Laminates")
+  await user.selectOptions(screen.getByLabelText("Product Category"), "Decorative Laminates")
   await waitFor(() => expect(screen.getByLabelText("Brand")).toBeEnabled())
   await user.selectOptions(screen.getByLabelText("Brand"), "Alpha Gloss (BRD-001)")
   await waitFor(() => expect(within(screen.getByLabelText("Product")).getByText("Woodgrain Oak (ALP-001)")).toBeInTheDocument())
@@ -95,7 +95,7 @@ describe("Promo codes", () => {
     await chooseScope(user)
     await user.selectOptions(screen.getByLabelText("Discount type"), "Amount (₹)")
     await user.type(screen.getByLabelText("Discount value"), "500")
-    await user.type(screen.getByLabelText("Expiry date"), "2099-12-31")
+    await user.type(screen.getByLabelText("Expiry Date"), "2099-12-31")
     await user.type(screen.getByLabelText("Eligibility conditions"), "Orders over ₹10,000")
     await user.click(screen.getByRole("button", { name: "Save changes" }))
 
@@ -115,7 +115,7 @@ describe("Promo codes", () => {
     await user.type(screen.getByLabelText("Offer name"), "Free 0")
     await chooseScope(user)
     await user.type(screen.getByLabelText("Discount value"), "0")
-    await user.type(screen.getByLabelText("Expiry date"), "2099-12-31")
+    await user.type(screen.getByLabelText("Expiry Date"), "2099-12-31")
     await user.click(screen.getByRole("button", { name: "Save changes" }))
     expect(await screen.findByRole("alert")).toHaveTextContent("Enter a discount of more than 0.")
     expect(writes(calls)).toEqual([])
@@ -130,7 +130,7 @@ describe("Promo codes", () => {
     await user.type(screen.getByLabelText("Offer name"), "Monsoon 10")
     await chooseScope(user)
     await user.type(screen.getByLabelText("Discount value"), "150")
-    await user.type(screen.getByLabelText("Expiry date"), "2099-12-31")
+    await user.type(screen.getByLabelText("Expiry Date"), "2099-12-31")
     await user.click(screen.getByRole("button", { name: "Save changes" }))
     expect(await screen.findByRole("alert")).toHaveTextContent("a percentage is at most 100")
 
@@ -173,11 +173,11 @@ describe("Discounted ranges", () => {
     await user.type(screen.getByLabelText("Offer name"), "Festive 500")
     await chooseScope(user)
     await user.type(screen.getByLabelText("Discount value"), "20")
-    await user.type(screen.getByLabelText("Expiry date"), "2099-12-31")
+    await user.type(screen.getByLabelText("Expiry Date"), "2099-12-31")
     await user.click(screen.getByRole("button", { name: "Save changes" }))
-    expect(await screen.findByText("E-catalogue is required.")).toBeInTheDocument()
+    expect(await screen.findByText("Catalogue is required.")).toBeInTheDocument()
 
-    await user.selectOptions(screen.getByLabelText("E-catalogue"), "Gloss 2027")
+    await user.selectOptions(screen.getByLabelText("Catalogue"), "Gloss 2027")
     await user.click(screen.getByRole("button", { name: "Save changes" }))
     expect(await screen.findByText("Festive 500 saved (PRM-0002).")).toBeInTheDocument()
     expect(writes(calls)[0]).toContain(`POST /api/marketing/discounted-ranges `)
@@ -200,7 +200,7 @@ describe("Package prices", () => {
     expect(await within(table).findByText(/₹499 · 30 days/)).toBeInTheDocument()
 
     await user.click(screen.getByRole("button", { name: "Add package" }))
-    await user.type(screen.getByLabelText("Package name"), "Pro design")
+    await user.type(screen.getByLabelText("Package"), "Pro design")
     await user.type(screen.getByLabelText("Price in ₹"), "0")
     await user.click(screen.getByRole("button", { name: "Save package" }))
     expect(await screen.findByRole("alert")).toHaveTextContent("Enter a price more than 0, up to ₹10 crore, with at most 2 decimals.")
@@ -232,7 +232,7 @@ describe("Package prices", () => {
     const { user } = renderInApp(<PackageConsole Icon={Icon} />, signedIn)
 
     await user.click(await screen.findByRole("button", { name: "Add package" }))
-    await user.type(screen.getByLabelText("Package name"), "Room visualization")
+    await user.type(screen.getByLabelText("Package"), "Room visualization")
     await user.type(screen.getByLabelText("Price in ₹"), "499")
     await user.click(screen.getByRole("button", { name: "Save package" }))
     expect(await screen.findByRole("alert")).toHaveTextContent("already exists")

@@ -19,7 +19,7 @@ namespace Dekovino.Catalogue.Infrastructure.Persistence.Migrations
 #pragma warning disable 612, 618
             modelBuilder
                 .HasDefaultSchema("catalogue")
-                .HasAnnotation("ProductVersion", "10.0.0")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "citext");
@@ -443,6 +443,10 @@ namespace Dekovino.Catalogue.Infrastructure.Persistence.Migrations
                     b.PrimitiveCollection<List<string>>("Finishes")
                         .IsRequired()
                         .HasColumnType("text[]");
+
+                    b.Property<string>("FullSheetKey")
+                        .HasMaxLength(512)
+                        .HasColumnType("citext");
 
                     b.Property<string>("Group")
                         .IsRequired()

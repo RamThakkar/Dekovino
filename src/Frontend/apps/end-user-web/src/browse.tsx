@@ -161,7 +161,7 @@ export function Home({ pin }: { pin: string }) {
         <h1>{banner?.link ? <a href={banner.link}>{banner.name}</a> : banner?.name ?? "Thoughtful surfaces for spaces that feel like home."}</h1>
         <p>{banner?.description ?? "Browse laminates and surfaces from trusted brands, and try them in a room."}</p>
         <a className="btn" href={banner?.link ?? "#categories"}>{banner?.actionLabel ?? "Explore Products"} <Icon name="ArrowRight" /></a>
-        {slides.length > 0 && <div className="hero-controls">
+        {slides.length > 1 && <div className="hero-controls">
           <button type="button" aria-label="Previous banner" onClick={() => setSlide(value => value + slides.length - 1)}><Icon name="ArrowLeft" size={18} /></button>
           <span className="hero-count">{(slide % slides.length) + 1} / {slides.length}</span>
           <button type="button" aria-label="Next banner" onClick={() => setSlide(value => value + 1)}><Icon name="ArrowRight" size={18} /></button>
@@ -416,6 +416,7 @@ export function ProductPage({ place }: { place: Place }) {
   const [asking, setAsking] = useState(false)
   const [view, setView] = useState<"full" | "detail">("full")
   const [zoom, setZoom] = useState(false)
+  const [fullSheet, setFullSheet] = useState(false)
   const viewedId = detail.data?.product.id
   useEffect(() => { if (viewedId) recordViewed(viewedId) }, [viewedId])
 
@@ -467,6 +468,7 @@ export function ProductPage({ place }: { place: Place }) {
         <div className="pdp-thumbnails" aria-label="Design views">
           <button className="pdp-thumb" type="button" aria-label="Full sheet view" aria-pressed={view === "full"} onClick={() => setView("full")}><img src={product.imageUrl} alt="" /></button>
           <button className="pdp-thumb" type="button" aria-label="Close-up view" aria-pressed={view === "detail"} onClick={() => setView("detail")}><img src={product.thumbnailUrl} alt="" /></button>
+          {product.fullSheetUrl && <button className="pdp-thumb" type="button" aria-label="Open full sheet picture" aria-haspopup="dialog" onClick={() => setFullSheet(true)}><img src={product.fullSheetUrl} alt="" /></button>}
         </div>
         <p className="pdp-media-note">Colour, scale and finish should be checked with a physical sample.</p>
       </div>
@@ -501,6 +503,7 @@ export function ProductPage({ place }: { place: Place }) {
     {related.length > 0 && <section className="pdp-related"><SectionTitle kicker="More to discover" title="Related designs" body="Compare other designs from this brand." /><ProductGrid products={related.slice(0, 4)} back={back} /></section>}
     {asking && <EnquirySheet product={product} onClose={() => setAsking(false)} />}
     {viewer.element}
+    {fullSheet && product.fullSheetUrl && <Sheet title={`${product.name} · Full sheet view`} className="pdp-zoom" onClose={() => setFullSheet(false)}><img className="pdp-zoom-image" src={product.fullSheetUrl} alt={`${product.name} full sheet`} /></Sheet>}
     {zoom && <Sheet title={product.name} className="pdp-zoom" onClose={() => setZoom(false)}><img className="pdp-zoom-image" src={image} alt={`${product.name} enlarged`} /></Sheet>}
   </section>
 }

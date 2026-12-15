@@ -26,6 +26,7 @@ public sealed record ProductRow(
     PublicationStatus Status,
     string ImageKey,
     string? ThumbnailKey,
+    string? FullSheetKey,
     DateTimeOffset UpdatedAtUtc);
 
 /// <summary>The one SQL projection of a product row (admin lists and the storefront).</summary>
@@ -36,7 +37,7 @@ internal static class ProductProjection
         p.Description, p.Dimensions, p.Finishes, p.Quantity,
         p.Discount == null ? null : (DiscountType?)p.Discount.Type,
         p.Discount == null ? null : (decimal?)p.Discount.Value,
-        p.Status, p.ImageKey, p.ThumbnailKey, p.ModifiedAtUtc ?? p.CreatedAtUtc);
+        p.Status, p.ImageKey, p.ThumbnailKey, p.FullSheetKey, p.ModifiedAtUtc ?? p.CreatedAtUtc);
 }
 
 internal sealed class SearchProductsSpec : Specification<Product, ProductRow>

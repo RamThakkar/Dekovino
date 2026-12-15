@@ -23,6 +23,7 @@ internal sealed class ProductConfiguration : IEntityTypeConfiguration<Product>
         builder.Property(p => p.Status).HasConversion<string>().HasMaxLength(32).IsUnicode(false);
         builder.Property(p => p.ImageKey).HasMaxLength(Product.FileKeyMaxLength).IsRequired();
         builder.Property(p => p.ThumbnailKey).HasMaxLength(Product.FileKeyMaxLength);
+        builder.Property(p => p.FullSheetKey).HasMaxLength(Product.FileKeyMaxLength);
 
         builder.OwnsOne(p => p.Discount, discount =>
         {

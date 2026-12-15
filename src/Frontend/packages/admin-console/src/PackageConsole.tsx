@@ -74,7 +74,7 @@ export function PackageConsole({ Icon }: { Icon: IconType }) {
 
     {editing ? <form className="feedback-panel feedback-grid" key={current?.id ?? "new"} noValidate onSubmit={event => void submit(event)}>
         <h2 className="full">{current ? `Edit ${current.name}` : "Add package"}</h2>
-        <label>Package name<input name="name" required maxLength={150} defaultValue={current?.name ?? ""} /></label>
+        <label>Package<input name="name" required maxLength={150} defaultValue={current?.name ?? ""} /></label>
         <label>Price in ₹<input name="price" inputMode="decimal" required defaultValue={current?.price ?? ""} /></label>
         <label>Valid for (days)<input name="validityDays" inputMode="numeric" required defaultValue={current?.validityDays ?? 30} /></label>
         {current && <label className="feedback-check"><input type="checkbox" name="isActive" defaultChecked={current.isActive} /> Active (customers can buy it)</label>}

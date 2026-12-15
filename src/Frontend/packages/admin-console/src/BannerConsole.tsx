@@ -144,15 +144,15 @@ function BannerForm({ Icon, editing, busy, onSubmit, onError, onCancel }: {
 
   return <form className="feedback-panel feedback-grid" noValidate onSubmit={submit}>
     <h2 className="full">{current ? `Edit ${current.name}` : "Add banner"}</h2>
-    <label>Banner name<input name="name" required maxLength={150} defaultValue={current?.name ?? ""} /></label>
-    <label>Display order<input name="sequence" inputMode="numeric" required defaultValue={current?.sequence ?? 1} /></label>
-    <label>Link<input name="link" maxLength={300} placeholder="#catalogue" defaultValue={current?.link ?? ""} /></label>
-    <label>Button label<input name="actionLabel" maxLength={50} placeholder="Explore" defaultValue={current?.actionLabel ?? ""} /></label>
-    <label>Expiry date<input name="expiresOn" type="date" min={today()} defaultValue={current?.expiresOn ?? ""} /></label>
-    <label>Status<SelectControl Icon={Icon} name="status" defaultValue={current && current.status !== "Draft" ? "Published" : "Draft"}><option>Draft</option><option>Published</option></SelectControl></label>
+    <label>Name<input name="name" required maxLength={150} defaultValue={current?.name ?? ""} /></label>
     <label className="full">Description<textarea name="description" maxLength={500} rows={2} defaultValue={current?.description ?? ""} /></label>
-    <label className="full">Banner image<FileUpload Icon={Icon} aria-label="Banner image" accept="image/jpeg,image/png,image/webp" placeholder={current ? "Keep the current image" : "Attach the image"}
+    <label className="full">Image<FileUpload Icon={Icon} aria-label="Banner image" accept="image/jpeg,image/png,image/webp" placeholder={current ? "Keep the current image" : "Attach the image"}
       helper="JPG, PNG or WebP · up to 12 MB · wide, about 3:1" onChange={event => setImage(event.target.files?.[0] ?? null)} /></label>
+    <label>Status<SelectControl Icon={Icon} name="status" defaultValue={current && current.status !== "Draft" ? "Published" : "Draft"}><option>Draft</option><option>Published</option></SelectControl></label>
+    <label>Display order<input name="sequence" inputMode="numeric" required defaultValue={current?.sequence ?? 1} /></label>
+    <label>Expiry date<input name="expiresOn" type="date" min={today()} defaultValue={current?.expiresOn ?? ""} /></label>
+    <label>Destination<input name="link" maxLength={300} placeholder="#catalogue" defaultValue={current?.link ?? ""} /></label>
+    <label>Button label<input name="actionLabel" maxLength={50} placeholder="Explore" defaultValue={current?.actionLabel ?? ""} /></label>
     <div className="full feedback-actions">
       <button type="submit" className="catalogue-button" disabled={busy}><Icon name="Save" size={18} />{busy ? "Saving…" : "Save banner"}</button>
       <button type="button" onClick={onCancel}>Cancel</button>

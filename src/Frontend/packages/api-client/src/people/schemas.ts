@@ -22,6 +22,7 @@ export const managedUserSchema = z.object({
   clientId: z.guid().nullable(),
   modules: z.array(moduleAccessSchema),
   createdAtUtc: z.string(),
+  userCode: z.string().optional(),
 });
 export type ManagedUser = z.infer<typeof managedUserSchema>;
 export const pagedManagedUsersSchema = pagedSchema(managedUserSchema);

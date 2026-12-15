@@ -120,17 +120,19 @@ describe("Products", () => {
     const { user } = renderInApp(<ProductConsole Icon={Icon} />, signedIn)
 
     await user.click(await screen.findByRole("button", { name: "Add product" }))
-    await user.type(screen.getByLabelText("Product name"), "Soft Stone")
-    await user.type(screen.getByLabelText("Design code"), "ALP-002")
-    await user.click(screen.getByRole("button", { name: "Save product" }))
+    await user.type(screen.getByLabelText("Name"), "Soft Stone")
+    await user.type(screen.getByLabelText("Sample code"), "ALP-002")
+    await user.click(screen.getByRole("button", { name: "Save changes" }))
     expect(await screen.findByRole("alert")).toHaveTextContent("Attach the product image.")
 
-    await user.type(screen.getByLabelText("Finishes"), "Suede, Gloss")
-    await user.type(screen.getByLabelText("Quantity"), "64")
-    await user.selectOptions(screen.getByLabelText("Discount"), "Percentage")
+    await user.click(screen.getByText("Choose finishes"))
+    await user.click(screen.getByLabelText(/Suede/))
+    await user.click(screen.getByLabelText(/Gloss/))
+    await user.type(screen.getByLabelText("Available Qty"), "64")
+    await user.selectOptions(screen.getByLabelText("Discount applicable"), "Yes")
     await user.type(screen.getByLabelText("Discount value"), "10")
-    await user.upload(screen.getByLabelText("Product image"), png())
-    await user.click(screen.getByRole("button", { name: "Save product" }))
+    await user.upload(screen.getByLabelText("Image"), png())
+    await user.click(screen.getByRole("button", { name: "Save changes" }))
 
     expect(await screen.findByText("Soft Stone saved.")).toBeInTheDocument()
     expect(location.hash).toBe(`#products?client=${clientId}&category=${decorative.id}&brand=${gloss.id}&record=${id(52)}`)
@@ -139,7 +141,7 @@ describe("Products", () => {
     expect(JSON.parse(writes[1]!.replace(`POST /api/catalogue/clients/${clientId}/products `, ""))).toEqual({
       categoryId: decorative.id, brandId: gloss.id, catalogueId: null, name: "Soft Stone", designCode: "ALP-002", group: null,
       description: null, dimensions: null, finishes: ["Suede", "Gloss"], quantity: 64, discountType: "Percentage", discountValue: 10,
-      status: "Draft", imageUploadKey: "tmp/product-image", thumbnailUploadKey: null,
+      status: "Draft", imageUploadKey: "tmp/product-image", thumbnailUploadKey: null, fullSheetUploadKey: null,
     })
   })
 
@@ -150,13 +152,13 @@ describe("Products", () => {
     const { user } = renderInApp(<ProductConsole Icon={Icon} />, signedIn)
 
     await user.click(await screen.findByRole("button", { name: "Add product" }))
-    await user.type(screen.getByLabelText("Product name"), "Copy")
-    await user.type(screen.getByLabelText("Design code"), "ALP-001")
-    await user.upload(screen.getByLabelText("Product image"), png())
-    await user.click(screen.getByRole("button", { name: "Save product" }))
+    await user.type(screen.getByLabelText("Name"), "Copy")
+    await user.type(screen.getByLabelText("Sample code"), "ALP-001")
+    await user.upload(screen.getByLabelText("Image"), png())
+    await user.click(screen.getByRole("button", { name: "Save changes" }))
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Design code 'ALP-001' is already used")
-    expect(screen.getByRole("button", { name: "Save product" })).toBeEnabled()
+    expect(screen.getByRole("button", { name: "Save changes" })).toBeEnabled()
   })
 
   it("imports products from a CSV with their images; nothing is saved when a row is wrong", async () => {
@@ -213,14 +215,14 @@ describe("Banners", () => {
 
     expect(within(await screen.findByRole("region", { name: "Banners" })).getByText("Monsoon offer")).toBeInTheDocument()
     await user.click(screen.getByRole("button", { name: "Add banner" }))
-    await user.type(screen.getByLabelText("Banner name"), "Festive range")
-    await user.type(screen.getByLabelText("Link"), "https://example.com")
+    await user.type(screen.getByLabelText("Name"), "Festive range")
+    await user.type(screen.getByLabelText("Destination"), "https://example.com")
     await user.upload(screen.getByLabelText("Banner image"), png())
     await user.click(screen.getByRole("button", { name: "Save banner" }))
     expect(await screen.findByRole("alert")).toHaveTextContent("Use an internal storefront link such as #catalogue.")
 
-    await user.clear(screen.getByLabelText("Link"))
-    await user.type(screen.getByLabelText("Link"), "#offers")
+    await user.clear(screen.getByLabelText("Destination"))
+    await user.type(screen.getByLabelText("Destination"), "#offers")
     await user.click(screen.getByRole("button", { name: "Save banner" }))
 
     expect(await screen.findByText("Festive range saved.")).toBeInTheDocument()
@@ -237,7 +239,7 @@ describe("Banners", () => {
     const { user } = renderInApp(<BannerConsole Icon={Icon} />, signedIn)
 
     await user.click(await screen.findByRole("button", { name: "Add banner" }))
-    await user.type(screen.getByLabelText("Banner name"), "Old offer")
+    await user.type(screen.getByLabelText("Name"), "Old offer")
     await user.upload(screen.getByLabelText("Banner image"), png())
     await user.click(screen.getByRole("button", { name: "Save banner" }))
     expect(await screen.findByRole("alert")).toHaveTextContent("The expiry date cannot be in the past.")

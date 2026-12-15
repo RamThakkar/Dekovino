@@ -55,6 +55,7 @@ export const productSchema = z.object({
   status: publicationStatusSchema,
   imageUrl: z.string(),
   thumbnailUrl: z.string().nullable(),
+  fullSheetUrl: z.string().nullable().optional(),
   updatedAtUtc: z.string(),
 });
 export type Product = z.infer<typeof productSchema>;
@@ -76,6 +77,7 @@ export interface ProductInput {
   status: PublicationStatus;
   imageUploadKey: string | null;
   thumbnailUploadKey: string | null;
+  fullSheetUploadKey?: string | null;
 }
 
 export interface ProductSearchParams {

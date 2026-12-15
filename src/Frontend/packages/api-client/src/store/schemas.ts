@@ -33,6 +33,8 @@ export const storeProductSchema = z.object({
   imageUrl: z.string(),
   /** A close-up. */
   thumbnailUrl: z.string(),
+  /** The full-sheet picture shown in a pop-up, when one was uploaded. */
+  fullSheetUrl: z.string().nullable().optional(),
 });
 export type StoreProduct = z.infer<typeof storeProductSchema>;
 

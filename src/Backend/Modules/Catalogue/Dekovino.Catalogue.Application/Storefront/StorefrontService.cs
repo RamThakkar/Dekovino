@@ -218,7 +218,8 @@ public sealed class StorefrontService : IStoreCatalogue
                 r.CatalogueId, r.Dimensions, r.Finishes, r.DiscountType, r.DiscountValue,
                 r.Quantity is null or > 0,
                 image,
-                r.ThumbnailKey is null ? image : await _files.GetDownloadUrlAsync(r.ThumbnailKey).ConfigureAwait(false)));
+                r.ThumbnailKey is null ? image : await _files.GetDownloadUrlAsync(r.ThumbnailKey).ConfigureAwait(false),
+                r.FullSheetKey is null ? null : await _files.GetDownloadUrlAsync(r.FullSheetKey).ConfigureAwait(false)));
         }
 
         return result;

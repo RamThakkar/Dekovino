@@ -79,6 +79,9 @@ public sealed class Product : CatalogueEntity, ITenantOwned
     /// <summary>Storage key of a smaller preview image, when the portal sends one.</summary>
     public string? ThumbnailKey { get; private set; }
 
+    /// <summary>Storage key of the full-sheet picture shown in the storefront's "Full sheet view" pop-up (optional).</summary>
+    public string? FullSheetKey { get; private set; }
+
     public static Product Create(
         string code,
         Guid clientId,
@@ -87,7 +90,8 @@ public sealed class Product : CatalogueEntity, ITenantOwned
         string defaultGroup,
         int maxFinishes,
         string imageKey,
-        string? thumbnailKey)
+        string? thumbnailKey,
+        string? fullSheetKey = null)
     {
         if (clientId == Guid.Empty)
         {
@@ -102,7 +106,7 @@ public sealed class Product : CatalogueEntity, ITenantOwned
         };
         product.Place(placement);
         product.Update(details, defaultGroup, maxFinishes);
-        product.ReplaceImages(imageKey, thumbnailKey);
+        product.ReplaceImages(imageKey, thumbnailKey, fullSheetKey);
         return product;
     }
 
@@ -151,15 +155,16 @@ public sealed class Product : CatalogueEntity, ITenantOwned
     }
 
     /// <summary>Replaces the images; returns the keys no longer used so the caller can delete those files.</summary>
-    public IReadOnlyList<string> ReplaceImages(string imageKey, string? thumbnailKey)
+    public IReadOnlyList<string> ReplaceImages(string imageKey, string? thumbnailKey, string? fullSheetKey = null)
     {
-        var replaced = new[] { ImageKey, ThumbnailKey }
-            .Where(k => !string.IsNullOrEmpty(k) && k != imageKey && k != thumbnailKey)
+        var replaced = new[] { ImageKey, ThumbnailKey, FullSheetKey }
+            .Where(k => !string.IsNullOrEmpty(k) && k != imageKey && k != thumbnailKey && k != fullSheetKey)
             .Select(k => k!)
             .ToList();
 
         ImageKey = Text.Required(imageKey, FileKeyMaxLength, "Image");
         ThumbnailKey = Text.Optional(thumbnailKey, FileKeyMaxLength, "Thumbnail");
+        FullSheetKey = Text.Optional(fullSheetKey, FileKeyMaxLength, "Full sheet view");
         return replaced;
     }
 }

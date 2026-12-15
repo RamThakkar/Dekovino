@@ -62,7 +62,8 @@ public sealed record StoreProductDto(
     decimal? DiscountValue,
     bool InStock,
     Uri ImageUrl,
-    Uri ThumbnailUrl);
+    Uri ThumbnailUrl,
+    Uri? FullSheetUrl = null);
 
 /// <summary>The product page: the card, its description, its brand e-catalogue and related samples.</summary>
 public sealed record StoreProductDetailDto(StoreProductDto Product, string? Description, StoreCatalogueDto? Catalogue, IReadOnlyList<StoreProductDto> Related);

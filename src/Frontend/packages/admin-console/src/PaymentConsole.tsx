@@ -59,8 +59,9 @@ export function PaymentConsole({ Icon }: { Icon: IconType }) {
           onOpen={row => { if (row.purpose === "order") location.hash = `orders?record=${row.relatedId}` }} columns={[
             { key: "code", label: "Payment", value: row => row.code, render: row => <strong className="table-record-name">{row.code}</strong> },
             { key: "for", label: "For", value: row => `${purposes[row.purpose] ?? words(row.purpose)} ${row.reference}`, render: row => <span>{purposes[row.purpose] ?? words(row.purpose)}<small className="table-sub"> {row.reference}</small></span> },
+            { key: "customer", label: "Customer", value: row => row.customerName ?? "", render: row => row.customerName ?? "—" },
             { key: "amount", label: "Amount", value: row => String(row.amount).padStart(12, "0"), render: row => money(row.amount, row.currency) },
-            { key: "status", label: "Status", value: row => row.status, render: row => <span><Status value={row.status} />{row.failureReason && <small className="table-sub"> {row.failureReason}</small>}</span> },
+            { key: "status", label: "Payment status", value: row => row.status, render: row => <span><Status value={row.status} />{row.failureReason && <small className="table-sub"> {row.failureReason}</small>}</span> },
             { key: "method", label: "Method", value: row => row.method ?? "", render: row => row.method ? `${row.method} · ${row.gateway}` : row.gateway },
             { key: "created", label: "Started", value: row => row.createdAtUtc, render: row => formatDate(row.createdAtUtc) },
             { key: "paid", label: "Paid", value: row => row.paidAtUtc ?? "", render: row => (row.paidAtUtc ? formatDate(row.paidAtUtc) : "Not paid") },

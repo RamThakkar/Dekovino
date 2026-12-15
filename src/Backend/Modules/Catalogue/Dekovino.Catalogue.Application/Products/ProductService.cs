@@ -71,7 +71,7 @@ public sealed class ProductService
         var row = new ProductRow(
             p.Id, p.Code, p.ClientId, p.CategoryId, p.BrandId, p.CatalogueId, p.Name, p.DesignCode, p.Group,
             p.Description, p.Dimensions, p.Finishes, p.Quantity, p.Discount?.Type, p.Discount?.Value,
-            p.Status, p.ImageKey, p.ThumbnailKey, p.ModifiedAtUtc ?? p.CreatedAtUtc);
+            p.Status, p.ImageKey, p.ThumbnailKey, p.FullSheetKey, p.ModifiedAtUtc ?? p.CreatedAtUtc);
         return (await ToDtosAsync(p.ClientId, [row], cancellationToken).ConfigureAwait(false))[0];
     }
 
@@ -96,13 +96,14 @@ public sealed class ProductService
 
         var image = await CommitAsync(request.ImageUploadKey, cancellationToken).ConfigureAwait(false);
         var thumbnail = await CommitAsync(request.ThumbnailUploadKey, cancellationToken).ConfigureAwait(false);
+        var fullSheet = await CommitAsync(request.FullSheetUploadKey, cancellationToken).ConfigureAwait(false);
 
         var product = Product.Create(
             code, clientId, Placement(request), Details(request), _options.DefaultProductGroup, _options.MaxFinishesPerProduct,
-            image!, thumbnail);
+            image!, thumbnail, fullSheet);
 
         await _products.AddAsync(product, cancellationToken).ConfigureAwait(false);
-        await SaveOrDeleteFilesAsync([image, thumbnail], cancellationToken).ConfigureAwait(false);
+        await SaveOrDeleteFilesAsync([image, thumbnail, fullSheet], cancellationToken).ConfigureAwait(false);
         return await GetAsync(product.Id, cancellationToken).ConfigureAwait(false);
     }
 
@@ -120,12 +121,13 @@ public sealed class ProductService
 
         var image = await CommitAsync(request.ImageUploadKey, cancellationToken).ConfigureAwait(false);
         var thumbnail = await CommitAsync(request.ThumbnailUploadKey, cancellationToken).ConfigureAwait(false);
+        var fullSheet = await CommitAsync(request.FullSheetUploadKey, cancellationToken).ConfigureAwait(false);
 
         product.Place(Placement(request));
         product.Update(Details(request), _options.DefaultProductGroup, _options.MaxFinishesPerProduct);
-        var replaced = product.ReplaceImages(image ?? product.ImageKey, thumbnail ?? product.ThumbnailKey);
+        var replaced = product.ReplaceImages(image ?? product.ImageKey, thumbnail ?? product.ThumbnailKey, fullSheet ?? product.FullSheetKey);
 
-        await SaveOrDeleteFilesAsync([image, thumbnail], cancellationToken).ConfigureAwait(false);
+        await SaveOrDeleteFilesAsync([image, thumbnail, fullSheet], cancellationToken).ConfigureAwait(false);
         foreach (var key in replaced)
         {
             await _files.DeleteAsync(key, CancellationToken.None).ConfigureAwait(false);
@@ -161,6 +163,7 @@ public sealed class ProductService
                 r.DiscountType, r.DiscountValue, r.Status,
                 await _files.GetDownloadUrlAsync(r.ImageKey).ConfigureAwait(false),
                 r.ThumbnailKey is null ? null : await _files.GetDownloadUrlAsync(r.ThumbnailKey).ConfigureAwait(false),
+                r.FullSheetKey is null ? null : await _files.GetDownloadUrlAsync(r.FullSheetKey).ConfigureAwait(false),
                 r.UpdatedAtUtc));
         }
 

@@ -32,9 +32,9 @@ const recordId = () => new URLSearchParams(new URL(page.url()).hash.split("?")[1
 
 async function chooseScope() {
   await dropdown(/^Client/).selectOption({ label: scope.client.name })
-  await dropdown(/^Product category/).selectOption({ label: scope.category.name })
+  await dropdown(/^Product Category/).selectOption({ label: scope.category.name })
   await dropdown(/^Brand/).selectOption({ label: `${scope.brand.name} (${scope.brand.code})` })
-  await dropdown(/^Product(?! category)/).selectOption({ label: `${scope.product.name} (${scope.product.designCode})` })
+  await dropdown(/^Product(?! Category)/).selectOption({ label: `${scope.product.name} (${scope.product.designCode})` })
 }
 
 test.beforeAll(async ({ browser }) => {
@@ -91,7 +91,7 @@ test("ADM-OFR-001 Promo codes lists the promo codes the API returns", async () =
 test("ADM-OFR-002 Add promo code saves the discount, expiry and product it applies to", async () => {
   await page.getByRole("button", { name: "Add promo code" }).click()
   await page.getByLabel("Offer name").fill(promoName)
-  await page.getByLabel("Expiry date").fill(nextYear)
+  await page.getByLabel("Expiry Date").fill(nextYear)
   await page.getByLabel("Discount type").selectOption({ label: "Amount (₹)" })
   await page.getByLabel("Discount value").fill("250")
   await chooseScope()
@@ -110,7 +110,7 @@ test("ADM-OFR-003 A second promo code with the same name for the client is refus
   await open("offers")
   await page.getByRole("button", { name: "Add promo code" }).click()
   await page.getByLabel("Offer name").fill(promoName)
-  await page.getByLabel("Expiry date").fill(nextYear)
+  await page.getByLabel("Expiry Date").fill(nextYear)
   await page.getByLabel("Discount value").fill("5")
   await chooseScope()
   await page.getByRole("button", { name: "Save changes" }).click()
@@ -146,13 +146,13 @@ test("ADM-OFR-006 A discounted range needs its e-catalogue, then saves with it",
   await open("ranges")
   await page.getByRole("button", { name: "Add discounted range" }).click()
   await page.getByLabel("Offer name").fill(rangeName)
-  await page.getByLabel("Expiry date").fill(nextYear)
+  await page.getByLabel("Expiry Date").fill(nextYear)
   await page.getByLabel("Discount value").fill("15")
   await chooseScope()
   await page.getByRole("button", { name: "Save changes" }).click()
-  await expect(page.getByText("E-catalogue is required.")).toBeVisible()
+  await expect(page.getByText("Catalogue is required.")).toBeVisible()
 
-  await dropdown(/^E-catalogue/).selectOption({ label: scope.catalogue.name })
+  await dropdown(/^Catalogue/).selectOption({ label: scope.catalogue.name })
   await page.getByRole("button", { name: "Save changes" }).click()
   await expect(page.getByText(new RegExp(`${rangeName} saved \\(`))).toBeVisible()
   const saved = await json<{ kind: string; discountType: string; discountValue: number; catalogue: Ref }>(`/api/marketing/discounted-ranges/${recordId()}`)
@@ -166,7 +166,7 @@ test("ADM-OFR-006 A discounted range needs its e-catalogue, then saves with it",
 test("ADM-OFR-007 Package prices: add a package, switch it off, then remove it", async () => {
   await open("packages")
   await page.getByRole("button", { name: "Add package" }).click()
-  await page.getByLabel("Package name").fill(packageName)
+  await page.getByLabel("Package", { exact: true }).fill(packageName)
   await page.getByLabel("Price in ₹").fill("799")
   await page.getByLabel("Valid for (days)").fill("45")
   await page.getByRole("button", { name: "Save package" }).click()

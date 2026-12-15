@@ -22,7 +22,7 @@ import { useState, type FormEvent } from "react"
 import "./admin-console.css"
 import { can } from "./permissions"
 import { BrandDirectory, CategoryDirectory, ImportProducts, ProductLibrary, useProductPlace } from "./ProductLibrary"
-import { AccessRestricted, ClientDirectory, ConfirmRemove, Facts, formatDate, InputError, list, optional, text, useRun, type IconType, useClearOnChange } from "./shared"
+import { AccessRestricted, ClientDirectory, ConfirmRemove, Facts, formatDate, InputError, optional, text, useRun, type IconType, useClearOnChange } from "./shared"
 
 export interface ProductConsoleProps {
   Icon: IconType
@@ -32,8 +32,8 @@ export interface ProductConsoleProps {
 
 const statuses: PublicationStatus[] = ["Published", "Draft"]
 /** The form's fields; the image files are uploaded when the product is saved. */
-type ProductFields = Omit<ProductInput, "imageUploadKey" | "thumbnailUploadKey">
-type ProductFiles = { image: File | null; thumbnail: File | null }
+type ProductFields = Omit<ProductInput, "imageUploadKey" | "thumbnailUploadKey" | "fullSheetUploadKey">
+type ProductFiles = { image: File | null; thumbnail: File | null; fullSheet: File | null }
 
 /**
  * Products on the API, as in the approved design: choose a client, a category and a brand, then
@@ -63,7 +63,7 @@ export function ProductConsole({ Icon, area = "Admin" }: ProductConsoleProps) {
 
   const save = useCatalogueMutation(async ({ fields, files, previous }: { fields: ProductFields; files: ProductFiles; previous: Product | null }) => {
     const upload = (file: File | null) => file ? api.files.upload("product-image", file) : Promise.resolve(null)
-    const input: ProductInput = { ...fields, imageUploadKey: await upload(files.image), thumbnailUploadKey: await upload(files.thumbnail) }
+    const input: ProductInput = { ...fields, imageUploadKey: await upload(files.image), thumbnailUploadKey: await upload(files.thumbnail), fullSheetUploadKey: await upload(files.fullSheet) }
     return previous ? api.catalogue.updateProduct(previous.id, input) : api.catalogue.createProduct(place.client, input)
   })
   const remove = useCatalogueMutation((id: string) => api.catalogue.removeProduct(id))
@@ -146,6 +146,10 @@ export function ProductConsole({ Icon, area = "Admin" }: ProductConsoleProps) {
   </section>
 }
 
+/** The finishes the prototype offers; a product may carry others (shown too, so none is lost on edit). */
+const FINISH_CHOICES = ["Gloss", "Matt", "Suede", "To be confirmed"]
+const FINISH_CODES: Record<string, string> = { Gloss: "GL", Matt: "MT", Suede: "SF" }
+
 function ProductForm({ Icon, clientId, editing, busy, onSubmit, onError, onCancel, initialCategory = "", initialBrand = "" }: {
   Icon: IconType; clientId: string; editing: Product | "new"; busy: boolean; initialCategory?: string; initialBrand?: string
   onSubmit: (fields: ProductFields, files: ProductFiles, previous: Product | null) => void; onError: (message: string) => void; onCancel: () => void
@@ -155,77 +159,96 @@ function ProductForm({ Icon, clientId, editing, busy, onSubmit, onError, onCance
   const [categoryId, setCategoryId] = useState(current?.category?.id ?? initialCategory)
   const [brandId, setBrandId] = useState(current?.brand?.id ?? initialBrand)
   const [discount, setDiscount] = useState<DiscountType | "">(current?.discountType ?? "")
+  const [applicable, setApplicable] = useState(!!current?.discountType)
+  const [finishes, setFinishes] = useState<string[]>(current?.finishes ?? [])
   const [image, setImage] = useState<File | null>(null)
   const [thumbnail, setThumbnail] = useState<File | null>(null)
+  const [fullSheet, setFullSheet] = useState<File | null>(null)
   const categories = useCategories(api.catalogue)
   const brands = useBrands(api.catalogue, clientId)
+  const client = useClient(api.partners, clientId || undefined)
   const catalogues = useECatalogues(api.catalogue, clientId)
   const groups = useProductGroups(api.catalogue, clientId)
   // A brand is offered under the categories it is registered for; an e-catalogue under its category and brand.
   const brandChoices = (brands.data?.items ?? []).filter(brand => !categoryId || brand.categories.some(category => category.id === categoryId))
   const catalogueChoices = (catalogues.data?.items ?? []).filter(item => item.category?.id === categoryId && item.brand?.id === brandId)
+  const brandName = brands.data?.items.find(brand => brand.id === brandId)?.name ?? ""
+  const [finishPickerOpen, setFinishPickerOpen] = useState(false)
+  const finishOptions = [...FINISH_CHOICES, ...finishes.filter(finish => !FINISH_CHOICES.includes(finish))]
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const form = new FormData(event.currentTarget)
     const quantity = text(form, "quantity")
     const discountValue = text(form, "discountValue")
+    const discountType = applicable ? discount : ""
     try {
       if (!text(form, "name")) throw new InputError("Enter the product name.")
       if (!categoryId || !brandId) throw new InputError("Choose the product category and brand.")
       if (!current && !image) throw new InputError("Attach the product image.")
       if (quantity && !/^\d+$/.test(quantity)) throw new InputError("The quantity is a whole number, 0 or more.")
-      if (discount && !discountValue) throw new InputError("Enter the discount value.")
-      if (discount && (!isMoney(discountValue) || (discount === "Percentage" && Number(discountValue) > 100))) throw new InputError("A discount is 0 or more with at most 2 decimals; a percentage is at most 100.")
-      const finishes = list(text(form, "finishes"), /,/)
-      if (finishes.length > 20 || finishes.some(finish => finish.length > 50)) throw new InputError("Enter at most 20 finishes, each up to 50 characters.")
-      const badFile = (image && fileProblem(image, FILE_RULES.image)) || (thumbnail && fileProblem(thumbnail, FILE_RULES.image))
+      if (discountType && !discountValue) throw new InputError("Enter the discount value.")
+      if (discountType && (!isMoney(discountValue) || (discountType === "Percentage" && Number(discountValue) > 100))) throw new InputError("A discount is 0 or more with at most 2 decimals; a percentage is at most 100.")
+      if (finishes.length > 20) throw new InputError("Choose at most 20 finishes.")
+      const badFile = (image && fileProblem(image, FILE_RULES.image)) || (thumbnail && fileProblem(thumbnail, FILE_RULES.image)) || (fullSheet && fileProblem(fullSheet, FILE_RULES.image))
       if (badFile) throw new InputError(badFile)
       onError("")
       onSubmit({
         categoryId, brandId, catalogueId: optional(text(form, "catalogueId")),
         name: text(form, "name"), designCode: text(form, "designCode"), group: optional(text(form, "group")),
         description: optional(text(form, "description")), dimensions: optional(text(form, "dimensions")),
-        finishes: list(text(form, "finishes"), /,/), quantity: quantity ? Number(quantity) : null,
-        discountType: discount || null, discountValue: discount ? Number(discountValue) : null,
+        finishes, quantity: quantity ? Number(quantity) : null,
+        discountType: discountType || null, discountValue: discountType ? Number(discountValue) : null,
         status: text(form, "status") as PublicationStatus,
-      }, { image, thumbnail }, current)
+      }, { image, thumbnail, fullSheet }, current)
     } catch (caught) {
       if (!(caught instanceof InputError)) throw caught
       onError(caught.message)
     }
   }
 
-  return <form className="feedback-panel feedback-grid" noValidate onSubmit={submit}>
+  return <form className="feedback-panel feedback-grid product-form-single" noValidate onSubmit={submit}>
     <h2 className="full">{current ? `Edit ${current.name}` : "Add product"}</h2>
-    <label>Product name<input name="name" required maxLength={200} defaultValue={current?.name ?? ""} /></label>
-    <label>Design code<input name="designCode" maxLength={64} placeholder="Generated if left empty" defaultValue={current?.designCode ?? ""} /></label>
-    <label>Product category<SelectControl Icon={Icon} required value={categoryId} onChange={event => { setCategoryId(event.target.value); setBrandId("") }}>
+    <label>Name<input name="name" required maxLength={200} defaultValue={current?.name ?? ""} /></label>
+    <label>Category<SelectControl Icon={Icon} required value={categoryId} onChange={event => { setCategoryId(event.target.value); setBrandId("") }}>
       <option value="">Choose a category</option>{categories.data?.map(category => <option key={category.id} value={category.id}>{category.name}</option>)}
     </SelectControl></label>
     <label>Brand<SelectControl Icon={Icon} required value={brandId} onChange={event => setBrandId(event.target.value)}>
-      <option value="">{categoryId && !brandChoices.length ? "No brand in this category" : "Choose a brand"}</option>{brandChoices.map(brand => <option key={brand.id} value={brand.id}>{brand.name} ({brand.code})</option>)}
+      <option value="">{categoryId && !brandChoices.length ? "No brand in this category" : "Choose a brand"}</option>{brandChoices.map(brand => <option key={brand.id} value={brand.id}>{brand.name}</option>)}
     </SelectControl></label>
+    <label>Client<input value={client.data?.name ?? ""} readOnly /></label>
+    <label>Available Qty<input name="quantity" inputMode="numeric" defaultValue={current?.quantity ?? ""} /></label>
+    <label>Discount applicable<SelectControl Icon={Icon} value={applicable ? "Yes" : "No"} onChange={event => { setApplicable(event.target.value === "Yes"); if (event.target.value === "Yes" && !discount) setDiscount("Percentage") }}>
+      <option>No</option><option>Yes</option>
+    </SelectControl></label>
+    <label>Discount Brand<input value={brandName} readOnly /></label>
+    <label>Discount type<SelectControl Icon={Icon} disabled={!applicable} value={discount} onChange={event => setDiscount(event.target.value as DiscountType | "")}>
+      <option value="Percentage">%</option><option value="Amount">Amount (₹)</option>
+    </SelectControl></label>
+    <label>Discount value<input name="discountValue" inputMode="decimal" disabled={!applicable} required={applicable} defaultValue={current?.discountValue ?? ""} /></label>
+    <label>Sample code<input name="designCode" maxLength={64} placeholder="Generated if left empty" defaultValue={current?.designCode ?? ""} /></label>
+    <label>Surface group<input name="group" list="product-groups" maxLength={100} placeholder="Supplied samples" defaultValue={current?.group ?? ""} />
+      <datalist id="product-groups">{groups.data?.map(group => <option key={group} value={group} />)}</datalist></label>
+    <label>Dimensions<input name="dimensions" maxLength={100} placeholder="Leave blank when unconfirmed" defaultValue={current?.dimensions ?? ""} /></label>
+    <fieldset className="product-finishes"><legend>Finishes</legend>
+      <div className={`product-finish-box${finishPickerOpen ? " open" : ""}`}>
+        <button type="button" className="product-finish-toggle" aria-expanded={finishPickerOpen} onClick={() => setFinishPickerOpen(value => !value)}>{finishes.length ? finishes.join(", ") : "Choose finishes"}</button>
+        {finishPickerOpen && <div className="product-finish-options">{finishOptions.map(finish => <label key={finish}><input type="checkbox" checked={finishes.includes(finish)}
+          onChange={event => setFinishes(list => event.target.checked ? [...list, finish] : list.filter(item => item !== finish))} /><span>{finish}{FINISH_CODES[finish] ? ` (${FINISH_CODES[finish]})` : ""}</span></label>)}</div>}
+      </div></fieldset>
+    <label className="full">Description<textarea name="description" maxLength={2000} rows={3} defaultValue={current?.description ?? ""} /></label>
+    <label>Image (JPG, PNG or WebP)<FileUpload Icon={Icon} aria-label="Image" accept="image/jpeg,image/png,image/webp" placeholder={current ? "Keep the current image" : "Attach an image"}
+      helper="JPG, PNG or WebP · maximum 12 MB" onChange={event => setImage(event.target.files?.[0] ?? null)} /></label>
+    <label>Thumbnail (optional)<FileUpload Icon={Icon} aria-label="Thumbnail" accept="image/jpeg,image/png,image/webp" placeholder={current?.thumbnailUrl ? "Keep the current thumbnail" : "Attach a thumbnail"}
+      helper="Shown in lists" onChange={event => setThumbnail(event.target.files?.[0] ?? null)} /></label>
+    <label>Full sheet view (optional)<FileUpload Icon={Icon} aria-label="Full sheet view" accept="image/jpeg,image/png,image/webp" placeholder={current?.fullSheetUrl ? "Keep the current full sheet view" : "Attach the full sheet picture"}
+      helper="Opens in a pop-up on the product page" onChange={event => setFullSheet(event.target.files?.[0] ?? null)} /></label>
     <label>E-catalogue<SelectControl Icon={Icon} name="catalogueId" key={`${categoryId}-${brandId}`} defaultValue={current?.catalogue?.id ?? ""}>
       <option value="">None</option>{catalogueChoices.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
     </SelectControl></label>
-    <label>Surface group<input name="group" list="product-groups" maxLength={100} placeholder="Supplied samples" defaultValue={current?.group ?? ""} />
-      <datalist id="product-groups">{groups.data?.map(group => <option key={group} value={group} />)}</datalist></label>
-    <label>Dimensions<input name="dimensions" maxLength={100} placeholder="8 ft × 4 ft" defaultValue={current?.dimensions ?? ""} /></label>
-    <label>Finishes<input name="finishes" placeholder="Matt, Gloss" defaultValue={current?.finishes.join(", ") ?? ""} /></label>
-    <label>Quantity<input name="quantity" inputMode="numeric" defaultValue={current?.quantity ?? ""} /></label>
     <label>Status<SelectControl Icon={Icon} name="status" defaultValue={current?.status ?? "Draft"}>{statuses.map(value => <option key={value}>{value}</option>)}</SelectControl></label>
-    <label>Discount<SelectControl Icon={Icon} value={discount} onChange={event => setDiscount(event.target.value as DiscountType | "")}>
-      <option value="">No discount</option><option value="Percentage">Percentage</option><option value="Amount">Amount (₹)</option>
-    </SelectControl></label>
-    {discount && <label>Discount value<input name="discountValue" inputMode="decimal" defaultValue={current?.discountValue ?? ""} /></label>}
-    <label className="full">Description<textarea name="description" maxLength={2000} rows={3} defaultValue={current?.description ?? ""} /></label>
-    <label>Product image<FileUpload Icon={Icon} aria-label="Product image" accept="image/jpeg,image/png,image/webp" placeholder={current ? "Keep the current image" : "Attach the image"}
-      helper="JPG, PNG or WebP · up to 12 MB" onChange={event => setImage(event.target.files?.[0] ?? null)} /></label>
-    <label>Thumbnail (optional)<FileUpload Icon={Icon} aria-label="Thumbnail" accept="image/jpeg,image/png,image/webp" placeholder={current?.thumbnailUrl ? "Keep the current thumbnail" : "Attach a thumbnail"}
-      helper="Shown in lists" onChange={event => setThumbnail(event.target.files?.[0] ?? null)} /></label>
     <div className="full feedback-actions">
-      <button type="submit" className="catalogue-button" disabled={busy}><Icon name="Save" size={18} />{busy ? "Saving…" : "Save product"}</button>
+      <button type="submit" className="catalogue-button" disabled={busy}><Icon name="Save" size={18} />{busy ? "Saving…" : "Save changes"}</button>
       <button type="button" onClick={onCancel}>Cancel</button>
     </div>
   </form>
