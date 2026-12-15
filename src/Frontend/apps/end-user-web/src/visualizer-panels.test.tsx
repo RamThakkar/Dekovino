@@ -15,7 +15,16 @@ describe("visualizer tool panels", () => {
     expect(result.current.folded).toEqual({ rooms: false, materials: false, dock: false })
     act(() => { vi.advanceTimersByTime(6000) })
     expect(result.current.folded).toEqual({ rooms: true, materials: true, dock: true })
-    expect(localStorage.getItem("dk-visualizer-panels")).toContain("true")
+    expect(localStorage.getItem("dk-visualizer-panels")).toBeNull()
+  })
+
+  it("slides away again on a later visit even if an old value was stored", () => {
+    localStorage.setItem("dk-visualizer-panels", JSON.stringify({ rooms: true, materials: true, dock: true }))
+    const { result } = renderHook(() => useFoldablePanels())
+    expect(result.current.folded).toEqual({ rooms: false, materials: false, dock: false })
+    act(() => { vi.advanceTimersByTime(6000) })
+    expect(result.current.folded).toEqual({ rooms: true, materials: true, dock: true })
+    expect(localStorage.getItem("dk-visualizer-panels")).toBeNull()
   })
 
   it("stays open when the customer starts using a panel", () => {
