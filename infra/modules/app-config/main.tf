@@ -133,4 +133,7 @@ locals {
     Storage__S3__SigningRegion                   = var.region
     Storage__S3__KmsKeyId                        = var.assets_kms_key_arn
   }
+
+  # One MSG91 flow id per SMS template name (docs/guides/msg91-templates.md).
+  sms_flow_environment = { for name, flow in var.settings.msg91_sms_flows : "Messaging__Sms__Msg91__Flows__${name}" => flow }
 }

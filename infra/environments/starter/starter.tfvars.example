@@ -43,6 +43,8 @@ app_settings = {
   sms_dlt_entity_id          = "1000000000000000000"
   sms_dlt_template_id        = "1000000000000000001"
   msg91_flow_id              = "dummy-flow-id"
+  # One flow id per SMS template (names in docs/guides/msg91-templates.md):
+  # msg91_sms_flows = { order_confirmed = "flow-id-1", payment_received = "flow-id-2" }
   whatsapp_provider          = "Msg91"
   whatsapp_integrated_number = "919000000000"
   whatsapp_namespace         = "dummy_namespace"
