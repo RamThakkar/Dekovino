@@ -96,13 +96,13 @@ function UploadForm({ Icon, clientId, onClient, canAdd, busy, onUpload, onError 
   }
 
   return <form className="feedback-panel feedback-grid" key={round} noValidate onSubmit={event => void submit(event)}>
-    <label>Client<SelectControl Icon={Icon} value={clientId} onChange={event => { onClient(event.target.value); setCategoryId(""); setBrandId("") }}>
+    <label>Client<SelectControl Icon={Icon} required value={clientId} onChange={event => { onClient(event.target.value); setCategoryId(""); setBrandId("") }}>
       <option value="">Choose client</option>{clients.data?.items.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
     </SelectControl></label>
-    <label>Product category<SelectControl Icon={Icon} value={categoryId} onChange={event => { setCategoryId(event.target.value); setBrandId("") }}>
+    <label>Product category<SelectControl Icon={Icon} required value={categoryId} onChange={event => { setCategoryId(event.target.value); setBrandId("") }}>
       <option value="">Choose a category</option>{categories.data?.map(category => <option key={category.id} value={category.id}>{category.name}</option>)}
     </SelectControl></label>
-    <label>Brand<SelectControl Icon={Icon} value={brandId} onChange={event => setBrandId(event.target.value)}>
+    <label>Brand<SelectControl Icon={Icon} required value={brandId} onChange={event => setBrandId(event.target.value)}>
       <option value="">{categoryId && !brandChoices.length ? "No brand in this category" : "Choose a brand"}</option>{brandChoices.map(brand => <option key={brand.id} value={brand.id}>{brand.name} ({brand.code})</option>)}
     </SelectControl></label>
     <label>Catalogue PDF<FileUpload Icon={Icon} aria-label="Catalogue PDF" accept="application/pdf" placeholder="Attach the PDF" helper="PDF only · maximum 20 MB." onChange={event => setFile(event.target.files?.[0] ?? null)} /></label>

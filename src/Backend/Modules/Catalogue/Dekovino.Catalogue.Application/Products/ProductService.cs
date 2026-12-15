@@ -85,11 +85,17 @@ public sealed class ProductService
 
         await _lookup.EnsureClientAsync(clientId, cancellationToken).ConfigureAwait(false);
         await _lookup.EnsurePlacementAsync(clientId, request.CategoryId, request.BrandId, request.CatalogueId, cancellationToken).ConfigureAwait(false);
+        var code = await _codes.NextAsync(CatalogueCodeKinds.Product, cancellationToken).ConfigureAwait(false);
+        // The design code is generated (the product ID) when the form leaves it blank.
+        if (string.IsNullOrWhiteSpace(request.DesignCode))
+        {
+            request = request with { DesignCode = code };
+        }
+
         await EnsureDesignCodeFreeAsync(clientId, request.DesignCode, null, cancellationToken).ConfigureAwait(false);
 
         var image = await CommitAsync(request.ImageUploadKey, cancellationToken).ConfigureAwait(false);
         var thumbnail = await CommitAsync(request.ThumbnailUploadKey, cancellationToken).ConfigureAwait(false);
-        var code = await _codes.NextAsync(CatalogueCodeKinds.Product, cancellationToken).ConfigureAwait(false);
 
         var product = Product.Create(
             code, clientId, Placement(request), Details(request), _options.DefaultProductGroup, _options.MaxFinishesPerProduct,
@@ -105,6 +111,11 @@ public sealed class ProductService
         ArgumentNullException.ThrowIfNull(request);
         var product = await LoadAsync(id, cancellationToken).ConfigureAwait(false);
         await _lookup.EnsurePlacementAsync(product.ClientId, request.CategoryId, request.BrandId, request.CatalogueId, cancellationToken).ConfigureAwait(false);
+        if (string.IsNullOrWhiteSpace(request.DesignCode))
+        {
+            request = request with { DesignCode = product.DesignCode };
+        }
+
         await EnsureDesignCodeFreeAsync(product.ClientId, request.DesignCode, id, cancellationToken).ConfigureAwait(false);
 
         var image = await CommitAsync(request.ImageUploadKey, cancellationToken).ConfigureAwait(false);

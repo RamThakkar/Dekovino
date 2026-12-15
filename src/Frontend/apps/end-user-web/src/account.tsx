@@ -6,6 +6,7 @@ import { FILE_RULES, fieldError, fileProblem, formError, isEmail, isPincode, use
 import { Pagination } from "@dekovino/portal-kit/Pagination"
 import { useState, type FormEvent } from "react"
 import { useCustomer } from "./customer"
+import { RatingSheet } from "./recent"
 import { AddressFields, orderStatusLabel, readAddress, SignInFirst } from "./orders"
 import { InvoiceLink, readInvoiceChoice, TaxInvoiceFields, useInvoiceChoice } from "./invoices"
 import { completePayment, PaymentCancelled, PaymentFailed, payOnce } from "./payments"
@@ -24,6 +25,7 @@ export function Account({ place }: { place: Place }) {
   const enquiries = useCustomerEnquiries(api.customer, customer.signedIn)
   const designs = useCustomerDesignRequests(api.customer, customer.signedIn)
   const [feedback, setFeedback] = useState(place.query.get("feedback") === "1")
+  const [rating, setRating] = useState(false)
   const visuals = readVisuals()
   const roomLookup = useRoomLookup()
   const saved = wishlist.data ?? []
@@ -54,13 +56,16 @@ export function Account({ place }: { place: Place }) {
     </div></section>
     <section className="space-section" aria-labelledby="space-support-title"><h2 id="space-support-title">Account & support</h2>
       <div className="space-support-links">
-        {[["UserRound", "Account details", "#account-details"], ["Bell", "Notifications", "#notifications"], ["CircleHelp", "Help", "#help"], ["ShieldCheck", "Data protection", "#help"]].map(([icon, name, href]) => <a key={name} href={href}><Icon name={icon!} size={18} />{name}</a>)}
+        {[["UserRound", "Account details", "#account-details"], ["History", "Recently viewed", "#recent"]].map(([icon, name, href]) => <a key={name} href={href}><Icon name={icon!} size={18} />{name}</a>)}
+        <button type="button" className="space-feedback" onClick={() => customer.whenSignedIn(() => setRating(true))}><Icon name="Star" size={18} /> Rate your experience</button>
+        {[["Bell", "Notifications", "#notifications"], ["CircleHelp", "Help", "#help"], ["ShieldCheck", "Data protection", "#help"]].map(([icon, name, href]) => <a key={name} href={href}><Icon name={icon!} size={18} />{name}</a>)}
         <button type="button" className="space-feedback" onClick={() => customer.whenSignedIn(() => setFeedback(true))}><Icon name="MessageSquare" size={18} /> Feedback</button>
       </div>
       {customer.signedIn
         ? <p><button type="button" className="text-link" onClick={() => void customer.signOut()}><Icon name="LogOut" size={16} /> Sign out</button></p>
         : <p><button type="button" className="text-link" onClick={customer.openSignIn}>Register or sign in</button> to continue with enquiries and orders.</p>}
     </section>
+    {rating && customer.signedIn && <RatingSheet onClose={() => setRating(false)} />}
     {feedback && customer.signedIn && <FeedbackSheet onClose={() => { setFeedback(false); if (place.query.has("feedback")) go("#account") }} />}
   </section>
 }

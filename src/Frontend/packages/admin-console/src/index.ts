@@ -1,3 +1,4 @@
+import './required-fields';
 export { PartnerConsole, type PartnerConsoleProps } from './PartnerConsole';
 export { ProductConsole, type ProductConsoleProps } from './ProductConsole';
 export { BannerConsole, type BannerConsoleProps } from './BannerConsole';

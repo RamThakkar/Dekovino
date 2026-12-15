@@ -15,7 +15,7 @@ public sealed class SaveProductRequestValidator : AbstractValidator<SaveProductR
         RuleFor(x => x.CategoryId).NotEmpty();
         RuleFor(x => x.BrandId).NotEmpty();
         RuleFor(x => x.Name).NotEmpty().MaximumLength(Product.NameMaxLength);
-        RuleFor(x => x.DesignCode).NotEmpty().MaximumLength(Product.DesignCodeMaxLength);
+        RuleFor(x => x.DesignCode).MaximumLength(Product.DesignCodeMaxLength);
         RuleFor(x => x.Group).MaximumLength(Product.GroupMaxLength);
         RuleFor(x => x.Description).MaximumLength(Product.DescriptionMaxLength);
         RuleFor(x => x.Dimensions).MaximumLength(Product.DimensionsMaxLength);

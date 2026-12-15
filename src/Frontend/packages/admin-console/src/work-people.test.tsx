@@ -230,9 +230,10 @@ describe("People", () => {
 
     await user.click(await screen.findByRole("button", { name: "Add designer" }))
     await user.click(screen.getByRole("button", { name: "Save designer" }))
-    expect(await screen.findByText("Enter the designer's name and employee ID.")).toBeInTheDocument()
+    expect(await screen.findByText("Name is required.")).toBeInTheDocument()
+    expect(screen.getByText("Employee ID is required.")).toBeInTheDocument()
     await user.click(screen.getByRole("button", { name: "Back to designers" }))
-    expect(screen.queryByText("Enter the designer's name and employee ID.")).not.toBeInTheDocument()
+    expect(screen.queryByText("Name is required.")).not.toBeInTheDocument()
   })
 
   it("grants a client user a dashboard until a date", async () => {

@@ -181,7 +181,7 @@ function PromotionForm({ kind, Icon, editing, busy, onSubmit, onError, onCancel 
   }
 
   const select = (label: string, level: keyof typeof scope, items: { id: string; name: string }[], prompt: string, disabled = false) =>
-    <label>{label}<SelectControl Icon={Icon} value={scope[level]} disabled={disabled} onChange={event => choose(level, event.target.value)}>
+    <label>{label}<SelectControl Icon={Icon} required={!label.includes("optional")} value={scope[level]} disabled={disabled} onChange={event => choose(level, event.target.value)}>
       <option value="">{prompt}</option>{items.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
     </SelectControl></label>
 

@@ -150,7 +150,7 @@ test("ADM-OFR-006 A discounted range needs its e-catalogue, then saves with it",
   await page.getByLabel("Discount value").fill("15")
   await chooseScope()
   await page.getByRole("button", { name: "Save changes" }).click()
-  await expect(page.getByRole("alert")).toContainText("Choose the e-catalogue of the range.")
+  await expect(page.getByText("E-catalogue is required.")).toBeVisible()
 
   await dropdown(/^E-catalogue/).selectOption({ label: scope.catalogue.name })
   await page.getByRole("button", { name: "Save changes" }).click()

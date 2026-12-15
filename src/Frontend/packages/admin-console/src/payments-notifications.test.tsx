@@ -135,7 +135,7 @@ describe("Notifications", () => {
 
     await user.click(await screen.findByRole("button", { name: "Log a request" }))
     await user.click(screen.getByRole("button", { name: "Log and notify" }))
-    expect(await screen.findByRole("alert")).toHaveTextContent("Choose the kind of request")
+    expect(await screen.findByText("Kind of request is required.")).toBeInTheDocument()
     await user.selectOptions(screen.getByLabelText("Kind of request"), "Dealer follow-up (to dealer)")
     await user.type(screen.getByLabelText("About"), "ORD-0007")
     await user.type(screen.getByLabelText("Note (optional)"), "Please confirm the delivery date.")

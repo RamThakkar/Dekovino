@@ -89,7 +89,8 @@ describe("Promo codes", () => {
     await user.click(await screen.findByRole("button", { name: "Add promo code" }))
     await user.type(screen.getByLabelText("Offer name"), "Festive 500")
     await user.click(screen.getByRole("button", { name: "Save changes" }))
-    expect(await screen.findByRole("alert")).toHaveTextContent("Choose the client, product category, brand and product.")
+    expect((await screen.findAllByRole("alert")).length).toBeGreaterThan(0)
+    expect(screen.getByLabelText("Client")).toHaveAttribute("aria-invalid", "true")
 
     await chooseScope(user)
     await user.selectOptions(screen.getByLabelText("Discount type"), "Amount (₹)")
@@ -174,7 +175,7 @@ describe("Discounted ranges", () => {
     await user.type(screen.getByLabelText("Discount value"), "20")
     await user.type(screen.getByLabelText("Expiry date"), "2099-12-31")
     await user.click(screen.getByRole("button", { name: "Save changes" }))
-    expect(await screen.findByRole("alert")).toHaveTextContent("Choose the e-catalogue of the range.")
+    expect(await screen.findByText("E-catalogue is required.")).toBeInTheDocument()
 
     await user.selectOptions(screen.getByLabelText("E-catalogue"), "Gloss 2027")
     await user.click(screen.getByRole("button", { name: "Save changes" }))

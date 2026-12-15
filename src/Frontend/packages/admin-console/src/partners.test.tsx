@@ -65,6 +65,14 @@ function backend(user = admin) {
 
 const signedIn = { accessToken: fixtures.tokens().accessToken }
 
+/** The other mandatory client fields (GST, both contact numbers, access end date). */
+const fillRest = async (user: { type: (el: HTMLElement, text: string) => Promise<void> }) => {
+  await user.type(screen.getByLabelText("GST number"), "27AAPFU0939F1ZV")
+  await user.type(screen.getByLabelText("Enquiry contact number"), "9876543210")
+  await user.type(screen.getByLabelText("Sales contact number"), "9876543211")
+  fireEvent.change(screen.getByLabelText("Access end date"), { target: { value: "2027-12-31" } })
+}
+
 describe("Client management", () => {
   it("lists the clients from the API and opens one", async () => {
     backend()
@@ -86,6 +94,7 @@ describe("Client management", () => {
 
     await user.type(await screen.findByLabelText("Company name"), "Beta Surfaces")
     await user.type(screen.getByLabelText("Login email"), "beta@sample.dekovino.local")
+    await fillRest(user)
     await user.type(screen.getByLabelText("Password"), "Sample-Pass-2026!")
     await user.type(screen.getByLabelText("Confirm password"), "Sample-Pass-2026?")
     await user.click(screen.getByRole("button", { name: "Save client" }))
@@ -99,8 +108,8 @@ describe("Client management", () => {
     expect(await screen.findByText("Beta Surfaces saved.")).toBeInTheDocument()
     expect(calls).toEqual([{
       method: "POST", path: "/api/partners/clients", body: {
-        name: "Beta Surfaces", email: "beta@sample.dekovino.local", gst: null, enquiryMobile: null, salesMobile: null,
-        onboardedOn: today, accessValidTill: null, idProofUploadKey: null, password: "Sample-Pass-2026!",
+        name: "Beta Surfaces", email: "beta@sample.dekovino.local", gst: "27AAPFU0939F1ZV", enquiryMobile: "9876543210", salesMobile: "9876543211",
+        onboardedOn: today, accessValidTill: "2027-12-31", idProofUploadKey: null, password: "Sample-Pass-2026!",
       },
     }])
     expect(location.hash).toBe("#clients?record=1a2b3c4d-5e6f-0718-293a-4b5c6d7e8f02")
@@ -114,6 +123,7 @@ describe("Client management", () => {
 
     await user.type(await screen.findByLabelText("Company name"), "Beta Surfaces")
     await user.type(screen.getByLabelText("Login email"), "beta@sample.dekovino.local")
+    await fillRest(user)
     await user.type(screen.getByLabelText("Password"), "Sample-Pass-2026!")
     await user.type(screen.getByLabelText("Confirm password"), "Sample-Pass-2026!")
     await user.click(screen.getByRole("button", { name: "Save client" }))
@@ -122,31 +132,46 @@ describe("Client management", () => {
     expect(screen.getByRole("button", { name: "Save client" })).toBeEnabled()
   })
 
-  it("checks the email, GSTIN, phone and password before sending anything", async () => {
+  it("marks every empty mandatory field red with a message, and checks the email, GSTIN, phone and password before sending anything", async () => {
     const calls = backend()
     const { user } = renderInApp(<PartnerConsole kind="clients" Icon={Icon} onboard />, signedIn)
     const save = () => user.click(screen.getByRole("button", { name: "Save client" }))
 
-    await user.type(await screen.findByLabelText("Company name"), "Beta Surfaces")
+    await screen.findByLabelText("Company name")
+    expect(screen.queryByLabelText("Client ID proof")).not.toBeInTheDocument()
+    await save()
+    expect(screen.getByLabelText("Company name")).toHaveAttribute("aria-invalid", "true")
+    expect(screen.getByText("Company name is required.")).toBeInTheDocument()
+    expect(screen.getByLabelText("GST number")).toHaveAttribute("aria-invalid", "true")
+    expect(screen.getByLabelText("Access end date")).toHaveAttribute("aria-invalid", "true")
+    expect(screen.getByLabelText("Password")).toHaveAttribute("aria-invalid", "true")
+    await user.type(screen.getByLabelText("Company name"), "Beta Surfaces")
+    expect(screen.getByLabelText("Company name")).not.toHaveAttribute("aria-invalid")
+    expect(screen.queryByText("Company name is required.")).not.toBeInTheDocument()
+
     await user.type(screen.getByLabelText("Login email"), "beta.sample")
+    await fillRest(user)
+    await user.type(screen.getByLabelText("Password"), "short")
+    await user.type(screen.getByLabelText("Confirm password"), "short")
     await save()
     expect(await screen.findByRole("alert")).toHaveTextContent("Enter a valid login email.")
 
     await user.clear(screen.getByLabelText("Login email"))
     await user.type(screen.getByLabelText("Login email"), "beta@sample.dekovino.local")
+    await user.clear(screen.getByLabelText("GST number"))
     await user.type(screen.getByLabelText("GST number"), "27AAPFU0939F1ZX")
     await save()
     expect(screen.getByRole("alert")).toHaveTextContent("Enter a valid 15-character GSTIN")
 
     await user.clear(screen.getByLabelText("GST number"))
     await user.type(screen.getByLabelText("GST number"), "27AAPFU0939F1ZV")
+    await user.clear(screen.getByLabelText("Enquiry contact number"))
     await user.type(screen.getByLabelText("Enquiry contact number"), "12345")
     await save()
     expect(screen.getByRole("alert")).toHaveTextContent("Enter the enquiry contact number with 10 digits.")
 
     await user.clear(screen.getByLabelText("Enquiry contact number"))
-    await user.type(screen.getByLabelText("Password"), "short")
-    await user.type(screen.getByLabelText("Confirm password"), "short")
+    await user.type(screen.getByLabelText("Enquiry contact number"), "9876543210")
     await save()
     expect(screen.getByRole("alert")).toHaveTextContent("Use 12 or more characters")
     expect(calls).toEqual([])

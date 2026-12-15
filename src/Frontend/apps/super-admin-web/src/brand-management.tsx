@@ -152,7 +152,7 @@ export function BrandManagement() {
     {path.clientId && <nav className="product-crumbs" aria-label="Brand location"><button type="button" onClick={() => navigate()}>Clients</button>{owner && <><LocalIcon name="ChevronRight" size={15} />{path.brandId || adding ? <button type="button" onClick={() => navigate(owner.id)}>{owner.name}</button> : <span aria-current="page">{owner.name}</span>}</>}{brand && <><LocalIcon name="ChevronRight" size={15} /><span aria-current="page">{brand.name}</span></>}{adding && <><LocalIcon name="ChevronRight" size={15} /><span aria-current="page">Add New Brand</span></>}</nav>}
 
     {adding && owner ? <div className="product-detail-page">{back(`Back to ${owner.name}`, closeAdd)}<Card><CardHeader><CardTitle>Add New Brand</CardTitle><CardDescription>For {owner.name} · Brand ID is generated on save.</CardDescription></CardHeader><CardContent>
-      <form noValidate onSubmit={event => void addBrand(event)}>
+      <form noValidate data-validate onSubmit={event => void addBrand(event)}>
         <div className="brand-form-grid">
           <label>Brand Name *<Input name="name" required maxLength={100} /></label>
           <label>Onboard Date *<Input name="onboarded" type="date" defaultValue={today()} required /></label>

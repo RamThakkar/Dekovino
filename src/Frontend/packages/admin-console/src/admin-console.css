@@ -160,3 +160,8 @@
 .notice-delivery { padding: 2px 8px; border-radius: var(--ds-radius-control); font-size: 12px; background: var(--ds-color-brand-subtle); color: var(--ds-color-brand); white-space: nowrap; }
 .notice-delivery[data-state="Waiting"] { background: var(--ds-color-warning-subtle); color: var(--ds-color-warning); }
 .notice-delivery[data-state="Failed"] { background: var(--ds-color-warning-subtle); color: var(--ds-color-danger); font-weight: 600; }
+
+/* Required-field errors: red border on the box and a message under it. */
+input[aria-invalid="true"], select[aria-invalid="true"], textarea[aria-invalid="true"] { border-color: #c62828 !important; box-shadow: 0 0 0 3px rgb(198 40 40 / 14%); }
+.catalogue-select-control:has(> select[aria-invalid="true"]) > select { border-color: #c62828 !important; }
+.field-error { display: block; margin-top: 4px; color: #c62828; font-size: 0.78rem; font-weight: 500; }
