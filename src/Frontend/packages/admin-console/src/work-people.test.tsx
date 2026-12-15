@@ -169,7 +169,7 @@ describe("People", () => {
     const calls = backend()
     const { user } = renderInApp(<UserConsole Icon={Icon} />, signedIn)
 
-    await user.click(await screen.findByRole("button", { name: "Create user" }))
+    await user.click(await screen.findByRole("button", { name: "Add User" }))
     await user.type(await screen.findByLabelText("Name"), "Asha Rao")
     await user.selectOptions(screen.getByLabelText("Role"), "Operations")
     await user.type(screen.getByLabelText("Role ID"), "EMP-12")

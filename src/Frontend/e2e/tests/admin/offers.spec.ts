@@ -144,7 +144,7 @@ test("ADM-OFR-005 Remove promo code deletes it", async () => {
 
 test("ADM-OFR-006 A discounted range needs its e-catalogue, then saves with it", async () => {
   await open("ranges")
-  await page.getByRole("button", { name: "Add discounted range" }).click()
+  await page.getByRole("button", { name: "Add range" }).click()
   await page.getByLabel("Offer name").fill(rangeName)
   await page.getByLabel("Expiry Date").fill(nextYear)
   await page.getByLabel("Discount value").fill("15")

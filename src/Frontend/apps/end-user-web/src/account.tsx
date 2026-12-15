@@ -62,7 +62,7 @@ export function Account({ place }: { place: Place }) {
         <button type="button" className="space-feedback" onClick={() => customer.whenSignedIn(() => setFeedback(true))}><Icon name="MessageSquare" size={18} /> Feedback</button>
       </div>
       {customer.signedIn
-        ? <p><button type="button" className="text-link" onClick={() => void customer.signOut()}><Icon name="LogOut" size={16} /> Sign out</button></p>
+        ? <p><button type="button" className="btn-outline" onClick={() => void customer.signOut()}><Icon name="LogOut" size={16} /> Sign out</button></p>
         : <p><button type="button" className="text-link" onClick={customer.openSignIn}>Register or sign in</button> to continue with enquiries and orders.</p>}
     </section>
     {rating && customer.signedIn && <RatingSheet onClose={() => setRating(false)} />}
@@ -194,7 +194,7 @@ export function AccountDetails() {
       <div className="section-head" style={{ marginBottom: 12 }}><h2>Addresses</h2><button type="button" className="btn-outline" onClick={() => setEditing("new")}><Icon name="Plus" size={16} /> Add address</button></div>
       {profile.addresses.length ? profile.addresses.map(address => <div key={address.id} className="address-row">
         <p><strong>{address.label ?? address.recipientName}</strong>{address.isDefault && <> <span className="tag">Default</span></>}<br />{address.recipientName} · {address.recipientMobile}<br />{address.line}{address.city ? `, ${address.city}` : ""}{address.state ? `, ${address.state}` : ""} {address.pincode}</p>
-        <div className="stack"><button type="button" className="text-link" onClick={() => setEditing(address)}>Edit</button><button type="button" className="text-link" disabled={remove.isPending} onClick={() => void remove.mutateAsync(address.id).then(() => notify.success("Address removed."), caught => notify.error(caught))}>Remove</button></div>
+        <div className="stack"><button type="button" className="btn-outline" onClick={() => setEditing(address)}><Icon name="Pencil" size={16} /> Edit</button><button type="button" className="btn-outline" disabled={remove.isPending} onClick={() => void remove.mutateAsync(address.id).then(() => notify.success("Address removed."), caught => notify.error(caught))}><Icon name="Trash2" size={16} /> Remove</button></div>
       </div>) : <p>No address saved yet. Add one now or at checkout.</p>}
     </div>
     <div className="panel" style={{ maxWidth: 820, marginTop: 20 }}>

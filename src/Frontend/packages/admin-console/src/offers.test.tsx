@@ -169,7 +169,7 @@ describe("Discounted ranges", () => {
     const calls = backend()
     const { user } = renderInApp(<PromotionConsole kind="discounted-ranges" Icon={Icon} />, signedIn)
 
-    await user.click(await screen.findByRole("button", { name: "Add discounted range" }))
+    await user.click(await screen.findByRole("button", { name: "Add range" }))
     await user.type(screen.getByLabelText("Offer name"), "Festive 500")
     await chooseScope(user)
     await user.type(screen.getByLabelText("Discount value"), "20")

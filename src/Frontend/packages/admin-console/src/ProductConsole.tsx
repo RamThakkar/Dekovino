@@ -232,7 +232,7 @@ function ProductForm({ Icon, clientId, editing, busy, onSubmit, onError, onCance
     <label>Dimensions<input name="dimensions" maxLength={100} placeholder="Leave blank when unconfirmed" defaultValue={current?.dimensions ?? ""} /></label>
     <fieldset className="product-finishes"><legend>Finishes</legend>
       <div className={`product-finish-box${finishPickerOpen ? " open" : ""}`}>
-        <button type="button" className="product-finish-toggle" aria-expanded={finishPickerOpen} onClick={() => setFinishPickerOpen(value => !value)}>{finishes.length ? finishes.join(", ") : "Choose finishes"}</button>
+        <button type="button" className="product-finish-toggle" aria-expanded={finishPickerOpen} onClick={() => setFinishPickerOpen(value => !value)}><span>{finishes.length ? finishes.join(", ") : "Choose finishes"}</span><Icon name="ChevronDown" size={16} /></button>
         {finishPickerOpen && <div className="product-finish-options">{finishOptions.map(finish => <label key={finish}><input type="checkbox" checked={finishes.includes(finish)}
           onChange={event => setFinishes(list => event.target.checked ? [...list, finish] : list.filter(item => item !== finish))} /><span>{finish}{FINISH_CODES[finish] ? ` (${FINISH_CODES[finish]})` : ""}</span></label>)}</div>}
       </div></fieldset>

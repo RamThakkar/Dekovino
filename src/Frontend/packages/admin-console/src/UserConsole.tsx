@@ -69,7 +69,7 @@ export function UserConsole({ Icon }: { Icon: IconType }) {
   return <section className="shared-catalogue feedback-console">
     <Heading Icon={Icon} eyebrow="Admin / Users" title="User Management" description="Platform users, their role and the modules they can view, add to and edit."
       back={() => { if (editing) { setEditing(null); setError("") } else if (place.record) place.go(); else location.hash = "overview" }} backLabel={place.record || editing ? "Back to users" : "Back to dashboard"}
-      action={!editing && !place.record && canAdd ? <button type="button" className="catalogue-button" onClick={() => { setEditing("new"); setError("") }}><Icon name="Plus" size={18} />Create user</button> : undefined} />
+      action={!editing && !place.record && canAdd ? <button type="button" className="catalogue-button" onClick={() => { setEditing("new"); setError("") }}><Icon name="Plus" size={18} />Add User</button> : undefined} />
     {error && <p role="alert" className="catalogue-error">{error}</p>}
     {editing ? <QueryState query={options} label="the roles and modules">{choices => <UserForm Icon={Icon} editing={editing} choices={choices} busy={save.isPending}
         onSubmit={(event, matrix) => void submit(event, matrix)} onCancel={() => { setEditing(null); setError("") }} onEdit={() => setError("")} />}</QueryState>

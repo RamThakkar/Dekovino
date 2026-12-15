@@ -146,7 +146,7 @@ test("ADM-PPL-001 Designer access: add a designer with a work area, then revoke 
 
 test("ADM-PPL-002 User Management: create a user with module access", async () => {
   await open("users")
-  await page.getByRole("button", { name: "Create user" }).click()
+  await page.getByRole("button", { name: "Add User" }).click()
   await page.getByLabel("Name", { exact: true }).fill(`QA User ${run}`)
   await dropdown(/^Role/).selectOption({ label: "Employee" })
   await page.getByLabel("Role ID").fill(`QA-U-${run}`)
