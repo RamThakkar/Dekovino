@@ -25,7 +25,7 @@
     <!-- Core OpenTelemetry packages (released together); instrumentation packages version on their own. -->
     <OpenTelemetryVersion>1.15.3</OpenTelemetryVersion>
     <OpenTelemetryInstrumentationVersion>1.11.0</OpenTelemetryInstrumentationVersion>
-    <AwsSdkCoreVersion>4.0.0</AwsSdkCoreVersion>
+    <AwsSdkCoreVersion>4.1.100</AwsSdkCoreVersion>
   </PropertyGroup>
 
   <ItemGroup Label="EF Core (PostgreSQL)">
@@ -107,7 +107,7 @@
     <!-- GHSA-5crp-9r3c-p9vr (high), via Hangfire in the Worker. -->
     <PackageVersion Include="Newtonsoft.Json" Version="13.0.4" />
     <!-- GHSA-9cvc-h2w8-phrp (low), via every AWSSDK package. -->
-    <PackageVersion Include="AWSSDK.Core" Version="4.0.3.3" />
+    <PackageVersion Include="AWSSDK.Core" Version="4.1.100" />
   </ItemGroup>
 
 
