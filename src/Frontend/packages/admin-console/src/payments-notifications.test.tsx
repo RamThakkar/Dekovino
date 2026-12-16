@@ -79,7 +79,7 @@ describe("Payments & subscriptions", () => {
     const calls = backend()
     const { user } = renderInApp(<PaymentConsole Icon={Icon} />, signedIn)
 
-    await user.click(await screen.findByRole("tab", { name: "Tax invoices" }))
+    await user.click(await screen.findByRole("tab", { name: "Invoices" }))
     const table = await screen.findByRole("region", { name: "Tax invoices" })
     const row = within(table).getByText("DKV/26-27/000001").closest("tr")!
     expect(within(row).getByText("Joshi Interiors LLP")).toBeInTheDocument()
@@ -99,22 +99,45 @@ describe("Payments & subscriptions", () => {
     expect(await within(viewer).findByText("Pages of Tax invoice DKV/26-27/000001")).toBeInTheDocument()
   })
 
-  it("shows online payments with the total collected, and the order billing queue", async () => {
+  it("lists payments per order like the prototype: invoice, status filter and a link to the order", async () => {
+    const calls = backend()
+    const { user } = renderInApp(<PaymentConsole Icon={Icon} />, signedIn)
+
+    const table = await screen.findByRole("region", { name: "Payments" })
+    expect(within(table).getByText("ORD-0007")).toBeInTheDocument()
+    expect(within(table).getByText("Neha Joshi")).toBeInTheDocument()
+    for (const heading of ["Order / Customer", "Amount", "Payment status", "Invoice", "Order"]) expect(within(table).getAllByRole("columnheader", { name: new RegExp(`^${heading}`) }).length).toBeGreaterThan(0)
+    expect(within(table).getAllByText("Quote pending").length).toBeGreaterThan(0)
+    expect(await within(table).findByText("Not generated")).toBeInTheDocument()
+    await waitFor(() => expect(calls.some(call => call.startsWith("invoices") && call.includes(`relatedIds=${id(9)}`))).toBe(true))
+    expect(within(table).getByRole("button", { name: /^Open/ })).toBeInTheDocument()
+
+    const options = within(screen.getByLabelText("Status")).getAllByRole("option").map(option => option.textContent)
+    expect(options).toEqual(["All statuses", "Paid", "Awaiting payment", "Quote pending", "Due on delivery", "Failed", "Cancelled"])
+    await user.selectOptions(screen.getByLabelText("Status"), "Awaiting payment")
+    await waitFor(() => expect(calls).toContain("queue ?pageSize=12&pageNumber=1&filter=AwaitingPayment"))
+  })
+
+  it("keeps the gateway's online payments, with the total collected, as an extra tab", async () => {
     const calls = backend()
     const { user } = renderInApp(<PaymentConsole Icon={Icon} />, signedIn)
 
     const summary = await screen.findByLabelText("Payment summary")
     await waitFor(() => expect(within(summary).getByText("₹5,400")).toBeInTheDocument())
+    await user.click(screen.getByRole("tab", { name: "Online payments" }))
     const table = await screen.findByRole("region", { name: "Payments" })
     expect(within(table).getByText("PAY-0002")).toBeInTheDocument()
     expect(within(table).getByText(/The gateway reported a failed payment/)).toBeInTheDocument()
     await user.selectOptions(screen.getByLabelText("Status"), "Failed")
     await waitFor(() => expect(calls).toContain("payments ?pageSize=12&pageNumber=1&status=Failed"))
+  })
 
-    await user.click(screen.getByRole("tab", { name: "Order billing queue" }))
-    await user.selectOptions(await screen.findByLabelText("Show"), "Quotes pending")
-    expect(within(await screen.findByRole("region", { name: "Order billing queue" })).getByText("ORD-0007")).toBeInTheDocument()
-    await waitFor(() => expect(calls).toContain("queue ?pageSize=12&pageNumber=1&filter=QuotesPending"))
+  it("shows the subscriptions as a tab", async () => {
+    backend()
+    const { user } = renderInApp(<PaymentConsole Icon={Icon} />, signedIn)
+
+    await user.click(await screen.findByRole("tab", { name: "Subscriptions" }))
+    expect(await screen.findByRole("heading", { name: "Subscriptions" })).toBeInTheDocument()
   })
 })
 

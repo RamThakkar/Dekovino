@@ -238,16 +238,21 @@ test("ADM-PPL-005 Lists page through the server's rows and search as the user ty
   await expect(table.getByRole("row")).toHaveCount(10)
 })
 
-test("ADM-PAY-001 Payments lists the online payments the API returns, and the order billing queue", async () => {
+test("ADM-PAY-001 Payments lists the orders with their payment status and invoice, and the online payments", async () => {
   await open("payments")
+  const orders = page.getByRole("region", { name: "Payments", exact: true })
+  for (const heading of ["Order / Customer", "Amount", "Payment status", "Invoice"]) await expect(orders.getByRole("columnheader", { name: new RegExp(`^${heading}`) })).toBeVisible()
+  await page.getByLabel("Search payments").fill(made.orderCode)
+  await expect(orders).toContainText(made.orderCode)
+  await expect(orders.getByRole("button", { name: /^Open/ }).first()).toBeVisible()
+  const statuses = await page.getByLabel("Status").locator("option").allTextContents()
+  expect(statuses).toEqual(["All statuses", "Paid", "Awaiting payment", "Quote pending", "Due on delivery", "Failed", "Cancelled"])
+
+  await page.getByRole("tab", { name: "Online payments" }).click()
   const payments = await json<Paged<{ code: string }>>("/api/billing/payments?pageSize=100")
   const table = page.getByRole("region", { name: "Payments", exact: true })
   await expect(table).toContainText(`${payments.totalCount} ${payments.totalCount === 1 ? "record" : "records"}`)
   for (const item of payments.items.slice(0, 5)) await expect(table).toContainText(item.code)
-
-  await page.getByRole("tab", { name: "Order billing queue" }).click()
-  await page.getByLabel("Search orders").fill(made.orderCode)
-  await expect(page.getByRole("region", { name: "Order billing queue", exact: true })).toContainText(made.orderCode)
 })
 
 test("ADM-NTF-001 Notifications: log a request; the notice and its deliveries show", async () => {

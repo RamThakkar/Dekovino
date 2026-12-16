@@ -785,6 +785,21 @@ def _(t):
     t.check(isinstance(r.items, list), "a list", r.json)
 
 
+@S.case("The Payments table's status filters answer, and an order's invoice is found by its id", priority=P2, needs=("order_invoice",),
+        expected="Each status filter answers; DueOnDelivery, Failed and Cancelled are empty; relatedIds finds the order's invoice and a bad id finds none")
+def _(t):
+    for name in ("Paid", "AwaitingPayment", "QuotesPending", "DueOnDelivery", "Failed", "Cancelled"):
+        r = t.status(t.get(f"/api/billing/queue?filter={name}&pageSize=100", "admin"), 200)
+        t.check(isinstance(r.items, list), f"{name} is a list", r.json)
+        if name in ("DueOnDelivery", "Failed", "Cancelled"):
+            t.check(r.items == [], f"{name} matches no order yet", r.json)
+    i = t.ctx.order_invoice
+    r = t.status(t.get(f"/api/billing/invoices?relatedIds={i['relatedId']}&pageSize=100", "admin"), 200)
+    t.check([x["id"] for x in r.items] == [i["id"]], "the invoice of that order", r.json)
+    r = t.status(t.get("/api/billing/invoices?relatedIds=not-an-id&pageSize=100", "admin"), 200)
+    t.check(r.items == [], "a bad id finds nothing", r.json)
+
+
 # ====================================================================== Order console
 @S.case("Tax invoices: search, type, month and PDF", priority=P1, needs=("order_invoice",),
         expected="The invoice is found by number and by buyer; Business filter; this month lists it; a bad month is 400; the PDF downloads")

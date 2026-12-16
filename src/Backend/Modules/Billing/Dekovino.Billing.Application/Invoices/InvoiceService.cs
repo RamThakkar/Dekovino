@@ -46,7 +46,7 @@ public sealed record InvoicePreferencesDto(string? StateCode, string? CompanyNam
 /// <summary>A file to download.</summary>
 public sealed record InvoiceFile(byte[] Content, string ContentType, string FileName);
 
-public sealed record SearchInvoicesQuery(string? Search, InvoiceKind? Kind, string? Month, int PageNumber, int PageSize);
+public sealed record SearchInvoicesQuery(string? Search, InvoiceKind? Kind, string? Month, int PageNumber, int PageSize, IReadOnlyCollection<Guid>? RelatedIds = null);
 
 /// <summary>Moves the invoice number series of a financial year (inside the caller's transaction, so it stays gapless).</summary>
 public interface IInvoiceNumbers
@@ -113,8 +113,15 @@ internal sealed class CustomerPaidPaymentsSpec : Specification<Payment>
 
 internal sealed class SearchInvoicesSpec : Specification<Invoice>
 {
-    public SearchInvoicesSpec(string? search, InvoiceKind? kind, DateOnly? from, DateOnly? to, int pageNumber, int pageSize)
+    public SearchInvoicesSpec(string? search, InvoiceKind? kind, DateOnly? from, DateOnly? to, int pageNumber, int pageSize, IReadOnlyCollection<Guid>? relatedIds = null)
     {
+        if (relatedIds is not null)
+        {
+            // The invoices of these orders or purchases (the Payments table asks for its page of orders at once).
+            var related = relatedIds.ToList();
+            AddCriteria(i => related.Contains(i.RelatedId));
+        }
+
         if (kind is { } k)
         {
             AddCriteria(i => i.Kind == k);
@@ -329,7 +336,7 @@ public sealed partial class InvoiceService
         }
 
         var page = await _invoices.PageAsync(
-            new SearchInvoicesSpec(query.Search, query.Kind, from, to, query.PageNumber, query.PageSize), query.PageNumber, query.PageSize, cancellationToken)
+            new SearchInvoicesSpec(query.Search, query.Kind, from, to, query.PageNumber, query.PageSize, query.RelatedIds), query.PageNumber, query.PageSize, cancellationToken)
             .ConfigureAwait(false);
         return new PagedResult<InvoiceDto>(page.Items.Select(ToDto).ToList(), page.TotalCount, page.PageNumber, page.PageSize);
     }

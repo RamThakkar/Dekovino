@@ -115,6 +115,17 @@ internal sealed class SearchOrdersSpec : Specification<Order>
             case BillingFilter.PaymentActivity:
                 AddCriteria(o => o.Status >= OrderStatus.PaymentDone);
                 break;
+            case BillingFilter.Paid:
+                AddCriteria(o => o.Status >= OrderStatus.PaymentDone);
+                break;
+            case BillingFilter.AwaitingPayment:
+                AddCriteria(o => o.Total != null && o.Status == OrderStatus.Confirmed);
+                break;
+            case BillingFilter.DueOnDelivery:
+            case BillingFilter.Failed:
+            case BillingFilter.Cancelled:
+                AddCriteria(o => false);
+                break;
         }
     }
 
