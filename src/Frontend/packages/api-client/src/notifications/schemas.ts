@@ -150,6 +150,7 @@ export const pagedSystemEventsSchema = pagedSchema(systemEventSchema);
 export const activitySchema = z.object({
   id: z.number(), area: z.string(), userId: z.string(), action: z.string(), entity: z.string(), entityId: z.string().nullable(),
   occurredAtUtc: z.string(), changed: z.string().array(), correlationId: z.string().nullable(),
+  userName: z.string().nullable().optional(), userRole: z.string().nullable().optional(), userContact: z.string().nullable().optional(),
 });
 export type SystemActivity = z.infer<typeof activitySchema>;
 export const pagedActivitySchema = pagedSchema(activitySchema);

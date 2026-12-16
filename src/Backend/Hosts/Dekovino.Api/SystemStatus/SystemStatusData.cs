@@ -7,7 +7,7 @@ namespace Dekovino.Api.SystemStatus;
 public sealed record SystemEventDto(long Id, string Kind, string Severity, int? EventId, string Message, string? Source, DateTimeOffset OccurredAtUtc);
 
 /// <summary>One change made in the admin or portals: who, what, when, and which fields.</summary>
-public sealed record ActivityDto(long Id, string Area, string UserId, string Action, string Entity, string? EntityId, DateTimeOffset OccurredAtUtc, IReadOnlyList<string> Changed, string? CorrelationId);
+public sealed record ActivityDto(long Id, string Area, string UserId, string Action, string Entity, string? EntityId, DateTimeOffset OccurredAtUtc, IReadOnlyList<string> Changed, string? CorrelationId, string? UserName = null, string? UserRole = null, string? UserContact = null);
 
 public sealed record PageOf<T>(IReadOnlyList<T> Items, int TotalCount, int PageNumber, int PageSize)
 {
@@ -208,7 +208,47 @@ public sealed class SystemStatusData
                 reader.IsDBNull(5) ? null : reader.GetString(5), reader.GetFieldValue<DateTimeOffset>(6), changed, reader.IsDBNull(9) ? null : reader.GetString(9)));
         }
 
-        return new PageOf<ActivityDto>(items, total, pageNumber, pageSize);
+        return new PageOf<ActivityDto>(await WithPeopleAsync(items, cancellationToken).ConfigureAwait(false), total, pageNumber, pageSize);
+    }
+
+    /// <summary>Adds who each change was made by (name, role, email or mobile) so the log reads without looking up ids. Never fails the list: without a match the id is all there is.</summary>
+    private async Task<List<ActivityDto>> WithPeopleAsync(List<ActivityDto> items, CancellationToken cancellationToken)
+    {
+        var ids = items.Select(item => Guid.TryParse(item.UserId, out var id) ? id : (Guid?)null).Where(id => id is not null).Select(id => id!.Value).Distinct().ToArray();
+        if (ids.Length == 0)
+        {
+            return items;
+        }
+
+        try
+        {
+            var people = new Dictionary<string, (string? Name, string? Role, string? Contact)>(StringComparer.OrdinalIgnoreCase);
+            await using var lookup = new NpgsqlConnection(_platform);
+            await lookup.OpenAsync(cancellationToken).ConfigureAwait(false);
+            await using var command = lookup.CreateCommand();
+            command.CommandText = """
+                SELECT u."Id", u."FullName", u."Email", u."PhoneNumber", string_agg(r."Name", ', ' ORDER BY r."Name")
+                FROM identity."AspNetUsers" u
+                LEFT JOIN identity."AspNetUserRoles" ur ON ur."UserId" = u."Id"
+                LEFT JOIN identity."AspNetRoles" r ON r."Id" = ur."RoleId"
+                WHERE u."Id" = ANY(@ids)
+                GROUP BY u."Id", u."FullName", u."Email", u."PhoneNumber"
+                """;
+            command.Parameters.Add(new NpgsqlParameter("ids", NpgsqlTypes.NpgsqlDbType.Array | NpgsqlTypes.NpgsqlDbType.Uuid) { Value = ids });
+            await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+            while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+            {
+                var email = reader.IsDBNull(2) ? null : reader.GetString(2);
+                var phone = reader.IsDBNull(3) ? null : reader.GetString(3);
+                people[reader.GetGuid(0).ToString()] = (reader.IsDBNull(1) ? null : reader.GetString(1), reader.IsDBNull(4) ? null : reader.GetString(4), email ?? phone);
+            }
+
+            return items.Select(item => people.TryGetValue(item.UserId, out var person) ? item with { UserName = person.Name, UserRole = person.Role, UserContact = person.Contact } : item).ToList();
+        }
+        catch (Exception exception) when (exception is NpgsqlException or InvalidOperationException)
+        {
+            return items;
+        }
     }
 
     /// <summary>The worker's job storage: alive (heartbeat), counts by state and the latest failures. Never throws; says why when unavailable.</summary>
