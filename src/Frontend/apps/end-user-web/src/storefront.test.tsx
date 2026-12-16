@@ -211,6 +211,23 @@ describe("Customer storefront", () => {
     expect(screen.queryByRole("navigation", { name: "Listing pagination" })).not.toBeInTheDocument()
   })
 
+  it("labels the thumbnails and marks the full sheet one only when a full sheet picture exists", async () => {
+    backend()
+    server.use(http.get(`${api}/api/store/products/:id`, ({ params }) => HttpResponse.json({ product: params.id === walnut.id ? { ...walnut, fullSheetUrl: `${api}/api/files/public/walnut-sheet.jpg` } : product, description: "x", catalogue: null, related: [] })))
+    const withSheet = open(`#product/${walnut.id}`)
+    expect(await screen.findByText("Full sheet")).toBeInTheDocument()
+    expect(screen.getByText("Close-up")).toBeInTheDocument()
+    await withSheet.user.click(screen.getByRole("button", { name: "Open full sheet picture" }))
+    expect(await screen.findByRole("dialog")).toBeInTheDocument()
+  })
+
+  it("shows no full sheet label when the product has no full sheet picture", async () => {
+    backend()
+    open(`#product/${product.id}`)
+    expect(await screen.findByText("Close-up")).toBeInTheDocument()
+    expect(screen.queryByText("Full sheet")).not.toBeInTheDocument()
+  })
+
   it("asks a guest to sign in with a mobile code, then adds the design to the cart", async () => {
     const calls = backend()
     const { user } = open(`#product/${product.id}`)

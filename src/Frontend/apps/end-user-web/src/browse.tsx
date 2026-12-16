@@ -466,9 +466,9 @@ export function ProductPage({ place }: { place: Place }) {
       <div className="pdp-media">
         <button type="button" className="pdp-image-button" aria-label={`Zoom ${product.name}`} onClick={() => setZoom(true)}><img src={image} alt={`${product.name} · ${product.designCode}`} /><span className="pdp-zoom-cue"><Icon name="ZoomIn" size={18} /> Click to zoom</span></button>
         <div className="pdp-thumbnails" aria-label="Design views">
-          <button className="pdp-thumb" type="button" aria-label="Full sheet view" aria-pressed={view === "full"} onClick={() => setView("full")}><img src={product.imageUrl} alt="" /></button>
-          <button className="pdp-thumb" type="button" aria-label="Close-up view" aria-pressed={view === "detail"} onClick={() => setView("detail")}><img src={product.thumbnailUrl} alt="" /></button>
-          {product.fullSheetUrl && <button className="pdp-thumb" type="button" aria-label="Open full sheet picture" aria-haspopup="dialog" onClick={() => setFullSheet(true)}><img src={product.fullSheetUrl} alt="" /></button>}
+          <div className="pdp-thumb-item"><button className="pdp-thumb" type="button" aria-label="Full sheet view" aria-pressed={view === "full"} onClick={() => setView("full")}><img src={product.imageUrl} alt="" /></button><span className="pdp-thumb-caption">Sample</span></div>
+          <div className="pdp-thumb-item"><button className="pdp-thumb" type="button" aria-label="Close-up view" aria-pressed={view === "detail"} onClick={() => setView("detail")}><img src={product.thumbnailUrl} alt="" /></button><span className="pdp-thumb-caption">Close-up</span></div>
+          {product.fullSheetUrl && <div className="pdp-thumb-item"><button className="pdp-thumb pdp-thumb-sheet" type="button" aria-label="Open full sheet picture" aria-haspopup="dialog" title="View the full sheet" onClick={() => setFullSheet(true)}><img src={product.fullSheetUrl} alt="" /><span className="pdp-thumb-badge" aria-hidden="true"><Icon name="ZoomIn" size={14} /></span></button><span className="pdp-thumb-caption">Full sheet</span></div>}
         </div>
         <p className="pdp-media-note">Colour, scale and finish should be checked with a physical sample.</p>
       </div>
