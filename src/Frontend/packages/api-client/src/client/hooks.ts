@@ -2,13 +2,13 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { LIVE_NOTICE_REFRESH } from '../notifications/hooks';
 import { overviewKeys } from '../overview/hooks';
 import type { ClientPortalApi } from './api';
-import type { ClientEnquiriesParams, ClientListParams, ClientOrdersParams, OrderStatus } from './schemas';
+import type { ClientDealersParams, ClientEnquiriesParams, ClientListParams, ClientOrdersParams, OrderStatus } from './schemas';
 
 export const clientKeys = {
   all: ['client'] as const,
   profile: () => [...clientKeys.all, 'profile'] as const,
   brands: (p: ClientListParams) => [...clientKeys.all, 'brands', p] as const,
-  dealers: (p: ClientListParams) => [...clientKeys.all, 'dealers', p] as const,
+  dealers: (p: ClientDealersParams) => [...clientKeys.all, 'dealers', p] as const,
   dealer: (id: string) => [...clientKeys.all, 'dealer', id] as const,
   enquiries: (p: ClientEnquiriesParams) => [...clientKeys.all, 'enquiries', p] as const,
   enquiry: (id: string) => [...clientKeys.all, 'enquiry', id] as const,
@@ -21,7 +21,7 @@ export const clientKeys = {
 export const useClientProfile = (api: ClientPortalApi) => useQuery({ queryKey: clientKeys.profile(), queryFn: () => api.profile() });
 export const useClientBrands = (api: ClientPortalApi, p: ClientListParams = {}) =>
   useQuery({ queryKey: clientKeys.brands(p), queryFn: () => api.brands(p) });
-export const useClientDealers = (api: ClientPortalApi, p: ClientListParams = {}) =>
+export const useClientDealers = (api: ClientPortalApi, p: ClientDealersParams = {}) =>
   useQuery({ queryKey: clientKeys.dealers(p), queryFn: () => api.dealers(p), placeholderData: (prev) => prev });
 export const useClientDealer = (api: ClientPortalApi, id: string | undefined) =>
   useQuery({ queryKey: clientKeys.dealer(id ?? ''), queryFn: () => api.dealer(id ?? ''), enabled: !!id });
