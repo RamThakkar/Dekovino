@@ -993,6 +993,8 @@ def _(t):
     t.check("password" not in str(setup).lower() or "missing" in str(setup).lower() or "saved" in str(setup).lower(), "setup carries no secret value")
     act = t.status(t.get("/api/system/activity?pageSize=5", "admin"), 200)
     t.check(all({"action", "entity", "occurredAtUtc", "changed"} <= set(a) for a in act.items), "activity rows have their fields", act.json)
+    named = [a for a in act.items if a.get("userId") not in (None, "system")]
+    t.check(not named or any(a.get("userName") or a.get("userContact") for a in named), "activity says who made a change (name or email), not only an id", act.json)
     t.status(t.get("/api/system/activity?action=Updated&entity=Client", "admin"), 200)
     t.check({"items", "totalCount", "pageNumber", "pageSize", "totalPages"} <= set(act.json), "activity uses the standard paging fields", act.json)
     for path in ("security-events", "client-errors", "alerts"):

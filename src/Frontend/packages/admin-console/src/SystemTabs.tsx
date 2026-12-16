@@ -99,7 +99,7 @@ export function ActivityTab({ Icon }: { Icon: IconType }) {
     <QueryState query={activity} label="the activity log">{page => <>
       {page.items.length ? <table className="feedback-table" aria-label="Activity"><thead><tr><th scope="col">When</th><th scope="col">Change</th><th scope="col">What</th><th scope="col">Fields</th><th scope="col">By</th></tr></thead>
         <tbody>{page.items.map(item => <tr key={item.id}><td>{when(item.occurredAtUtc)}</td><td>{item.action}</td><td>{item.entity}{item.entityId ? ` · ${item.entityId.slice(0, 8)}` : ""}</td>
-          <td>{item.changed.length ? item.changed.join(", ") : "—"}</td><td title={item.userId}>{item.userId === "system" ? "The platform" : item.userId.slice(0, 8)}</td></tr>)}</tbody></table>
+          <td>{item.changed.length ? item.changed.join(", ") : "—"}</td><td title={item.userId}>{item.userId === "system" ? "The platform" : item.userName || item.userContact ? <><strong>{item.userName ?? item.userContact}</strong>{item.userName && item.userContact && <small className="table-sub"> {item.userContact}</small>}{item.userRole && <small className="table-sub"> {item.userRole}</small>}</> : item.userId.slice(0, 8)}</td></tr>)}</tbody></table>
         : <p className="split-empty">No changes match these filters.</p>}
       <ListPager list={listPage} total={page.totalCount} label="changes" busy={activity.isPlaceholderData} />
     </>}</QueryState>

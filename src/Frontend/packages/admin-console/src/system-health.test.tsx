@@ -27,7 +27,7 @@ function backend(options: { permissions: string[]; overdue?: number; health?: "H
       { group: "Email", name: "Email provider", state: "Warning", detail: "Emails are only written to the log, not sent." },
       { group: "Safety", name: "Fixed customer sign-in code", state: "Ok", detail: "Off." }])),
     http.post(`${api}/api/system/test-email`, () => { calls.push("test-email"); return HttpResponse.json({ willSendEmail: true, message: "Queued. Check the admin contact mailbox.", noticeId: id(60) }) }),
-    http.get(`${api}/api/system/activity`, () => HttpResponse.json(paged([{ id: 9, area: "dekovino-api", userId: "01a2654f-d23f-7bf2-a9d3-573269ed2c4f", action: "Updated", entity: "Client", entityId: id(3), occurredAtUtc: "2026-11-01T09:10:00Z", changed: ["Email", "Phone"], correlationId: null }]))),
+    http.get(`${api}/api/system/activity`, () => HttpResponse.json(paged([{ id: 9, area: "dekovino-api", userId: "01a2654f-d23f-7bf2-a9d3-573269ed2c4f", action: "Updated", entity: "Client", entityId: id(3), occurredAtUtc: "2026-11-01T09:10:00Z", changed: ["Email", "Phone"], correlationId: null, userName: "Asha Patel", userRole: "Super Administrator", userContact: "asha@example.com" }]))),
     http.get(`${api}/api/system/security-events`, () => HttpResponse.json(paged([{ id: 2, kind: "Security", severity: "Warning", eventId: 1002, message: "Sign-in failed (bad_password) for user x.", source: null, occurredAtUtc: "2026-11-01T09:05:00Z" }]))),
     http.get(`${api}/api/system/client-errors`, () => HttpResponse.json(paged([]))),
     http.get(`${api}/api/auth/me`, () => HttpResponse.json(fixtures.user({ permissions: options.permissions }))),
@@ -120,6 +120,8 @@ describe("System health", () => {
     const { user } = renderInApp(<SystemHealthConsole Icon={Icon} />, signedIn)
     await user.click(await screen.findByRole("tab", { name: "Activity log" }))
     expect(await screen.findByText("Email, Phone")).toBeInTheDocument()
+    expect(screen.getByText("Asha Patel")).toBeInTheDocument()
+    expect(screen.getByText("Super Administrator")).toBeInTheDocument()
     await user.click(screen.getByRole("tab", { name: "Security" }))
     expect(await screen.findByText("Sign-in failed (bad_password) for user x.")).toBeInTheDocument()
     await user.click(screen.getByRole("tab", { name: "Browser errors" }))
