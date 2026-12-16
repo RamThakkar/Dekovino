@@ -77,6 +77,17 @@ describe('sign-in gate', () => {
     expect(calls.login).toEqual([{ email: 'admin@dekovino.local', password: 'right-password' }]);
   });
 
+  it('lets people show and hide the password they type', () => {
+    backend();
+    renderInApp(<Workspace />, { signIn });
+    const box = screen.getByLabelText('Password');
+    expect(box).toHaveAttribute('type', 'password');
+    fireEvent.click(screen.getByRole('button', { name: 'Show password' }));
+    expect(box).toHaveAttribute('type', 'text');
+    fireEvent.click(screen.getByRole('button', { name: 'Hide password' }));
+    expect(box).toHaveAttribute('type', 'password');
+  });
+
   it('says the email or password is wrong without saying which', async () => {
     backend();
     const { user } = renderInApp(<Workspace />, { signIn });

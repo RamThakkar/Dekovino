@@ -1,4 +1,4 @@
-import { useState, type ComponentType, type FormEvent, type ReactNode } from 'react';
+import { useState, type ComponentType, type FormEvent, type InputHTMLAttributes, type ReactNode } from 'react';
 import { ApiError } from '@dekovino/api-client';
 import { describeError, fieldError, type ErrorDescription } from '../errors/describeError';
 import { ErrorPage } from '../errors/ErrorPage';
@@ -27,6 +27,32 @@ function Card({ options, heading, children }: { options: SessionScreenOptions; h
         {children}
       </section>
     </main>
+  );
+}
+
+/** A password box with a Show / Hide button (the eye), so people can check what they typed. */
+function PasswordField({ label, ...props }: { label: string } & Omit<InputHTMLAttributes<HTMLInputElement>, 'type'>): ReactNode {
+  const [shown, setShown] = useState(false);
+  return (
+    <span className="dk-password">
+      <input {...props} type={shown ? 'text' : 'password'} />
+      <button type="button" aria-label={`${shown ? 'Hide' : 'Show'} ${label}`} aria-pressed={shown} onClick={() => setShown(!shown)}>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          {shown ? (
+            <>
+              <path d="M9.9 4.2A10.6 10.6 0 0 1 12 4c6.5 0 10 8 10 8a17.9 17.9 0 0 1-2.2 3.2M6.6 6.6A17.7 17.7 0 0 0 2 12s3.5 8 10 8a10.4 10.4 0 0 0 5.4-1.6" />
+              <path d="M9.9 9.9a3 3 0 0 0 4.2 4.2" />
+              <path d="m2 2 20 20" />
+            </>
+          ) : (
+            <>
+              <path d="M2 12s3.5-8 10-8 10 8 10 8-3.5 8-10 8S2 12 2 12Z" />
+              <circle cx="12" cy="12" r="3" />
+            </>
+          )}
+        </svg>
+      </button>
+    </span>
   );
 }
 
@@ -132,8 +158,8 @@ export function SignInPage({ options }: { options: SessionScreenOptions }): Reac
         </label>
         <label>
           Password
-          <input
-            type="password"
+          <PasswordField
+            label="password"
             name="password"
             autoComplete="current-password"
             required
@@ -192,15 +218,15 @@ export function ChangePasswordPage({ options }: { options: SessionScreenOptions 
       <form className="dk-session-form" onSubmit={(event) => void submit(event)} noValidate>
         <label>
           Current password
-          <input type="password" name="current" autoComplete="current-password" maxLength={128} onChange={() => setError(undefined)} />
+          <PasswordField label="password" name="current" autoComplete="current-password" maxLength={128} onChange={() => setError(undefined)} />
         </label>
         <label>
           New password
-          <input type="password" name="next" autoComplete="new-password" maxLength={128} onChange={() => setError(undefined)} />
+          <PasswordField label="password" name="next" autoComplete="new-password" maxLength={128} onChange={() => setError(undefined)} />
         </label>
         <label>
           Confirm the new password
-          <input type="password" name="confirm" autoComplete="new-password" maxLength={128} onChange={() => setError(undefined)} />
+          <PasswordField label="password" name="confirm" autoComplete="new-password" maxLength={128} onChange={() => setError(undefined)} />
         </label>
         <ErrorText error={error} />
         <button type="submit" disabled={busy}>
