@@ -207,14 +207,19 @@ function SignInSheet({ pin, onPin, onClose, onSignedIn }: { pin: string; onPin: 
   }
 
   const title = step === "code" ? "Enter the code" : "Register or sign in"
-  const registerFields = <>
-    <div className="auth-fields">
+  // Register: mobile and name on the first row, pincode and email on the second, then the address (no scrolling).
+  const pinField = (
       <div className="form-field"><label htmlFor="auth-pin">Address pincode</label><input id="auth-pin" name="pin" required aria-invalid={problems.pincode ? true : undefined} aria-describedby={problems.pincode ? "auth-pin-error" : undefined} data-digits="pincode" inputMode="numeric" autoComplete="postal-code" maxLength={6} value={details.pincode} onChange={set("pincode")} />{problems.pincode && <small id="auth-pin-error" className="field-error" role="alert">{problems.pincode}</small>}</div>
+  )
+  const nameField = (
       <div className="form-field"><label htmlFor="auth-name">Name</label><input id="auth-name" name="name" required aria-invalid={problems.name ? true : undefined} aria-describedby={problems.name ? "auth-name-error" : undefined} autoComplete="name" maxLength={200} value={details.name} onChange={set("name")} />{problems.name && <small id="auth-name-error" className="field-error" role="alert">{problems.name}</small>}</div>
+  )
+  const emailField = (
       <div className="form-field"><label htmlFor="auth-email">Email (optional)</label><input id="auth-email" name="email" type="email" aria-invalid={problems.email ? true : undefined} autoComplete="email" maxLength={256} value={details.email} onChange={set("email")} />{problems.email && <small className="field-error" role="alert">{problems.email}</small>}</div>
-    </div>
+  )
+  const addressField = (
     <div className="form-field"><label htmlFor="auth-address">Address (optional)</label><textarea id="auth-address" name="address" autoComplete="street-address" maxLength={300} value={details.address} onChange={set("address")} /></div>
-  </>
+  )
   const terms = <>
     <label className="choice-row"><input type="checkbox" name="terms" aria-invalid={problems.terms ? true : undefined} onChange={() => setProblems(current => ({ ...current, terms: undefined }))} /><span>I accept the <a className="text-link" href="#help" target="_blank" rel="noopener noreferrer">terms</a></span></label>
     {problems.terms && <small className="field-error" role="alert">{problems.terms}</small>}
@@ -229,8 +234,8 @@ function SignInSheet({ pin, onPin, onClose, onSignedIn }: { pin: string; onPin: 
       </div>
       <p className="auth-intro">{tab === "signin" ? "Welcome back. Enter your mobile number and we'll send a code." : "Register with your mobile number and pincode. Your current page and selections stay right here."}</p>
       {tab === "signin" ? mobileField : <>
-        <div className="auth-fields">{mobileField}</div>
-        {registerFields}
+        <div className="auth-fields">{mobileField}{nameField}{pinField}{emailField}</div>
+        {addressField}
         {terms}
       </>}
       <FormError message={error} />

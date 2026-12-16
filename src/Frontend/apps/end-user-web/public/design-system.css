@@ -181,3 +181,5 @@ body .select-control>select:not([multiple]){background-image:none!important}
 .auth-actions .auth-guest{margin-top:0}
 .auth-switch{margin:14px 0 0;text-align:center;font-size:13px}
 @media(max-width:600px){.auth-actions{grid-template-columns:1fr}}
+.auth-sheet .auth-form .form-field{margin-bottom:12px}
+.auth-sheet .auth-tabs{margin-bottom:12px}
