@@ -20,4 +20,5 @@ public static class CustomersErrors
     public const string CodeLimit = "customers.code_limit";
     public const string CodeNotSent = "customers.code_not_sent";
     public const string TermsRequired = "customers.terms_required";
+    public const string NotRegistered = "customers.not_registered";
 }

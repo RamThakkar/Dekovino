@@ -16,7 +16,9 @@ const enc = encodeURIComponent;
 /** The customer's own account and purchases. Sign-in is by a code sent to the mobile number. */
 export function createCustomerApi(http: HttpClient) {
   return {
-    requestCode: async (mobile: string): Promise<CodeSent> => codeSentSchema.parse(await http.post<unknown>('/api/customer/auth/code', { mobile })),
+    /** `signInOnly`: the Sign in tab; a number that is not registered gets an error instead of a code. */
+    requestCode: async (mobile: string, signInOnly = false): Promise<CodeSent> =>
+      codeSentSchema.parse(await http.post<unknown>('/api/customer/auth/code', signInOnly ? { mobile, signInOnly } : { mobile })),
     verifyCode: async (mobile: string, code: string, acceptTerms: boolean): Promise<CustomerSignIn> =>
       customerSignInSchema.parse(await http.post<unknown>('/api/customer/auth/verify', { mobile, code, acceptTerms })),
 

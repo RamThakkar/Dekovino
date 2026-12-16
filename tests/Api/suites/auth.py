@@ -185,6 +185,19 @@ def _(t):
     t.check(r.field("isNewCustomer") is False, "the existing customer is found, not a new one made", r.json)
 
 
+@S.case("Sign in only: a number that is not registered gets an error and no code", kind=NEGATIVE, priority=P1,
+        requirement="End user: Sign in tab", expected="400 customers.not_registered (no code is sent)")
+def _(t):
+    r = t.status(t.post("/api/customer/auth/code", body={"mobile": data.mobile("+9195"), "signInOnly": True}), 400)
+    t.check(r.field("errorCode") == "customers.not_registered", "the error names the reason", r.json)
+
+
+@S.case("Sign in only: a registered number gets its code", priority=P1, needs=("customer_mobile",),
+        requirement="End user: Sign in tab", expected="200")
+def _(t):
+    t.status(t.post("/api/customer/auth/code", body={"mobile": t.ctx.customer_mobile, "signInOnly": True}), 200)
+
+
 @S.case("The customer token carries only customer permissions", kind=SECURITY, priority=P1, needs=("tokens",),
         expected="/me lists the Customer role and EndUser.* permissions, no SuperAdmin.* ones")
 def _(t):

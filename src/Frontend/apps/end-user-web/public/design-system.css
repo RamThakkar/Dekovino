@@ -173,3 +173,11 @@ body .select-control>select:not([multiple]){background-image:none!important}
 @keyframes ds-feedback-in{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:translateY(0)}}
 .date-control-lucide>button{right:0;width:var(--control-size);height:var(--control-size)}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+
+.auth-tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;margin-bottom:16px;border:1px solid var(--line);border-radius:999px;background:var(--sand,transparent)}
+.auth-tabs button{min-height:40px;border:0;border-radius:999px;background:transparent;color:inherit;font:inherit;font-weight:600;cursor:pointer;opacity:.75}
+.auth-tabs button[aria-selected=true]{background:var(--green);color:#fff;opacity:1}
+.auth-actions{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:8px}
+.auth-actions .auth-guest{margin-top:0}
+.auth-switch{margin:14px 0 0;text-align:center;font-size:13px}
+@media(max-width:600px){.auth-actions{grid-template-columns:1fr}}
