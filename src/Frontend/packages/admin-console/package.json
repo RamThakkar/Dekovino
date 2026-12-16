@@ -18,7 +18,7 @@
     "@dekovino/api-client": "workspace:*",
     "@dekovino/app-shell": "workspace:*",
     "@dekovino/portal-kit": "workspace:*",
-    "@tanstack/react-query": "5.108.4"
+    "@tanstack/react-query": "5.108.7"
   },
   "peerDependencies": {
     "react": "^19.0.0",
