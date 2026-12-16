@@ -131,12 +131,18 @@ def _(t):
 
 
 @S.case("Answer and close a customer enquiry", priority=P1, needs=("tokens",),
-        expected="A short answer gets 400; a full answer 200; closing 200")
+        expected="Marking in review 200 (twice, same result); a short answer gets 400; a full answer 200; closing 200")
 def _(t):
     r = t.status(t.get("/api/client/enquiries?status=AwaitingClient", "alpha"), 200)
     t.check(r.items, "an enquiry is waiting", r.json)
     eid = r.items[0]["id"]
     t.status(t.get(f"/api/client/enquiries/{eid}", "alpha"), 200)
+    v = t.status(t.post(f"/api/client/enquiries/{eid}/review", "alpha"), 200)
+    t.check(v.field("status") == "InReview", "the enquiry is now In review", v.json)
+    v = t.status(t.post(f"/api/client/enquiries/{eid}/review", "alpha"), 200)
+    t.check(v.field("status") == "InReview", "marking it again changes nothing", v.json)
+    r = t.status(t.get("/api/client/enquiries?status=InReview", "alpha"), 200)
+    t.check(any(x["id"] == eid for x in r.items), "it is listed under In review", r.json)
     t.status(t.post(f"/api/client/enquiries/{eid}/reply", "alpha", {"answer": "Too short"}), 400)
     t.status(t.post(f"/api/client/enquiries/{eid}/reply", "alpha",
                     {"answer": "Yes, this finish suits kitchen shutters; keep 300 mm from the hob."}), 200)

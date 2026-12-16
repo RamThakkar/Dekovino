@@ -6,7 +6,7 @@ import { SelectControl } from "@dekovino/portal-kit/SelectControl"
 import { useState, type FormEvent } from "react"
 import { Boundary, DetailShell, Empty, Facts, PageHead, RecordList, Status, go, when } from "./ui"
 
-const statusLabels: Record<EnquiryStatus, string> = { AwaitingClient: "Awaiting your reply", Answered: "Answered", Closed: "Closed" }
+const statusLabels: Record<EnquiryStatus, string> = { AwaitingClient: "New", InReview: "In review", Answered: "Answered", Closed: "Closed" }
 // The API requires answers of Engagement:MinAnswerLength characters (20); checked here for a quick answer.
 const MIN_ANSWER = 20
 
@@ -15,7 +15,7 @@ function EnquiryDetail({ id }: { id: string }) {
   const notify = useNotify()
   const { user } = useSession()
   const query = useClientEnquiry(api.client, id)
-  const { replyEnquiry, closeEnquiry } = useClientActions(api.client)
+  const { replyEnquiry, reviewEnquiry, closeEnquiry } = useClientActions(api.client)
   const [error, setError] = useTransient("", 10000)
   const canEdit = !!user?.permissions.includes("Client.Enquiries.Edit")
 
@@ -35,10 +35,11 @@ function EnquiryDetail({ id }: { id: string }) {
     }
     const closed = enquiry.status === "Closed"
     return <DetailShell onBack={() => go("enquiries")} title={enquiry.productName ?? enquiry.subject} id={enquiry.code}>
-      <div className="detail-title"><div><p className="eyebrow">{enquiry.subject}</p><h2>Customer question</h2></div><Status warning={enquiry.status === "AwaitingClient"}>{statusLabels[enquiry.status]}</Status></div>
+      <div className="detail-title"><div><p className="eyebrow">{enquiry.subject}</p><h2>Customer question</h2></div><Status warning={enquiry.status === "AwaitingClient" || enquiry.status === "InReview"}>{statusLabels[enquiry.status]}</Status></div>
       <div className="question"><LocalIcon name="MessageCircleQuestion" size={20} /><blockquote>{enquiry.question}</blockquote></div>
       <Facts values={[["Customer", enquiry.customerName], ["Mobile", enquiry.customerMobile ?? "Not shared"], ["Received", when(enquiry.raisedAtUtc)], ["Product", enquiry.productName ?? "Not linked"], ["Enquiry", enquiry.code], ["Answered", when(enquiry.answeredAtUtc)]]} />
       {enquiry.answer && <div className="saved-answer"><strong>Your answer</strong><p>{enquiry.answer}</p></div>}
+      {canEdit && enquiry.status === "AwaitingClient" && <div className="action-row"><div><strong>Looking into this?</strong><p>Mark it In review so your team knows it has been picked up.</p></div><button className="button quiet" disabled={reviewEnquiry.isPending} onClick={() => void reviewEnquiry.mutateAsync(enquiry.id).then(() => notify.success(`${enquiry.code} is now In review.`))}>Mark in review</button></div>}
       {!closed && canEdit && <form className="response-form" noValidate onSubmit={event => void reply(event)}>
         <div><label htmlFor="answer">{enquiry.answer ? "Update the answer" : "Answer"}</label><textarea id="answer" name="answer" rows={5} maxLength={4000} placeholder="Give a specific product answer and any next step." required /></div>
         {error && <p className="form-error" role="alert">{error}</p>}

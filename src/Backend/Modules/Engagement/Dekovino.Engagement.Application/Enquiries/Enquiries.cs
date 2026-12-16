@@ -137,7 +137,7 @@ internal sealed class AwaitingEnquiriesSpec : Specification<Enquiry>
 {
     public AwaitingEnquiriesSpec(int take = 0)
     {
-        AddCriteria(e => e.Status == EnquiryStatus.AwaitingClient);
+        AddCriteria(e => e.Status == EnquiryStatus.AwaitingClient || e.Status == EnquiryStatus.InReview);
         AddOrderBy(e => e.RaisedAtUtc);
         AddOrderBy(e => e.Id);
         ApplyNoTracking();
@@ -296,6 +296,14 @@ public sealed class EnquiryService
                 cancellationToken).ConfigureAwait(false);
         }
 
+        return await GetAsync(id, cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<EnquiryDto> MarkInReviewAsync(Guid id, CancellationToken cancellationToken = default)
+    {
+        var enquiry = await LoadAsync(id, cancellationToken).ConfigureAwait(false);
+        enquiry.MarkInReview();
+        await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return await GetAsync(id, cancellationToken).ConfigureAwait(false);
     }
 
