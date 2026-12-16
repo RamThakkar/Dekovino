@@ -15,7 +15,12 @@ using Microsoft.Extensions.Options;
 namespace Dekovino.Customers.Application.Auth;
 
 /// <summary>Step 1 of sign-in or registration: send a code to this mobile number.</summary>
-public sealed record RequestCodeRequest(string Mobile);
+/// <summary>
+/// Step 1: the mobile number. <see cref="SignInOnly"/> (the storefront's Sign in tab) sends no code
+/// to a number that is not registered: the answer is 400 <c>customers.not_registered</c> instead.
+/// Left out (the default), a code is sent to any valid number, as before.
+/// </summary>
+public sealed record RequestCodeRequest(string Mobile, bool SignInOnly = false);
 
 /// <summary>The code was sent; another can be asked for after <see cref="ResendAfterSeconds"/>.</summary>
 public sealed record CodeSentDto(string Mobile, DateTimeOffset ExpiresAtUtc, int ResendAfterSeconds);
@@ -139,6 +144,12 @@ public sealed partial class CustomerAuthService
         ArgumentNullException.ThrowIfNull(request);
         var mobile = PhoneNumber.Normalize(request.Mobile);
         var now = _clock.UtcNow;
+
+        if (request.SignInOnly
+            && await _customers.FirstOrDefaultAsync(new CustomerByMobileSpec(mobile), cancellationToken).ConfigureAwait(false) is null)
+        {
+            throw new BadRequestException("This mobile number is not registered. Please register first.", CustomersErrors.NotRegistered);
+        }
 
         var latest = await _challenges.FirstOrDefaultAsync(new LatestChallengeSpec(mobile), cancellationToken).ConfigureAwait(false);
         if (latest is not null && now - latest.SentAtUtc < TimeSpan.FromSeconds(Otp.ResendSeconds))

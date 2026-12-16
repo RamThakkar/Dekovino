@@ -55,7 +55,7 @@ test("CUS-UI-001 A guest sees the storefront and every product category", async 
   const categories = (await (await admin.get("/api/store/categories")).json()) as { name: string }[]
   await page.goto("./")
   // The first home visit offers to register (the approved design); the guest carries on.
-  await page.getByRole("dialog", { name: "Register or continue as guest" }).getByRole("button", { name: "Continue as Guest" }).click()
+  await page.getByRole("dialog", { name: "Register or sign in" }).getByRole("button", { name: "Continue as Guest" }).click()
   await expect(page.getByRole("heading", { name: "Explore Products" })).toBeVisible()
   await page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: "Explore Products" }).click()
   const directory = page.locator(".category-directory")
@@ -68,7 +68,8 @@ test("CUS-UI-002 A guest opens a design and signs in with a mobile code to add i
   // The design's own button (related designs below have their own).
   await page.locator(".pdp-purchase").getByRole("button", { name: "Add to cart" }).click()
 
-  const sheet = page.getByRole("dialog", { name: "Register or continue as guest" })
+  const sheet = page.getByRole("dialog", { name: "Register or sign in" })
+  await sheet.getByRole("tab", { name: "Register" }).click()
   await sheet.getByLabel("Mobile number").fill(mobile)
   await sheet.getByLabel("Address pincode").fill(pincode)
   await sheet.getByLabel("Name", { exact: true }).fill(name)
@@ -206,6 +207,24 @@ test("CUS-UI-007 Sign out returns to guest browsing", async () => {
   await expect(page.getByText("Signed out.")).toBeVisible()
   await page.evaluate(() => { location.hash = "orders" })
   await expect(page.getByRole("button", { name: "Register or sign in" }).first()).toBeVisible()
+})
+
+test("CUS-UI-011 A returning customer signs in with the number and code only; an unregistered number gets an error", async () => {
+  await page.evaluate(() => { location.hash = "home" })
+  const sheet = page.getByRole("dialog", { name: "Register or sign in" })
+  if (!(await sheet.isVisible())) await page.getByRole("button", { name: "Register or sign in" }).first().click()
+  // Sign in is the tab it opens on.
+  await expect(sheet.getByRole("tab", { name: "Sign in" })).toHaveAttribute("aria-selected", "true")
+  await sheet.getByLabel("Mobile number").fill(`97${run}00`)
+  await sheet.getByRole("button", { name: /^Send code/ }).click()
+  await expect(sheet.getByRole("alert")).toContainText("not registered")
+  await sheet.getByLabel("Mobile number").fill(mobile)
+  await sheet.getByRole("button", { name: /^Send code/ }).click()
+  const code = page.getByRole("dialog", { name: "Enter the code" })
+  await code.getByLabel("Code").fill("123456")
+  await code.getByRole("button", { name: /^Continue/ }).click()
+  await expect(page.getByText("Welcome back.")).toBeVisible()
+  await expect(page.getByLabel("Account menu")).toBeVisible()
 })
 
 test("CUS-UI-008 The API logged no unexpected errors", async () => {

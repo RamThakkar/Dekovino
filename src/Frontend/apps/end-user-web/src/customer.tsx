@@ -1,4 +1,4 @@
-import { useCart, useCustomerMutation, useCustomerProfile, useWishlist, type CustomerProfile } from "@dekovino/api-client"
+import { ApiError, useCart, useCustomerMutation, useCustomerProfile, useWishlist, type CustomerProfile, type CustomerSignIn } from "@dekovino/api-client"
 import { fieldError, formError, isEmail, isPincode, useApi, useNotify, useSession, useTransient } from "@dekovino/app-shell"
 import { createContext, use, useCallback, useMemo, useState, type FormEvent, type ReactNode } from "react"
 import { FormError, go, Icon, Sheet } from "./ui"
@@ -98,26 +98,27 @@ export function CustomerProvider({ children }: { children: ReactNode }) {
 }
 
 /**
- * Sign-in by mobile code: the number, then the 6-digit code (a new number accepts the terms),
- * then the name when the profile isn't complete yet.
+ * "Register or sign in": two tabs, Sign in first. Sign in asks only for the mobile number and
+ * the code, and never changes what is saved. Register collects mobile, pincode, name, email and
+ * address once. A number that is already registered is only signed in (nothing is overwritten,
+ * no address is added). Sign in with a number that is not registered is told so (no code is sent).
+ * "Continue as Guest" closes it; the page and selections stay where they were.
  */
-/**
- * "Register or continue as guest" (the approved design): mobile, pincode, name, email and
- * address in one form, then the code sent to the mobile signs the customer in and saves the
- * details. "Continue as Guest" closes it; the page and selections stay where they were.
- */
+type AuthTab = "signin" | "register"
+type Details = { mobile: string; pincode: string; name: string; email: string; address: string }
 function SignInSheet({ pin, onPin, onClose, onSignedIn }: { pin: string; onPin: (pin: string) => void; onClose: () => void; onSignedIn: () => void }) {
   const api = useApi()
   const notify = useNotify()
   const { signInWithTokens } = useSession()
-  const [step, setStep] = useState<"register" | "code">("register")
-  const [details, setDetails] = useState({ mobile: "", pincode: pin, name: "", email: "", address: "" })
+  const [tab, setTab] = useState<AuthTab>("signin")
+  const [step, setStep] = useState<"form" | "code">("form")
+  const [details, setDetails] = useState<Details>({ mobile: "", pincode: pin, name: "", email: "", address: "" })
   const [sentTo, setSentTo] = useState("")
   const [error, setError] = useTransient("", 10000)
   const [busy, setBusy] = useState(false)
   // Mobile, pincode and name are mandatory: an empty or wrong one is outlined in red with its message.
   const [problems, setProblems] = useState<Partial<Record<"mobile" | "pincode" | "name" | "email" | "terms", string>>>({})
-  const set = (field: keyof typeof details) => (event: { target: { value: string } }) => {
+  const set = (field: keyof Details) => (event: { target: { value: string } }) => {
     setDetails(current => ({ ...current, [field]: event.target.value }))
     setProblems(current => ({ ...current, [field]: undefined }))
   }
@@ -129,29 +130,54 @@ function SignInSheet({ pin, onPin, onClose, onSignedIn }: { pin: string; onPin: 
     setBusy(false)
   }
 
-  function register(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    const form = new FormData(event.currentTarget)
+  function choose(next: AuthTab) { setTab(next); setProblems({}); setError("") }
+
+  /** Checks the boxes the current step needs; returns true when they are fine (else outlines them). */
+  function check(form: FormData, needs: { mobile: boolean; rest: boolean; terms: boolean }): boolean {
     const found: typeof problems = {}
-    if (!details.mobile.trim()) found.mobile = "Mobile number is required."
-    else if (!/^[6-9]\d{9}$/.test(digits)) found.mobile = "Enter your 10-digit mobile number."
-    if (!details.pincode.trim()) found.pincode = "Address pincode is required."
-    else if (!isPincode(details.pincode.trim())) found.pincode = "Enter the 6-digit pincode of your address."
-    if (!details.name.trim()) found.name = "Name is required."
-    if (details.email.trim() && !isEmail(details.email.trim())) found.email = "Enter a valid email, or leave it empty."
-    if (form.get("terms") !== "on") found.terms = "Accept the terms to register."
+    if (needs.mobile) {
+      if (!details.mobile.trim()) found.mobile = "Mobile number is required."
+      else if (!/^[6-9]\d{9}$/.test(digits)) found.mobile = "Enter your 10-digit mobile number."
+    }
+    if (needs.rest) {
+      if (!details.pincode.trim()) found.pincode = "Address pincode is required."
+      else if (!isPincode(details.pincode.trim())) found.pincode = "Enter the 6-digit pincode of your address."
+      if (!details.name.trim()) found.name = "Name is required."
+      if (details.email.trim() && !isEmail(details.email.trim())) found.email = "Enter a valid email, or leave it empty."
+    }
+    if (needs.terms && form.get("terms") !== "on") found.terms = "Accept the terms to register."
     setProblems(found)
     if (Object.keys(found).length) {
       setError("")
       const first = (["mobile", "pincode", "name", "email", "terms"] as const).find(key => found[key])
       document.querySelector<HTMLElement>(first === "pincode" ? "#auth-pin" : first === "terms" ? "[name=terms]" : `#auth-${first}`)?.focus()
-      return
+      return false
     }
+    return true
+  }
+
+  function sendCode(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!check(new FormData(event.currentTarget), { mobile: true, rest: tab === "register", terms: tab === "register" })) return
     void run(async () => {
-      const sent = await api.customer.requestCode(`+91${digits}`)
+      const sent = await api.customer.requestCode(`+91${digits}`, tab === "signin")
       setSentTo(sent.mobile)
       setStep("code")
     })
+  }
+
+  /** Saves the name, email and (optional) address, once, for a customer who has none yet. */
+  async function saveDetails() {
+    const name = details.name.trim(), pincode = details.pincode.trim(), address = details.address.trim()
+    onPin(pincode)
+    await api.customer.updateProfile(name, details.email.trim() || null)
+    if (address) {
+      // The delivery address is a convenience: a problem saving it doesn't undo the sign-in.
+      await api.customer.addAddress({ label: null, recipientName: name, recipientMobile: digits, line: address, city: null, state: null, pincode, isDefault: true })
+        .catch(() => notify.info("Signed in. Add your address in Account details."))
+    }
+    notify.success(`Welcome, ${name}. Continue where you left off.`)
+    onSignedIn()
   }
 
   function verify(event: FormEvent<HTMLFormElement>) {
@@ -159,43 +185,67 @@ function SignInSheet({ pin, onPin, onClose, onSignedIn }: { pin: string; onPin: 
     const code = String(new FormData(event.currentTarget).get("code") ?? "").trim()
     if (!/^\d{4,10}$/.test(code)) { setError("Enter the code from the message."); return }
     void run(async () => {
-      const tokens = await api.customer.verifyCode(sentTo, code, true)
-      signInWithTokens(tokens)
-      const name = details.name.trim(), pincode = details.pincode.trim(), address = details.address.trim()
-      onPin(pincode)
-      await api.customer.updateProfile(name, details.email.trim() || null)
-      if (address) {
-        // The delivery address is a convenience: a problem saving it doesn't undo the sign-in.
-        await api.customer.addAddress({ label: null, recipientName: name, recipientMobile: digits, line: address, city: null, state: null, pincode, isDefault: true })
-          .catch(() => notify.info("Signed in. Add your address in Account details."))
+      let tokens: CustomerSignIn
+      try {
+        // Register accepts the terms; Sign in does not, so a number that turns out to be new is refused.
+        tokens = await api.customer.verifyCode(sentTo, code, tab === "register")
+      } catch (caught) {
+        if (tab === "signin" && caught instanceof ApiError && caught.errorCode === "customers.terms_required") {
+          setStep("form"); setError("This mobile number is not registered. Please register first."); return
+        }
+        throw caught
       }
-      notify.success(`Welcome, ${name}. Continue where you left off.`)
+      signInWithTokens(tokens)
+      if (tab === "register" && (tokens.isNewCustomer || !tokens.profileComplete)) {
+        await saveDetails()
+        return
+      }
+      // Already registered: just signed in. What is saved (name, pincode, email, addresses) stays as it is.
+      notify.success(tab === "register" ? "This number is already registered, so you are signed in. Your saved details were kept." : "Welcome back. Continue where you left off.")
       onSignedIn()
     })
   }
 
-  return <Sheet title={step === "register" ? "Register or continue as guest" : "Enter the code"} className="auth-sheet" onClose={onClose}>
-    {step === "register" && <form className="form auth-form" noValidate onSubmit={register}>
-      <p className="auth-intro">Register with your mobile number and pincode. Your current page and selections stay right here.</p>
-      <div className="auth-fields">
-        <div className="form-field"><label htmlFor="auth-mobile">Mobile number</label><input id="auth-mobile" name="mobile" required aria-invalid={problems.mobile ? true : undefined} aria-describedby={problems.mobile ? "auth-mobile-error" : undefined} type="tel" inputMode="numeric" data-digits="mobile" autoComplete="tel-national" value={details.mobile} onChange={set("mobile")} />{problems.mobile && <small id="auth-mobile-error" className="field-error" role="alert">{problems.mobile}</small>}</div>
-        <div className="form-field"><label htmlFor="auth-pin">Address pincode</label><input id="auth-pin" name="pin" required aria-invalid={problems.pincode ? true : undefined} aria-describedby={problems.pincode ? "auth-pin-error" : undefined} data-digits="pincode" inputMode="numeric" autoComplete="postal-code" maxLength={6} value={details.pincode} onChange={set("pincode")} />{problems.pincode && <small id="auth-pin-error" className="field-error" role="alert">{problems.pincode}</small>}</div>
-        <div className="form-field"><label htmlFor="auth-name">Name</label><input id="auth-name" name="name" required aria-invalid={problems.name ? true : undefined} aria-describedby={problems.name ? "auth-name-error" : undefined} autoComplete="name" maxLength={200} value={details.name} onChange={set("name")} />{problems.name && <small id="auth-name-error" className="field-error" role="alert">{problems.name}</small>}</div>
-        <div className="form-field"><label htmlFor="auth-email">Email (optional)</label><input id="auth-email" name="email" type="email" aria-invalid={problems.email ? true : undefined} autoComplete="email" maxLength={256} value={details.email} onChange={set("email")} />{problems.email && <small className="field-error" role="alert">{problems.email}</small>}</div>
+  const title = step === "code" ? "Enter the code" : "Register or sign in"
+  const registerFields = <>
+    <div className="auth-fields">
+      <div className="form-field"><label htmlFor="auth-pin">Address pincode</label><input id="auth-pin" name="pin" required aria-invalid={problems.pincode ? true : undefined} aria-describedby={problems.pincode ? "auth-pin-error" : undefined} data-digits="pincode" inputMode="numeric" autoComplete="postal-code" maxLength={6} value={details.pincode} onChange={set("pincode")} />{problems.pincode && <small id="auth-pin-error" className="field-error" role="alert">{problems.pincode}</small>}</div>
+      <div className="form-field"><label htmlFor="auth-name">Name</label><input id="auth-name" name="name" required aria-invalid={problems.name ? true : undefined} aria-describedby={problems.name ? "auth-name-error" : undefined} autoComplete="name" maxLength={200} value={details.name} onChange={set("name")} />{problems.name && <small id="auth-name-error" className="field-error" role="alert">{problems.name}</small>}</div>
+      <div className="form-field"><label htmlFor="auth-email">Email (optional)</label><input id="auth-email" name="email" type="email" aria-invalid={problems.email ? true : undefined} autoComplete="email" maxLength={256} value={details.email} onChange={set("email")} />{problems.email && <small className="field-error" role="alert">{problems.email}</small>}</div>
+    </div>
+    <div className="form-field"><label htmlFor="auth-address">Address (optional)</label><textarea id="auth-address" name="address" autoComplete="street-address" maxLength={300} value={details.address} onChange={set("address")} /></div>
+  </>
+  const terms = <>
+    <label className="choice-row"><input type="checkbox" name="terms" aria-invalid={problems.terms ? true : undefined} onChange={() => setProblems(current => ({ ...current, terms: undefined }))} /><span>I accept the <a className="text-link" href="#help" target="_blank" rel="noopener noreferrer">terms</a></span></label>
+    {problems.terms && <small className="field-error" role="alert">{problems.terms}</small>}
+  </>
+  const mobileField = <div className="form-field"><label htmlFor="auth-mobile">Mobile number</label><input id="auth-mobile" name="mobile" required aria-invalid={problems.mobile ? true : undefined} aria-describedby={problems.mobile ? "auth-mobile-error" : undefined} type="tel" inputMode="numeric" data-digits="mobile" autoComplete="tel-national" placeholder="10-digit mobile" value={details.mobile} onChange={set("mobile")} />{problems.mobile && <small id="auth-mobile-error" className="field-error" role="alert">{problems.mobile}</small>}</div>
+
+  return <Sheet title={title} className="auth-sheet" onClose={onClose}>
+    {step === "form" && <form className="form auth-form" noValidate onSubmit={sendCode}>
+      <div className="auth-tabs" role="tablist" aria-label="Register or sign in">
+        <button type="button" role="tab" id="auth-tab-register" aria-selected={tab === "register"} onClick={() => choose("register")}>Register</button>
+        <button type="button" role="tab" id="auth-tab-signin" aria-selected={tab === "signin"} onClick={() => choose("signin")}>Sign in</button>
       </div>
-      <div className="form-field"><label htmlFor="auth-address">Address (optional)</label><textarea id="auth-address" name="address" autoComplete="street-address" maxLength={300} value={details.address} onChange={set("address")} /></div>
-      <label className="choice-row"><input type="checkbox" name="terms" aria-invalid={problems.terms ? true : undefined} onChange={() => setProblems(current => ({ ...current, terms: undefined }))} /><span>I accept the <a className="text-link" href="#help" target="_blank" rel="noopener noreferrer">terms</a></span></label>
-      {problems.terms && <small className="field-error" role="alert">{problems.terms}</small>}
+      <p className="auth-intro">{tab === "signin" ? "Welcome back. Enter your mobile number and we'll send a code." : "Register with your mobile number and pincode. Your current page and selections stay right here."}</p>
+      {tab === "signin" ? mobileField : <>
+        <div className="auth-fields">{mobileField}</div>
+        {registerFields}
+        {terms}
+      </>}
       <FormError message={error} />
-      <button className="btn auth-submit" type="submit" disabled={busy}>{busy ? "Sending the code…" : "Register"} <Icon name="ArrowRight" /></button>
-      <button className="btn-outline auth-guest" type="button" onClick={onClose}>Continue as Guest</button>
+      <div className="auth-actions">
+        <button className="btn auth-submit" type="submit" disabled={busy}>{busy ? "Sending the code…" : tab === "signin" ? "Send code" : "Register"} <Icon name="ArrowRight" /></button>
+        <button className="btn-outline auth-guest" type="button" onClick={onClose}>Continue as Guest</button>
+      </div>
+      <p className="auth-switch">{tab === "signin" ? <>New here? <a className="text-link" href="#register" onClick={event => { event.preventDefault(); choose("register") }}>Register</a></> : <>Already registered? <a className="text-link" href="#signin" onClick={event => { event.preventDefault(); choose("signin") }}>Sign in</a></>}</p>
     </form>}
     {step === "code" && <form className="form auth-form" noValidate onSubmit={verify}>
-      <p className="auth-intro">We sent a code to <strong>{sentTo}</strong>. Enter it to finish registering.</p>
+      <p className="auth-intro">We sent a code to <strong>{sentTo}</strong>. Enter it to {tab === "signin" ? "sign in" : "finish registering"}.</p>
       <div className="form-field"><label htmlFor="auth-code">Code</label><input id="auth-code" name="code" inputMode="numeric" autoComplete="one-time-code" maxLength={10} /></div>
       <FormError message={error} />
       <button className="btn auth-submit" type="submit" disabled={busy}>{busy ? "Checking…" : "Continue"} <Icon name="ArrowRight" /></button>
-      <button className="btn-outline auth-guest" type="button" disabled={busy} onClick={() => { setStep("register"); setError("") }}>Change the details or send a new code</button>
+      <button className="btn-outline auth-guest" type="button" disabled={busy} onClick={() => { setStep("form"); setError("") }}>Change the number or send a new code</button>
     </form>}
   </Sheet>
 }

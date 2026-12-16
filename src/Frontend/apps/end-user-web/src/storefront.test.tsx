@@ -236,7 +236,12 @@ describe("Customer storefront", () => {
     await user.click(screen.getByRole("button", { name: "Increase quantity" }))
     await user.click(screen.getByRole("button", { name: /Add to cart/ }))
 
-    const sheet = await screen.findByRole("dialog", { name: "Register or continue as guest" })
+    const sheet = await screen.findByRole("dialog", { name: "Register or sign in" })
+    server.use(http.post(`${api}/api/customer/auth/verify`, async ({ request }) => {
+      calls.push(`verify ${JSON.stringify(await request.json())}`)
+      return HttpResponse.json({ ...fixtures.tokens(), isNewCustomer: true, profileComplete: false, termsVersion: "2026-01" })
+    }))
+    await user.click(within(sheet).getByRole("tab", { name: "Register" }))
     await user.type(within(sheet).getByLabelText("Mobile number"), "98200 11001")
     await user.clear(within(sheet).getByLabelText("Address pincode"))
     await user.type(within(sheet).getByLabelText("Address pincode"), "380009")
@@ -255,6 +260,58 @@ describe("Customer storefront", () => {
     expect(calls).toContain(`profile ${JSON.stringify({ name: "Asha Patel", email: null })}`)
     expect(calls).toContain(`address ${JSON.stringify({ label: null, recipientName: "Asha Patel", recipientMobile: "9820011001", line: "12 MG Road, Ahmedabad", city: null, state: null, pincode: "380009", isDefault: true })}`)
     expect(await screen.findByLabelText("Cart with 2 items")).toBeInTheDocument()
+  })
+
+  async function openSignIn(calls: string[]) {
+    const { user } = open(`#product/${product.id}`)
+    await user.click(await screen.findByRole("button", { name: /Add to cart/ }))
+    const sheet = await screen.findByRole("dialog", { name: "Register or sign in" })
+    return { user, sheet, calls }
+  }
+
+  it("signs a registered customer in with the mobile number and code only, keeping the saved details", async () => {
+    const calls = backend()
+    const { user, sheet } = await openSignIn(calls)
+    await user.type(within(sheet).getByLabelText("Mobile number"), "98200 11001")
+    await user.click(within(sheet).getByRole("button", { name: /^Send code/ }))
+    await user.type(await screen.findByLabelText("Code"), "123456")
+    await user.click(screen.getByRole("button", { name: /^Continue/ }))
+    await waitFor(() => expect(calls).toContain(`verify ${JSON.stringify({ mobile: "+919820011001", code: "123456", acceptTerms: false })}`))
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
+    expect(calls.filter(call => call.startsWith("profile ") || call.startsWith("address "))).toEqual([])
+  })
+
+  it("registering with a number that is already registered signs in and saves nothing", async () => {
+    const calls = backend()
+    const { user, sheet } = await openSignIn(calls)
+    await user.click(within(sheet).getByRole("tab", { name: "Register" }))
+    await user.type(within(sheet).getByLabelText("Mobile number"), "98200 11001")
+    await user.clear(within(sheet).getByLabelText("Address pincode"))
+    await user.type(within(sheet).getByLabelText("Address pincode"), "110001")
+    await user.type(within(sheet).getByLabelText("Name"), "Someone Else")
+    await user.type(within(sheet).getByLabelText("Address (optional)"), "Another road")
+    await user.click(within(sheet).getByRole("checkbox", { name: /terms/ }))
+    await user.click(within(sheet).getByRole("button", { name: /^Register/ }))
+    await user.type(await screen.findByLabelText("Code"), "123456")
+    await user.click(screen.getByRole("button", { name: /^Continue/ }))
+    expect(await screen.findByText(/already registered, so you are signed in/)).toBeInTheDocument()
+    expect(calls.filter(call => call.startsWith("profile ") || call.startsWith("address "))).toEqual([])
+  })
+
+  it("Sign in with a number that is not registered shows an error and sends no code", async () => {
+    const calls = backend()
+    server.use(http.post(`${api}/api/customer/auth/code`, async ({ request }) => {
+      calls.push(`code ${JSON.stringify(await request.json())}`)
+      return HttpResponse.json({ title: "Bad Request", status: 400, detail: "This mobile number is not registered. Please register first.", errorCode: "customers.not_registered" }, { status: 400, headers: { "content-type": "application/problem+json" } })
+    }))
+    const { user, sheet } = await openSignIn(calls)
+    await user.type(within(sheet).getByLabelText("Mobile number"), "98200 11002")
+    await user.click(within(sheet).getByRole("button", { name: /^Send code/ }))
+    expect(await within(sheet).findByRole("alert")).toHaveTextContent("not registered")
+    expect(calls).toContain(`code ${JSON.stringify({ mobile: "+919820011002", signInOnly: true })}`)
+    expect(calls.filter(call => call.startsWith("verify ") || call.startsWith("profile ") || call.startsWith("address "))).toEqual([])
+    await user.click(within(sheet).getByRole("link", { name: "Register" }))
+    expect(within(sheet).getByRole("tab", { name: "Register" })).toHaveAttribute("aria-selected", "true")
   })
 
   it("places the cart as an order to the saved address", async () => {
@@ -291,8 +348,11 @@ describe("Customer storefront", () => {
     backend()
     sessionStorage.removeItem("dk2-welcome-seen")
     const { user } = open("#home")
-    const sheet = await screen.findByRole("dialog", { name: "Register or continue as guest" })
-    expect(within(sheet).getByLabelText("Address pincode")).toBeInTheDocument()
+    const sheet = await screen.findByRole("dialog", { name: "Register or sign in" })
+    // Sign in is the tab it opens on: only the mobile number, no name or pincode to overwrite.
+    expect(within(sheet).getByRole("tab", { name: "Sign in" })).toHaveAttribute("aria-selected", "true")
+    expect(within(sheet).getByLabelText("Mobile number")).toBeInTheDocument()
+    expect(within(sheet).queryByLabelText("Address pincode")).not.toBeInTheDocument()
     await user.click(within(sheet).getByRole("button", { name: "Continue as Guest" }))
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
     expect(sessionStorage.getItem("dk2-welcome-seen")).toBe("1")
