@@ -54,7 +54,6 @@ export function OrderConsole({ Icon, area = "Admin" }: { Icon: IconType; area?: 
     <SplitLayout>
       <SplitList label="Orders" title={title} count={orders.data?.totalCount} noun={["order", "orders"]} filters={<>
         <label>{watch ? "Search order watch" : "Search orders"}<input {...listPage.searchProps} placeholder={watch ? "Search order watch" : "Search by name or ID"} /></label>
-        <label>Search orders<input {...listPage.searchProps} placeholder="Search by name or ID" /></label>
         <label>Status<SelectControl Icon={Icon} value={status} onChange={event => setStatus(event.target.value)}><option value="">All statuses</option><option value="awaiting-dealer">Awaiting Dealer</option><option value="awaiting-client">Awaiting Client</option><option value="overdue">Overdue (running late)</option>{statuses.map(value => <option key={value} value={value}>{statusLabel(value)}</option>)}</SelectControl></label>
       </>}>
         <QueryState query={orders} label="the orders">{page => <>
