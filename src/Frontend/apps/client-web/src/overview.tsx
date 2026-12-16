@@ -11,6 +11,18 @@ const metricLinks: Record<string, { icon: string; section: Section }> = {
   "direct-orders-to-confirm": { icon: "PackageCheck", section: "direct-orders" },
 }
 
+// The tiles carry the names used in the approved design.
+const metricLabels: Record<string, string> = {
+  "dealers-pending-activation": "Dealer activations",
+  "enquiries-awaiting-reply": "Open enquiries",
+  "dealer-orders-overdue": "Overdue orders",
+}
+
+function greeting() {
+  const hour = Number(new Intl.DateTimeFormat("en-IN", { hour: "numeric", hour12: false, timeZone: "Asia/Kolkata" }).format(new Date())) % 24
+  return hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening"
+}
+
 function openAttention(item: AttentionItem) {
   if (item.kind === "enquiry") go("enquiries", item.id)
   // The order page shows the right actions for its route (dealer or direct).
@@ -28,13 +40,13 @@ export function Overview() {
   const today = new Intl.DateTimeFormat("en-IN", { weekday: "long", day: "numeric", month: "long", timeZone: "Asia/Kolkata" }).format(new Date())
 
   return <>
-    <header className="page-heading"><div><p className="eyebrow">{today}</p><h1>{first ? `Welcome, ${first}.` : "Welcome."}</h1><p>Keep assigned brand conversations and fulfilment moving.</p></div></header>
+    <header className="page-heading"><div><p className="eyebrow">{today}</p><h1>{first ? `${greeting()}, ${first}.` : `${greeting()}.`}</h1><p>Keep assigned brand conversations and fulfilment moving.</p></div></header>
     <QueryState query={overview} label="the overview">{data => {
       const open = data.metrics.reduce((sum, metric) => sum + metric.value, 0)
       const next = data.attention[0]
       return <>
         <section className="priority"><div><p className="eyebrow">Company action queue</p><h2>{open ? `${open} ${open === 1 ? "record needs" : "records need"} a representative` : "Your company queue is clear"}</h2><p>{next ? `${next.code}: ${next.reason}.` : "New assigned work will appear here."}</p>{next && <button className="button inverse" onClick={() => openAttention(next)}>Open {next.code}<LocalIcon name="ArrowRight" size={17} /></button>}</div><div className="queue-number"><strong>{String(open).padStart(2, "0")}</strong><span>open<br />actions</span></div></section>
-        <section className="metric-grid">{data.metrics.map(metric => { const link = metricLinks[metric.key]; return <button key={metric.key} data-metric={metric.key} disabled={!link} onClick={() => link && go(link.section)}><LocalIcon name={link?.icon ?? "LayoutDashboard"} size={20} /><strong>{metric.value}</strong><span>{metric.label}</span></button> })}</section>
+        <section className="metric-grid">{data.metrics.map(metric => { const link = metricLinks[metric.key]; return <button key={metric.key} data-metric={metric.key} disabled={!link} onClick={() => link && go(link.section)}><LocalIcon name={link?.icon ?? "LayoutDashboard"} size={20} /><strong>{metric.value}</strong><span>{metricLabels[metric.key] ?? metric.label}</span></button> })}</section>
       </>
     }}</QueryState>
     <div className="dashboard-grid">

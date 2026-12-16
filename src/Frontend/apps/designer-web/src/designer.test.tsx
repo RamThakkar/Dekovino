@@ -157,7 +157,7 @@ describe("Work desk", () => {
         metrics: [
           { key: "my-open-design-requests", label: "Open requests", value: 1 },
           { key: "my-designs-ready-to-return", label: "Ready to return", value: 1 },
-          { key: "orders-overdue", label: "Overdue follow-ups", value: 4 },
+          { key: "orders-overdue", label: "Overdue orders", value: 4 },
         ],
         attention: [],
       })),

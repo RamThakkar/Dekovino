@@ -13,12 +13,15 @@ const metricLinks: Record<string, { icon: string; module: ModuleId }> = {
   "orders-overdue": { icon: "BellRing", module: "orders" },
 }
 
+// The work desk names this count the way the approved design does.
+const metricLabels: Record<string, string> = { "orders-overdue": "Overdue follow-ups" }
+
 function Metric({ metric, go }: { metric: OverviewMetric; go: (id: ModuleId) => void }) {
   const { user } = useSession()
   const link = metricLinks[metric.key]
   const target = link && can(user, link.module) ? link.module : undefined
   return <button data-metric={metric.key} disabled={!target} onClick={() => target && go(target)}>
-    <LocalIcon name={link?.icon ?? "LayoutDashboard"} size={21} /><span><small>{metric.label}</small><strong>{metric.value}</strong></span>
+    <LocalIcon name={link?.icon ?? "LayoutDashboard"} size={21} /><span><small>{metricLabels[metric.key] ?? metric.label}</small><strong>{metric.value}</strong></span>
   </button>
 }
 
