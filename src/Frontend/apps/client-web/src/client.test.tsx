@@ -139,6 +139,23 @@ describe("Enquiries", () => {
   })
 })
 
+describe("Enquiry statuses", () => {
+  it("shows New, then In review once the client marks it, with the prototype's status filter", async () => {
+    let current = enquiry()
+    server.use(
+      http.get(`${api}/api/auth/me`, () => HttpResponse.json(company)),
+      http.get(`${api}/api/client/enquiries/:id`, () => HttpResponse.json(current)),
+      http.post(`${api}/api/client/enquiries/:id/review`, () => { current = { ...current, status: "InReview" }; return HttpResponse.json(current) }),
+    )
+    const { user } = renderInApp(<Enquiries selected={id(30)} />, signedIn())
+    expect(await screen.findByText("New")).toBeInTheDocument()
+    await user.click(screen.getByRole("button", { name: "Mark in review" }))
+    expect(await screen.findByText("ENQ-0007 is now In review.")).toBeInTheDocument()
+    expect(await screen.findByText("In review")).toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: "Mark in review" })).not.toBeInTheDocument()
+  })
+})
+
 describe("Dealers", () => {
   it("lists the company's dealers and reminds one who hasn't activated", async () => {
     const dealer = { id: id(40), code: "DLR-0001", clientId: id(1), name: "Mahesh Décor Hub", mobile: "+919820011001", email: null, referenceCode: null,

@@ -6,7 +6,7 @@ import { can } from "./permissions"
 import { AccessRestricted, formatDate, Heading, InputError, ListPager, useHashPlace, useRun, words, type IconType } from "./shared"
 import { InfoList, Pill, RecordRows, SplitDetail, SplitLayout, SplitList, SplitPlaceholder } from "./split"
 
-const statuses: EnquiryStatus[] = ["AwaitingClient", "Answered", "Closed"]
+const statuses: EnquiryStatus[] = ["AwaitingClient", "InReview", "Answered", "Closed"]
 const statusLabel = (status: EnquiryStatus) => (status === "AwaitingClient" ? "Awaiting Client" : words(status))
 
 /**

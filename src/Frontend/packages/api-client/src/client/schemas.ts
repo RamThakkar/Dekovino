@@ -76,7 +76,7 @@ export const clientDealerDetailSchema = clientDealerSchema.extend({
 });
 export type ClientDealerDetail = z.infer<typeof clientDealerDetailSchema>;
 
-export const enquiryStatusSchema = z.enum(['AwaitingClient', 'Answered', 'Closed']);
+export const enquiryStatusSchema = z.enum(['AwaitingClient', 'InReview', 'Answered', 'Closed']);
 export type EnquiryStatus = z.infer<typeof enquiryStatusSchema>;
 
 /** EnquiryDto. */

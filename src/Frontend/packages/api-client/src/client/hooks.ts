@@ -56,6 +56,7 @@ export function useClientActions(api: ClientPortalApi) {
   return {
     remindDealer: useMutation({ mutationFn: (id: string) => api.remindDealer(id), onSuccess }),
     replyEnquiry: useMutation({ mutationFn: ({ id, answer }: { id: string; answer: string }) => api.replyEnquiry(id, answer), onSuccess }),
+    reviewEnquiry: useMutation({ mutationFn: (id: string) => api.reviewEnquiry(id), onSuccess }),
     closeEnquiry: useMutation({ mutationFn: (id: string) => api.closeEnquiry(id), onSuccess }),
     remindOrderDealer: useMutation({ mutationFn: (id: string) => api.remindOrderDealer(id), onSuccess }),
     confirmDirectOrder: useMutation({

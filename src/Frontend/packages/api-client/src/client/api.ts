@@ -54,6 +54,9 @@ export function createClientPortalApi(http: HttpClient) {
     async replyEnquiry(id: string, answer: string): Promise<Enquiry> {
       return enquirySchema.parse(await http.post<unknown>(path('/api/client/enquiries', id, '/reply'), { answer }));
     },
+    async reviewEnquiry(id: string): Promise<Enquiry> {
+      return enquirySchema.parse(await http.post<unknown>(path('/api/client/enquiries', id, '/review')));
+    },
     async closeEnquiry(id: string): Promise<Enquiry> {
       return enquirySchema.parse(await http.post<unknown>(path('/api/client/enquiries', id, '/close')));
     },

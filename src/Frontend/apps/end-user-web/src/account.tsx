@@ -14,7 +14,7 @@ import { useRoomLookup } from "./my-rooms"
 import { readVisuals } from "./rooms"
 import { day, Empty, FormError, go, Icon, LoadError, Loading, money, Sheet, Title, usePagedRows, type Place } from "./ui"
 
-const enquiryStatus: Record<Enquiry["status"], string> = { AwaitingClient: "Waiting for an answer", Answered: "Answered", Closed: "Closed" }
+const enquiryStatus: Record<Enquiry["status"], string> = { AwaitingClient: "Waiting for an answer", InReview: "Waiting for an answer", Answered: "Answered", Closed: "Closed" }
 const designStatus: Record<DesignRequest["status"], string> = { New: "Received", Assigned: "Designer assigned", InProgress: "In progress", Delivered: "Delivered", Cancelled: "Cancelled" }
 
 export function Account({ place }: { place: Place }) {

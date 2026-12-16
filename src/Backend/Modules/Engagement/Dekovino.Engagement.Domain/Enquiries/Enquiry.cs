@@ -9,6 +9,9 @@ public enum EnquiryStatus
     AwaitingClient = 0,
     Answered = 1,
     Closed = 2,
+
+    /// <summary>The client has opened it and is looking into it (the portal's "In review"); still waiting for the answer.</summary>
+    InReview = 3,
 }
 
 /// <summary>A customer's question to one client (tenant), optionally about a product. The client answers it.</summary>
@@ -91,6 +94,15 @@ public sealed class Enquiry : AuditableAggregate, ITenantOwned
         Answer = EngagementErrors.Required(answer, TextMaxLength, "Answer");
         AnsweredAtUtc = now;
         Status = EnquiryStatus.Answered;
+    }
+
+    /// <summary>The client has started looking at a new enquiry. Anything but a new enquiry is left as it is.</summary>
+    public void MarkInReview()
+    {
+        if (Status == EnquiryStatus.AwaitingClient)
+        {
+            Status = EnquiryStatus.InReview;
+        }
     }
 
     public void Close()

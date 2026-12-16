@@ -78,6 +78,11 @@ test("CLT-UI-003 A short answer is refused; a full answer is saved and the enqui
   await page.getByRole("button", { name: new RegExp(enquiry.code) }).click()
   await expect(detail()).toContainText("Is this finish suitable near a hob?")
 
+  // A new enquiry is "New"; the client marks it In review before answering.
+  await page.getByRole("button", { name: "Mark in review" }).click()
+  await expect(page.getByText(`${enquiry.code} is now In review.`)).toBeVisible()
+  expect((await enquiryState()).status).toBe("InReview")
+
   await page.getByLabel("Answer").fill("Yes.")
   await page.getByRole("button", { name: "Save answer" }).click()
   await expect(page.getByRole("alert")).toContainText("at least 20 characters")
