@@ -7,6 +7,8 @@ export interface AdminOrderParams extends PageParams {
   route?: OrderRoute;
   clientId?: string;
   status?: OrderStatus;
+  /** Whose move it is: the portal's "Awaiting Dealer" / "Awaiting Client". */
+  awaiting?: 'Dealer' | 'Client';
   overdue?: boolean;
   search?: string;
 }
