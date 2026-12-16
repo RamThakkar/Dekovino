@@ -35,12 +35,12 @@ public static class InvoiceEndpoints
 
         var all = app.MapApiGroup("billing/invoices", "Payments").RequireAuthorization(Permissions.SuperAdmin.PaymentsView);
         all.MapGet("/", async Task<Ok<PagedResponse<InvoiceDto>>> (
-                InvoiceService service, [AsParameters] PageRequest page, string? search, InvoiceKind? kind, string? month, CancellationToken cancellationToken) =>
-                TypedResults.Ok((await service.SearchAsync(new SearchInvoicesQuery(search, kind, month, page.PageNumber, page.PageSize), cancellationToken))
+                InvoiceService service, [AsParameters] PageRequest page, string? search, InvoiceKind? kind, string? month, string? relatedIds, CancellationToken cancellationToken) =>
+                TypedResults.Ok((await service.SearchAsync(new SearchInvoicesQuery(search, kind, month, page.PageNumber, page.PageSize, ParseIds(relatedIds)), cancellationToken))
                     .ToResponse()))
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .WithName("SearchInvoices")
-            .WithSummary("Tax invoices, newest first: search (number, buyer, GSTIN, order), kind (Consumer, Business), month (yyyy-MM).");
+            .WithSummary("Tax invoices, newest first: search (number, buyer, GSTIN, order), kind (Consumer, Business), month (yyyy-MM), relatedIds (comma-separated ids: the invoices of those orders or purchases).");
         all.MapGet("/export", async Task<FileContentHttpResult> (InvoiceService service, string? month, CancellationToken cancellationToken) =>
                 Download(await service.ExportAsync(month, cancellationToken)))
             .Produces(StatusCodes.Status200OK, contentType: "text/csv").ProducesProblem(StatusCodes.Status400BadRequest)
@@ -51,6 +51,10 @@ public static class InvoiceEndpoints
             .WithName("GetInvoicePdf").WithSummary("A tax invoice as a PDF.");
         return app;
     }
+
+    /// <summary>"id,id,…" → the valid ids (anything else is ignored); null when none were given.</summary>
+    private static IReadOnlyCollection<Guid>? ParseIds(string? ids) =>
+        string.IsNullOrWhiteSpace(ids) ? null : ids.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Select(id => Guid.TryParse(id, out var value) ? value : Guid.Empty).Where(id => id != Guid.Empty).Take(200).ToList();
 
     private static FileContentHttpResult Download(InvoiceFile file) => TypedResults.File(file.Content, file.ContentType, file.FileName);
 }

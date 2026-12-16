@@ -30,7 +30,7 @@ public static class ClientPortalEndpoints
                 TypedResults.Ok((await service.SearchAsync(
                     new SearchEnquiriesQuery(user.RequireTenantId(), status, openOnly, search, page.PageNumber, page.PageSize), cancellationToken))
                     .ToResponse()))
-            .WithName("SearchClientEnquiries").WithSummary("Newest first; filter by status (AwaitingClient, Answered, Closed) or open only.");
+            .WithName("SearchClientEnquiries").WithSummary("Newest first; filter by status (AwaitingClient, InReview, Answered, Closed) or open only.");
         group.MapGet("/{id:guid}", async Task<Ok<EnquiryDto>> (EnquiryService service, Guid id, CancellationToken cancellationToken) =>
             TypedResults.Ok(await service.GetAsync(id, cancellationToken))).WithName("GetClientEnquiry");
         group.MapPost("/{id:guid}/reply", async Task<Ok<EnquiryDto>> (
@@ -38,6 +38,10 @@ public static class ClientPortalEndpoints
                 TypedResults.Ok(await service.ReplyAsync(id, request, cancellationToken)))
             .WithValidation<ReplyEnquiryRequest>().RequireAuthorization(edit).WithName("ReplyClientEnquiry")
             .WithSummary("Save the answer (Engagement:MinAnswerLength characters or more); the enquiry becomes Answered.");
+        group.MapPost("/{id:guid}/review", async Task<Ok<EnquiryDto>> (EnquiryService service, Guid id, CancellationToken cancellationToken) =>
+                TypedResults.Ok(await service.MarkInReviewAsync(id, cancellationToken)))
+            .RequireAuthorization(edit).WithName("ReviewClientEnquiry")
+            .WithSummary("Mark a new enquiry as In review (the client is looking into it). Any other status is left as it is.");
         group.MapPost("/{id:guid}/close", async Task<Ok<EnquiryDto>> (EnquiryService service, Guid id, CancellationToken cancellationToken) =>
                 TypedResults.Ok(await service.CloseAsync(id, cancellationToken)))
             .RequireAuthorization(edit).WithName("CloseClientEnquiry");

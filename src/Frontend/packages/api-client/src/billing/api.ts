@@ -23,7 +23,7 @@ export function createBillingApi(http: HttpClient) {
     payments: async (params: { status?: PaymentStatus; purpose?: string; search?: string } & PageParams = {}) =>
       pagedPayments.parse(await http.get<unknown>('/api/billing/payments', { query: { pageSize: 100, ...params } })),
     paymentSummary: async () => paymentSummarySchema.parse(await http.get<unknown>('/api/billing/payments/summary')),
-    invoices: async (params: { search?: string; kind?: InvoiceKind; month?: string } & PageParams = {}) =>
+    invoices: async (params: { search?: string; kind?: InvoiceKind; month?: string; relatedIds?: string } & PageParams = {}) =>
       pagedInvoices.parse(await http.get<unknown>('/api/billing/invoices', { query: { pageSize: 100, ...params } })),
     invoicePdf: (id: string) => http.getBlob(`/api/billing/invoices/${encodeURIComponent(id)}/pdf`),
     /** One month's invoices (yyyy-MM) as CSV for the accountant. */

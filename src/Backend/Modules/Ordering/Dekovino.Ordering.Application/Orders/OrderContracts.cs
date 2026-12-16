@@ -69,6 +69,21 @@ public enum BillingFilter
     All = 0,
     QuotesPending = 1,
     PaymentActivity = 2,
+
+    /// <summary>Paid orders (payment done or later).</summary>
+    Paid = 3,
+
+    /// <summary>Confirmed and quoted, waiting for the customer to pay.</summary>
+    AwaitingPayment = 4,
+
+    /// <summary>Listed in the prototype's Payments filter; nothing produces this yet, so it matches no order.</summary>
+    DueOnDelivery = 5,
+
+    /// <summary>Listed in the prototype's Payments filter; failed attempts leave the order awaiting payment, so it matches no order.</summary>
+    Failed = 6,
+
+    /// <summary>Listed in the prototype's Payments filter; orders can't be cancelled yet, so it matches no order.</summary>
+    Cancelled = 7,
 }
 
 public sealed record SearchOrdersQuery(

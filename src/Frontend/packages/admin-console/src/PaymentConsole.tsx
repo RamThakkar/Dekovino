@@ -1,4 +1,4 @@
-import { useBillingQueue, usePackages, usePaymentSummary, usePayments, type BillingQueueFilter, type OrderSummary, type Payment, type PaymentStatus } from "@dekovino/api-client"
+import { useBillingQueue, useInvoices, usePackages, usePaymentSummary, usePayments, type BillingQueueFilter, type OrderSummary, type Payment, type PaymentStatus } from "@dekovino/api-client"
 import { QueryState, useApi, useListPage, useSession } from "@dekovino/app-shell"
 import { FeedbackTable } from "@dekovino/portal-kit/FeedbackTable"
 import { SelectControl } from "@dekovino/portal-kit/SelectControl"
@@ -7,7 +7,11 @@ import { InvoiceList } from "./InvoiceList"
 import { can } from "./permissions"
 import { AccessRestricted, Filters, Heading, ListPager, Status, formatDate, money, today, words, type IconType } from "./shared"
 
-const tabs = [{ key: "payments", label: "Online payments" }, { key: "invoices", label: "Tax invoices" }, { key: "queue", label: "Order billing queue" }] as const
+// The prototype's three tabs first (Payments per order, Invoices, Subscriptions); the gateway's own payment rows stay as an extra.
+const tabs = [{ key: "orders", label: "Payments" }, { key: "invoices", label: "Invoices" }, { key: "subscriptions", label: "Subscriptions" }, { key: "payments", label: "Online payments" }] as const
+/** The Payments table's status filter, as in the prototype; the last three have no orders behind them yet. */
+const paymentStatuses: [BillingQueueFilter, string][] = [["Paid", "Paid"], ["AwaitingPayment", "Awaiting payment"], ["QuotesPending", "Quote pending"], ["DueOnDelivery", "Due on delivery"], ["Failed", "Failed"], ["Cancelled", "Cancelled"]]
+const orderPaymentLabel = (order: OrderSummary) => (order.isPaid ? "Paid" : order.isQuotePending ? "Quote pending" : order.status === "Confirmed" ? "Awaiting payment" : "Not started")
 const purposes: Record<string, string> = { order: "Customer order", package: "Design package" }
 
 /**
@@ -20,7 +24,7 @@ const purposes: Record<string, string> = { order: "Customer order", package: "De
 export function PaymentConsole({ Icon }: { Icon: IconType }) {
   const api = useApi()
   const { user } = useSession()
-  const [tab, setTab] = useState<(typeof tabs)[number]["key"]>("payments")
+  const [tab, setTab] = useState<(typeof tabs)[number]["key"]>("orders")
   const [status, setStatus] = useState("")
   const [purpose, setPurpose] = useState("")
   const [filter, setFilter] = useState<BillingQueueFilter>("All")
@@ -31,6 +35,10 @@ export function PaymentConsole({ Icon }: { Icon: IconType }) {
   const summary = usePaymentSummary(api.billing)
   const queue = useBillingQueue(api.billing, { search: queueList.search, ...queueList.page, filter })
   const quotes = useBillingQueue(api.billing, { filter: "QuotesPending" })
+  // The invoice of each order on this page of the Payments table, in one request.
+  const orderIds = (queue.data?.items ?? []).map(order => order.id).join(",")
+  const orderInvoices = useInvoices(api.billing, { relatedIds: orderIds, pageSize: 100, enabled: tab === "orders" && !!orderIds })
+  const invoiceOf = new Map((orderInvoices.data?.items ?? []).map(invoice => [invoice.relatedId, invoice]))
   const packages = usePackages(api.billing, { isActive: true })
   // Subscriptions: the paid design packages (newest first); each lasts its package's validity.
   const purchases = usePayments(api.billing, { purpose: "package", status: "Paid", pageSize: 12 })
@@ -49,7 +57,38 @@ export function PaymentConsole({ Icon }: { Icon: IconType }) {
     </div>
     <div className="feedback-tabs" role="tablist" aria-label="Payment views">{tabs.map(item =>
       <button key={item.key} type="button" role="tab" aria-selected={tab === item.key} onClick={() => setTab(item.key)}>{item.label}</button>)}</div>
-    {tab === "payments" ? <>
+    {tab === "orders" ? <>
+        <Filters label="Payment filters">
+          <label>Search payments<input {...queueList.searchProps} placeholder="Order, customer or design code" /></label>
+          <label>Status<SelectControl Icon={Icon} value={filter === "All" ? "" : filter} onChange={event => setFilter((event.target.value || "All") as BillingQueueFilter)}>
+            <option value="">All statuses</option>{paymentStatuses.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+          </SelectControl></label>
+        </Filters>
+        <QueryState query={queue} label="the payments">{page => <><FeedbackTable<OrderSummary> totalCount={page.totalCount} rows={page.items} Icon={Icon} label="Payments" initialSort="placed" initialDirection="desc"
+          onOpen={row => { location.hash = `orders?record=${row.id}` }} columns={[
+            { key: "order", label: "Order / Customer", value: row => `${row.code} ${row.customerName ?? ""}`, render: row => <span><strong className="table-record-name">{row.code}</strong><small className="table-sub"> {row.customerName ?? "Customer"}</small><small className="table-sub"> {row.productName}</small></span> },
+            { key: "amount", label: "Amount", value: row => String(row.total ?? 0).padStart(12, "0"), render: row => (row.total === null ? "Quote pending" : money(row.total, row.currency)) },
+            { key: "status", label: "Payment status", value: row => orderPaymentLabel(row), render: row => <Status value={orderPaymentLabel(row)} /> },
+            { key: "invoice", label: "Invoice", value: row => invoiceOf.get(row.id)?.number ?? "", render: row => invoiceOf.get(row.id)?.number ?? "Not generated" },
+            { key: "open", label: "Order", value: row => row.code, render: row => <button type="button" className="billing-link" onClick={event => { event.stopPropagation(); location.hash = `orders?record=${row.id}` }}>Open <Icon name="ArrowUpRight" size={16} /></button> },
+          ]} />
+          <ListPager list={queueList} total={page.totalCount} label="payments" busy={queue.isPlaceholderData} /></>}</QueryState>
+      </>
+      : tab === "invoices" ? <InvoiceList Icon={Icon} />
+      : tab === "subscriptions" ? <div className="billing-bottom-grid">
+      <section className="billing-panel billing-subscriptions" aria-labelledby="billing-subscriptions-title">
+        <div className="billing-panel-head"><div><h2 id="billing-subscriptions-title">Subscriptions</h2><p>Design packages customers paid for, and when each runs out.</p></div></div>
+        <QueryState query={purchases} label="the subscriptions">{page => page.items.length ? <div className="billing-table-wrap"><table className="billing-table"><thead><tr><th>Subscription</th><th>Plan</th><th>Renewal</th><th>Status</th></tr></thead><tbody>
+          {page.items.map(row => {
+            const plan = (packages.data?.items ?? []).find(item => row.reference.startsWith(`${item.code} `))
+            const ends = plan && row.paidAtUtc ? addDays(row.paidAtUtc, plan.validityDays) : null
+            const status = ends ? (ends >= today() ? "Active" : "Expired") : "Paid"
+            return <tr key={row.id}><td><strong>{row.code}</strong><span>{money(row.amount, row.currency)}</span></td><td>{plan?.name ?? row.reference}</td><td>{ends ? formatDate(ends) : "Not set"}</td><td><Status value={status} /></td></tr>
+          })}</tbody></table></div>
+          : <p className="billing-no-packages billing-empty-note">No design package has been bought yet.</p>}</QueryState>
+      </section>
+      </div>
+      : <>
         <Filters label="Payment filters">
           <label>Search payments<input {...paymentList.searchProps} placeholder="Payment code or reference" /></label>
           <label>Status<SelectControl Icon={Icon} value={status} onChange={event => setStatus(event.target.value)}><option value="">All statuses</option><option>Paid</option><option>Pending</option><option>Failed</option><option>Refunded</option></SelectControl></label>
@@ -67,26 +106,7 @@ export function PaymentConsole({ Icon }: { Icon: IconType }) {
             { key: "paid", label: "Paid", value: row => row.paidAtUtc ?? "", render: row => (row.paidAtUtc ? formatDate(row.paidAtUtc) : "Not paid") },
           ]} />
           <ListPager list={paymentList} total={page.totalCount} label="payments" busy={payments.isPlaceholderData} /></>}</QueryState>
-      </>
-      : tab === "invoices" ? <InvoiceList Icon={Icon} />
-      : <>
-          <Filters label="Billing queue filters">
-            <label>Search orders<input {...queueList.searchProps} placeholder="Order, customer, product or design code" /></label>
-            <label>Show<SelectControl Icon={Icon} value={filter} onChange={event => setFilter(event.target.value as BillingQueueFilter)}>
-              <option value="All">All orders</option><option value="QuotesPending">Quotes pending</option><option value="PaymentActivity">Payment activity</option>
-            </SelectControl></label>
-          </Filters>
-          <QueryState query={queue} label="the billing queue">{page => <><FeedbackTable<OrderSummary> totalCount={page.totalCount} rows={page.items} Icon={Icon} label="Order billing queue" initialSort="placed" initialDirection="desc"
-            onOpen={row => { location.hash = `orders?record=${row.id}` }} columns={[
-              { key: "code", label: "Order", value: row => row.code, render: row => <strong className="table-record-name">{row.code}</strong> },
-              { key: "customer", label: "Customer", value: row => row.customerName ?? "" },
-              { key: "product", label: "Product", value: row => `${row.productName} (${row.designCode})` },
-              { key: "total", label: "Amount", value: row => String(row.total ?? 0).padStart(12, "0"), render: row => money(row.total, row.currency) },
-              { key: "paid", label: "Payment", value: row => (row.isPaid ? "Paid" : row.isQuotePending ? "Quote pending" : "Not paid"), render: row => <Status value={row.isPaid ? "Paid" : row.isQuotePending ? "Quote pending" : "Not paid"} /> },
-              { key: "placed", label: "Placed", value: row => row.placedAtUtc, render: row => formatDate(row.placedAtUtc) },
-            ]} />
-            <ListPager list={queueList} total={page.totalCount} label="orders" busy={queue.isPlaceholderData} /></>}</QueryState>
-        </>}
+      </>}
     <div className="billing-bottom-grid">
       <section className="billing-panel" aria-labelledby="billing-packages-title">
         <div className="billing-panel-head"><div><h2 id="billing-packages-title">Custom design packages</h2><p>Prices and validity set in Platform management.</p></div>
@@ -97,17 +117,6 @@ export function PaymentConsole({ Icon }: { Icon: IconType }) {
           <span className="billing-package-price">{money(plan.price, plan.currency)}</span>
         </div>)}
           {packages.data && !packages.data.items.length && <p className="billing-no-packages">No packages have been configured. Add a price and validity period in Platform management.</p>}</div>
-      </section>
-      <section className="billing-panel billing-subscriptions" aria-labelledby="billing-subscriptions-title">
-        <div className="billing-panel-head"><div><h2 id="billing-subscriptions-title">Subscriptions</h2><p>Design packages customers paid for, and when each runs out.</p></div></div>
-        <QueryState query={purchases} label="the subscriptions">{page => page.items.length ? <div className="billing-table-wrap"><table className="billing-table"><thead><tr><th>Subscription</th><th>Plan</th><th>Renewal</th><th>Status</th></tr></thead><tbody>
-          {page.items.map(row => {
-            const plan = (packages.data?.items ?? []).find(item => row.reference.startsWith(`${item.code} `))
-            const ends = plan && row.paidAtUtc ? addDays(row.paidAtUtc, plan.validityDays) : null
-            const status = ends ? (ends >= today() ? "Active" : "Expired") : "Paid"
-            return <tr key={row.id}><td><strong>{row.code}</strong><span>{money(row.amount, row.currency)}</span></td><td>{plan?.name ?? row.reference}</td><td>{ends ? formatDate(ends) : "Not set"}</td><td><Status value={status} /></td></tr>
-          })}</tbody></table></div>
-          : <p className="billing-no-packages billing-empty-note">No design package has been bought yet.</p>}</QueryState>
       </section>
     </div>
   </section>

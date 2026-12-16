@@ -31,5 +31,6 @@ export const usePayments = (api: BillingApi, params: { status?: PaymentStatus; p
 export const usePaymentSummary = (api: BillingApi) => useQuery({ queryKey: billingKeys.paymentSummary, queryFn: api.paymentSummary });
 export const useBillingQueue = (api: BillingApi, params: { filter?: BillingQueueFilter; search?: string } & PageParams = {}) =>
   useQuery({ queryKey: billingKeys.queue(params), queryFn: () => api.queue(params), placeholderData: (prev) => prev });
-export const useInvoices = (api: BillingApi, params: { search?: string; kind?: InvoiceKind; month?: string } & PageParams = {}) =>
-  useQuery({ queryKey: billingKeys.invoices(params), queryFn: () => api.invoices(params), placeholderData: (prev) => prev });
+/** relatedIds: comma-separated order ids, for the invoices of one page of orders. */
+export const useInvoices = (api: BillingApi, { enabled = true, ...params }: { search?: string; kind?: InvoiceKind; month?: string; relatedIds?: string; enabled?: boolean } & PageParams = {}) =>
+  useQuery({ queryKey: billingKeys.invoices(params), queryFn: () => api.invoices(params), placeholderData: (prev) => prev, enabled });
