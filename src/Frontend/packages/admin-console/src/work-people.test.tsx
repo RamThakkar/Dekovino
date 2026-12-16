@@ -139,6 +139,19 @@ describe("Enquiries and custom designs", () => {
     await waitFor(() => expect(seen.some(search => search.includes("overdue=true") && !search.includes("status="))).toBe(true))
   })
 
+  it("filters the order list to orders awaiting the dealer or the client", async () => {
+    backend()
+    const seen: string[] = []
+    server.use(http.get(`${api}/api/ordering/orders`, ({ request }) => { seen.push(new URL(request.url).search); return HttpResponse.json(paged([order])) }))
+    const { user } = renderInApp(<OrderConsole Icon={Icon} />, signedIn)
+
+    await screen.findByRole("region", { name: "Orders" })
+    await user.selectOptions(screen.getByLabelText("Status"), "Awaiting Dealer")
+    await waitFor(() => expect(seen.some(search => search.includes("awaiting=Dealer") && !search.includes("status="))).toBe(true))
+    await user.selectOptions(screen.getByLabelText("Status"), "Awaiting Client")
+    await waitFor(() => expect(seen.some(search => search.includes("awaiting=Client"))).toBe(true))
+  })
+
   it("answers an enquiry for the customer", async () => {
     const calls = backend()
     history.replaceState(null, "", `#enquiries?record=${enquiry.id}`)

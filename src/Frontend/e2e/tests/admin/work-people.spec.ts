@@ -270,6 +270,18 @@ test("ADM-NTF-001 Notifications: log a request; the notice and its deliveries sh
   expect(found.items.find(item => item.subject === `QA notice ${run}`), "the logged notice").toBeDefined()
 })
 
+test("ADM-PPL-008 Buy orders can be filtered to what awaits the dealer or the client", async () => {
+  await open("orders")
+  for (const [label, value] of [["Awaiting Dealer", "Dealer"], ["Awaiting Client", "Client"]] as const) {
+    const request = page.waitForResponse(r => r.url().includes("/api/ordering/orders?") && r.url().includes(`awaiting=${value}`))
+    await dropdown(/^Status/).selectOption({ label })
+    const response = await request
+    expect(response.status()).toBe(200)
+    const body = (await response.json()) as { items: { awaiting: string }[] }
+    expect(body.items.every(item => item.awaiting === value)).toBe(true)
+  }
+})
+
 test("ADM-PPL-006 No screen says sample data any more", async () => {
   for (const section of ["orders", "enquiries", "designs", "users", "designers", "access", "pincodes", "payments", "notifications"]) {
     await open(section)
