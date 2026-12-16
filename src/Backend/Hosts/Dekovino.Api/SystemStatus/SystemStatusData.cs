@@ -164,8 +164,9 @@ public sealed class SystemStatusData
     {
         pageNumber = Math.Max(1, pageNumber);
         pageSize = Math.Clamp(pageSize, 1, 100);
+        var userIds = await UserIdsAsync(user, cancellationToken).ConfigureAwait(false);
         const string where = """
-            WHERE (@user IS NULL OR "UserId" = @user)
+            WHERE (@userIds IS NULL OR "UserId" = ANY(@userIds))
               AND (@entity IS NULL OR "EntityName" ILIKE @entity)
               AND (@action IS NULL OR "Action" = @action)
               AND (@from IS NULL OR "OccurredAtUtc" >= @from)
@@ -178,7 +179,7 @@ public sealed class SystemStatusData
         {
             var command = connection.CreateCommand();
             command.CommandText = sql;
-            command.Parameters.Add(new NpgsqlParameter("user", NpgsqlTypes.NpgsqlDbType.Varchar) { Value = string.IsNullOrWhiteSpace(user) ? DBNull.Value : user.Trim() });
+            command.Parameters.Add(new NpgsqlParameter("userIds", NpgsqlTypes.NpgsqlDbType.Array | NpgsqlTypes.NpgsqlDbType.Varchar) { Value = userIds is null ? DBNull.Value : userIds });
             command.Parameters.Add(new NpgsqlParameter("entity", NpgsqlTypes.NpgsqlDbType.Varchar) { Value = string.IsNullOrWhiteSpace(entity) ? DBNull.Value : $"%{entity.Trim()}%" });
             command.Parameters.Add(new NpgsqlParameter("action", NpgsqlTypes.NpgsqlDbType.Integer) { Value = ActionNumber(action) is { } number ? number : DBNull.Value });
             command.Parameters.Add(new NpgsqlParameter("from", NpgsqlTypes.NpgsqlDbType.TimestampTz) { Value = from?.UtcDateTime ?? (object)DBNull.Value });
@@ -209,6 +210,58 @@ public sealed class SystemStatusData
         }
 
         return new PageOf<ActivityDto>(await WithPeopleAsync(items, cancellationToken).ConfigureAwait(false), total, pageNumber, pageSize);
+    }
+
+    /// <summary>
+    /// The "By" filter: a user id (as before), or an email address, mobile number or name. Returns null for "everyone";
+    /// an empty list (nothing matched) shows no rows. Never throws: if the lookup fails it falls back to the typed text as an id.
+    /// </summary>
+    private async Task<string[]?> UserIdsAsync(string? typed, CancellationToken cancellationToken)
+    {
+        var text = typed?.Trim();
+        if (string.IsNullOrEmpty(text))
+        {
+            return null;
+        }
+
+        if (Guid.TryParse(text, out _) || string.Equals(text, "system", StringComparison.OrdinalIgnoreCase))
+        {
+            return [text];
+        }
+
+        try
+        {
+            var digits = new string(text.Where(char.IsDigit).ToArray());
+            var phones = new List<string>();
+            if (digits.Length >= 10)
+            {
+                var ten = digits[^10..];
+                phones.AddRange([text, $"+91{ten}", ten, $"+{digits}"]);
+            }
+
+            await using var lookup = new NpgsqlConnection(_platform);
+            await lookup.OpenAsync(cancellationToken).ConfigureAwait(false);
+            await using var command = lookup.CreateCommand();
+            command.CommandText = """
+                SELECT u."Id"::text FROM identity."AspNetUsers" u
+                WHERE u."Email" ILIKE @like OR u."FullName" ILIKE @like OR u."PhoneNumber" = ANY(@phones)
+                LIMIT 200
+                """;
+            command.Parameters.Add(new NpgsqlParameter("like", NpgsqlTypes.NpgsqlDbType.Varchar) { Value = $"%{text.Replace("\\", "\\\\", StringComparison.Ordinal).Replace("%", "\\%", StringComparison.Ordinal).Replace("_", "\\_", StringComparison.Ordinal)}%" });
+            command.Parameters.Add(new NpgsqlParameter("phones", NpgsqlTypes.NpgsqlDbType.Array | NpgsqlTypes.NpgsqlDbType.Varchar) { Value = phones.ToArray() });
+            var ids = new List<string>();
+            await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+            while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+            {
+                ids.Add(reader.GetString(0));
+            }
+
+            return [.. ids];
+        }
+        catch (Exception exception) when (exception is NpgsqlException or InvalidOperationException)
+        {
+            return [text];
+        }
     }
 
     /// <summary>Adds who each change was made by (name, role, email or mobile) so the log reads without looking up ids. Never fails the list: without a match the id is all there is.</summary>

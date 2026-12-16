@@ -94,7 +94,7 @@ export function ActivityTab({ Icon }: { Icon: IconType }) {
     <div className="split-filters notice-filters" role="group" aria-label="Activity filters">
       <label>What was changed<input {...listPage.searchProps} placeholder="Client, Product, Order…" /></label>
       <label>Kind of change<SelectControl Icon={Icon} value={action} onChange={event => setAction(event.target.value)}><option value="">All</option><option value="Created">Created</option><option value="Updated">Updated</option><option value="Deleted">Deleted</option></SelectControl></label>
-      <label>User id<input value={user} onChange={event => setUser(event.target.value)} placeholder="Paste a user id" /></label>
+      <label>Changed by<input value={user} onChange={event => setUser(event.target.value)} placeholder="Email, mobile number or name" /></label>
     </div>
     <QueryState query={activity} label="the activity log">{page => <>
       {page.items.length ? <table className="feedback-table" aria-label="Activity"><thead><tr><th scope="col">When</th><th scope="col">Change</th><th scope="col">What</th><th scope="col">Fields</th><th scope="col">By</th></tr></thead>

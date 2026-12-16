@@ -996,6 +996,13 @@ def _(t):
     named = [a for a in act.items if a.get("userId") not in (None, "system")]
     t.check(not named or any(a.get("userName") or a.get("userContact") for a in named), "activity says who made a change (name or email), not only an id", act.json)
     t.status(t.get("/api/system/activity?action=Updated&entity=Client", "admin"), 200)
+    # the "By" filter takes an email address, a mobile number or a name as well as a user id
+    who = next((a for a in named if a.get("userContact")), None)
+    if who:
+        by_contact = t.status(t.get(f"/api/system/activity?pageSize=20&user=" + __import__('urllib.parse').parse.quote(who['userContact']), "admin"), 200).json
+        t.check(by_contact["totalCount"] >= 1 and all(a["userId"] == who["userId"] or a.get("userContact") for a in by_contact["items"]), "activity can be filtered by the person's email or mobile", by_contact)
+    nobody = t.status(t.get("/api/system/activity?user=nobody.matches.this@example.invalid", "admin"), 200).json
+    t.check(nobody["totalCount"] == 0, "an unknown email or mobile shows no activity", nobody)
     t.check({"items", "totalCount", "pageNumber", "pageSize", "totalPages"} <= set(act.json), "activity uses the standard paging fields", act.json)
     for path in ("security-events", "client-errors", "alerts"):
         pg = t.status(t.get(f"/api/system/{path}", "admin"), 200)
