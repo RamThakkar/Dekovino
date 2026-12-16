@@ -80,6 +80,18 @@ None. Everything up to #109 is merged and deployed. See the release test report:
 - [ ] Check Download design image and room photos on a normal computer (CloudFront cross-site setting).
 - [ ] Idea waiting for your yes: make the visualizer editing bar draggable (grip handle, keyboard arrows, double-click to reset).
 
+## 7c. Performance and Redis (agreed to do later, not started)
+
+Redis is installed and health-checked, but no feature uses it yet (`ICacheService` has no callers). Postgres stays the source of truth. Rule for everything below: no stale data for customers, so measure first and cache last.
+
+- [ ] **Measure first** (read-only on staging): time the storefront home, category, brand and product pages, Admin lists and checkout; look for slow database queries in the API logs.
+- [ ] **No-staleness speed-ups first:** database indexes and query fixes (avoid many small queries), pagination on every list, compression plus long-lived caching for built JS/CSS and images, smaller image sizes in lists (full size only on the product page).
+- [ ] **Redis, only where measuring shows it is needed:** public storefront reads (category, brand and product lists, banners, pincode-to-dealer lookup). Rules: 30-60 second life, clear the entry the moment Admin edits a product, price, banner or dealer, fall back to the database if Redis fails, on/off setting so it can be switched off without a deploy, tests that edit something and check the storefront shows it, staging before production.
+- [ ] **Redis for OTP codes and rate limits** (30 s resend, 5 per hour, login attempts); worth doing when MSG91 goes live to stop SMS abuse.
+- [ ] **Short cache (30-60 s) for Admin count tiles** (Overview, Payments summary, Awaiting Dealer / Client numbers).
+- [ ] **Only if more than one API server is run:** shared session / data-protection keys and "run this job once" locks in Redis.
+- [ ] **Never cache:** orders, payments, invoices, carts, anything per-user, order status, or Admin screens where people edit and then check.
+
 ## 8. Open stakeholder questions
 
 See `docs/requirements/stakeholder-questions.md`. Still open from this list: 38 (how long to keep records), 39 (privacy owner, deletion rules, policy text), 40 (which design is final: dekovino-1 or dekovino).
