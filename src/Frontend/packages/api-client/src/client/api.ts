@@ -15,6 +15,7 @@ import {
   type ClientDealerDetail,
   type ClientEnquiriesParams,
   type ClientListParams,
+  type ClientDealersParams,
   type ClientOrdersParams,
   type ClientProfile,
   type Enquiry,
@@ -34,7 +35,7 @@ export function createClientPortalApi(http: HttpClient) {
     async brands(params: ClientListParams = {}) {
       return pagedClientBrandsSchema.parse(await http.get<unknown>('/api/client/brands', { query: { ...params } }));
     },
-    async dealers(params: ClientListParams = {}) {
+    async dealers(params: ClientDealersParams = {}) {
       return pagedClientDealersSchema.parse(await http.get<unknown>('/api/client/dealers', { query: { ...params } }));
     },
     async dealer(id: string): Promise<ClientDealerDetail> {

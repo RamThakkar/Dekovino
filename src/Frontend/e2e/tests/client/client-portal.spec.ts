@@ -123,10 +123,16 @@ test("CLT-UI-005 After payment the company marks it out for delivery, then deliv
 })
 
 test("CLT-UI-006 A dealer waiting for activation is reminded", async () => {
-  const pending = ((await (await client.get("/api/client/dealers?status=PendingActivation&pageSize=1")).json()) as { items: { id: string; name: string }[] }).items[0]
-  test.skip(!pending, "no dealer of the sample company is waiting for activation")
+  const pending = ((await (await client.get("/api/client/dealers?status=PendingActivation&pageSize=1")).json()) as { items: { id: string; name: string; brands: { id: string; name: string }[] }[] }).items[0]
+  test.skip(!pending?.brands.length, "no dealer of the sample company is waiting for activation")
+  const brands = ((await (await client.get("/api/client/brands?pageSize=100")).json()) as { items: { id: string; name: string; categories: { name: string }[] }[] }).items
+  const brand = brands.find(item => item.id === pending!.brands[0]!.id)!
+  const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
 
   await page.getByRole("button", { name: /Dealer activation/ }).first().click()
+  await expect(page.getByRole("heading", { name: "Product Category" })).toBeVisible()
+  await page.getByRole("button", { name: new RegExp(`^${escape(brand.categories[0]?.name ?? "Other brands")}$`) }).click()
+  await page.getByRole("button", { name: new RegExp(`^${escape(brand.name)}\\s*Brand ID`) }).click()
   await page.getByLabel("Search dealers").fill(pending!.name)
   await page.getByRole("button", { name: new RegExp(pending!.name) }).click()
   await page.getByRole("button", { name: "Send reminder" }).click()
