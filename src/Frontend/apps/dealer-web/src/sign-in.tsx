@@ -3,6 +3,17 @@ import { LocalIcon } from "@dekovino/portal-kit/LocalIcon"
 import { PasswordInput } from "@dekovino/portal-kit/PasswordInput"
 import { useState, type FormEvent } from "react"
 
+/** Accepts the number the way people type it (9000000001, 09000000001, 91 90000 00001, +91…) and sends it as +91XXXXXXXXXX. */
+export function normalizeMobile(value: string): string {
+  const compact = value.replace(/[\s-]/g, "")
+  if (/^\+/.test(compact)) return compact
+  const digits = compact.replace(/\D/g, "")
+  if (digits.length === 10) return `+91${digits}`
+  if (digits.length === 11 && digits.startsWith("0")) return `+91${digits.slice(1)}`
+  if (digits.length === 12 && digits.startsWith("91")) return `+${digits}`
+  return compact
+}
+
 /** The dealer app's sign-in: the dealer's mobile number and password (the first login asks for a new password). */
 export function DealerSignIn() {
   const { theme, setTheme } = useTheme()
@@ -12,7 +23,7 @@ export function DealerSignIn() {
   function signIn(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const form = new FormData(event.currentTarget)
-    void submit(String(form.get("mobile") ?? "").trim(), String(form.get("password") ?? ""))
+    void submit(normalizeMobile(String(form.get("mobile") ?? "")), String(form.get("password") ?? ""))
   }
 
   return <main className="auth-shell">

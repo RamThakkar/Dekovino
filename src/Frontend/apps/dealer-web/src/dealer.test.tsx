@@ -4,7 +4,7 @@ import { ThemeProvider } from "@dekovino/app-shell"
 import type { OrderDetail, OrderSummary } from "@dekovino/api-client"
 import { Access } from "./access"
 import { Orders } from "./orders"
-import { DealerSignIn } from "./sign-in"
+import { DealerSignIn, normalizeMobile } from "./sign-in"
 
 const dealerUser = fixtures.user({
   email: "shree@sample.dekovino.local", fullName: "Mahesh Shah", roles: ["Dealer"], tenantId: "1a2b3c4d-5e6f-0718-293a-4b5c6d7e8f01",
@@ -35,7 +35,14 @@ describe("Dealer sign-in", () => {
     await user.type(screen.getByLabelText("Password", { exact: true }), "Wrong-Password-1")
     await user.click(screen.getByRole("button", { name: "Sign in securely" }))
     expect(await screen.findByRole("alert")).toHaveTextContent("The mobile number or password is incorrect.")
-    expect(sent).toMatchObject({ mobile: "9000000000", password: "Wrong-Password-1" })
+    expect(sent).toMatchObject({ mobile: "+919000000000", password: "Wrong-Password-1" })
+  })
+})
+
+describe("Mobile number typing", () => {
+  it("accepts the common ways of typing a number and sends +91XXXXXXXXXX", () => {
+    for (const typed of ["9000000001", "09000000001", "90000 00001", "91 90000 00001", "919000000001", "+919000000001", "+91 90000-00001"]) expect(normalizeMobile(typed)).toBe("+919000000001")
+    expect(normalizeMobile("+441234567890")).toBe("+441234567890")
   })
 })
 
