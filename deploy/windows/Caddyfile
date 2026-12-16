@@ -60,7 +60,7 @@
 		reverse_proxy 127.0.0.1:5080
 	}
 
-	# The web apps: / customer storefront, /admin/, /client/, /designer/.
+	# The web apps: / customer storefront, /admin/, /client/, /designer/, /dealer/.
 	handle {
 		root * {$DEKOVINO_SITE_ROOT}
 		file_server

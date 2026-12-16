@@ -15,12 +15,14 @@ const defaults = env.DEV
       admin: "http://localhost:5173/",
       client: "http://localhost:5174/",
       designer: "http://localhost:5176/",
+      dealer: "http://localhost:5178/",
     }
   : {
       customer: "../#home",
       admin: "../admin/",
       client: "../client/",
       designer: "../designer/",
+      dealer: "../dealer/",
     }
 
 export const appLinks = {
@@ -28,4 +30,5 @@ export const appLinks = {
   admin: (env.VITE_APP_URL_SUPER_ADMIN as string | undefined) || defaults.admin,
   designer: (env.VITE_APP_URL_DESIGNER as string | undefined) || defaults.designer,
   client: (env.VITE_APP_URL_CLIENT as string | undefined) || defaults.client,
+  dealer: (env.VITE_APP_URL_DEALER as string | undefined) || defaults.dealer,
 } as const

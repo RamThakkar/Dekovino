@@ -6,6 +6,7 @@ import { defineConfig, devices } from "@playwright/test"
 const apiUrl = process.env.E2E_API_URL ?? "http://localhost:5080"
 const apps = [
   { name: "super-admin", pkg: "dekovino-super-admin-web", url: "http://localhost:6173", tests: "admin/**/*.spec.ts" },
+  { name: "dealer", pkg: "dekovino-dealer-web", url: "http://localhost:6178", tests: "dealer/**/*.spec.ts" },
   { name: "designer", pkg: "dekovino-designer-web", url: "http://localhost:6176", tests: "designer/**/*.spec.ts" },
   { name: "client", pkg: "dekovino-client-web", url: "http://localhost:6174", tests: "client/**/*.spec.ts" },
   { name: "customer", pkg: "dekovino-end-user-web", url: "http://localhost:6177", tests: "customer/**/*.spec.ts" },
