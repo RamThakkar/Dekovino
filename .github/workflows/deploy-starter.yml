@@ -4,7 +4,7 @@ name: Deploy starter to AWS
 # infra/environments/starter, runbook in docs/guides/aws-deployment.md):
 #   1. terraform apply (the first run creates everything);
 #   2. builds the API and worker images and pushes them to ECR (tag = commit SHA);
-#   3. builds the four web apps as one site (/ storefront, /admin/, /client/, /designer/)
+#   3. builds the five web apps as one site (/ storefront, /admin/, /client/, /designer/, /dealer/)
 #      and uploads it to the releases bucket;
 #   4. runs deploy/starter/deploy.sh on the server through SSM: secrets, pull, database
 #      migration, restart, health check, publish the web apps;

@@ -70,6 +70,6 @@ createServer((req, res) => {
   createReadStream(file).pipe(res)
 }).listen(port, () => {
   console.log(`Dekovino demo: http://localhost:${port}/`)
-  console.log("  Customer /   Admin /admin/   Client /client/   Designer /designer/")
+  console.log("  Customer /   Admin /admin/   Client /client/   Designer /designer/   Dealer /dealer/")
   console.log("Press Ctrl+C to stop.")
 })
