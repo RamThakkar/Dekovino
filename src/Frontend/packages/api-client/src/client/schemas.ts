@@ -157,6 +157,9 @@ export interface ClientListParams {
   pageNumber?: number;
   pageSize?: number;
 }
+export interface ClientDealersParams extends ClientListParams {
+  brandId?: string;
+}
 export interface ClientOrdersParams extends ClientListParams {
   route?: OrderRoute;
   status?: OrderStatus;

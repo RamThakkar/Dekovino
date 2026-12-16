@@ -146,11 +146,18 @@ describe("Dealers", () => {
       onboardedOn: "2026-11-20", accessValidTill: "2027-11-20", isAccessExpired: false, lastReminderAtUtc: null }
     server.use(
       http.get(`${api}/api/auth/me`, () => HttpResponse.json(company)),
-      http.get(`${api}/api/client/dealers`, () => HttpResponse.json(paged([dealer]))),
+      http.get(`${api}/api/client/brands`, () => HttpResponse.json(paged([{ id: id(50), code: "BRD-0001", clientId: id(1), name: "Royale Laminates", categories: [{ id: id(60), slug: "laminates", name: "Laminates", sortOrder: 1, isActive: true }],
+        onboardedOn: "2026-11-01", accessValidTill: "2027-11-01", status: "Active" as const, thumbnailUrl: null, productCount: 3 }]))),
+      http.get(`${api}/api/client/dealers`, ({ request }) => HttpResponse.json(paged(new URL(request.url).searchParams.get("brandId") === id(50) ? [dealer] : []))),
       http.get(`${api}/api/client/dealers/:id`, () => HttpResponse.json({ ...dealer, address: null, gst: null, hasSignIn: true, idProofUrl: null, createdAtUtc: "2026-11-20T09:00:00Z", activeBrandIds: [] })),
       http.post(`${api}/api/client/dealers/:id/reminders`, () => HttpResponse.json({ id: id(41), kind: "dealer-activation", text: "Reminder", loggedAtUtc: "2026-12-02T09:00:00Z", loggedBy: null })),
     )
+    location.hash = "#dealers"
     const list = renderInApp(<Dealers selected={null} />, signedIn())
+    expect(await screen.findByRole("heading", { name: "Product Category" })).toBeInTheDocument()
+    await list.user.click(await screen.findByRole("button", { name: /Laminates/ }))
+    expect(await screen.findByRole("heading", { name: "Brands" })).toBeInTheDocument()
+    await list.user.click(await screen.findByRole("button", { name: /Royale Laminates/ }))
     const row = await screen.findByRole("button", { name: /Mahesh Décor Hub/ })
     expect(within(row).getByText("Pending activation")).toBeInTheDocument()
     list.unmount()
