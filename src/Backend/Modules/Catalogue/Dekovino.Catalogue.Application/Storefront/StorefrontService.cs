@@ -58,10 +58,13 @@ public sealed class StorefrontService : IStoreCatalogue
     {
         var scope = await ScopeAsync(cancellationToken).ConfigureAwait(false);
         var placements = await PlacementsAsync(scope, null, null, cancellationToken).ConfigureAwait(false);
+        var catalogues = await _catalogues.ListAsync(new StoreCataloguesSpec(scope.BrandIds), cancellationToken).ConfigureAwait(false);
+        // A brand counts under a category only when something can be browsed there (a published product or an e-catalogue).
         return scope.Categories
             .Select(c => new StoreCategoryDto(
                 c.Id, c.Slug, c.Name,
-                scope.Brands.Count(b => b.CategoryIds.Contains(c.Id)),
+                scope.Brands.Count(b => b.CategoryIds.Contains(c.Id)
+                    && (placements.Any(p => p.CategoryId == c.Id && p.BrandId == b.Id) || catalogues.Any(k => k.CategoryId == c.Id && k.BrandId == b.Id))),
                 placements.Count(p => p.CategoryId == c.Id)))
             .ToList();
     }
@@ -89,6 +92,12 @@ public sealed class StorefrontService : IStoreCatalogue
         var result = new List<StoreBrandDto>(list.Count);
         foreach (var b in list)
         {
+            // Under a category, list only brands with something to browse there (no empty "No products yet" pages).
+            if (categoryId is not null && !placements.Any(p => p.BrandId == b.Id) && !catalogues.Any(c => c.BrandId == b.Id))
+            {
+                continue;
+            }
+
             result.Add(new StoreBrandDto(
                 b.Id, b.Name, b.CategoryIds,
                 b.ThumbnailKey is null ? null : await _files.GetDownloadUrlAsync(b.ThumbnailKey).ConfigureAwait(false),

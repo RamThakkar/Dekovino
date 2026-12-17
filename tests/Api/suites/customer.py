@@ -37,6 +37,16 @@ def _(t):
     t.check([b["name"] for b in r.json] == ["Bravia"], "search finds Bravia", r.json)
 
 
+@S.case("A category lists only brands that have something to browse in it", priority=P2,
+        expected="Every brand listed under a category has a published product or an e-catalogue there; the category's brand count matches the list")
+def _(t):
+    cats = t.status(t.get("/api/store/categories"), 200).json
+    for c in cats:
+        brands = t.status(t.get(f"/api/store/brands?categoryId={c['id']}"), 200).json
+        t.check(all(b["productCount"] + b["catalogueCount"] > 0 for b in brands), f"{c['name']}: no empty brands", brands)
+        t.check(c["brandCount"] == len(brands), f"{c['name']}: brandCount matches the list", [c["brandCount"], len(brands)])
+
+
 @S.case("Only published products are shown", priority=P1, expected="BRV-1001, BRV-1002 and MER-3001 shown; draft BRV-1003 hidden")
 def _(t):
     r = t.status(t.get("/api/store/products?pageSize=100"), 200)
