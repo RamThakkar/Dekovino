@@ -5,7 +5,7 @@ import {
 } from "@dekovino/admin-console"
 import { AccountMenu } from "@dekovino/portal-kit/AccountMenu"
 import { ModuleTitle } from "@dekovino/portal-kit/ModuleTitle"
-import { useEffect, useState, type ReactNode } from "react"
+import { useEffect, useRef, useState, type ReactNode } from "react"
 import { LocalIcon } from "@dekovino/portal-kit/LocalIcon"
 import { useUnreadNotifications } from "@dekovino/api-client"
 import { ErrorPage, useNoticeToasts, useApi, useSession, useTheme, useUnknownPage, useTransient } from "@dekovino/app-shell"
@@ -45,6 +45,13 @@ function App() {
   const secondaryPages = modules.filter(item => item.group === module.group && (module.group === "Platform" || module.group === "Clients" || module.group === "Users"))
 
   useEffect(() => { localStorage.setItem("dk-admin-sidebar-collapsed", String(sidebarCollapsed)) }, [sidebarCollapsed])
+  // A new screen opens at the top of the page (the page's own smooth scrolling would animate it, so jump).
+  const opened = useRef(section)
+  useEffect(() => {
+    if (opened.current === section) return
+    opened.current = section
+    window.scrollTo({ top: 0, behavior: "instant" })
+  }, [section])
   useEffect(() => {
     const update = () => { setSection(currentModule()); setMobileNav(false); setSubnavOpen(false); setMessage("") }
     window.addEventListener("hashchange", update)
