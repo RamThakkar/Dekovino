@@ -30,7 +30,7 @@ function save(blob: Blob, name: string) {
 export function InvoiceList({ Icon }: { Icon: IconType }) {
   const api = useApi()
   const [kind, setKind] = useState<"" | InvoiceKind>("")
-  const [month, setMonth] = useState("")
+  const [month, setMonth] = useState(thisMonth())
   const [error, setError] = useTransient("", 10000)
   const [busy, setBusy] = useState("")
   const list = useListPage({ resetOn: [kind, month] })

@@ -22,7 +22,7 @@ import "@dekovino/portal-kit/record-toolbar.css"
 import { useState, type FormEvent } from "react"
 import "./admin-console.css"
 import { can } from "./permissions"
-import { AccessRestricted, ConfirmRemove, Facts, formatDate, InputError, ListPager, optional, text, today, useClearOnChange, useHashPlace, useRun, type IconType } from "./shared"
+import { AccessRestricted, ConfirmRemove, Facts, formatDate, InputError, ListPager, optional, text, endDateMin, defaultEndDate, useClearOnChange, useHashPlace, useRun, type IconType } from "./shared"
 
 export interface PromotionConsoleProps {
   kind: PromotionKind
@@ -192,7 +192,7 @@ function PromotionForm({ kind, Icon, editing, busy, onSubmit, onError, onCancel 
       <option value="Percentage">Percentage</option><option value="Amount">Amount (₹)</option>
     </SelectControl></label>
     <label>Discount value<input name="discountValue" inputMode="decimal" required defaultValue={current?.discountValue ?? ""} /></label>
-    <label>Expiry Date<input name="validTill" type="date" required min={today()} defaultValue={current?.validTill ?? ""} /></label>
+    <label>Expiry Date<input name="validTill" type="date" required min={endDateMin(current?.validTill)} defaultValue={current?.validTill ?? defaultEndDate()} /></label>
     <fieldset className="full feedback-grid"><legend>Applies to</legend>
       {select("Client", "clientId", clients.data?.items ?? [], "Choose a client", !!current)}
       {select("Product Category", "categoryId", categories.data ?? [], scope.clientId ? "Choose a category" : "Choose the client first", !scope.clientId)}

@@ -15,6 +15,27 @@ import "./required-fields"
 export type IconType = ComponentType<{ name: string; size?: number }>
 
 export const today = () => new Date().toLocaleDateString("en-CA")
+/** The date `days` from today, as yyyy-mm-dd. */
+export const addDays = (days: number) => { const date = new Date(); date.setDate(date.getDate() + days); return date.toLocaleDateString("en-CA") }
+/** An end date must be after today; a new record starts 10 days out. */
+export const tomorrow = () => addDays(1)
+export const defaultEndDate = () => addDays(10)
+/** The earliest end date a form accepts: tomorrow, or the record's saved date when that is already earlier (so editing something else still saves). */
+export const endDateMin = (saved?: string | null) => (saved && saved < tomorrow() ? saved : tomorrow())
+
+/** A date typed in a CSV, as yyyy-mm-dd. Excel often rewrites 2030-12-31 as 31-12-2030 or 31/12/2030, so those are read as day-month-year too. */
+export function csvDate(value: string, row: number, column: string): string | null {
+  const raw = value.trim()
+  if (!raw) return null
+  const iso = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(raw)
+  const dmy = /^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})$/.exec(raw)
+  const [year, month, day] = iso ? [iso[1], iso[2], iso[3]] : dmy ? [dmy[3], dmy[2], dmy[1]] : []
+  const date = year ? new Date(Number(year), Number(month) - 1, Number(day)) : null
+  if (!year || !date || date.getMonth() !== Number(month) - 1 || date.getDate() !== Number(day)) {
+    throw new InputError(`Row ${row}: ${column} "${raw}" is not a date. Write it as 2030-12-31 or 31-12-2030.`)
+  }
+  return `${year}-${String(Number(month)).padStart(2, "0")}-${String(Number(day)).padStart(2, "0")}`
+}
 export const text = (form: FormData, name: string) => String(form.get(name) ?? "").trim()
 export const optional = (value: string) => value || null
 export const list = (value: string, separators: RegExp) => value.split(separators).map(item => item.trim()).filter(Boolean)
