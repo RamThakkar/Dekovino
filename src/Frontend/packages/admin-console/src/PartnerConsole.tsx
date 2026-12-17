@@ -403,7 +403,7 @@ function PartnerForm({ kind, Icon, editing, clientId, clientName, busy, saving, 
           : <p>This client has no brands yet. Add one in Brand Management first.</p>}</QueryState>
       </fieldset>
     </>}
-    <label>Onboard Date<input name="onboarded" type="date" required defaultValue={value(d => d.onboardedOn, today())} /></label>
+    <label>Onboard Date<input name="onboarded" type="date" required min={current && current.onboardedOn < today() ? current.onboardedOn : today()} defaultValue={value(d => d.onboardedOn, today())} /></label>
     <label>Access end date<input name="validTill" type="date" required={kind === "clients"} aria-describedby={kind === "clients" ? undefined : "partner-valid-till-help"} min={endDateMin(current?.accessValidTill)} defaultValue={current ? current.accessValidTill ?? "" : defaultEndDate()} />{kind === "dealers" && <small id="partner-valid-till-help">Leave empty to keep the account pending activation: it can't sign in until access is renewed.</small>}</label>
     {kind === "dealers" && <label>Dealer ID proof<FileUpload Icon={Icon} name="idProof" placeholder="Attach the ID proof" helper="JPG, PNG, WebP or PDF · up to 5 MB" aria-label="ID proof" accept="image/jpeg,image/png,image/webp,application/pdf" /></label>}
     {!current && <fieldset className="full feedback-grid feedback-password-setup"><legend>Initial password</legend>
@@ -441,6 +441,7 @@ function partnerProblem(form: FormData, kind: Kind, isNew: boolean): string | nu
   }
   if (value("gst") && !isGstin(value("gst"))) return "Enter a valid 15-character GSTIN, or leave it empty."
   if (!value("onboarded")) return "Choose the onboard date."
+  if (isNew && value("onboarded") < today()) return "The onboard date cannot be in the past."
   if (value("validTill") && value("validTill") < value("onboarded")) return "The access end date cannot be before the onboarding date."
   const proof = form.get("idProof")
   if (proof instanceof File && proof.size > 0) {

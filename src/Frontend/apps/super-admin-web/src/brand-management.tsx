@@ -107,6 +107,7 @@ export function BrandManagement() {
     const validTill = String(form.get("validTill") ?? "")
     if (!name || !onboarded || !validTill) { setError("Complete all required fields."); return }
     if (!form.getAll("categoryIds").length) { setError("Choose at least one product category."); return }
+    if (onboarded < today()) { setError("The onboard date cannot be in the past."); return }
     if (validTill < onboarded) { setError("Access validity must be on or after the onboard date."); return }
     const badFile = thumbnail && fileProblem(thumbnail, FILE_RULES.thumbnail)
     if (badFile) { setError(badFile); return }
@@ -158,7 +159,7 @@ export function BrandManagement() {
       <form noValidate data-validate onSubmit={event => void addBrand(event)}>
         <div className="brand-form-grid">
           <label>Brand Name *<Input name="name" required maxLength={100} /></label>
-          <label>Onboard Date *<Input name="onboarded" type="date" defaultValue={today()} required /></label>
+          <label>Onboard Date *<Input name="onboarded" type="date" min={today()} defaultValue={today()} required /></label>
           <label>Brand Access Validity Date *<Input name="validTill" type="date" min={tomorrow()} defaultValue={defaultEndDate()} required /></label>
           <fieldset className="brand-categories"><legend>Product Categories *</legend>
             <QueryState query={categories} label="the categories">{items => items.length
