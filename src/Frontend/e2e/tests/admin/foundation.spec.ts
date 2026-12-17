@@ -81,6 +81,18 @@ test("ADM-UI-005 Overview links open the matching screen", async () => {
   await expect(overviewHeading()).toBeVisible()
 })
 
+test("ADM-UI-050 A new screen opens at the top of the page, not where the last one was scrolled to", async () => {
+  await page.getByRole("button", { name: "System health", exact: true }).click()
+  await expect(page.getByRole("heading", { name: "System health" }).first()).toBeVisible()
+  // Make sure there is something to scroll, scroll down, then open another screen.
+  await page.evaluate(() => { document.body.style.minHeight = "4000px"; window.scrollTo({ top: 1500, behavior: "instant" }) })
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(500)
+  await page.getByRole("button", { name: "Overview", exact: true }).click()
+  await expect(overviewHeading()).toBeVisible()
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0)
+  await page.evaluate(() => { document.body.style.minHeight = "" })
+})
+
 test("ADM-UI-006 A server failure shows a plain message with a reference, and Try again recovers", async () => {
   await page.route("**/api/overview", route =>
     route.fulfill({

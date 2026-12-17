@@ -20,7 +20,7 @@ export default function App() {
   const profile = useDealerProfile(api.dealer)
 
   useEffect(() => {
-    const update = () => { setSection(currentSection()); setSelected(recordFromHash()); setMobileNav(false); requestAnimationFrame(() => document.getElementById("main")?.focus()) }
+    const update = () => { setSection(currentSection()); setSelected(recordFromHash()); setMobileNav(false); window.scrollTo({ top: 0, behavior: "instant" }); requestAnimationFrame(() => document.getElementById("main")?.focus({ preventScroll: true })) }
     addEventListener("hashchange", update); addEventListener("popstate", update)
     return () => { removeEventListener("hashchange", update); removeEventListener("popstate", update) }
   }, [])
