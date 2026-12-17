@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, http, HttpResponse, screen, setupMockServer, waitFor, within } from "@dekovino/testing"
+import { afterEach, describe, expect, it, fireEvent, http, HttpResponse, screen, setupMockServer, waitFor, within } from "@dekovino/testing"
 import { fixtures, renderInApp, testApiBaseUrl as api } from "@dekovino/app-shell/testing"
 import type { Package, Promotion } from "@dekovino/api-client"
 import { PackageConsole } from "./PackageConsole"
@@ -95,7 +95,7 @@ describe("Promo codes", () => {
     await chooseScope(user)
     await user.selectOptions(screen.getByLabelText("Discount type"), "Amount (₹)")
     await user.type(screen.getByLabelText("Discount value"), "500")
-    await user.type(screen.getByLabelText("Expiry Date"), "2099-12-31")
+    fireEvent.change(screen.getByLabelText("Expiry Date"), { target: { value: "2099-12-31" } })
     await user.type(screen.getByLabelText("Eligibility conditions"), "Orders over ₹10,000")
     await user.click(screen.getByRole("button", { name: "Save changes" }))
 
@@ -115,7 +115,7 @@ describe("Promo codes", () => {
     await user.type(screen.getByLabelText("Offer name"), "Free 0")
     await chooseScope(user)
     await user.type(screen.getByLabelText("Discount value"), "0")
-    await user.type(screen.getByLabelText("Expiry Date"), "2099-12-31")
+    fireEvent.change(screen.getByLabelText("Expiry Date"), { target: { value: "2099-12-31" } })
     await user.click(screen.getByRole("button", { name: "Save changes" }))
     expect(await screen.findByRole("alert")).toHaveTextContent("Enter a discount of more than 0.")
     expect(writes(calls)).toEqual([])
@@ -130,7 +130,7 @@ describe("Promo codes", () => {
     await user.type(screen.getByLabelText("Offer name"), "Monsoon 10")
     await chooseScope(user)
     await user.type(screen.getByLabelText("Discount value"), "150")
-    await user.type(screen.getByLabelText("Expiry Date"), "2099-12-31")
+    fireEvent.change(screen.getByLabelText("Expiry Date"), { target: { value: "2099-12-31" } })
     await user.click(screen.getByRole("button", { name: "Save changes" }))
     expect(await screen.findByRole("alert")).toHaveTextContent("a percentage is at most 100")
 
@@ -173,7 +173,7 @@ describe("Discounted ranges", () => {
     await user.type(screen.getByLabelText("Offer name"), "Festive 500")
     await chooseScope(user)
     await user.type(screen.getByLabelText("Discount value"), "20")
-    await user.type(screen.getByLabelText("Expiry Date"), "2099-12-31")
+    fireEvent.change(screen.getByLabelText("Expiry Date"), { target: { value: "2099-12-31" } })
     await user.click(screen.getByRole("button", { name: "Save changes" }))
     expect(await screen.findByText("Catalogue is required.")).toBeInTheDocument()
 

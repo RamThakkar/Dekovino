@@ -9,7 +9,7 @@ import "@dekovino/portal-kit/record-toolbar.css"
 import { useState, type FormEvent } from "react"
 import "./admin-console.css"
 import { can } from "./permissions"
-import { AccessRestricted, ConfirmRemove, formatDate, InputError, ListPager, optional, text, today, useClearOnChange, useHashPlace, useRun, type IconType } from "./shared"
+import { AccessRestricted, ConfirmRemove, formatDate, InputError, ListPager, optional, text, today, endDateMin, defaultEndDate, useClearOnChange, useHashPlace, useRun, type IconType } from "./shared"
 
 export interface BannerConsoleProps {
   Icon: IconType
@@ -130,7 +130,7 @@ function BannerForm({ Icon, editing, busy, onSubmit, onError, onCancel }: {
       if (!current && !image) throw new InputError("Attach the banner image.")
       const badFile = image && fileProblem(image, FILE_RULES.image)
       if (badFile) throw new InputError(badFile)
-      if (expiresOn && expiresOn < today() && expiresOn !== current?.expiresOn) throw new InputError("The expiry date cannot be in the past.")
+      if (expiresOn && expiresOn <= today() && expiresOn !== current?.expiresOn) throw new InputError("The expiry date must be after today.")
       onError("")
       onSubmit({
         name: text(form, "name"), description: optional(text(form, "description")), actionLabel: optional(text(form, "actionLabel")),
@@ -150,7 +150,7 @@ function BannerForm({ Icon, editing, busy, onSubmit, onError, onCancel }: {
       helper="JPG, PNG or WebP · up to 12 MB · wide, about 3:1" onChange={event => setImage(event.target.files?.[0] ?? null)} /></label>
     <label>Status<SelectControl Icon={Icon} name="status" defaultValue={current && current.status !== "Draft" ? "Published" : "Draft"}><option>Draft</option><option>Published</option></SelectControl></label>
     <label>Display order<input name="sequence" inputMode="numeric" required defaultValue={current?.sequence ?? 1} /></label>
-    <label>Expiry date<input name="expiresOn" type="date" min={today()} defaultValue={current?.expiresOn ?? ""} /></label>
+    <label>Expiry date<input name="expiresOn" type="date" min={endDateMin(current?.expiresOn)} defaultValue={current ? current.expiresOn ?? "" : defaultEndDate()} /></label>
     <label>Destination<input name="link" maxLength={300} placeholder="#catalogue" defaultValue={current?.link ?? ""} /></label>
     <label>Button label<input name="actionLabel" maxLength={50} placeholder="Explore" defaultValue={current?.actionLabel ?? ""} /></label>
     <div className="full feedback-actions">

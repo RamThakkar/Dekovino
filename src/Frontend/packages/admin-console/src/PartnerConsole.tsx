@@ -30,7 +30,7 @@ import "@dekovino/portal-kit/feedback.css"
 import "./admin-console.css"
 import { useEffect, useState, type FormEvent } from "react"
 import { can } from "./permissions"
-import { AccessRestricted, BrandChips, ClientDirectory, Facts, InputError, ListPager, brandSummary, hashParams, list, optional, text, today, useClientBrands, useRun, type IconType, useClearOnChange } from "./shared"
+import { AccessRestricted, BrandChips, ClientDirectory, Facts, InputError, ListPager, brandSummary, hashParams, list, optional, text, today, tomorrow, endDateMin, defaultEndDate, csvDate, useClientBrands, useRun, type IconType, useClearOnChange } from "./shared"
 
 type Kind = "clients" | "dealers"
 type Detail = ClientDetail | DealerDetail
@@ -181,17 +181,17 @@ export function PartnerConsole({ kind, Icon, area = "Admin", onboard = false }: 
   const remove = usePartnerMutation((id: string) => (kind === "clients" ? api.partners.removeClient(id) : api.partners.removeDealer(id)))
   const importRows = usePartnerMutation(async (file: File) => {
     const rows = readSheet(await readText(file), kind === "clients" ? clientColumns : dealerColumns)
-    const dates = (row: Record<string, string>) => ({ onboardedOn: optional(row.onboarded), accessValidTill: optional(row.validTill) })
+    const dates = (row: Record<string, string>, index: number) => ({ onboardedOn: csvDate(row.onboarded, index + 2, "onboarded"), accessValidTill: csvDate(row.validTill, index + 2, "validTill") })
     // The waiting screen shows "Importing 12 clients" until the API answers.
     const label = `Importing ${rows.length} ${kind === "clients" ? (rows.length === 1 ? "client" : "clients") : (rows.length === 1 ? "dealer" : "dealers")}`
     if (kind === "clients") {
-      return trackActivity(label, () => api.partners.importClients(rows.map((row): ClientImportRow => ({
-        name: row.name, email: row.email, gst: optional(row.gst), enquiryMobile: optional(row.enquiryMobile), salesMobile: optional(row.salesMobile), ...dates(row),
+      return trackActivity(label, () => api.partners.importClients(rows.map((row, index): ClientImportRow => ({
+        name: row.name, email: row.email, gst: optional(row.gst), enquiryMobile: optional(row.enquiryMobile), salesMobile: optional(row.salesMobile), ...dates(row, index),
       }))))
     }
-    return trackActivity(label, () => api.partners.importDealers(clientId, rows.map((row): DealerImportRow => ({
+    return trackActivity(label, () => api.partners.importDealers(clientId, rows.map((row, index): DealerImportRow => ({
       name: row.name, brands: list(row.brand, /[;,]/), mobile: row.mobile, email: optional(row.email), referenceCode: optional(row.code),
-      address: optional(row.address), gst: optional(row.gst), servicePincodes: list(row.pincodes, /[\s,;]+/), ...dates(row),
+      address: optional(row.address), gst: optional(row.gst), servicePincodes: list(row.pincodes, /[\s,;]+/), ...dates(row, index),
     }))))
   })
   const busy = save.isPending || renew.isPending || access.isPending || setPassword.isPending || remove.isPending || importRows.isPending
@@ -296,10 +296,10 @@ export function PartnerConsole({ kind, Icon, area = "Admin", onboard = false }: 
                 event.preventDefault()
                 const date = text(new FormData(event.currentTarget), "date")
                 if (!date) { setError("Choose the new access end date."); return }
-                if (date < today()) { setError("The new access end date cannot be in the past."); return }
+                if (date <= today()) { setError("The new access end date must be after today."); return }
                 void run(() => renew.mutateAsync({ id: detail.id, date }), () => `${detail.name}'s access is renewed until ${date}.`).then(result => { if (result.ok) setAction("") })
               }}>
-                <label>New access end date<input name="date" type="date" required min={today()} /></label>
+                <label>New access end date<input name="date" type="date" required min={tomorrow()} defaultValue={defaultEndDate()} /></label>
                 <div className="feedback-actions"><button className="catalogue-button" disabled={busy}>Renew Activation</button><button type="button" onClick={() => setAction("")}>Cancel</button></div>
               </form>}
               {canEdit && action === "password" && <form className="feedback-confirm feedback-grid" noValidate onSubmit={event => {
@@ -404,7 +404,7 @@ function PartnerForm({ kind, Icon, editing, clientId, clientName, busy, saving, 
       </fieldset>
     </>}
     <label>Onboard Date<input name="onboarded" type="date" required defaultValue={value(d => d.onboardedOn, today())} /></label>
-    <label>Access end date<input name="validTill" type="date" required={kind === "clients"} aria-describedby={kind === "clients" ? undefined : "partner-valid-till-help"} defaultValue={value(d => d.accessValidTill)} />{kind === "dealers" && <small id="partner-valid-till-help">Leave empty to keep the account pending activation: it can't sign in until access is renewed.</small>}</label>
+    <label>Access end date<input name="validTill" type="date" required={kind === "clients"} aria-describedby={kind === "clients" ? undefined : "partner-valid-till-help"} min={endDateMin(current?.accessValidTill)} defaultValue={current ? current.accessValidTill ?? "" : defaultEndDate()} />{kind === "dealers" && <small id="partner-valid-till-help">Leave empty to keep the account pending activation: it can't sign in until access is renewed.</small>}</label>
     {kind === "dealers" && <label>Dealer ID proof<FileUpload Icon={Icon} name="idProof" placeholder="Attach the ID proof" helper="JPG, PNG, WebP or PDF · up to 5 MB" aria-label="ID proof" accept="image/jpeg,image/png,image/webp,application/pdf" /></label>}
     {!current && <fieldset className="full feedback-grid feedback-password-setup"><legend>Initial password</legend>
       <p className="full">Creates the sign-in. At least 12 characters, with an upper-case and a lower-case letter, a digit and a symbol. They change it at their first sign-in.</p>

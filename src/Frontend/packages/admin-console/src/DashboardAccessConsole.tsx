@@ -3,7 +3,7 @@ import { QueryState, useApi, useListPage, useSession } from "@dekovino/app-shell
 import { SelectControl } from "@dekovino/portal-kit/SelectControl"
 import { useState, type FormEvent } from "react"
 import { can } from "./permissions"
-import { AccessRestricted, ConfirmRemove, formatDate, Heading, InputError, ListPager, text, today, useClearOnChange, useHashPlace, useRun, type IconType } from "./shared"
+import { AccessRestricted, ConfirmRemove, formatDate, Heading, InputError, ListPager, text, endDateMin, defaultEndDate, useClearOnChange, useHashPlace, useRun, type IconType } from "./shared"
 import { InfoList, Pill, RecordRows, SplitDetail, SplitLayout, SplitList, SplitPlaceholder } from "./split"
 
 /**
@@ -65,7 +65,7 @@ export function DashboardAccessConsole({ Icon }: { Icon: IconType }) {
           </SelectControl></label>
         </>}
         <label>Dashboard<SelectControl Icon={Icon} name="dashboard" required defaultValue={current?.dashboard.key ?? ""}><option value="">Choose a dashboard</option>{dashboards.data?.map(item => <option key={item.key} value={item.key}>{item.label}</option>)}</SelectControl></label>
-        <label>Access end date<input name="validTill" type="date" min={today()} required defaultValue={current?.validTill ?? ""} /></label>
+        <label>Access end date<input name="validTill" type="date" min={endDateMin(current?.validTill)} required defaultValue={current?.validTill ?? defaultEndDate()} /></label>
         <div className="full feedback-actions">
           <button type="submit" className="catalogue-button" disabled={save.isPending}><Icon name="Save" size={18} />{save.isPending ? "Saving…" : "Save access"}</button>
           <button type="button" onClick={() => { setEditing(null); setError("") }}>Cancel</button>

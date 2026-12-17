@@ -2,6 +2,8 @@
 Super Admin management screens, each tested end to end on records the suite creates itself
 (a QA client with its own brand, products, dealers and users), so the sample data stays intact.
 """
+import uuid
+
 from qa import data
 from qa.framework import FUNCTIONAL, NEGATIVE, P1, P2, P3, SECURITY, VALIDATION, Suite
 from qa.steps import sign_in, today, upload, upload_pdf, upload_png
@@ -798,6 +800,11 @@ def _(t):
     t.check([x["id"] for x in r.items] == [i["id"]], "the invoice of that order", r.json)
     r = t.status(t.get("/api/billing/invoices?relatedIds=not-an-id&pageSize=100", "admin"), 200)
     t.check(r.items == [], "a bad id finds nothing", r.json)
+    # The Payments table asks for a whole page of orders at once (12 ids is over 256 characters).
+    ids = ",".join([i["relatedId"]] + [str(uuid.uuid4()) for _ in range(11)])
+    r = t.status(t.get(f"/api/billing/invoices?relatedIds={ids}&pageSize=100", "admin"), 200)
+    t.check([x["id"] for x in r.items] == [i["id"]], "a page of order ids still finds the invoice", r.json)
+    t.status(t.get(f"/api/billing/invoices?search={'a' * 257}&pageSize=100", "admin"), 400)
 
 
 # ====================================================================== Order console
