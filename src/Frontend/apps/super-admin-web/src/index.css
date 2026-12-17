@@ -439,6 +439,8 @@ h1 { font-size: clamp(28px, 2.4vw, 34px); }
 .brand-identity > span:last-child { display: grid; min-width: 0; }
 .brand-identity .product-table-link { min-height: 0; padding: 0; }
 .brand-identity small { color: var(--muted-foreground); font-size: 12px; }
+.brand-table td { vertical-align: middle; }
+.brand-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
 .brand-access { display: grid; justify-items: start; gap: 4px; }
 .brand-access strong { font-weight: 600; }
 .brand-thumbnail { display: grid; place-items: center; width: 48px; height: 48px; border: 1px solid var(--border); border-radius: 7px; object-fit: cover; }
