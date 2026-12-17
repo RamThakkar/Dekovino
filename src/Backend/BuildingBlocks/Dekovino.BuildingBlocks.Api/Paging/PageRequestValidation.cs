@@ -18,6 +18,9 @@ public static class PageRequestValidation
     /// <summary>Longest accepted query-string value (search terms, filters, push tokens).</summary>
     public const int MaxQueryValueLength = 256;
 
+    /// <summary>Longest accepted <c>relatedIds</c> value: a comma-separated list of up to one page (100) of ids.</summary>
+    public const int MaxIdListLength = 4096;
+
     /// <summary>Adds the paging check (list endpoints) and the query-length check (all endpoints) below <paramref name="builder"/>.</summary>
     public static TBuilder WithPageRequestValidation<TBuilder>(this TBuilder builder)
         where TBuilder : IEndpointConventionBuilder
@@ -34,9 +37,10 @@ public static class PageRequestValidation
                 var errors = paged ? Errors(query) : new Dictionary<string, string[]>(StringComparer.Ordinal);
                 foreach (var (key, values) in query)
                 {
-                    if (values.Any(v => v?.Length > MaxQueryValueLength))
+                    var limit = string.Equals(key, "relatedIds", StringComparison.OrdinalIgnoreCase) ? MaxIdListLength : MaxQueryValueLength;
+                    if (values.Any(v => v?.Length > limit))
                     {
-                        errors[key] = [$"Use at most {MaxQueryValueLength} characters."];
+                        errors[key] = [$"Use at most {limit} characters."];
                     }
                 }
 
