@@ -1,0 +1,72 @@
+name: QA bug (staging test)
+description: A defect found while running the QA test cases on staging
+title: "[QA] <app> - <short summary>"
+labels: ["bug", "qa", "status: new"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use one issue per defect. Never paste passwords, OTPs or real customer data. Attach a screenshot or short screen recording.
+  - type: input
+    id: testcase
+    attributes:
+      label: Test case ID
+      description: From the QA workbook, for example STF-045 or HSP-120. Write "none" if found outside a test case.
+    validations:
+      required: true
+  - type: dropdown
+    id: app
+    attributes:
+      label: App
+      options: [Storefront, Admin, Designer, Client, Dealer, API, Hotspot / Visualizer, Notifications / Payments, Other]
+    validations:
+      required: true
+  - type: dropdown
+    id: severity
+    attributes:
+      label: Severity
+      description: S1 app unusable, data loss, security or wrong payment. S2 main feature broken, no workaround. S3 broken with a workaround, or wrong text/validation. S4 cosmetic.
+      options: [S1 Blocker, S2 Major, S3 Minor, S4 Trivial]
+    validations:
+      required: true
+  - type: input
+    id: url
+    attributes:
+      label: Page URL
+      placeholder: https://staging.dekovino.com/admin/#orders
+    validations:
+      required: true
+  - type: input
+    id: build
+    attributes:
+      label: Build / date and time
+      description: Date, time and browser, for example 2026-12-22 11:30, Chrome 131.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      value: |
+        1.
+        2.
+        3.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected result
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual result
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Screenshots or recording
+      description: Drag files here. Remove anything secret first.
