@@ -73,6 +73,8 @@ const fillRest = async (user: { type: (el: HTMLElement, text: string) => Promise
   fireEvent.change(screen.getByLabelText("Access end date"), { target: { value: "2027-12-31" } })
 }
 
+const inTenDays = () => { const date = new Date(); date.setDate(date.getDate() + 10); return date.toLocaleDateString("en-CA") }
+
 describe("Client management", () => {
   it("lists the clients from the API and opens one", async () => {
     backend()
@@ -143,7 +145,7 @@ describe("Client management", () => {
     expect(screen.getByLabelText("Company name")).toHaveAttribute("aria-invalid", "true")
     expect(screen.getByText("Company name is required.")).toBeInTheDocument()
     expect(screen.getByLabelText("GST number")).toHaveAttribute("aria-invalid", "true")
-    expect(screen.getByLabelText("Access end date")).toHaveAttribute("aria-invalid", "true")
+    expect(screen.getByLabelText("Access end date")).toHaveValue(inTenDays())
     expect(screen.getByLabelText("Password")).toHaveAttribute("aria-invalid", "true")
     await user.type(screen.getByLabelText("Company name"), "Beta Surfaces")
     expect(screen.getByLabelText("Company name")).not.toHaveAttribute("aria-invalid")
@@ -219,6 +221,23 @@ describe("Client management", () => {
     ] })
   })
 
+  it("reads dates Excel rewrote (31-12-2030, 31/12/2030) and semicolon files, and names the row of a date it cannot read", async () => {
+    const calls = backend()
+    const { user } = renderInApp(<PartnerConsole kind="clients" Icon={Icon} />, signedIn)
+    const upload = async (csv: string) => user.upload(await screen.findByLabelText("Import clients CSV"), new File([csv], "clients.csv", { type: "text/csv" }))
+
+    await upload("name;email;onboarded;validTill\nBeta Surfaces;beta@sample.dekovino.local;1/12/2026;31-12-2030\nGamma Decor;gamma@sample.dekovino.local;;31/12/2031\n")
+    expect(await screen.findByText(/^Imported 2 clients/)).toBeInTheDocument()
+    expect(calls[0]?.body).toEqual({ rows: [
+      { name: "Beta Surfaces", email: "beta@sample.dekovino.local", gst: null, enquiryMobile: null, salesMobile: null, onboardedOn: "2026-12-01", accessValidTill: "2030-12-31" },
+      { name: "Gamma Decor", email: "gamma@sample.dekovino.local", gst: null, enquiryMobile: null, salesMobile: null, onboardedOn: null, accessValidTill: "2031-12-31" },
+    ] })
+
+    await upload("name,email,validTill\nDelta,delta@sample.dekovino.local,soon\n")
+    expect(await screen.findByRole("alert")).toHaveTextContent('Row 2: validTill "soon" is not a date.')
+    expect(calls).toHaveLength(1)
+  })
+
   it("shows nothing but a notice without the Clients permission", async () => {
     backend(fixtures.user({ permissions: ["SuperAdmin.Overview.View"] }))
     renderInApp(<PartnerConsole kind="clients" Icon={Icon} />, signedIn)
@@ -252,7 +271,7 @@ describe("Dealer management", () => {
     expect(calls).toEqual([{
       method: "POST", path: `/api/partners/clients/${alpha.id}/dealers`, body: {
         name: "Mehta Decor", mobile: "+919800000011", email: null, referenceCode: null, address: null, gst: null,
-        brandIds: [brand.id], servicePincodes: ["380009", "380015"], onboardedOn: today, accessValidTill: null,
+        brandIds: [brand.id], servicePincodes: ["380009", "380015"], onboardedOn: today, accessValidTill: inTenDays(),
         idProofUploadKey: null, password: "Sample-Pass-2026!",
       },
     }])

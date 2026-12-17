@@ -1,5 +1,5 @@
 import { vi } from "vitest"
-import { afterEach, describe, expect, it, http, HttpResponse, screen, setupMockServer, waitFor, within } from "@dekovino/testing"
+import { afterEach, describe, expect, it, fireEvent, http, HttpResponse, screen, setupMockServer, waitFor, within } from "@dekovino/testing"
 import { fixtures, renderInApp, testApiBaseUrl as api } from "@dekovino/app-shell/testing"
 import { NotificationConsole } from "./NotificationConsole"
 import { PaymentConsole } from "./PaymentConsole"
@@ -87,7 +87,7 @@ describe("Payments & subscriptions", () => {
     expect(within(row).getByText("IGST", { exact: false })).toBeInTheDocument()
 
     await user.selectOptions(screen.getByLabelText("Type"), "Business")
-    await user.type(screen.getByLabelText("Month"), "2026-11")
+    fireEvent.change(screen.getByLabelText("Month"), { target: { value: "2026-11" } })
     await waitFor(() => expect(calls).toContain("invoices ?pageSize=12&pageNumber=1&kind=Business&month=2026-11"))
 
     await user.click(screen.getByRole("button", { name: "Export 2026-11 CSV" }))

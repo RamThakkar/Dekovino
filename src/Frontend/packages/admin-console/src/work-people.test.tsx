@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, http, HttpResponse, screen, setupMockServer, waitFor, within } from "@dekovino/testing"
+import { afterEach, describe, expect, it, fireEvent, http, HttpResponse, screen, setupMockServer, waitFor, within } from "@dekovino/testing"
 import { fixtures, renderInApp, testApiBaseUrl as api } from "@dekovino/app-shell/testing"
 import { DashboardAccessConsole } from "./DashboardAccessConsole"
 import { DesignRequestConsole } from "./DesignRequestConsole"
@@ -258,7 +258,7 @@ describe("People", () => {
     await waitFor(() => expect(screen.getByLabelText("User")).toBeEnabled())
     await user.selectOptions(screen.getByLabelText("User"), "Alpha Admin (alpha@sample.dekovino.local)")
     await user.selectOptions(screen.getByLabelText("Dashboard"), "Sales overview")
-    await user.type(screen.getByLabelText("Access end date"), "2099-12-31")
+    fireEvent.change(screen.getByLabelText("Access end date"), { target: { value: "2099-12-31" } })
     await user.click(screen.getByRole("button", { name: "Save access" }))
     expect(await screen.findByText(/Alpha Admin can see Sales overview until/)).toBeInTheDocument()
     expect(writes(calls)).toEqual([`POST /api/access/dashboard-access ${JSON.stringify({ dashboard: "sales", validTill: "2099-12-31", userId: alphaUser.id })}`])

@@ -88,6 +88,8 @@ function backend(user = admin) {
 const conflict = (detail: string) => HttpResponse.json({ status: 409, title: "Conflict", detail }, { status: 409 })
 const png = () => new File([new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10])], "design.png", { type: "image/png" })
 
+const inTenDays = () => { const date = new Date(); date.setDate(date.getDate() + 10); return date.toLocaleDateString("en-CA") }
+
 describe("Products", () => {
   it("goes client > category > brand, then lists the brand's products with surface groups, filters and sort", async () => {
     const calls = backend()
@@ -228,7 +230,7 @@ describe("Banners", () => {
     expect(await screen.findByText("Festive range saved.")).toBeInTheDocument()
     expect(calls.filter(call => !call.startsWith("GET"))).toEqual([
       "upload banner-image",
-      `POST /api/catalogue/banners ${JSON.stringify({ name: "Festive range", description: null, actionLabel: null, link: "#offers", sequence: 1, expiresOn: null, status: "Draft", imageUploadKey: "tmp/banner-image" })}`,
+      `POST /api/catalogue/banners ${JSON.stringify({ name: "Festive range", description: null, actionLabel: null, link: "#offers", sequence: 1, expiresOn: inTenDays(), status: "Draft", imageUploadKey: "tmp/banner-image" })}`,
     ])
   })
 

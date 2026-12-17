@@ -1,4 +1,8 @@
-export function parseCSV(text: string): string[][] {
+export function parseCSV(input: string): string[][] {
+  // Excel in some regions saves CSV with semicolons: use them when the header row has no comma.
+  const header = input.replace(/^\uFEFF/, "").split(/\r?\n/, 1)[0] ?? "";
+  const delimiter = !header.includes(",") && header.includes(";") ? ";" : ",";
+  const text = input;
   const rows: string[][] = [];
   let row: string[] = [],
     cell = "",
@@ -9,7 +13,7 @@ export function parseCSV(text: string): string[][] {
       cell += '"';
       i++;
     } else if (char === '"') quoted = !quoted;
-    else if (char === "," && !quoted) {
+    else if (char === delimiter && !quoted) {
       row.push(cell);
       cell = "";
     } else if ((char === "\n" || char === "\r") && !quoted) {
