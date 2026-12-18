@@ -98,7 +98,7 @@ test("ADM-OFR-002 Add promo code saves the discount, expiry and product it appli
   await page.getByLabel("Eligibility conditions").fill("Orders over ₹10,000")
   await page.getByRole("button", { name: "Save changes" }).click()
 
-  await expect(page.getByText(new RegExp(`${promoName} saved \\(`))).toBeVisible()
+  await expect(page.getByText(new RegExp(`Promotion ${promoName} created \\(`))).toBeVisible()
   const saved = await json<{ name: string; discountType: string; discountValue: number; validTill: string; condition: string; status: string; client: Ref; product: Ref }>(`/api/marketing/promo-codes/${recordId()}`)
   expect(saved).toMatchObject({
     name: promoName, discountType: "Amount", discountValue: 250, validTill: nextYear, condition: "Orders over ₹10,000", status: "Active",
@@ -138,7 +138,7 @@ test("ADM-OFR-005 Remove promo code deletes it", async () => {
   await page.getByRole("button", { name: "Remove promo code" }).click()
   await page.getByRole("button", { name: "Confirm removal" }).click()
 
-  await expect(page.getByText(`${promoName} removed.`)).toBeVisible()
+  await expect(page.getByText(`Promotion ${promoName} deleted.`)).toBeVisible()
   expect((await admin.get(`/api/marketing/promo-codes/${id}`)).status()).toBe(404)
 })
 
@@ -154,13 +154,13 @@ test("ADM-OFR-006 A discounted range needs its e-catalogue, then saves with it",
 
   await dropdown(/^Catalogue/).selectOption({ label: scope.catalogue.name })
   await page.getByRole("button", { name: "Save changes" }).click()
-  await expect(page.getByText(new RegExp(`${rangeName} saved \\(`))).toBeVisible()
+  await expect(page.getByText(new RegExp(`Promotion ${rangeName} created \\(`))).toBeVisible()
   const saved = await json<{ kind: string; discountType: string; discountValue: number; catalogue: Ref }>(`/api/marketing/discounted-ranges/${recordId()}`)
   expect(saved).toMatchObject({ kind: "DiscountedRange", discountType: "Percentage", discountValue: 15, catalogue: { id: scope.catalogue.id } })
 
   await page.getByRole("button", { name: "Remove discounted range" }).click()
   await page.getByRole("button", { name: "Confirm removal" }).click()
-  await expect(page.getByText(`${rangeName} removed.`)).toBeVisible()
+  await expect(page.getByText(`Promotion ${rangeName} deleted.`)).toBeVisible()
 })
 
 test("ADM-OFR-007 Package prices: add a package, switch it off, then remove it", async () => {
@@ -170,7 +170,7 @@ test("ADM-OFR-007 Package prices: add a package, switch it off, then remove it",
   await page.getByLabel("Price in ₹").fill("799")
   await page.getByLabel("Valid for (days)").fill("45")
   await page.getByRole("button", { name: "Save package" }).click()
-  await expect(page.getByText(`${packageName} saved.`)).toBeVisible()
+  await expect(page.getByText(`Package ${packageName} created.`)).toBeVisible()
   const id = recordId()
   const listed = await json<Paged<{ id: string; price: number; validityDays: number; isActive: boolean }>>(`/api/billing/packages?search=${run}`)
   expect(listed.items.find(item => item.id === id)).toMatchObject({ price: 799, validityDays: 45, isActive: true })
@@ -186,7 +186,7 @@ test("ADM-OFR-007 Package prices: add a package, switch it off, then remove it",
 
   await page.getByRole("button", { name: "Remove record" }).click()
   await page.getByRole("button", { name: "Confirm removal" }).click()
-  await expect(page.getByText(`${packageName} removed.`)).toBeVisible()
+  await expect(page.getByText(`Package ${packageName} deleted.`)).toBeVisible()
   expect((await json<Paged<unknown>>(`/api/billing/packages?search=${run}`)).totalCount).toBe(0)
 })
 

@@ -169,7 +169,7 @@ export function SignInPage({ options }: { options: SessionScreenOptions }): Reac
           />
         </label>
         <ErrorText error={error ?? (missing ? { message: byMobile ? 'Enter your mobile number and password.' : 'Enter your email and password.' } : undefined)} />
-        <button type="submit" disabled={busy}>
+        <button type="submit" disabled={busy} aria-busy={busy}>
           {busy ? 'Signing in…' : 'Sign in'}
         </button>
       </form>
@@ -229,7 +229,7 @@ export function ChangePasswordPage({ options }: { options: SessionScreenOptions 
           <PasswordField label="password" name="confirm" autoComplete="new-password" maxLength={128} onChange={() => setError(undefined)} />
         </label>
         <ErrorText error={error} />
-        <button type="submit" disabled={busy}>
+        <button type="submit" disabled={busy} aria-busy={busy}>
           {busy ? 'Saving…' : 'Save password'}
         </button>
         <button type="button" className="dk-session-secondary" onClick={() => void signOut()}>

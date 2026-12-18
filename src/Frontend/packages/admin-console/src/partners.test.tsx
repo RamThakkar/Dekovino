@@ -107,7 +107,7 @@ describe("Client management", () => {
     await user.type(screen.getByLabelText("Confirm password"), "Sample-Pass-2026!")
     await user.click(screen.getByRole("button", { name: "Save client" }))
 
-    expect(await screen.findByText("Beta Surfaces saved.")).toBeInTheDocument()
+    expect(await screen.findByText("Client Beta Surfaces created.")).toBeInTheDocument()
     expect(calls).toEqual([{
       method: "POST", path: "/api/partners/clients", body: {
         name: "Beta Surfaces", email: "beta@sample.dekovino.local", gst: "27AAPFU0939F1ZV", enquiryMobile: "9876543210", salesMobile: "9876543211",
@@ -268,7 +268,7 @@ describe("Dealer management", () => {
     await user.click(await screen.findByRole("checkbox", { name: /Alpha Gloss/ }))
     await user.click(screen.getByRole("button", { name: "Save dealer" }))
 
-    expect(await screen.findByText("Mehta Decor saved.")).toBeInTheDocument()
+    expect(await screen.findByText("Dealer Mehta Decor created.")).toBeInTheDocument()
     expect(calls).toEqual([{
       method: "POST", path: `/api/partners/clients/${alpha.id}/dealers`, body: {
         name: "Mehta Decor", mobile: "+919800000011", email: null, referenceCode: null, address: null, gst: null,

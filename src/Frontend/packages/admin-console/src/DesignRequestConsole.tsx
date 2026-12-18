@@ -68,11 +68,11 @@ export function DesignRequestConsole({ Icon }: { Icon: IconType }) {
               <label>{detail.designer ? "Reassign to" : "Assign to"}<SelectControl Icon={Icon} name="designer" defaultValue={detail.designer?.id ?? ""}>
                 <option value="">Choose a designer</option>{active.map(item => <option key={item.id} value={item.id}>{item.name}{item.employeeId ? ` (${item.employeeId})` : ""}</option>)}
               </SelectControl></label>
-              <div className="action-row"><button type="submit" className="catalogue-button" disabled={assign.isPending}>Save designer</button></div>
+              <div className="action-row"><button type="submit" className="catalogue-button" disabled={assign.isPending} aria-busy={assign.isPending}>Save designer</button></div>
             </form>
             <div className="action-stack">
-              {detail.designer && <button type="button" disabled={remind.isPending} onClick={() => void run(() => remind.mutateAsync(detail.id), () => `${detail.designer?.name || "The designer"} was reminded about ${detail.code}.`)}><Icon name="BellRing" size={18} />Remind designer</button>}
-              <button type="button" disabled={cancel.isPending} onClick={() => void run(() => cancel.mutateAsync(detail.id), result => `${result.code} is cancelled.`)}><Icon name="Ban" size={18} />Cancel request</button>
+              {detail.designer && <button type="button" disabled={remind.isPending} aria-busy={remind.isPending} onClick={() => void run(() => remind.mutateAsync(detail.id), () => `${detail.designer?.name || "The designer"} was reminded about ${detail.code}.`)}><Icon name="BellRing" size={18} />Remind designer</button>}
+              <button type="button" disabled={cancel.isPending} aria-busy={cancel.isPending} onClick={() => void run(() => cancel.mutateAsync(detail.id), result => `${result.code} is cancelled.`)}><Icon name="Ban" size={18} />Cancel request</button>
             </div>
           </> : undefined}>
           <InfoList label="Design request details" rows={[

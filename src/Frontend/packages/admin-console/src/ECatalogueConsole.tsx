@@ -108,7 +108,7 @@ function UploadForm({ Icon, clientId, onClient, canAdd, busy, onUpload, onError 
     <label>Upload File<FileUpload Icon={Icon} aria-label="Upload File" accept="application/pdf" placeholder="Choose a PDF" helper="PDF only · maximum 20 MB." onChange={event => setFile(event.target.files?.[0] ?? null)} /></label>
     <label>Catalogue name (optional)<input name="name" maxLength={200} placeholder="The file's name" /></label>
     {canAdd && <div className="full feedback-actions">
-      <button type="submit" className="catalogue-button" disabled={busy}><Icon name="Upload" size={18} />{busy ? "Uploading…" : "Upload e-catalogue"}</button>
+      <button type="submit" className="catalogue-button" disabled={busy} aria-busy={busy}><Icon name="Upload" size={18} />{busy ? "Uploading…" : "Upload e-catalogue"}</button>
     </div>}
   </form>
 }

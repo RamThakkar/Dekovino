@@ -3,7 +3,6 @@ import {
   useCatalogueMutation,
   useCategories,
   useClient,
-  useECatalogues,
   useProduct,
   useProductGroups,
   type DiscountType,
@@ -22,7 +21,7 @@ import { useState, type FormEvent } from "react"
 import "./admin-console.css"
 import { can } from "./permissions"
 import { BrandDirectory, CategoryDirectory, ImportProducts, ProductLibrary, useProductPlace } from "./ProductLibrary"
-import { AccessRestricted, ClientDirectory, ConfirmRemove, Facts, formatDate, InputError, optional, text, useRun, type IconType, useClearOnChange } from "./shared"
+import { AccessRestricted, ClientDirectory, ConfirmRemove, Facts, formatDate, InputError, optional, text, useRun, type IconType, useClearOnChange, savedText, deletedText } from "./shared"
 
 export interface ProductConsoleProps {
   Icon: IconType
@@ -82,7 +81,7 @@ export function ProductConsole({ Icon, area = "Admin" }: ProductConsoleProps) {
   }
 
   async function submit(fields: ProductFields, files: ProductFiles, previous: Product | null) {
-    const saved = await run(() => save.mutateAsync({ fields, files, previous }), result => `${result.name} saved.`)
+    const saved = await run(() => save.mutateAsync({ fields, files, previous }), result => savedText("Product", result.name, !!previous))
     if (saved.ok) {
       setEditing(null)
       place.go({ client: place.client, category: saved.value.category?.id ?? place.category, brand: saved.value.brand?.id ?? place.brand, record: saved.value.id })
@@ -137,7 +136,7 @@ export function ProductConsole({ Icon, area = "Admin" }: ProductConsoleProps) {
             <button type="button" onClick={() => setRemoving(true)}><Icon name="Trash2" size={18} />Remove product</button>
           </div>}
           {canEdit && removing && <ConfirmRemove name={detail.name} busy={remove.isPending} onCancel={() => setRemoving(false)}
-            onConfirm={() => void run(() => remove.mutateAsync(detail.id), () => `${detail.name} removed.`).then(result => { if (result.ok) place.go(scope) })} />}
+            onConfirm={() => void run(() => remove.mutateAsync(detail.id), () => deletedText("Product", detail.name)).then(result => { if (result.ok) place.go(scope) })} />}
         </article>}</QueryState>
       : !place.category ? <CategoryDirectory Icon={Icon} clientId={place.client} onOpen={id => place.go({ client: place.client, category: id })} />
       : !place.brand ? <BrandDirectory Icon={Icon} clientId={place.client} categoryId={place.category} onOpen={id => place.go({ client: place.client, category: place.category, brand: id })} />
@@ -165,13 +164,13 @@ function ProductForm({ Icon, clientId, editing, busy, onSubmit, onError, onCance
   const [thumbnail, setThumbnail] = useState<File | null>(null)
   const [fullSheet, setFullSheet] = useState<File | null>(null)
   const categories = useCategories(api.catalogue)
+  // Added from inside Client > Category > Brand: the place is fixed, so category, brand and client are view only.
+  const placed = !current && !!initialCategory && !!initialBrand
   const brands = useBrands(api.catalogue, clientId)
   const client = useClient(api.partners, clientId || undefined)
-  const catalogues = useECatalogues(api.catalogue, clientId)
   const groups = useProductGroups(api.catalogue, clientId)
   // A brand is offered under the categories it is registered for; an e-catalogue under its category and brand.
   const brandChoices = (brands.data?.items ?? []).filter(brand => !categoryId || brand.categories.some(category => category.id === categoryId))
-  const catalogueChoices = (catalogues.data?.items ?? []).filter(item => item.category?.id === categoryId && item.brand?.id === brandId)
   const brandName = brands.data?.items.find(brand => brand.id === brandId)?.name ?? ""
   const [finishPickerOpen, setFinishPickerOpen] = useState(false)
   const finishOptions = [...FINISH_CHOICES, ...finishes.filter(finish => !FINISH_CHOICES.includes(finish))]
@@ -194,7 +193,7 @@ function ProductForm({ Icon, clientId, editing, busy, onSubmit, onError, onCance
       if (badFile) throw new InputError(badFile)
       onError("")
       onSubmit({
-        categoryId, brandId, catalogueId: optional(text(form, "catalogueId")),
+        categoryId, brandId, catalogueId: current?.catalogue?.id ?? null, // the e-catalogue is no longer chosen here; keep an existing link
         name: text(form, "name"), designCode: text(form, "designCode"), group: optional(text(form, "group")),
         description: optional(text(form, "description")), dimensions: optional(text(form, "dimensions")),
         finishes, quantity: quantity ? Number(quantity) : null,
@@ -210,12 +209,13 @@ function ProductForm({ Icon, clientId, editing, busy, onSubmit, onError, onCance
   return <form className="feedback-panel feedback-grid product-form-single" noValidate onSubmit={submit}>
     <h2 className="full">{current ? `Edit ${current.name}` : "Add product"}</h2>
     <label>Name<input name="name" required maxLength={200} defaultValue={current?.name ?? ""} /></label>
-    <label>Category<SelectControl Icon={Icon} required value={categoryId} onChange={event => { setCategoryId(event.target.value); setBrandId("") }}>
+    <label>Design ID<input name="designCode" maxLength={64} placeholder="Generated if left empty" defaultValue={current?.designCode ?? ""} /></label>
+    {placed ? <label>Category<input value={categories.data?.find(category => category.id === categoryId)?.name ?? ""} readOnly /></label> : <label>Category<SelectControl Icon={Icon} required value={categoryId} onChange={event => { setCategoryId(event.target.value); setBrandId("") }}>
       <option value="">Choose a category</option>{categories.data?.map(category => <option key={category.id} value={category.id}>{category.name}</option>)}
-    </SelectControl></label>
-    <label>Brand<SelectControl Icon={Icon} required value={brandId} onChange={event => setBrandId(event.target.value)}>
+    </SelectControl></label>}
+    {placed ? <label>Brand<input value={brandName} readOnly /></label> : <label>Brand<SelectControl Icon={Icon} required value={brandId} onChange={event => setBrandId(event.target.value)}>
       <option value="">{categoryId && !brandChoices.length ? "No brand in this category" : "Choose a brand"}</option>{brandChoices.map(brand => <option key={brand.id} value={brand.id}>{brand.name}</option>)}
-    </SelectControl></label>
+    </SelectControl></label>}
     <label>Client<input value={client.data?.name ?? ""} readOnly /></label>
     <label>Available Qty<input name="quantity" inputMode="numeric" defaultValue={current?.quantity ?? ""} /></label>
     <label>Discount applicable<SelectControl Icon={Icon} value={applicable ? "Yes" : "No"} onChange={event => { setApplicable(event.target.value === "Yes"); if (event.target.value === "Yes" && !discount) setDiscount("Percentage") }}>
@@ -226,7 +226,6 @@ function ProductForm({ Icon, clientId, editing, busy, onSubmit, onError, onCance
       <option value="Percentage">%</option><option value="Amount">Amount (₹)</option>
     </SelectControl></label>
     <label>Discount value<input name="discountValue" inputMode="decimal" disabled={!applicable} required={applicable} defaultValue={current?.discountValue ?? ""} /></label>
-    <label>Sample code<input name="designCode" maxLength={64} placeholder="Generated if left empty" defaultValue={current?.designCode ?? ""} /></label>
     <label>Surface group<input name="group" list="product-groups" maxLength={100} placeholder="Supplied samples" defaultValue={current?.group ?? ""} />
       <datalist id="product-groups">{groups.data?.map(group => <option key={group} value={group} />)}</datalist></label>
     <label>Dimensions<input name="dimensions" maxLength={100} placeholder="Leave blank when unconfirmed" defaultValue={current?.dimensions ?? ""} /></label>
@@ -237,18 +236,15 @@ function ProductForm({ Icon, clientId, editing, busy, onSubmit, onError, onCance
           onChange={event => setFinishes(list => event.target.checked ? [...list, finish] : list.filter(item => item !== finish))} /><span>{finish}{FINISH_CODES[finish] ? ` (${FINISH_CODES[finish]})` : ""}</span></label>)}</div>}
       </div></fieldset>
     <label className="full">Description<textarea name="description" maxLength={2000} rows={3} defaultValue={current?.description ?? ""} /></label>
-    <label>Image (JPG, PNG or WebP)<FileUpload Icon={Icon} aria-label="Image" accept="image/jpeg,image/png,image/webp" placeholder={current ? "Keep the current image" : "Attach an image"}
-      helper="JPG, PNG or WebP · maximum 12 MB" onChange={event => setImage(event.target.files?.[0] ?? null)} /></label>
     <label>Thumbnail (optional)<FileUpload Icon={Icon} aria-label="Thumbnail" accept="image/jpeg,image/png,image/webp" placeholder={current?.thumbnailUrl ? "Keep the current thumbnail" : "Attach a thumbnail"}
       helper="Shown in lists" onChange={event => setThumbnail(event.target.files?.[0] ?? null)} /></label>
+    <label>Image 1 (JPG, PNG or WebP)<FileUpload Icon={Icon} aria-label="Image 1" accept="image/jpeg,image/png,image/webp" placeholder={current ? "Keep the current image" : "Attach an image"}
+      helper="JPG, PNG or WebP · maximum 12 MB" onChange={event => setImage(event.target.files?.[0] ?? null)} /></label>
     <label>Full sheet view (optional)<FileUpload Icon={Icon} aria-label="Full sheet view" accept="image/jpeg,image/png,image/webp" placeholder={current?.fullSheetUrl ? "Keep the current full sheet view" : "Attach the full sheet picture"}
       helper="Opens in a pop-up on the product page" onChange={event => setFullSheet(event.target.files?.[0] ?? null)} /></label>
-    <label>E-catalogue<SelectControl Icon={Icon} name="catalogueId" key={`${categoryId}-${brandId}`} defaultValue={current?.catalogue?.id ?? ""}>
-      <option value="">None</option>{catalogueChoices.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
-    </SelectControl></label>
     <label>Status<SelectControl Icon={Icon} name="status" defaultValue={current?.status ?? "Draft"}>{statuses.map(value => <option key={value}>{value}</option>)}</SelectControl></label>
     <div className="full feedback-actions">
-      <button type="submit" className="catalogue-button" disabled={busy}><Icon name="Save" size={18} />{busy ? "Saving…" : "Save changes"}</button>
+      <button type="submit" className="catalogue-button" disabled={busy} aria-busy={busy}><Icon name="Save" size={18} />{busy ? "Saving…" : "Save changes"}</button>
       <button type="button" onClick={onCancel}>Cancel</button>
     </div>
   </form>

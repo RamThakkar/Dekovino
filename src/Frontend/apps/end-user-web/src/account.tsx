@@ -43,7 +43,7 @@ export function Account({ place }: { place: Place }) {
     <a href={href}><Icon name={icon} size={22} /><span><strong>{name} <span className="space-count">{count ?? 0}</span></strong><small>{text}</small></span><Icon name="ChevronRight" size={20} /></a>
 
   return <section className="wrap section my-space">
-    <Title back="#home">My space</Title>
+    <Title back="#home">Account details</Title>
     <p className="space-intro">{customer.profile?.name ? `Hello, ${customer.profile.name}. ` : ""}Find your saved ideas and pick up where you left off.</p>
     <section className="space-section" aria-labelledby="space-saved-title"><h2 id="space-saved-title">Saved ideas</h2><div className="space-saved-grid">
       {savedLink("Wishlist", "#saved", saved.length, saved.length ? "Revisit your saved products." : "Save products with the heart while you browse.", "Heart", saved.map(item => item.thumbnailUrl).slice(-3))}
@@ -91,7 +91,7 @@ export function FeedbackSheet({ onClose }: { onClose: () => void }) {
       <div className="form-field"><label htmlFor="feedback-topic">About</label><select id="feedback-topic" name="topic">{["Website", "Order", "Delivery", "Product", "Other"].map(item => <option key={item}>{item}</option>)}</select></div>
       <div className="form-field"><label htmlFor="feedback-note">Your feedback</label><textarea id="feedback-note" name="note" maxLength={1000} /></div>
       <FormError message={error} />
-      <button type="submit" className="btn" disabled={send.isPending}>{send.isPending ? "Sending…" : "Send feedback"}</button>
+      <button type="submit" className="btn" disabled={send.isPending} aria-busy={send.isPending}>{send.isPending ? "Sending…" : "Send feedback"}</button>
     </form>
   </Sheet>
 }
@@ -121,7 +121,7 @@ function AddressSheet({ address, onClose }: { address?: CustomerAddress; onClose
       <AddressFields prefix="address" address={address} withLabel />
       <label className="choice-row" style={{ marginBottom: 16 }}><input type="checkbox" name="isDefault" defaultChecked={address?.isDefault ?? false} /><span>Use as my default address</span></label>
       <FormError message={error} />
-      <button type="submit" className="btn" disabled={save.isPending}>{save.isPending ? "Saving…" : "Save address"}</button>
+      <button type="submit" className="btn" disabled={save.isPending} aria-busy={save.isPending}>{save.isPending ? "Saving…" : "Save address"}</button>
     </form>
   </Sheet>
 }
@@ -188,13 +188,13 @@ export function AccountDetails() {
         <div className="form-field"><label htmlFor="profile-email">Email</label><input id="profile-email" name="email" type="email" autoComplete="email" maxLength={256} defaultValue={profile.email ?? ""} /></div>
       </div>
       <FormError message={error} />
-      <button type="submit" className="btn" disabled={update.isPending}>{update.isPending ? "Saving…" : "Save details"}</button>
+      <button type="submit" className="btn" disabled={update.isPending} aria-busy={update.isPending}>{update.isPending ? "Saving…" : "Save details"}</button>
     </form>
     <div className="panel" style={{ maxWidth: 820, marginTop: 20 }}>
       <div className="section-head" style={{ marginBottom: 12 }}><h2>Addresses</h2><button type="button" className="btn-outline" onClick={() => setEditing("new")}><Icon name="Plus" size={16} /> Add address</button></div>
       {profile.addresses.length ? profile.addresses.map(address => <div key={address.id} className="address-row">
         <p><strong>{address.label ?? address.recipientName}</strong>{address.isDefault && <> <span className="tag">Default</span></>}<br />{address.recipientName} · {address.recipientMobile}<br />{address.line}{address.city ? `, ${address.city}` : ""}{address.state ? `, ${address.state}` : ""} {address.pincode}</p>
-        <div className="stack"><button type="button" className="btn-outline" onClick={() => setEditing(address)}><Icon name="Pencil" size={16} /> Edit</button><button type="button" className="btn-outline" disabled={remove.isPending} onClick={() => void remove.mutateAsync(address.id).then(() => notify.success("Address removed."), caught => notify.error(caught))}><Icon name="Trash2" size={16} /> Remove</button></div>
+        <div className="stack"><button type="button" className="btn-outline" onClick={() => setEditing(address)}><Icon name="Pencil" size={16} /> Edit</button><button type="button" className="btn-outline" disabled={remove.isPending} aria-busy={remove.isPending} onClick={() => void remove.mutateAsync(address.id).then(() => notify.success("Address removed."), caught => notify.error(caught))}><Icon name="Trash2" size={16} /> Remove</button></div>
       </div>) : <p>No address saved yet. Add one now or at checkout.</p>}
     </div>
     <div className="panel" style={{ maxWidth: 820, marginTop: 20 }}>
@@ -349,7 +349,7 @@ export function CustomDesigns() {
         <div className="form-field"><label htmlFor="design-brief">Brief (optional)</label><textarea id="design-brief" name="brief" maxLength={2000} placeholder="Colours you like, designs you saved, budget, timeline" /></div>
         <div className="form-field"><label htmlFor="design-reference">Room photo (optional)</label><input id="design-reference" name="reference" type="file" accept="image/jpeg,image/png,image/webp" /></div>
         <FormError message={error} />
-        <button type="submit" className="btn" disabled={raise.isPending}>{raise.isPending ? "Sending…" : "Send request"}</button>
+        <button type="submit" className="btn" disabled={raise.isPending} aria-busy={raise.isPending}>{raise.isPending ? "Sending…" : "Send request"}</button>
       </form>
     </Sheet>}
   </section>
@@ -385,7 +385,7 @@ function BuyPackageSheet({ item, onClose }: { item: Package; onClose: () => void
     <form className="form" noValidate onSubmit={event => { event.preventDefault(); void pay() }}>
       <TaxInvoiceFields id="package-invoice" choice={choice} onChange={setChoice} />
       <FormError message={error} />
-      <button type="submit" className="btn" disabled={buy.isPending}>{buy.isPending ? "Opening payment…" : `Pay ${money(item.price, item.currency)} online`}</button>
+      <button type="submit" className="btn" disabled={buy.isPending} aria-busy={buy.isPending}>{buy.isPending ? "Opening payment…" : `Pay ${money(item.price, item.currency)} online`}</button>
     </form>
   </Sheet>
 }
@@ -415,7 +415,7 @@ export function Notifications() {
           <p className="tiny muted">{day(notice.createdAtUtc)}</p>
           <div className="stack">
             {href && <a className="btn" href={href} onClick={() => !notice.acknowledgedAtUtc && acknowledge.mutate(notice.id)}>Open</a>}
-            {!notice.acknowledgedAtUtc && <button type="button" className="btn-outline" disabled={acknowledge.isPending} onClick={() => acknowledge.mutate(notice.id)}><Icon name="Check" size={16} /> Mark as read</button>}
+            {!notice.acknowledgedAtUtc && <button type="button" className="btn-outline" disabled={acknowledge.isPending} aria-busy={acknowledge.isPending} onClick={() => acknowledge.mutate(notice.id)}><Icon name="Check" size={16} /> Mark as read</button>}
           </div>
         </div>
       })}
@@ -466,7 +466,7 @@ export function PinSheet({ onClose }: { onClose: () => void }) {
       <p className="auth-intro">Enter your pincode to check delivery from a dealer near you.</p>
       <div className="form-field"><label htmlFor="pin-input">Pincode</label><input id="pin-input" name="pin" data-digits="pincode" inputMode="numeric" maxLength={6} autoComplete="postal-code" defaultValue={customer.pin} /></div>
       <FormError message={error} />
-      <button type="submit" className="btn" disabled={busy}>{busy ? "Checking…" : "Save pincode"}</button>
+      <button type="submit" className="btn" disabled={busy} aria-busy={busy}>{busy ? "Checking…" : "Save pincode"}</button>
     </form>
   </Sheet>
 }

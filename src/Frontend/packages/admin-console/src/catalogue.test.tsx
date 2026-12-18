@@ -123,7 +123,7 @@ describe("Products", () => {
 
     await user.click(await screen.findByRole("button", { name: "Add product" }))
     await user.type(screen.getByLabelText("Name"), "Soft Stone")
-    await user.type(screen.getByLabelText("Sample code"), "ALP-002")
+    await user.type(screen.getByLabelText("Design ID"), "ALP-002")
     await user.click(screen.getByRole("button", { name: "Save changes" }))
     expect(await screen.findByRole("alert")).toHaveTextContent("Attach the product image.")
 
@@ -133,10 +133,10 @@ describe("Products", () => {
     await user.type(screen.getByLabelText("Available Qty"), "64")
     await user.selectOptions(screen.getByLabelText("Discount applicable"), "Yes")
     await user.type(screen.getByLabelText("Discount value"), "10")
-    await user.upload(screen.getByLabelText("Image"), png())
+    await user.upload(screen.getByLabelText("Image 1"), png())
     await user.click(screen.getByRole("button", { name: "Save changes" }))
 
-    expect(await screen.findByText("Soft Stone saved.")).toBeInTheDocument()
+    expect(await screen.findByText("Product Soft Stone created.")).toBeInTheDocument()
     expect(location.hash).toBe(`#products?client=${clientId}&category=${decorative.id}&brand=${gloss.id}&record=${id(52)}`)
     const writes = calls.filter(call => !call.startsWith("GET"))
     expect(writes[0]).toBe("upload product-image")
@@ -155,8 +155,8 @@ describe("Products", () => {
 
     await user.click(await screen.findByRole("button", { name: "Add product" }))
     await user.type(screen.getByLabelText("Name"), "Copy")
-    await user.type(screen.getByLabelText("Sample code"), "ALP-001")
-    await user.upload(screen.getByLabelText("Image"), png())
+    await user.type(screen.getByLabelText("Design ID"), "ALP-001")
+    await user.upload(screen.getByLabelText("Image 1"), png())
     await user.click(screen.getByRole("button", { name: "Save changes" }))
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Design code 'ALP-001' is already used")
@@ -198,7 +198,7 @@ describe("Products", () => {
     await user.click(screen.getByRole("button", { name: "Remove product" }))
     await user.click(screen.getByRole("button", { name: "Confirm removal" }))
 
-    expect(await screen.findByText("Woodgrain Oak removed.")).toBeInTheDocument()
+    expect(await screen.findByText("Product Woodgrain Oak deleted.")).toBeInTheDocument()
     expect(calls).toContain(`DELETE /api/catalogue/products/${oak.id}`)
     expect(location.hash).toBe(`#products?client=${clientId}`)
   })
@@ -227,7 +227,7 @@ describe("Banners", () => {
     await user.type(screen.getByLabelText("Destination"), "#offers")
     await user.click(screen.getByRole("button", { name: "Save banner" }))
 
-    expect(await screen.findByText("Festive range saved.")).toBeInTheDocument()
+    expect(await screen.findByText("Banner Festive range created.")).toBeInTheDocument()
     expect(calls.filter(call => !call.startsWith("GET"))).toEqual([
       "upload banner-image",
       `POST /api/catalogue/banners ${JSON.stringify({ name: "Festive range", description: null, actionLabel: null, link: "#offers", sequence: 1, expiresOn: inTenDays(), status: "Draft", imageUploadKey: "tmp/banner-image" })}`,
@@ -294,12 +294,12 @@ describe("Product categories", () => {
     await user.click(screen.getByRole("button", { name: "Add category" }))
     await user.type(screen.getByLabelText("Category name"), "Acrylic Sheets")
     await user.click(screen.getByRole("button", { name: "Save category" }))
-    expect(await screen.findByText("Acrylic Sheets saved.")).toBeInTheDocument()
+    expect(await screen.findByText("Category Acrylic Sheets created.")).toBeInTheDocument()
 
     await user.click(await screen.findByRole("button", { name: "View details for Decorative Laminates" }))
     await user.click(screen.getByLabelText("Active"))
     await user.click(screen.getByRole("button", { name: "Save category" }))
-    expect(await screen.findByText("Decorative Laminates saved.")).toBeInTheDocument()
+    expect(await screen.findByText("Category Decorative Laminates updated.")).toBeInTheDocument()
 
     expect(calls.filter(call => !call.startsWith("GET"))).toEqual([
       `POST /api/catalogue/categories ${JSON.stringify({ name: "Acrylic Sheets", slug: null, sortOrder: 0 })}`,

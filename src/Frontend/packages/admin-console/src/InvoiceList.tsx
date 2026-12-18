@@ -74,7 +74,7 @@ export function InvoiceList({ Icon }: { Icon: IconType }) {
         <option value="">B2C and B2B</option><option value="Consumer">B2C (consumers)</option><option value="Business">B2B (with GSTIN)</option>
       </SelectControl></label>
       <label>Month<input type="month" value={month} onChange={event => setMonth(event.target.value)} /></label>
-      <button type="button" className="catalogue-button" disabled={busy === "export"} onClick={() => void exportCsv()}>
+      <button type="button" className="catalogue-button" disabled={busy === "export"} aria-busy={busy === "export"} onClick={() => void exportCsv()}>
         <Icon name="Download" size={18} />{busy === "export" ? "Exporting…" : `Export ${exportMonth} CSV`}
       </button>
     </Filters>

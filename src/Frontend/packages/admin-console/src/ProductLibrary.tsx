@@ -46,7 +46,7 @@ export function useProductPlace(onChange?: () => void) {
 
 const sorts = [
   { value: "", label: "Featured materials" },
-  { value: "DesignCode", label: "Sample code" },
+  { value: "DesignCode", label: "Design ID" },
   { value: "Name", label: "Name A–Z" },
   { value: "Newest", label: "Recently updated" },
 ] as const

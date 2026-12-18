@@ -221,6 +221,14 @@ describe("Customer storefront", () => {
     expect(await screen.findByRole("dialog")).toBeInTheDocument()
   })
 
+  it("shows no close-up when no thumbnail was uploaded (the API then returns the main image)", async () => {
+    backend()
+    server.use(http.get(`${api}/api/store/products/:id`, () => HttpResponse.json({ product: { ...product, thumbnailUrl: product.imageUrl }, description: "x", catalogue: null, related: [] })))
+    open(`#product/${product.id}`)
+    expect(await screen.findByRole("button", { name: "Full sheet view" })).toBeInTheDocument()
+    expect(screen.queryByText("Close-up")).not.toBeInTheDocument()
+  })
+
   it("shows no full sheet label when the product has no full sheet picture", async () => {
     backend()
     open(`#product/${product.id}`)

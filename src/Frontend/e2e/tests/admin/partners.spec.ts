@@ -90,7 +90,7 @@ test("ADM-PRT-002 Onboarding a client needs every field, saves the record and a 
   await page.getByRole("button", { name: "Save client" }).click()
 
   expect((await saved).status()).toBe(201)
-  await expect(page.getByText(`${company.name} saved.`)).toBeVisible()
+  await expect(page.getByText(`Client ${company.name} created.`)).toBeVisible()
   await expect(page.getByRole("heading", { name: company.name, exact: true })).toBeVisible()
   clientId = new URLSearchParams(new URL(page.url()).hash.split("?")[1]).get("record") ?? ""
 
@@ -173,7 +173,7 @@ test("ADM-PRT-007 Add dealer saves a dealer with the client's brand", async () =
   await page.getByLabel("Password", { exact: true }).fill(company.password)
   await page.getByLabel("Confirm password").fill(company.password)
   await page.getByRole("button", { name: "Save dealer" }).click()
-  await expect(page.getByText(`${dealer.name} saved.`)).toBeVisible()
+  await expect(page.getByText(`Dealer ${dealer.name} created.`)).toBeVisible()
 
   const dealers = await json<Paged<{ name: string; mobile: string; brands: { name: string }[]; servicePincodes: string[] }>>(`/api/partners/clients/${clientId}/dealers`)
   expect(dealers.items).toHaveLength(1)
@@ -201,12 +201,12 @@ test("ADM-PRT-009 A client with dealers can't be removed; after its dealer, it c
   await page.getByRole("button", { name: `View details for ${dealer.name}` }).click()
   await moreActions("Remove record")
   await page.getByRole("button", { name: "Confirm removal" }).click()
-  await expect(page.getByText(`${dealer.name} removed.`)).toBeVisible()
+  await expect(page.getByText(`Dealer ${dealer.name} deleted.`)).toBeVisible()
 
   await open(`clients?record=${clientId}`)
   await moreActions("Remove record")
   await page.getByRole("button", { name: "Confirm removal" }).click()
-  await expect(page.getByText(`${company.name} removed.`)).toBeVisible()
+  await expect(page.getByText(`Client ${company.name} deleted.`)).toBeVisible()
   await expect(page.getByRole("region", { name: "Clients", exact: true })).toBeVisible()
   expect((await admin.get(`/api/partners/clients/${clientId}`)).status()).toBe(404)
 })

@@ -30,7 +30,7 @@ import "@dekovino/portal-kit/feedback.css"
 import "./admin-console.css"
 import { useEffect, useState, type FormEvent } from "react"
 import { can } from "./permissions"
-import { AccessRestricted, BrandChips, ClientDirectory, Facts, InputError, ListPager, brandSummary, hashParams, list, optional, text, today, tomorrow, endDateMin, defaultEndDate, csvDate, useClientBrands, useRun, type IconType, useClearOnChange } from "./shared"
+import { AccessRestricted, BrandChips, ClientDirectory, Facts, InputError, ListPager, brandSummary, hashParams, list, optional, text, today, tomorrow, endDateMin, defaultEndDate, csvDate, useClientBrands, useRun, type IconType, useClearOnChange, savedText, deletedText } from "./shared"
 
 type Kind = "clients" | "dealers"
 type Detail = ClientDetail | DealerDetail
@@ -202,7 +202,7 @@ export function PartnerConsole({ kind, Icon, area = "Admin", onboard = false }: 
     const previous = editing && editing !== "new" ? editing : null
     const problem = partnerProblem(form, kind, !previous)
     if (problem) { setError(problem); return }
-    const saved = await run(() => save.mutateAsync({ form, previous }), result => `${result.name} saved.`)
+    const saved = await run(() => save.mutateAsync({ form, previous }), result => savedText(kind === "clients" ? "Client" : "Dealer", result.name, !!previous))
     if (!saved.ok) return
     setEditing(null)
     if (onboard) location.hash = `clients?record=${saved.value.id}`
@@ -289,7 +289,7 @@ export function PartnerConsole({ kind, Icon, area = "Admin", onboard = false }: 
               ]} />}
               {canEdit && action === "remove" && <div className="feedback-confirm" role="group" aria-label="Confirm removal">
                 <p>Remove {detail.name}? {kind === "clients" ? "A client's dealers must be removed first." : ""}</p>
-                <button disabled={busy} onClick={() => void run(() => remove.mutateAsync(detail.id), () => `${detail.name} removed.`).then(result => { if (result.ok) navigate(clientId) })}>Confirm removal</button>
+                <button disabled={busy} aria-busy={busy} onClick={() => void run(() => remove.mutateAsync(detail.id), () => deletedText(kind === "clients" ? "Client" : "Dealer", detail.name)).then(result => { if (result.ok) navigate(clientId) })}>Confirm removal</button>
                 <button onClick={() => setAction("")}>Cancel</button>
               </div>}
               {canEdit && action === "renew" && <form className="feedback-confirm feedback-grid" noValidate onSubmit={event => {
@@ -300,7 +300,7 @@ export function PartnerConsole({ kind, Icon, area = "Admin", onboard = false }: 
                 void run(() => renew.mutateAsync({ id: detail.id, date }), () => `${detail.name}'s access is renewed until ${date}.`).then(result => { if (result.ok) setAction("") })
               }}>
                 <label>New access end date<input name="date" type="date" required min={tomorrow()} defaultValue={defaultEndDate()} /></label>
-                <div className="feedback-actions"><button className="catalogue-button" disabled={busy}>Renew Activation</button><button type="button" onClick={() => setAction("")}>Cancel</button></div>
+                <div className="feedback-actions"><button className="catalogue-button" disabled={busy} aria-busy={busy}>Renew Activation</button><button type="button" onClick={() => setAction("")}>Cancel</button></div>
               </form>}
               {canEdit && action === "password" && <form className="feedback-confirm feedback-grid" noValidate onSubmit={event => {
                 event.preventDefault()
@@ -314,7 +314,7 @@ export function PartnerConsole({ kind, Icon, area = "Admin", onboard = false }: 
                 <p className="full">At least 12 characters, with an upper-case and a lower-case letter, a digit and a symbol.</p>
                 <label>New password<PasswordInput Icon={Icon} name="password" required autoComplete="new-password" /></label>
                 <label>Confirm password<PasswordInput Icon={Icon} name="confirm" required autoComplete="new-password" /></label>
-                <div className="full feedback-actions"><button className="catalogue-button" disabled={busy}>Save password</button><button type="button" onClick={() => setAction("")}>Cancel</button></div>
+                <div className="full feedback-actions"><button className="catalogue-button" disabled={busy} aria-busy={busy}>Save password</button><button type="button" onClick={() => setAction("")}>Cancel</button></div>
               </form>}
             </article>}</QueryState>
           : <>
@@ -412,7 +412,7 @@ function PartnerForm({ kind, Icon, editing, clientId, clientName, busy, saving, 
       <label>Confirm password<PasswordInput Icon={Icon} name="confirm" required autoComplete="new-password" /></label>
     </fieldset>}
     <div className="full feedback-actions">
-      <button type="submit" className="catalogue-button" disabled={busy}><Icon name="Save" size={18} />{saving ? "Saving…" : `Save ${kind === "clients" ? "client" : "dealer"}`}</button>
+      <button type="submit" className="catalogue-button" disabled={busy} aria-busy={busy}><Icon name="Save" size={18} />{saving ? "Saving…" : `Save ${kind === "clients" ? "client" : "dealer"}`}</button>
       <button type="button" onClick={onCancel}>Cancel</button>
     </div>
   </form>

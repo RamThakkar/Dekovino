@@ -7,7 +7,7 @@ import "@dekovino/portal-kit/feedback.css"
 import { useState, type FormEvent } from "react"
 import "./admin-console.css"
 import { can } from "./permissions"
-import { AccessRestricted, InputError, optional, text, useRun, type IconType, useClearOnChange } from "./shared"
+import { AccessRestricted, InputError, optional, text, useRun, type IconType, useClearOnChange, savedText } from "./shared"
 
 /**
  * Product categories on the API: list (inactive ones too), add, rename, reorder, and switch
@@ -42,7 +42,7 @@ export function CategoryConsole({ Icon }: { Icon: IconType }) {
       if (!/^\d*$/.test(text(form, "sortOrder"))) throw new InputError("The display order is a whole number, 0 or more.")
       if (text(form, "slug") && !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(text(form, "slug"))) throw new InputError("Use lower-case letters, digits and single dashes in the slug, e.g. high-gloss.")
       return save.mutateAsync({ form, previous })
-    }, category => `${category.name} saved.`)
+    }, category => savedText("Category", category.name, !!previous))
     if (result.ok) setEditing(null)
   }
 
@@ -65,7 +65,7 @@ export function CategoryConsole({ Icon }: { Icon: IconType }) {
         <label>Display order<input name="sortOrder" inputMode="numeric" defaultValue={current?.sortOrder ?? 0} /></label>
         {current && <label className="feedback-check"><input type="checkbox" name="isActive" defaultChecked={current.isActive} /> Active</label>}
         <div className="full feedback-actions">
-          <button type="submit" className="catalogue-button" disabled={save.isPending}><Icon name="Save" size={18} />{save.isPending ? "Saving…" : "Save category"}</button>
+          <button type="submit" className="catalogue-button" disabled={save.isPending} aria-busy={save.isPending}><Icon name="Save" size={18} />{save.isPending ? "Saving…" : "Save category"}</button>
           <button type="button" onClick={() => { setEditing(null); setError("") }}>Cancel</button>
         </div>
       </form>

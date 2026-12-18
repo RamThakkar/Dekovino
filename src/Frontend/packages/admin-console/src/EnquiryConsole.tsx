@@ -59,8 +59,8 @@ export function EnquiryConsole({ Icon, area = "Admin" }: { Icon: IconType; area?
           }}>
             <label>Answer for the customer<textarea name="answer" rows={3} maxLength={2000} /></label>
             <div className="action-row">
-              <button type="submit" className="catalogue-button" disabled={reply.isPending}><Icon name="Send" size={18} />Save answer</button>
-              <button type="button" disabled={close.isPending} onClick={() => void run(() => close.mutateAsync(detail.id), result => `${result.code} is closed.`)}>Close enquiry</button>
+              <button type="submit" className="catalogue-button" disabled={reply.isPending} aria-busy={reply.isPending}><Icon name="Send" size={18} />Save answer</button>
+              <button type="button" disabled={close.isPending} aria-busy={close.isPending} onClick={() => void run(() => close.mutateAsync(detail.id), result => `${result.code} is closed.`)}>Close enquiry</button>
             </div>
           </form> : <p className="split-note">The client replies to this enquiry and updates its status.</p>}>
           <InfoList label="Enquiry details" rows={[

@@ -37,7 +37,7 @@ export function ClientSignIn() {
             <label htmlFor="password">Password</label>
             <PasswordInput Icon={LocalIcon} id="password" name="password" autoComplete="current-password" required maxLength={128} />
             {error && <p className="form-error" role="alert">{error.message}{error.reference && <small> Reference: {error.reference}</small>}</p>}
-            <button className="button primary" type="submit" disabled={busy}>{busy ? "Signing in…" : "Sign in"}<LocalIcon name="ArrowRight" size={17} /></button>
+            <button className="button primary" type="submit" disabled={busy} aria-busy={busy}>{busy ? "Signing in…" : "Sign in"}<LocalIcon name="ArrowRight" size={17} /></button>
           </form>
           <button className="text-button" type="button" onClick={() => setView("forgot")}>Forgot password?</button>
         </> : <>

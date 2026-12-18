@@ -135,7 +135,7 @@ test("ADM-PPL-001 Designer access: add a designer with a work area, then revoke 
   await page.getByLabel("Employee ID").fill(`QA-${run}`)
   await page.locator("input[name=workAreas]").first().check()
   await page.getByRole("button", { name: "Save designer" }).click()
-  await expect(page.getByText(`QA Designer ${run} saved.`)).toBeVisible()
+  await expect(page.getByText(`Designer QA Designer ${run} created.`)).toBeVisible()
   made.designerId = new URLSearchParams(new URL(page.url()).hash.split("?")[1]).get("record") ?? ""
 
   await page.getByRole("button", { name: "Revoke access" }).click()
@@ -160,7 +160,7 @@ test("ADM-PPL-002 User Management: create a user with module access", async () =
   await page.getByLabel(`${module.label}: add`).check()
   await page.getByRole("button", { name: "Create user" }).click()
 
-  await expect(page.getByText(`QA User ${run} saved.`)).toBeVisible()
+  await expect(page.getByText(`User QA User ${run} created.`)).toBeVisible()
   const found = await json<Paged<{ email: string; modules: { key: string; view: boolean; add: boolean }[] }>>(`/api/access/user-management?search=${run}`)
   // The search also finds this run's designer (designers are users too), so pick by email.
   const created = found.items.find(item => item.email === `qa.user.${run}@sample.dekovino.local`)
@@ -183,7 +183,7 @@ test("ADM-PPL-003 Dashboard access: grant the sample company a dashboard until n
   await page.getByLabel("Access end date").fill(nextYear)
   await page.getByRole("button", { name: "Save access" }).click()
 
-  await expect(page.getByText(new RegExp(`can see ${free!.label} until`))).toBeVisible()
+  await expect(page.getByText(new RegExp(`Dashboard access for .* created: ${free!.label} until`))).toBeVisible()
   made.grantId = new URLSearchParams(new URL(page.url()).hash.split("?")[1]).get("record") ?? ""
   const saved = await json<Paged<{ id: string; validTill: string; status: string }>>(`/api/access/dashboard-access?clientId=${made.alphaClientId}&pageSize=100`)
   expect(saved.items.find(item => item.id === made.grantId)).toMatchObject({ validTill: nextYear, status: "Active" })
@@ -195,7 +195,7 @@ test("ADM-PPL-004 Pincodes: register one, then switch delivery off", async () =>
   await page.getByRole("textbox", { name: "Pincode", exact: true }).fill(pincode)
   await page.getByLabel("Region").fill(`QA region ${run}`)
   await page.getByRole("button", { name: "Save pincode" }).click()
-  await expect(page.getByText(`Pincode ${pincode} is registered.`)).toBeVisible()
+  await expect(page.getByText(`Pincode ${pincode} created.`)).toBeVisible()
 
   await page.getByLabel("Search pincodes").fill(pincode)
   await page.getByRole("row", { name: new RegExp(pincode) }).getByRole("button", { name: "Switch off" }).click()

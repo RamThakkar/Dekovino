@@ -66,12 +66,12 @@ function OrderDetail({ id, section }: { id: string; section: Section }) {
           <div><label htmlFor="quantity">Available quantity</label><input id="quantity" name="quantity" type="number" min="1" max={order.quantity} step="1" required /><small>Up to {order.quantity} requested sheets</small></div>
           <div><label htmlFor="days">Delivery estimate (days)</label><input id="days" name="days" type="number" min="1" max={MAX_DELIVERY_DAYS} step="1" required /><small>1–{MAX_DELIVERY_DAYS} days</small></div>
           {order.isQuotePending && <div><label htmlFor="total">Total price (₹)</label><input id="total" name="total" type="number" min="1" step="0.01" required /><small>No price is quoted yet</small></div>}
-          <button className="button primary" type="submit" disabled={busy}>Confirm terms<LocalIcon name="Check" size={17} /></button>
+          <button className="button primary" type="submit" disabled={busy} aria-busy={busy}>Confirm terms<LocalIcon name="Check" size={17} /></button>
         </form>}
         {error && <p className="form-error" role="alert">{error}</p>}
         {order.status === "Confirmed" && <Boundary icon="WalletCards">Waiting for the customer to pay. Fulfilment unlocks once the payment is recorded.</Boundary>}
-        {order.status === "PaymentDone" && <div className="action-row"><div><strong>Paid: ready to deliver</strong><p>Mark it out for delivery when it leaves your company.</p></div><button className="button primary" disabled={busy} onClick={() => fulfil("OutForDelivery", `${order.code} is out for delivery.`)}><LocalIcon name="Truck" size={17} />Mark out for delivery</button></div>}
-        {order.status === "OutForDelivery" && <div className="action-row"><div><strong>On its way</strong><p>Mark it delivered when the customer has it.</p></div><button className="button primary" disabled={busy} onClick={() => fulfil("Delivered", `${order.code} is delivered.`)}><LocalIcon name="PackageCheck" size={17} />Mark delivered</button></div>}
+        {order.status === "PaymentDone" && <div className="action-row"><div><strong>Paid: ready to deliver</strong><p>Mark it out for delivery when it leaves your company.</p></div><button className="button primary" disabled={busy} aria-busy={busy} onClick={() => fulfil("OutForDelivery", `${order.code} is out for delivery.`)}><LocalIcon name="Truck" size={17} />Mark out for delivery</button></div>}
+        {order.status === "OutForDelivery" && <div className="action-row"><div><strong>On its way</strong><p>Mark it delivered when the customer has it.</p></div><button className="button primary" disabled={busy} aria-busy={busy} onClick={() => fulfil("Delivered", `${order.code} is delivered.`)}><LocalIcon name="PackageCheck" size={17} />Mark delivered</button></div>}
         {order.status === "Delivered" && <Boundary icon="BadgeCheck">This order is complete.</Boundary>}
       </>}
     </DetailShell>

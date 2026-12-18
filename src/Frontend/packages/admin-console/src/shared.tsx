@@ -47,6 +47,10 @@ export const formatSize = (bytes: number) => bytes >= 1_000_000 ? `${(bytes / 1_
 /** A problem the screen found itself (a bad CSV, a missing file), shown to the user as is. */
 export class InputError extends Error {}
 
+/** "Product Oak created." / "Product Oak updated." / "Product Oak deleted.": the same wording on every screen. */
+export const savedText = (noun: string, name: string, updated: boolean) => `${noun} ${name} ${updated ? "updated" : "created"}.`
+export const deletedText = (noun: string, name: string) => `${noun} ${name} deleted.`
+
 export type RunResult<T> = { ok: true; value: T } | { ok: false }
 
 /**
@@ -128,7 +132,7 @@ export function ListPager({ list, total, label, busy }: { list: ListPage; total:
 export function ConfirmRemove({ name, note, busy, onConfirm, onCancel }: { name: string; note?: ReactNode; busy: boolean; onConfirm: () => void; onCancel: () => void }) {
   return <div className="feedback-confirm" role="group" aria-label="Confirm removal">
     <p>Remove {name}? {note}</p>
-    <button type="button" disabled={busy} onClick={onConfirm}>Confirm removal</button>
+    <button type="button" disabled={busy} aria-busy={busy} onClick={onConfirm}>Confirm removal</button>
     <button type="button" onClick={onCancel}>Cancel</button>
   </div>
 }

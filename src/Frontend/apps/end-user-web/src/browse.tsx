@@ -397,7 +397,7 @@ export function EnquirySheet({ product, onClose }: { product: StoreProduct; onCl
       <div className="form-field"><label htmlFor="enquiry-question">Your question</label><textarea id="enquiry-question" name="question" maxLength={4000} placeholder="Ask about sizes, finishes, stock or anything else." /></div>
       <label className="choice-row"><input type="checkbox" name="consent" /><span>I agree to be contacted about this enquiry.</span></label>
       <FormError message={error} />
-      <button className="btn" type="submit" disabled={busy}>{busy ? "Sending…" : "Send enquiry"} <Icon name="ArrowRight" /></button>
+      <button className="btn" type="submit" disabled={busy} aria-busy={busy}>{busy ? "Sending…" : "Send enquiry"} <Icon name="ArrowRight" /></button>
     </form>
   </Sheet>
 }
@@ -432,7 +432,9 @@ export function ProductPage({ place }: { place: Place }) {
   const saved = customer.isSaved(product.id)
   const offer = discountLabel(product.discountType, product.discountValue)
   const promo = place.query.get("offer")
-  const image = view === "full" ? product.imageUrl : product.thumbnailUrl
+  // With no thumbnail uploaded the API hands back the main image, so there is no separate close-up to show.
+  const hasCloseUp = product.thumbnailUrl !== product.imageUrl
+  const image = view === "full" || !hasCloseUp ? product.imageUrl : product.thumbnailUrl
 
   const addToCart = () => customer.whenSignedIn(() => {
     setBusy(true)
@@ -467,7 +469,7 @@ export function ProductPage({ place }: { place: Place }) {
         <button type="button" className="pdp-image-button" aria-label={`Zoom ${product.name}`} onClick={() => setZoom(true)}><img src={image} alt={`${product.name} · ${product.designCode}`} /><span className="pdp-zoom-cue"><Icon name="ZoomIn" size={18} /> Click to zoom</span></button>
         <div className="pdp-thumbnails" aria-label="Design views">
           <div className="pdp-thumb-item"><button className="pdp-thumb" type="button" aria-label="Full sheet view" aria-pressed={view === "full"} onClick={() => setView("full")}><img src={product.imageUrl} alt="" /></button><span className="pdp-thumb-caption">Sample</span></div>
-          <div className="pdp-thumb-item"><button className="pdp-thumb" type="button" aria-label="Close-up view" aria-pressed={view === "detail"} onClick={() => setView("detail")}><img src={product.thumbnailUrl} alt="" /></button><span className="pdp-thumb-caption">Close-up</span></div>
+          {hasCloseUp && <div className="pdp-thumb-item"><button className="pdp-thumb" type="button" aria-label="Close-up view" aria-pressed={view === "detail"} onClick={() => setView("detail")}><img src={product.thumbnailUrl} alt="" /></button><span className="pdp-thumb-caption">Close-up</span></div>}
           {product.fullSheetUrl && <div className="pdp-thumb-item"><button className="pdp-thumb pdp-thumb-sheet" type="button" aria-label="Open full sheet picture" aria-haspopup="dialog" title="View the full sheet" onClick={() => setFullSheet(true)}><img src={product.fullSheetUrl} alt="" /><span className="pdp-thumb-badge" aria-hidden="true"><Icon name="ZoomIn" size={14} /></span></button><span className="pdp-thumb-caption">Full sheet</span></div>}
         </div>
         <p className="pdp-media-note">Colour, scale and finish should be checked with a physical sample.</p>

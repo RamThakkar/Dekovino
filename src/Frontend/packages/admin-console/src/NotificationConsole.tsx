@@ -63,7 +63,7 @@ export function NotificationConsole({ Icon }: { Icon: IconType }) {
         <label className="full">Note (optional)<textarea name="note" rows={2} maxLength={500} /></label>
         <p className="full">The recipient gets it in their app, and by email, SMS or WhatsApp where those are set up.</p>
         <div className="full feedback-actions">
-          <button type="submit" className="catalogue-button" disabled={log.isPending}><Icon name="Send" size={18} />{log.isPending ? "Sending…" : "Log and notify"}</button>
+          <button type="submit" className="catalogue-button" disabled={log.isPending} aria-busy={log.isPending}><Icon name="Send" size={18} />{log.isPending ? "Sending…" : "Log and notify"}</button>
           <button type="button" onClick={() => { setAdding(false); setError("") }}>Cancel</button>
         </div>
       </form>

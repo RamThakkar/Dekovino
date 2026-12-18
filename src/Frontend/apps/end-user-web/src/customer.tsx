@@ -240,7 +240,7 @@ function SignInSheet({ pin, onPin, onClose, onSignedIn }: { pin: string; onPin: 
       </>}
       <FormError message={error} />
       <div className="auth-actions">
-        <button className="btn auth-submit" type="submit" disabled={busy}>{busy ? "Sending the code…" : tab === "signin" ? "Send code" : "Register"} <Icon name="ArrowRight" /></button>
+        <button className="btn auth-submit" type="submit" disabled={busy} aria-busy={busy}>{busy ? "Sending the code…" : tab === "signin" ? "Send code" : "Register"} <Icon name="ArrowRight" /></button>
         <button className="btn-outline auth-guest" type="button" onClick={onClose}>Continue as Guest</button>
       </div>
       <p className="auth-switch">{tab === "signin" ? <>New here? <a className="text-link" href="#register" onClick={event => { event.preventDefault(); choose("register") }}>Register</a></> : <>Already registered? <a className="text-link" href="#signin" onClick={event => { event.preventDefault(); choose("signin") }}>Sign in</a></>}</p>
@@ -249,8 +249,8 @@ function SignInSheet({ pin, onPin, onClose, onSignedIn }: { pin: string; onPin: 
       <p className="auth-intro">We sent a code to <strong>{sentTo}</strong>. Enter it to {tab === "signin" ? "sign in" : "finish registering"}.</p>
       <div className="form-field"><label htmlFor="auth-code">Code</label><input id="auth-code" name="code" inputMode="numeric" autoComplete="one-time-code" maxLength={10} /></div>
       <FormError message={error} />
-      <button className="btn auth-submit" type="submit" disabled={busy}>{busy ? "Checking…" : "Continue"} <Icon name="ArrowRight" /></button>
-      <button className="btn-outline auth-guest" type="button" disabled={busy} onClick={() => { setStep("form"); setError("") }}>Change the number or send a new code</button>
+      <button className="btn auth-submit" type="submit" disabled={busy} aria-busy={busy}>{busy ? "Checking…" : "Continue"} <Icon name="ArrowRight" /></button>
+      <button className="btn-outline auth-guest" type="button" disabled={busy} aria-busy={busy} onClick={() => { setStep("form"); setError("") }}>Change the number or send a new code</button>
     </form>}
   </Sheet>
 }

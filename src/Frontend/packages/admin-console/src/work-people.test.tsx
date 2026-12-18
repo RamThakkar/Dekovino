@@ -197,7 +197,7 @@ describe("People", () => {
     await user.click(screen.getByLabelText("Orders: add"))
     expect(screen.getByLabelText("Orders: view")).toBeChecked()
     await user.click(screen.getByRole("button", { name: "Create user" }))
-    expect(await screen.findByText("Asha Rao saved.")).toBeInTheDocument()
+    expect(await screen.findByText("User Asha Rao created.")).toBeInTheDocument()
     expect(writes(calls)).toEqual([`POST /api/access/user-management ${JSON.stringify({
       name: "Asha Rao", role: "Operations", referenceId: "EMP-12", email: "asha@sample.dekovino.local", whatsApp: "+919800000099",
       modules: [{ key: "orders", view: true, add: true, edit: false }], password: "Sample-Pass-2026!",
@@ -225,7 +225,7 @@ describe("People", () => {
     await user.type(screen.getByLabelText("Employee ID"), "EMP-8")
     await user.click(await screen.findByRole("checkbox", { name: /Products/ }))
     await user.click(screen.getByRole("button", { name: "Save designer" }))
-    expect(await screen.findByText("Ravi Shah saved.")).toBeInTheDocument()
+    expect(await screen.findByText("Designer Ravi Shah created.")).toBeInTheDocument()
 
     history.replaceState(null, "", `#designers?record=${meera.id}`)
     window.dispatchEvent(new HashChangeEvent("hashchange"))
@@ -260,7 +260,7 @@ describe("People", () => {
     await user.selectOptions(screen.getByLabelText("Dashboard"), "Sales overview")
     fireEvent.change(screen.getByLabelText("Access end date"), { target: { value: "2099-12-31" } })
     await user.click(screen.getByRole("button", { name: "Save access" }))
-    expect(await screen.findByText(/Alpha Admin can see Sales overview until/)).toBeInTheDocument()
+    expect(await screen.findByText(/Dashboard access for Alpha Admin created: Sales overview until/)).toBeInTheDocument()
     expect(writes(calls)).toEqual([`POST /api/access/dashboard-access ${JSON.stringify({ dashboard: "sales", validTill: "2099-12-31", userId: alphaUser.id })}`])
   })
 })
@@ -278,7 +278,7 @@ describe("Pincodes", () => {
     await user.clear(screen.getByLabelText("Pincode"))
     await user.type(screen.getByLabelText("Pincode"), "380015")
     await user.click(screen.getByRole("button", { name: "Save pincode" }))
-    expect(await screen.findByText("Pincode 380015 is registered.")).toBeInTheDocument()
+    expect(await screen.findByText("Pincode 380015 created.")).toBeInTheDocument()
 
     await user.click(await screen.findByRole("button", { name: "Switch off" }))
     expect(await screen.findByText("Pincode 380009 is switched off.")).toBeInTheDocument()
