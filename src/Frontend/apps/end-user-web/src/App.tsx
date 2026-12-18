@@ -18,7 +18,7 @@ const isCurrent = (target: string, route: string) =>
 const titles: Record<string, string> = {
   home: "Find your finish", categories: "Explore Products", category: "Brands", "category-brand": "Products", designs: "Designs", product: "Design", catalogues: "E-Catalogues",
   visualizer: "Room visualizer", visuals: "Saved visualizations", saved: "Wishlist", cart: "Cart", checkout: "Checkout", orders: "Orders", order: "Order", enquiries: "Enquiries",
-  custom: "Custom designs", account: "Account details", "account-details": "Account details", notifications: "Notifications", recent: "Recently viewed", help: "Help",
+  custom: "Custom designs", account: "My space", "account-details": "Account details", notifications: "Notifications", recent: "Recently viewed", help: "Help",
 }
 
 function useResolvedTheme() {
@@ -71,7 +71,7 @@ function Header({ route, onPin }: { route: string; onPin: () => void }) {
           <summary aria-label="Account menu" title="Account"><Icon name="UserRound" size={20} /></summary>
           <div className="account-menu-panel" onClick={menu}>
             <div className="account-menu-identity"><span><Icon name="UserRound" size={20} /></span><div><strong>{customer.profile?.name ?? (customer.signedIn ? customer.profile?.mobile ?? "Customer" : "Guest")}</strong><small>Customer</small></div></div>
-            {[["UserRound", "Account details", "#account"], ["Heart", "Wishlist", "#saved"], ["ScanEye", "Saved visualizations", "#visuals"], ["Package", "Orders", "#orders"], ["MessageCircle", "Enquiries", "#enquiries"], ["Palette", "Custom designs", "#custom"]].map(([icon, name, href]) => <a key={href} href={href}><Icon name={icon!} size={18} /> {name}</a>)}
+            {[["Heart", "Wishlist", "#saved"], ["ScanEye", "Saved visualizations", "#visuals"], ["Package", "Orders", "#orders"], ["MessageCircle", "Enquiries", "#enquiries"], ["Palette", "Custom designs", "#custom"], ["UserRound", "Account details", "#account-details"]].map(([icon, name, href]) => <a key={href} href={href}><Icon name={icon!} size={18} /> {name}</a>)}
             {customer.signedIn
               ? <button type="button" className="account-signout" onClick={() => void customer.signOut()}><Icon name="LogOut" size={18} /><span>Sign out</span></button>
               : <button type="button" className="account-signout" onClick={customer.openSignIn}><Icon name="LogIn" size={18} /><span>Register or sign in</span></button>}
@@ -79,7 +79,7 @@ function Header({ route, onPin }: { route: string; onPin: () => void }) {
         </details>
       </div>
     </div>
-    <nav className="mobile-nav" aria-label="Mobile navigation">{[...nav, ["account", "UserRound", "Account"] as [string, string, string]].map(([href, icon, name]) => <a key={href} href={`#${href}`} aria-current={isCurrent(href, route) ? "page" : undefined}><Icon name={icon} size={19} /><span>{name}</span></a>)}</nav>
+    <nav className="mobile-nav" aria-label="Mobile navigation">{[...nav, ["account", "UserRound", "My space"] as [string, string, string]].map(([href, icon, name]) => <a key={href} href={`#${href}`} aria-current={isCurrent(href, route) ? "page" : undefined}><Icon name={icon} size={19} /><span>{name}</span></a>)}</nav>
   </header>
 }
 
