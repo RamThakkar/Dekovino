@@ -3,7 +3,7 @@
 # The RDS password rotates by itself (every 7 days by default). deploy.sh copies it into
 # secrets.env only when a release is deployed, so after a rotation the API and the worker kept
 # the old password and every sign-in failed with "password authentication failed".
-# A systemd timer (installed by deploy.sh) runs this every 5 minutes: it reads the same secrets
+# A systemd timer (installed by deploy.sh) runs this every minute: it reads the same secrets
 # as deploy.sh, and when any value changed it rewrites secrets.env and recreates only the API
 # and the worker. Nothing happens while the values are the same.
 set -euo pipefail
