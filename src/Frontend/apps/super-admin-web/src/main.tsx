@@ -1,5 +1,6 @@
 import { startApp } from "@dekovino/app-shell"
 import App from "./App"
+import { canUseAdmin } from "./can-use"
 import "./index.css"
 
 startApp(
@@ -10,8 +11,8 @@ startApp(
     signIn: {
       title: "Dekovino Admin",
       logoSrc: "./assets/logo.png",
-      // Only platform staff: the API still checks every request.
-      canUse: (user) => user.permissions.some((permission) => permission.startsWith("SuperAdmin.")),
+      // Only platform staff (not designers, dealers or clients): the API still checks every request.
+      canUse: canUseAdmin,
     },
   },
   <App />,
