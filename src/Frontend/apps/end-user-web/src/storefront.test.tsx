@@ -229,6 +229,15 @@ describe("Customer storefront", () => {
     expect(screen.queryByText("Close-up")).not.toBeInTheDocument()
   })
 
+  it("the Back arrow on Account details always leads to My space, not to the previous page", async () => {
+    backend()
+    const view = open("#home")
+    await screen.findAllByRole("link", { name: /Explore Products/ })
+    window.location.hash = "account-details"
+    await view.user.click(await screen.findByRole("link", { name: "Back" }))
+    expect(window.location.hash).toBe("#account")
+  })
+
   it("shows no full sheet label when the product has no full sheet picture", async () => {
     backend()
     open(`#product/${product.id}`)

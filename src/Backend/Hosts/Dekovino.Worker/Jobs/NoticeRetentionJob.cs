@@ -3,7 +3,7 @@ using Hangfire;
 
 namespace Dekovino.Worker.Jobs;
 
-/// <summary>Deletes old notices and their messages (Notifications:Retention:RetentionDays, 90 by default).</summary>
+/// <summary>Deletes old notices and their messages (Notifications:Retention:RetentionDays, 15 by default).</summary>
 [DisableConcurrentExecution(timeoutInSeconds: 300)]
 [AutomaticRetry(Attempts = 3, DelaysInSeconds = [30, 120, 300])]
 public sealed class NoticeRetentionJob(NoticeRetention retention)

@@ -15,7 +15,7 @@ public sealed class NoticeRetentionOptions
 
     /// <summary>Notices (and their messages) older than this are deleted, unless a message is still waiting to be sent.</summary>
     [Range(7, 3650)]
-    public int RetentionDays { get; set; } = 90;
+    public int RetentionDays { get; set; } = 15;
 
     [Range(100, 100_000)]
     public int BatchSize { get; set; } = 2_000;
