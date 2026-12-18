@@ -25,7 +25,7 @@ export function Access() {
           {error && <p className="form-error" role="alert">{error}</p>}
           <div className="brand-list">{dealer.brands.map(brand => { const active = dealer.activeBrandIds.includes(brand.id); return <div key={brand.id}>
             <span>{brand.name.split(/\s+/).map(word => word[0]).join("").slice(0, 2).toUpperCase()}</span><p><strong>{brand.name}</strong><small>{brand.code} · Assigned by Admin</small></p>
-            <button type="button" role="switch" className="toggle" aria-checked={active} aria-label={`${brand.name} active`} disabled={setBrandActive.isPending} aria-busy={setBrandActive.isPending}
+            <button type="button" role="switch" className="toggle" aria-checked={active} aria-label={`${brand.name} active`} disabled={setBrandActive.isPending}
               onClick={() => void setBrandActive.mutateAsync({ brandId: brand.id, active: !active }).then(() => notify.success(`${brand.name} is ${active ? "switched off" : "active"}.`), caught => setError(formError(caught)))} /></div> })}</div>
         </section>
         <section className="panel"><div className="panel-head"><div><h2>Dealer ID proof image</h2></div></div>

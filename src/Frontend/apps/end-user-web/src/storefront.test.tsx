@@ -238,6 +238,70 @@ describe("Customer storefront", () => {
     expect(window.location.hash).toBe("#account")
   })
 
+  it("shows the spinner only on the address being removed", async () => {
+    backend()
+    const second = { ...address, id: id(21), label: "Office", isDefault: false }
+    const third = { ...address, id: id(22), label: "Studio", isDefault: false }
+    server.use(
+      http.get(`${api}/api/customer/profile`, () => HttpResponse.json(profile({ addresses: [address, second, third] }))),
+      http.delete(`${api}/api/customer/addresses/:id`, async () => { await delay(400); return HttpResponse.json(profile({ addresses: [address, second, third] })) }),
+    )
+    const view = open("#account-details", true)
+    const buttons = await screen.findAllByRole("button", { name: "Remove" })
+    expect(buttons).toHaveLength(3)
+    await view.user.click(buttons[1]!)
+    await waitFor(() => expect(buttons[1]).toHaveAttribute("aria-busy", "true"))
+    expect(buttons[0]).not.toHaveAttribute("aria-busy", "true")
+    expect(buttons[2]).not.toHaveAttribute("aria-busy", "true")
+  })
+
+  describe("notifications page", () => {
+    const notice = (n: number, read = false) => ({ id: id(80 + n), kind: "x", kindLabel: "Update", recipient: "Customer", recipientName: null, subject: `Update ${n}`, relatedType: null, relatedId: null,
+      clientId: null, text: `Text ${n}`, delivery: "Logged", deliveryState: "None", loggedBy: null, createdAtUtc: "2026-12-15T10:00:00Z", acknowledgedAtUtc: read ? "2026-12-16T10:00:00Z" : null })
+    function withNotices() {
+      const read = new Set<string>()
+      const all = [notice(1), notice(2), notice(3)]
+      const state = () => all.map(item => ({ ...item, acknowledgedAtUtc: read.has(item.id) ? "2026-12-16T10:00:00Z" : null }))
+      server.use(
+        http.get(`${api}/api/me/notifications`, ({ request }) => {
+          const unreadOnly = new URL(request.url).searchParams.get("pendingOnly") === "true"
+          return HttpResponse.json(paged(unreadOnly ? state().filter(item => !item.acknowledgedAtUtc) : state()))
+        }),
+        http.post(`${api}/api/me/notifications/:id/acknowledge`, async ({ params }) => { await delay(300); read.add(String(params.id)); return HttpResponse.json(state().find(item => item.id === params.id)) }),
+      )
+      return read
+    }
+
+    it("shows the spinner only on the notice being marked as read", async () => {
+      backend(); withNotices()
+      const view = open("#notifications", true)
+      const buttons = await screen.findAllByRole("button", { name: "Mark as read" })
+      expect(buttons).toHaveLength(3)
+      await view.user.click(buttons[0]!)
+      await waitFor(() => expect(buttons[0]).toHaveAttribute("aria-busy", "true"))
+      expect(buttons[1]).not.toHaveAttribute("aria-busy", "true")
+      expect(buttons[2]).not.toHaveAttribute("aria-busy", "true")
+    })
+
+    it("marks every unread notification as read with one button", async () => {
+      backend(); const read = withNotices()
+      const view = open("#notifications", true)
+      await view.user.click(await screen.findByRole("button", { name: /Mark all as read/ }))
+      await waitFor(() => expect(read.size).toBe(3))
+      expect(await screen.findByText("3 notifications marked as read.")).toBeInTheDocument()
+      await waitFor(() => expect(screen.queryByRole("button", { name: /Mark all as read/ })).not.toBeInTheDocument())
+    })
+
+    it("scrolls back to the top when the Notifications bell is used while already on the page", async () => {
+      backend(); withNotices()
+      const scroll = vi.fn(); window.scrollTo = scroll as unknown as typeof window.scrollTo
+      const view = open("#notifications", true)
+      await screen.findAllByRole("button", { name: "Mark as read" })
+      await view.user.click(screen.getByRole("link", { name: "Notifications" }))
+      expect(scroll).toHaveBeenCalledWith({ top: 0, behavior: "smooth" })
+    })
+  })
+
   it("shows no full sheet label when the product has no full sheet picture", async () => {
     backend()
     open(`#product/${product.id}`)

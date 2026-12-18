@@ -101,7 +101,7 @@ export function OrderConsole({ Icon, area = "Admin" }: { Icon: IconType; area?: 
               ...(detail.summary.route === "Dealer" ? [["dealer-follow-up", "Log dealer follow-up", "Dealer", "PhoneCall", `follow-up requested for ${detail.summary.dealer?.name ?? "the dealer"}`] as const] : []),
               ["customer-follow-up", "Log customer follow-up", "Customer", "MessageCircle", "customer follow-up requested"],
             ] as const).map(([kind, label, recipient, icon, note], index) =>
-              <button key={kind} type="button" className={index === 0 ? "catalogue-button" : undefined} disabled={log.isPending} aria-busy={log.isPending}
+              <button key={kind} type="button" className={index === 0 ? "catalogue-button" : undefined} disabled={log.isPending} aria-busy={log.isPending && log.variables?.kind === kind}
                 onClick={() => void run(() => log.mutateAsync({
                   kind, subject: `${detail.summary.code} ${detail.summary.productName}`,
                   recipientName: recipient === "Client" ? detail.summary.client.name ?? null : recipient === "Dealer" ? detail.summary.dealer?.name ?? null : detail.summary.customerName ?? null,

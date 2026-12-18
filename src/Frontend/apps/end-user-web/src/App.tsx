@@ -63,7 +63,7 @@ function Header({ route, onPin }: { route: string; onPin: () => void }) {
           <Icon name="MapPin" /><span className="pin-copy">{customer.pin ? <><span className="pin-prefix">Deliver to</span><span className="pin-code">{customer.pin}</span></> : "Set pincode"}</span>
         </button>
         <a href="#designs" className="icon-button desktop-only" aria-label="Search" title="Search"><Icon name="Search" /></a>
-        <a href="#notifications" className="icon-button desktop-only" aria-label="Notifications" title="Notifications"><Icon name="Bell" />{customer.signedIn && <UnreadBadge />}</a>
+        <a href="#notifications" className="icon-button desktop-only" aria-label="Notifications" title="Notifications" onClick={() => { if (location.hash.startsWith("#notifications")) window.scrollTo({ top: 0, behavior: "smooth" }) }}><Icon name="Bell" />{customer.signedIn && <UnreadBadge />}</a>
         <a href="#saved" className="icon-button desktop-only" aria-label="Wishlist" title="Wishlist"><Icon name="Heart" /></a>
         <a href="#cart" className="icon-button" aria-label={`Cart with ${customer.cartCount} items`}><Icon name="ShoppingBag" />{customer.cartCount > 0 && <span className="badge">{customer.cartCount}</span>}</a>
         <button type="button" className="icon-button" aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} theme`} onClick={() => setTheme(theme === "dark" ? "light" : "dark")}><Icon name={theme === "dark" ? "Sun" : "Moon"} /></button>
