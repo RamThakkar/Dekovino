@@ -43,7 +43,7 @@ export function Account({ place }: { place: Place }) {
     <a href={href}><Icon name={icon} size={22} /><span><strong>{name} <span className="space-count">{count ?? 0}</span></strong><small>{text}</small></span><Icon name="ChevronRight" size={20} /></a>
 
   return <section className="wrap section my-space">
-    <Title back="#home">Account details</Title>
+    <Title back="#home">My space</Title>
     <p className="space-intro">{customer.profile?.name ? `Hello, ${customer.profile.name}. ` : ""}Find your saved ideas and pick up where you left off.</p>
     <section className="space-section" aria-labelledby="space-saved-title"><h2 id="space-saved-title">Saved ideas</h2><div className="space-saved-grid">
       {savedLink("Wishlist", "#saved", saved.length, saved.length ? "Revisit your saved products." : "Save products with the heart while you browse.", "Heart", saved.map(item => item.thumbnailUrl).slice(-3))}
