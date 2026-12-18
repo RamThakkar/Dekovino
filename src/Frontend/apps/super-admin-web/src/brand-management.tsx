@@ -105,7 +105,9 @@ export function BrandManagement() {
     const name = String(form.get("name") ?? "").trim()
     const onboarded = String(form.get("onboarded") ?? "")
     const validTill = String(form.get("validTill") ?? "")
-    if (!name || !onboarded || !validTill) { setError("Complete all required fields."); return }
+    if (!name) { setError("Enter the brand name."); return }
+    if (!onboarded) { setError("Choose the onboard date."); return }
+    if (!validTill) { setError("Choose the access validity date."); return }
     if (!form.getAll("categoryIds").length) { setError("Choose at least one product category."); return }
     if (onboarded < today()) { setError("The onboard date cannot be in the past."); return }
     if (validTill < onboarded) { setError("Access validity must be on or after the onboard date."); return }
