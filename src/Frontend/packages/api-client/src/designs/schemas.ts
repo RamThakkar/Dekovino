@@ -23,6 +23,8 @@ export const hotspotSchema = z.object({
   /** How wide one copy of the design is in real life (cm), and how it is turned (0, 90, 180, 270). */
   textureWidthCm: z.number().nullish(),
   textureRotation: z.number().nullish(),
+  /** Areas inside the outline that stay as the photo (a clock, a socket): each a list of points. */
+  holes: z.array(z.array(z.object({ x: z.number(), y: z.number() }))).nullish(),
 });
 export type Hotspot = z.infer<typeof hotspotSchema>;
 

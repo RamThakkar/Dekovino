@@ -57,7 +57,7 @@ export function OrderConsole({ Icon, area = "Admin" }: { Icon: IconType; area?: 
         <label>Status<SelectControl Icon={Icon} value={status} onChange={event => setStatus(event.target.value)}><option value="">All statuses</option><option value="awaiting-dealer">Awaiting Dealer</option><option value="awaiting-client">Awaiting Client</option><option value="overdue">Overdue (running late)</option>{statuses.map(value => <option key={value} value={value}>{statusLabel(value)}</option>)}</SelectControl></label>
       </>}>
         <QueryState query={orders} label="the orders">{page => <>
-          <RecordRows Icon={Icon} selected={place.record} onOpen={id => place.go("", id)} empty="No orders match these filters." rows={page.items.map(row => ({
+          <RecordRows Icon={Icon} rowIcon="PackageSearch" selected={place.record} onOpen={id => place.go("", id)} empty="No orders match these filters." rows={page.items.map(row => ({
             id: row.id, title: row.productName,
             summary: [row.code, row.client.name, row.dealer?.name, row.customerName, money(row.total, row.currency)].filter(Boolean).join(" · "),
             status: <>{row.isOverdue && <Pill value="Overdue" tone="danger" />}<Pill value={statusLabel(row.status)} /></>,

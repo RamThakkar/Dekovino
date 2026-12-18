@@ -1,3 +1,4 @@
+import { useSkin } from "./skin"
 import { catalogueKeys, useClients, type Brand } from "@dekovino/api-client"
 import { useQueries } from "@tanstack/react-query"
 import { QueryState, formError, useApi, useListPage, useNotify, type ListPage, useTransient } from "@dekovino/app-shell"
@@ -118,7 +119,8 @@ export function ClientDirectory({ Icon, onOpen, detail }: { Icon: IconType; onOp
 
 /** The paging controls under a console's list, wired to its `useListPage` state. */
 export function ListPager({ list, total, label, busy }: { list: ListPage; total: number; label: string; busy?: boolean }) {
-  return <Pagination label={label} pageNumber={list.pageNumber} pageSize={list.pageSize} totalCount={total}
+  const always = useSkin() === "designer"
+  return <Pagination always={always} label={label} pageNumber={list.pageNumber} pageSize={list.pageSize} totalCount={total}
     onPage={list.setPage} onPageSize={list.setPageSize} busy={busy} />
 }
 

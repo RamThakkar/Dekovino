@@ -14,7 +14,7 @@ const signInHeading = () => page.getByRole("heading", { name: "Sign in to your d
 const board = () => page.getByRole("region", { name: `Request ${code}` })
 const asAdmin = async () => (await (await admin.get(`/api/engagement/design-requests/${requestId}`)).json()) as {
   status: string; isReadyToReturn: boolean; hasResultImage: boolean; startedAtUtc: string | null
-  hotspots: { name: string; surfaceType?: string | null; points: unknown[]; suggestedProductIds: string[]; pickProductId: string | null }[]
+  hotspots: { name: string; surfaceType?: string | null; points: unknown[]; holes?: unknown[][] | null; suggestedProductIds: string[]; pickProductId: string | null }[]
 }
 let design = { id: "", name: "", designCode: "" }
 
@@ -125,6 +125,12 @@ test("DSG-UI-012 The designer marks an area on the room photo, with a type and a
   const box = (await stage.boundingBox())!
   for (const [x, y] of [[0.2, 0.2], [0.7, 0.2], [0.7, 0.7], [0.2, 0.7]]) await stage.click({ position: { x: box.width * x!, y: box.height * y! } })
   await editor.getByRole("button", { name: "Complete polygon" }).click()
+  // A clock on the wall stays as the photo: Exclude area cuts it out of the selected polygon.
+  await editor.getByRole("button", { name: "Exclude area" }).click()
+  await expect(editor.getByRole("status")).toContainText("Excluding")
+  for (const [x, y] of [[0.4, 0.35], [0.5, 0.35], [0.5, 0.45], [0.4, 0.45]]) await stage.click({ position: { x: box.width * x!, y: box.height * y! } })
+  await editor.getByRole("button", { name: "Complete polygon" }).click()
+  await expect(editor.getByRole("list", { name: "Excluded areas" }).getByRole("listitem")).toHaveCount(1)
   await editor.getByLabel("Name").fill("TV wall")
   await editor.getByLabel("Surface type (optional)").fill("Wall panel")
   await editor.getByLabel("Suggest a design").fill(design.designCode)
@@ -138,6 +144,8 @@ test("DSG-UI-012 The designer marks an area on the room photo, with a type and a
   const [hotspot] = (await asAdmin()).hotspots
   expect(hotspot).toMatchObject({ name: "TV wall", surfaceType: "Wall panel", suggestedProductIds: [design.id], pickProductId: design.id })
   expect(hotspot!.points).toHaveLength(4)
+  expect(hotspot!.holes).toHaveLength(1)
+  expect(hotspot!.holes![0]).toHaveLength(4)
 })
 
 test("DSG-UI-007 Publish to customer completes the request in one step", async () => {

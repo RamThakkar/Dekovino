@@ -148,6 +148,18 @@ test("ADM-UI-008 Signing out ends the session, also after a reload", async () =>
   await expect(signInHeading()).toBeVisible()
 })
 
+test("ADM-UI-020 After signing in the admin starts at Overview, not on the page they were last on", async () => {
+  await page.evaluate(() => { location.hash = "system" })
+  await signIn(page, accounts.admin, samplePassword)
+
+  await expect(overviewHeading()).toBeVisible()
+  expect(await page.evaluate(() => location.hash)).toBe("#overview")
+
+  await openAccountMenu(page)
+  await page.getByRole("button", { name: "Sign out" }).click()
+  await expect(signInHeading()).toBeVisible()
+})
+
 test("ADM-UI-009 A client account is turned away from the admin app", async () => {
   await signIn(page, accounts.client, samplePassword)
 

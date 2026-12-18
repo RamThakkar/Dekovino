@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react"
 import { isValidPlane, planeMatrix3d, planeSpace } from "./perspective"
-import { surfaceOutline, surfaceStyle, type Surface } from "./room-scene"
+import { maskStyle, surfaceStyle, type Surface } from "./room-scene"
 
 /**
  * A design laid on one surface of a room photo. A surface the designer only outlined gets the
@@ -8,7 +8,16 @@ import { surfaceOutline, surfaceStyle, type Surface } from "./room-scene"
  * tilted to follow the plane, repeating at its real size when the wall's size is known.
  * Put it inside the positioned room stage; `className` carries the blend and opacity.
  */
-export function SurfaceTexture({ surface, imageUrl, alt, className }: { surface: Surface; imageUrl: string; alt: string; className?: string }) {
+export function SurfaceTexture({ surface, imageUrl, alt, className, lightUrl }: { surface: Surface; imageUrl: string; alt: string; className?: string; /** The room photo: laid over the design as light, so the wall's shading and shadows stay visible. */ lightUrl?: string }) {
+  const main = <SurfaceLayer surface={surface} imageUrl={imageUrl} alt={alt} className={className} />
+  if (!lightUrl) return main
+  return <>
+    {main}
+    <div aria-hidden="true" data-light-for={surface.id} style={{ position: "absolute", inset: 0, ...maskStyle(surface), backgroundImage: `url("${lightUrl}")`, backgroundSize: "100% 100%", mixBlendMode: "overlay", opacity: 0.5, pointerEvents: "none" }} />
+  </>
+}
+
+function SurfaceLayer({ surface, imageUrl, alt, className }: { surface: Surface; imageUrl: string; alt: string; className?: string }) {
   const stage = useRef<HTMLDivElement>(null)
   const [size, setSize] = useState<{ w: number; h: number } | null>(null)
   const angled = !!surface.plane && isValidPlane(surface.plane)
@@ -29,8 +38,7 @@ export function SurfaceTexture({ surface, imageUrl, alt, className }: { surface:
   }
 
   const space = planeSpace(surface.layout ?? {}, 1)
-  const outline = surfaceOutline(surface).map(p => `${p.x * 100}% ${p.y * 100}%`).join(",")
-  const wrapper: CSSProperties = { position: "absolute", left: 0, top: 0, width: "100%", height: "100%", clipPath: `polygon(${outline})`, pointerEvents: "none" }
+  const wrapper: CSSProperties = { position: "absolute", left: 0, top: 0, width: "100%", height: "100%", ...maskStyle(surface), pointerEvents: "none" }
   let plane: CSSProperties | null = null
   if (size && size.w > 0 && size.h > 0) {
     let transform = ""

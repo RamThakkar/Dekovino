@@ -35,6 +35,8 @@ export type PaginationProps = {
   pageSizes?: readonly number[];
   /** True while the next page is loading (the current rows stay on screen). */
   busy?: boolean;
+  /** Shows the controls even when everything fits on one page (the Designer look). */
+  always?: boolean;
 };
 
 /**
@@ -42,7 +44,7 @@ export type PaginationProps = {
  * "Per page", Previous, the page numbers and Next. Lists with a page-size choice always show
  * it (even a single page); others hide it when everything fits on one page.
  */
-export function Pagination({ label, pageNumber, pageSize, totalCount, onPage, onPageSize, pageSizes = PAGE_SIZES, busy }: PaginationProps) {
+export function Pagination({ label, pageNumber, pageSize, totalCount, onPage, onPageSize, pageSizes = PAGE_SIZES, busy, always }: PaginationProps) {
   const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
   const page = Math.min(Math.max(1, pageNumber), totalPages);
   // After rows are removed the current page may no longer exist: show the last one.
@@ -52,7 +54,7 @@ export function Pagination({ label, pageNumber, pageSize, totalCount, onPage, on
   const sizes = pageSizes.includes(pageSize) ? pageSizes : [...pageSizes, pageSize].sort((a, b) => a - b);
   // Nothing to page through: everything fits even at the smallest page size, so the controls
   // would only be noise (the list already says how many rows it holds).
-  if (totalCount === 0 || (!onPageSize && totalPages === 1) || totalCount <= sizes[0]!) return null;
+  if (totalCount === 0 || (!always && ((!onPageSize && totalPages === 1) || totalCount <= sizes[0]!))) return null;
 
   const from = totalCount === 0 ? 0 : (page - 1) * pageSize + 1;
   const to = Math.min(page * pageSize, totalCount);

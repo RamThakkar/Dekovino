@@ -24,6 +24,7 @@ const needs: Record<ModuleId, Partial<Record<ModuleAction, string>>> = {
   dealers: area("Dealers"),
   enquiries: area("Enquiries"),
   orders: area("Orders"),
+  packages: area("Packages"),
 }
 
 /** Whether the signed-in user may open (or add, edit in) a screen. */

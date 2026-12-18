@@ -2,7 +2,7 @@ import { useStoreProduct, useStoreProducts, useStoreProductsById, type Hotspot }
 import { fieldError, formError, useApi, useDebouncedValue, useTransient } from "@dekovino/app-shell"
 import { LocalIcon } from "@dekovino/portal-kit/LocalIcon"
 import { isValidPlane, planeFromOutline, DEFAULT_TEXTURE_WIDTH_CM } from "@dekovino/portal-kit/perspective"
-import { surfaceCentre, surfaceFromHotspot, type ScenePoint } from "@dekovino/portal-kit/room-scene"
+import { surfaceFromHotspot, type ScenePoint } from "@dekovino/portal-kit/room-scene"
 import { SurfaceTexture } from "@dekovino/portal-kit/SurfaceTexture"
 import { useEffect, useId, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react"
 import { Button } from "./ui"
@@ -10,10 +10,57 @@ import { Button } from "./ui"
 const MAX_HOTSPOTS = 20
 const MAX_POINTS = 40
 const MAX_SUGGESTIONS = 8
+const MAX_HOLES = 8
+const EDGE_RADIUS = 7
+const EDGE_STRENGTH = 60
+const LOUPE_ZOOM = 4
+
+/** The photo's edge strength (Sobel) at a reduced size, so points can be pulled onto the wall's real edges. */
+type EdgeMap = { w: number; h: number; mag: Float32Array }
+function edgeMapOf(image: HTMLImageElement): EdgeMap | null {
+  try {
+    const w = 800, h = Math.max(1, Math.round(w * image.naturalHeight / image.naturalWidth))
+    const canvas = document.createElement("canvas")
+    canvas.width = w; canvas.height = h
+    const context = canvas.getContext("2d", { willReadFrequently: true })
+    if (!context) return null
+    context.drawImage(image, 0, 0, w, h)
+    const { data } = context.getImageData(0, 0, w, h)
+    const gray = new Float32Array(w * h)
+    for (let i = 0; i < gray.length; i++) gray[i] = data[i * 4]! * 0.299 + data[i * 4 + 1]! * 0.587 + data[i * 4 + 2]! * 0.114
+    const mag = new Float32Array(w * h)
+    for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
+      const i = y * w + x
+      const gx = -gray[i - w - 1]! - 2 * gray[i - 1]! - gray[i + w - 1]! + gray[i - w + 1]! + 2 * gray[i + 1]! + gray[i + w + 1]!
+      const gy = -gray[i - w - 1]! - 2 * gray[i - w]! - gray[i - w + 1]! + gray[i + w - 1]! + 2 * gray[i + w]! + gray[i + w + 1]!
+      mag[i] = Math.hypot(gx, gy) / 4
+    }
+    return { w, h, mag }
+  } catch { return null }  // a picture the browser won't let us read: no edge snapping
+}
+
+/** The strongest nearby edge (within a few pixels), or the point itself when there is none. */
+function snapToEdge(map: EdgeMap | null, point: { x: number; y: number }): { x: number; y: number } {
+  if (!map) return point
+  const cx = Math.round(point.x * (map.w - 1)), cy = Math.round(point.y * (map.h - 1))
+  let best = -1, bx = cx, by = cy
+  for (let y = Math.max(1, cy - EDGE_RADIUS); y <= Math.min(map.h - 2, cy + EDGE_RADIUS); y++) {
+    for (let x = Math.max(1, cx - EDGE_RADIUS); x <= Math.min(map.w - 2, cx + EDGE_RADIUS); x++) {
+      const distance = Math.hypot(x - cx, y - cy)
+      if (distance > EDGE_RADIUS) continue
+      const score = map.mag[y * map.w + x]! * (1 - distance / (EDGE_RADIUS * 1.6))
+      if (score > best) { best = score; bx = x; by = y }
+    }
+  }
+  if (best < EDGE_STRENGTH) return point
+  return { x: Math.round((bx / (map.w - 1)) * 100000) / 100000, y: Math.round((by / (map.h - 1)) * 100000) / 100000 }
+}
 const round = (value: number) => Math.round(Math.min(1, Math.max(0, value)) * 100000) / 100000
 const MAX_HISTORY = 100
 const ZOOMS = [1, 1.5, 2, 3, 4]
 const SNAP_PIXELS = 10
+/** Sample colours for the visualizer when no design is picked (view only, never saved). */
+const SAMPLE_COLOURS = ["#d2a679", "#8fae8b", "#9bb7d4", "#c98f8f", "#d9d3c7"]
 const newId = () => `h${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`
 
 /** Offered while typing a surface type; the designer can type anything else. */
@@ -76,8 +123,21 @@ export function SceneEditor({ imageUrl, imageAlt, initialHotspots, editable, hel
   const [hotspots, setHotspots] = useState<Hotspot[]>(initialHotspots)
   const [selected, setSelected] = useState<string | null>(initialHotspots[0]?.id ?? null)
   const [drawing, setDrawing] = useState<ScenePoint[] | null>(null)
+  /** Drawing an excluded area (a hole) inside the selected polygon instead of a new polygon. */
+  const [excluding, setExcluding] = useState(false)
+  const [edgeSnap, setEdgeSnap] = useState(true)
+  const [loupe, setLoupe] = useState<ScenePoint | null>(null)
+  const edges = useRef<EdgeMap | null>(null)
+  useEffect(() => {
+    edges.current = null
+    const image = new Image()
+    image.crossOrigin = "anonymous"
+    image.onload = () => { edges.current = edgeMapOf(image) }
+    image.src = imageUrl
+  }, [imageUrl])
   const [preview, setPreview] = useState(false)
   const [editing, setEditing] = useState(false)
+  const [sample, setSample] = useState<Record<string, string>>({})
   const [ratio, setRatio] = useState(0.625)
   const [error, setError] = useTransient("", 10000)
   const [dirty, setDirty] = useState(false)
@@ -87,7 +147,8 @@ export function SceneEditor({ imageUrl, imageAlt, initialHotspots, editable, hel
   const [past, setPast] = useState<Hotspot[][]>([])
   const [future, setFuture] = useState<Hotspot[][]>([])
   const stage = useRef<HTMLDivElement>(null)
-  const dragging = useRef<{ hotspot: string; point: number; plane: boolean; moved: boolean } | null>(null)
+  const viewport = useRef<HTMLDivElement>(null)
+  const dragging = useRef<{ hotspot: string; point: number; plane: boolean; moved: boolean; link: number } | null>(null)
   const frame = useRef(0)
   useEffect(() => () => cancelAnimationFrame(frame.current), [])
   const latest = useRef(hotspots)
@@ -134,7 +195,16 @@ export function SceneEditor({ imageUrl, imageAlt, initialHotspots, editable, hel
 
   function finishDrawing(points: ScenePoint[]) {
     if (points.length < 3) { setError("Click at least 3 corners to outline the area."); return }
-    const hotspot: Hotspot = { id: newId(), name: `Area ${hotspots.length + 1}`, points, suggestedProductIds: [], pickProductId: null, surfaceType: null }
+    if (excluding && current) {
+      update(current.id, { holes: [...(current.holes ?? []), points] })
+      setDrawing(null); setExcluding(false)
+      return
+    }
+    // A new area follows the wall's perspective from the start (its four extreme corners), so a design looks stuck on the wall
+    // instead of floating flat on the photo. Drag the four square handles in Edit polygon to fit the real corners, or untick "Angled surface".
+    const guess = points.length >= 4 ? planeFromOutline(points) : null
+    const angled = guess && isValidPlane(guess) ? { plane: guess, textureRotation: 0 } : {}
+    const hotspot: Hotspot = { id: newId(), name: `Area ${hotspots.length + 1}`, points, suggestedProductIds: [], pickProductId: null, surfaceType: null, ...angled }
     change([...hotspots, hotspot])
     setSelected(hotspot.id)
     setDrawing(null)
@@ -142,7 +212,9 @@ export function SceneEditor({ imageUrl, imageAlt, initialHotspots, editable, hel
 
   function stageClick(event: ReactPointerEvent<HTMLDivElement>) {
     if (!drawing || !editable || (event.target as Element).closest("button")) return
-    const point = snap(pointAt(event), "", -1, false)
+    const raw = pointAt(event)
+    const vertex = snap(raw, "", -1, false)
+    const point = vertex === raw && edgeSnap && !event.altKey ? snapToEdge(edges.current, raw) : vertex
     const first = drawing[0]
     const box = stage.current!.getBoundingClientRect()
     // Clicking near the first corner closes the outline.
@@ -154,14 +226,21 @@ export function SceneEditor({ imageUrl, imageAlt, initialHotspots, editable, hel
   function moveCorner(event: ReactPointerEvent<SVGSVGElement>) {
     const drag = dragging.current
     if (!drag) return
-    const point = event.altKey ? pointAt(event) : snap(pointAt(event), drag.hotspot, drag.point, drag.plane)
+    const raw = pointAt(event)
+    const vertex = event.altKey ? raw : snap(raw, drag.hotspot, drag.point, drag.plane)
+    const point = vertex === raw && edgeSnap && !event.altKey ? snapToEdge(edges.current, raw) : vertex
+    setLoupe(raw)
     if (!drag.moved) { remember(); drag.moved = true }
     // One update per screen frame, so dragging a corner never queues more renders than the screen can show.
     cancelAnimationFrame(frame.current)
     frame.current = requestAnimationFrame(() => {
-      setHotspots(list => list.map(item => item.id !== drag.hotspot ? item
-        : drag.plane ? { ...item, plane: (item.plane ?? []).map((p, i) => (i === drag.point ? point : p)) }
-        : { ...item, points: item.points.map((p, i) => (i === drag.point ? point : p)) }))
+      // A corner of the outline that sits on a corner of the angled plane moves with it, so fitting a wall stays one drag.
+      setHotspots(list => list.map(item => {
+        if (item.id !== drag.hotspot) return item
+        const plane = item.plane ?? []
+        if (drag.plane) return { ...item, plane: plane.map((p, i) => (i === drag.point ? point : p)), points: drag.link >= 0 ? item.points.map((p, i) => (i === drag.link ? point : p)) : item.points }
+        return { ...item, points: item.points.map((p, i) => (i === drag.point ? point : p)), ...(drag.link >= 0 && item.plane ? { plane: plane.map((p, i) => (i === drag.link ? point : p)) } : {}) }
+      }))
       setDirty(true)
     })
   }
@@ -210,6 +289,22 @@ export function SceneEditor({ imageUrl, imageAlt, initialHotspots, editable, hel
 
   function keyDown(event: ReactKeyboardEvent) {
     if ((event.target as HTMLElement).closest("input,select,textarea")) return
+    if (drawing && editable) {
+      // Keyboard while drawing, as in the approved design: Esc cancels, Backspace removes the last point, Enter completes.
+      if (event.key === "Escape") { event.preventDefault(); setDrawing(null); setExcluding(false); return }
+      if (event.key === "Backspace") { event.preventDefault(); setDrawing(drawing.slice(0, -1)); return }
+      if (event.key === "Enter") { event.preventDefault(); finishDrawing(drawing); return }
+    }
+    if (editable && editing && !drawing && current && corner !== null && event.key.startsWith("Arrow")) {
+      event.preventDefault()
+      const box = stage.current!.getBoundingClientRect()
+      const step = event.shiftKey ? 10 : 1
+      const dx = event.key === "ArrowLeft" ? -step : event.key === "ArrowRight" ? step : 0
+      const dy = event.key === "ArrowUp" ? -step : event.key === "ArrowDown" ? step : 0
+      const mover = current.points[corner]
+      if (mover) update(current.id, { points: current.points.map((p, i) => i === corner ? { x: round(p.x + dx / box.width), y: round(p.y + dy / box.height) } : p) })
+      return
+    }
     const meta = event.ctrlKey || event.metaKey
     if (meta && event.key.toLowerCase() === "z") { event.preventDefault(); if (event.shiftKey) redo(); else undo() }
     else if (meta && event.key.toLowerCase() === "y") { event.preventDefault(); redo() }
@@ -242,9 +337,9 @@ export function SceneEditor({ imageUrl, imageAlt, initialHotspots, editable, hel
   const H = Math.round(W * ratio)
   const pts = (list: ScenePoint[]) => list.map(p => `${Math.round(p.x * W * 10) / 10},${Math.round(p.y * H * 10) / 10}`).join(" ")
   const showHandles = editable && !drawing && !preview && editing
-  const status = drawing ? `Drawing · ${drawing.length} point${drawing.length === 1 ? "" : "s"} placed${drawing.length >= 3 ? " · click the first point or Complete polygon to close" : ""}`
-    : preview ? "Visualizer · the designs picked for each area are shown on the room"
-    : current ? (editing ? `Editing ${current.name} · drag a corner, double-click an edge to add one` : `${current.name} selected`)
+  const status = drawing ? `${excluding ? "Excluding" : "Drawing"} · ${drawing.length} point${drawing.length === 1 ? "" : "s"} placed${drawing.length >= 3 ? " · click the first point to close" : ""}${excluding ? " · this area stays as the photo" : ""}`
+    : preview ? "Visualizer preview · designs you picked show on the room; other areas use the sample colour"
+    : current ? (editing ? "Edit mode · drag or use arrow keys on a vertex (Shift for bigger steps)" : `${current.name} selected`)
     : "Select a polygon to inspect it."
   return <section className="hotspot-editor" aria-label="Room hotspots">
     <header className="hotspot-head">
@@ -253,7 +348,8 @@ export function SceneEditor({ imageUrl, imageAlt, initialHotspots, editable, hel
     <div className="hotspot-toolbar" role="toolbar" aria-label="Hotspot tools">
       <div className="hotspot-toolrow">
         {editable && <>
-          <button type="button" className="pill pill-primary" disabled={!!drawing || preview || hotspots.length >= MAX_HOTSPOTS} onClick={() => { setDrawing([]); setSelected(null); setEditing(false); setError("") }}>Draw polygon</button>
+          <button type="button" className="pill pill-primary" disabled={!!drawing || preview || hotspots.length >= MAX_HOTSPOTS} onClick={() => { setExcluding(false); setDrawing([]); setSelected(null); setEditing(false); setError(""); viewport.current?.focus({ preventScroll: true }) }}>Draw polygon</button>
+          <button type="button" className="pill" disabled={!current || !!drawing || preview || (current.holes?.length ?? 0) >= MAX_HOLES} title="Cut a clock, socket or window out of the selected polygon" onClick={() => { setExcluding(true); setDrawing([]); setEditing(false); setError(""); viewport.current?.focus({ preventScroll: true }) }}>Exclude area</button>
           <button type="button" className="pill" disabled={!drawing || drawing.length < 3} onClick={() => drawing && finishDrawing(drawing)}>Complete polygon</button>
           <button type="button" className="pill" aria-pressed={editing} disabled={!current || !!drawing || preview} onClick={() => setEditing(!editing)}>Edit polygon</button>
           <button type="button" className="pill pill-danger" disabled={!current || !!drawing || preview} onClick={() => { if (current) { change(hotspots.filter(item => item.id !== current.id)); setSelected(null); setEditing(false) } }}>Delete polygon</button>
@@ -264,9 +360,10 @@ export function SceneEditor({ imageUrl, imageAlt, initialHotspots, editable, hel
       <div className="hotspot-toolrow">
         {editable && <>
           <button type="button" className="pill" disabled={!drawing?.length} onClick={() => drawing && setDrawing(drawing.slice(0, -1))}>Undo point</button>
-          <button type="button" className="pill" disabled={!drawing} onClick={() => setDrawing(null)}>Cancel drawing</button>
+          <button type="button" className="pill" disabled={!drawing} onClick={() => { setDrawing(null); setExcluding(false) }}>Cancel drawing</button>
         </>}
         <button type="button" className="pill pill-primary" aria-pressed={preview} disabled={!!drawing} onClick={() => setPreview(!preview)}>{preview ? "Back to editor" : "Open visualizer"}</button>
+        {editable && <button type="button" className="pill" aria-pressed={edgeSnap} title="Pull points onto the nearest edge in the photo (hold Alt to place freely)" onClick={() => setEdgeSnap(!edgeSnap)}>Snap to edges</button>}
         <span className="hotspot-zoom" role="group" aria-label="Zoom">
           <button type="button" className="pill" aria-label="Zoom out" disabled={zoom <= ZOOMS[0]!} onClick={() => setZoom(ZOOMS[Math.max(0, ZOOMS.indexOf(zoom) - 1)]!)}>−</button>
           <span aria-live="polite">{Math.round(zoom * 100)}%</span>
@@ -282,29 +379,37 @@ export function SceneEditor({ imageUrl, imageAlt, initialHotspots, editable, hel
       </aside>
       <div className="hotspot-card hotspot-centre">
         <p className="hotspot-status" role="status">{status}</p>
-        <div className="hotspot-viewport" tabIndex={0} aria-label="Room photo (scroll to move when zoomed in)">
-        <div ref={stage} style={{ width: `${zoom * 100}%` }} className={`hotspot-stage ${drawing ? "is-drawing" : ""} ${preview ? "shows-picks" : ""}`} onPointerUp={stageClick} onDoubleClick={addCorner}>
+        <div ref={viewport} className="hotspot-viewport" tabIndex={0} aria-label="Room photo (scroll to move when zoomed in)">
+        <div ref={stage} style={{ width: `${zoom * 100}%` }} className={`hotspot-stage ${drawing ? "is-drawing" : ""} ${preview ? "shows-picks" : ""}`} onPointerUp={stageClick} onPointerMove={event => { if (drawing && !dragging.current) setLoupe(pointAt(event)) }} onPointerLeave={() => { if (drawing) setLoupe(null) }} onDoubleClick={addCorner}>
           <img src={imageUrl} alt={imageAlt} draggable={false} onLoad={event => { const { naturalWidth: w, naturalHeight: h } = event.currentTarget; if (w && h) setRatio(h / w) }} />
           {preview && hotspots.map(item => {
             const pick = item.pickProductId ? picks[item.pickProductId] : undefined
-            return pick ? <SurfaceTexture key={`tex-${item.id}`} className="hotspot-texture" surface={surfaceFromHotspot(item)} imageUrl={pick.imageUrl} alt="" /> : null
+            return pick ? <SurfaceTexture key={`tex-${item.id}`} className="hotspot-texture" surface={surfaceFromHotspot(item)} imageUrl={pick.imageUrl} lightUrl={imageUrl} alt="" /> : null
           })}
-          <svg viewBox={`0 0 ${W} ${H}`} aria-hidden="true" onPointerMove={moveCorner} onPointerUp={() => { dragging.current = null }} onPointerLeave={() => { dragging.current = null }}>
-            {hotspots.map(item => <polygon key={item.id} className={item.id === selected ? "is-selected" : ""} points={pts(item.points)} onPointerDown={() => !drawing && setSelected(item.id)} />)}
+          <svg viewBox={`0 0 ${W} ${H}`} aria-hidden="true" onPointerMove={moveCorner} onPointerUp={() => { dragging.current = null; setLoupe(null) }} onPointerLeave={() => { dragging.current = null; setLoupe(null) }}>
+            {hotspots.map(item => {
+              const style = preview ? (item.pickProductId && picks[item.pickProductId] ? { fill: "transparent" } : { fill: sample[item.id] ?? SAMPLE_COLOURS[0], fillOpacity: 0.68 }) : undefined
+              const className = item.id === selected ? "is-selected" : ""
+              const down = () => !drawing && setSelected(item.id)
+              return item.holes?.length
+                ? <path key={item.id} className={className} fillRule="evenodd" style={style} d={[item.points, ...item.holes].map(ring => `M${pts(ring).split(" ").join("L")}Z`).join("")} onPointerDown={down} />
+                : <polygon key={item.id} className={className} style={style} points={pts(item.points)} onPointerDown={down} />
+            })}
+            {!preview && current?.holes?.map((hole, index) => <polygon key={`hole${index}`} className="hotspot-hole" points={pts(hole)} style={{ pointerEvents: "none" }} />)}
             {drawing && drawing.length > 0 && <polyline className="is-drawing" points={pts(drawing)} />}
-            {current?.plane?.length === 4 && !drawing && !preview && <g className="hotspot-grid" aria-hidden="true">
+            {current?.plane?.length === 4 && !drawing && !preview && editing && <g className="hotspot-grid" aria-hidden="true">
               {[1, 2, 3].map(step => { const t = step / 4; const [a, b, c, d] = current.plane!; const mix = (p: ScenePoint, q: ScenePoint) => ({ x: (p.x + (q.x - p.x) * t) * W, y: (p.y + (q.y - p.y) * t) * H })
                 const l = mix(a!, d!), r = mix(b!, c!), top = mix(a!, b!), bottom = mix(d!, c!)
                 return <g key={step}><line x1={l.x} y1={l.y} x2={r.x} y2={r.y} /><line x1={top.x} y1={top.y} x2={bottom.x} y2={bottom.y} /></g> })}
               <polygon className={`hotspot-plane ${isValidPlane(current.plane) ? "" : "is-invalid"}`} points={pts(current.plane)} style={{ pointerEvents: "none" }} />
             </g>}
-            {showHandles && current && current.points.map((p, index) => <circle key={index} cx={p.x * W} cy={p.y * H} r={W * 0.009 / zoom} className={`hotspot-corner ${corner === index ? "is-chosen" : ""}`} onPointerDown={event => { event.stopPropagation(); setCorner(index); (event.currentTarget.ownerSVGElement as SVGSVGElement).setPointerCapture(event.pointerId); dragging.current = { hotspot: current.id, point: index, plane: false, moved: false } }} />)}
-            {showHandles && current?.plane && current.plane.map((p, index) => <rect key={`pl${index}`} x={p.x * W - W * 0.01 / zoom} y={p.y * H - W * 0.01 / zoom} width={W * 0.02 / zoom} height={W * 0.02 / zoom} className="hotspot-corner hotspot-plane-corner" data-corner={["TL", "TR", "BR", "BL"][index]} onPointerDown={event => { event.stopPropagation(); (event.currentTarget.ownerSVGElement as SVGSVGElement).setPointerCapture(event.pointerId); dragging.current = { hotspot: current.id, point: index, plane: true, moved: false } }} />)}
+            {showHandles && current && current.points.map((p, index) => <circle key={index} cx={p.x * W} cy={p.y * H} r={W * 0.009 / zoom} className={`hotspot-corner ${corner === index ? "is-chosen" : ""}`} onPointerDown={event => { event.stopPropagation(); setCorner(index); (event.currentTarget.ownerSVGElement as SVGSVGElement).setPointerCapture(event.pointerId); dragging.current = { hotspot: current.id, point: index, plane: false, moved: false, link: (current.plane ?? []).findIndex(q => Math.hypot(q.x - p.x, q.y - p.y) < 0.0005) } }} />)}
+            {showHandles && current?.plane && current.plane.map((p, index) => <rect key={`pl${index}`} x={p.x * W - W * 0.01 / zoom} y={p.y * H - W * 0.01 / zoom} width={W * 0.02 / zoom} height={W * 0.02 / zoom} className="hotspot-corner hotspot-plane-corner" data-corner={["TL", "TR", "BR", "BL"][index]} onPointerDown={event => { event.stopPropagation(); (event.currentTarget.ownerSVGElement as SVGSVGElement).setPointerCapture(event.pointerId); dragging.current = { hotspot: current.id, point: index, plane: true, moved: false, link: current.points.findIndex(q => Math.hypot(q.x - p.x, q.y - p.y) < 0.0005) } }} />)}
             {drawing?.map((p, index) => <circle key={`d${index}`} cx={p.x * W} cy={p.y * H} r={W * 0.006 / zoom} className="hotspot-corner is-point" />)}
           </svg>
-          {!drawing && !preview && hotspots.map((item, index) => <button key={`n-${item.id}`} type="button" className="hotspot-number" style={surfaceCentre(surfaceFromHotspot(item))} aria-pressed={item.id === selected} aria-label={`Select ${item.name}`} onClick={() => setSelected(item.id)}>{index + 1}</button>)}
         </div>
         </div>
+        {loupe && <div className="hotspot-loupe" aria-hidden="true" style={{ backgroundImage: `url("${imageUrl}")`, backgroundSize: `${LOUPE_ZOOM * 100}% auto`, backgroundPosition: `${(loupe.x * LOUPE_ZOOM * 100) / (LOUPE_ZOOM - 1)}% ${(loupe.y * LOUPE_ZOOM * 100) / (LOUPE_ZOOM - 1)}%` }}><i /></div>}
         <p className="hotspot-empty">Click the corners of a surface on the photo. Click the first corner again to close it. Drag the photo with the scroll bars when zoomed in.</p>
       </div>
       <aside className="hotspot-card hotspot-panel">
@@ -313,7 +418,10 @@ export function SceneEditor({ imageUrl, imageAlt, initialHotspots, editable, hel
         {current && <div className="hotspot-details">
           <label>Name<input value={current.name} maxLength={80} disabled={!editable} onChange={event => update(current.id, { name: event.target.value })} placeholder="Upper cabinet 1, feature wall…" /></label>
           <label>Surface type (optional)<input value={current.surfaceType ?? ""} maxLength={50} disabled={!editable} list={listId} onChange={event => update(current.id, { surfaceType: event.target.value })} placeholder="Upper cabinet, wall panel…" /></label>
+          <div className="hotspot-sample" role="group" aria-label="Sample colour in preview"><span>Sample colour in preview</span><span>{SAMPLE_COLOURS.map(colour => <button key={colour} type="button" className="hotspot-swatch" aria-label={`Sample colour ${colour}`} aria-pressed={(sample[current.id] ?? SAMPLE_COLOURS[0]) === colour} style={{ background: colour }} onClick={() => setSample({ ...sample, [current.id]: colour })} />)}</span></div>
           <p className="hotspot-empty">{current.points.length} points · Selected polygon.</p>
+          {!!current.holes?.length && <ul className="hotspot-holes" aria-label="Excluded areas">{current.holes.map((hole, index) => <li key={index}><span>Excluded area {index + 1} · {hole.length} points</span>
+            {editable && <button type="button" className="icon-button" aria-label={`Remove excluded area ${index + 1}`} onClick={() => update(current.id, { holes: current.holes!.filter((_, i) => i !== index) })}><LocalIcon name="X" size={16} /></button>}</li>)}</ul>}
           {editable && editing && <div className="hotspot-corner-tools"><p className="hotspot-empty">Double-click an edge to add a corner. Select a corner and press Delete to remove it. Hold Alt to drag without snapping.</p>
             <Button kind="quiet" icon="Trash2" disabled={corner === null || current.points.length <= 3} onClick={removeCorner}>Delete selected corner</Button></div>}
           <fieldset className="hotspot-angle"><legend>Angle and size</legend>
