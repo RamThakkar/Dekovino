@@ -16,8 +16,8 @@
 .privacy-row { display: grid; grid-template-columns: minmax(0, 1fr) 200px; gap: 24px; align-items: center; padding: 18px 0; border-top: 1px solid var(--line); }
 .privacy-row p { margin: 0; color: var(--ink); line-height: 1.55; }
 .privacy-row .btn-outline { width: 100%; justify-content: center; white-space: nowrap; }
-.maia body .privacy-row button.btn-danger-outline { color: var(--ds-color-danger, #a52f25); border: 1.5px solid var(--ds-color-danger, #a52f25); }
-.maia body .privacy-row button.btn-danger-outline:hover { background: color-mix(in srgb, var(--ds-color-danger, #a52f25) 8%, transparent); }
+body:not(#refresh-skin) .privacy-row button.btn-danger-outline { color: var(--ds-color-danger, #a52f25); border: 1.5px solid var(--ds-color-danger, #a52f25); }
+body:not(#refresh-skin) .privacy-row button.btn-danger-outline:hover { background: color-mix(in srgb, var(--ds-color-danger, #a52f25) 8%, transparent); }
 .notice-toolbar { display: flex; justify-content: flex-end; margin: 0 0 12px; }
 .privacy-note { margin: 4px 0 0; color: var(--muted, var(--ink)); font-size: 13px; }
 @media (max-width: 640px) { .privacy-row { grid-template-columns: 1fr; gap: 12px; } }
