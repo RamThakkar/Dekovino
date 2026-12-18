@@ -182,7 +182,7 @@ test("ADM-PRT-007 Add dealer saves a dealer with the client's brand", async () =
 
 test("ADM-PRT-008 Import clients CSV creates every row", async () => {
   await open("clients")
-  const csv = `name,email,validTill\n${imported.map((name, i) => `${name},qa.import.${i}.${run}@sample.dekovino.local,${nextYear}`).join("\n")}\n`
+  const csv = `name,email,gst,validTill\n${imported.map((name, i) => `${name},qa.import.${i}.${run}@sample.dekovino.local,27AAPFU0939F1ZV,${nextYear}`).join("\n")}\n`
   await page.getByLabel("Import clients CSV").setInputFiles({ name: "clients.csv", mimeType: "text/csv", buffer: Buffer.from(csv) })
   await expect(page.getByText(/^Imported 2 clients: /)).toBeVisible()
 

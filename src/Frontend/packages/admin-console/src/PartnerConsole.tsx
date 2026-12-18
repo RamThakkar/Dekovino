@@ -379,7 +379,7 @@ function PartnerForm({ kind, Icon, editing, clientId, clientName, busy, saving, 
   return <form className="feedback-panel feedback-grid" key={current?.id ?? "new"} noValidate onSubmit={onSubmit}>
     {!current && <div className="full">
       <label>Import {kind === "clients" ? "Clients" : "Dealers"} CSV<FileUpload Icon={Icon} accept=".csv,text/csv" onChange={event => { const file = event.target.files?.[0]; if (file) onImport(file); event.target.value = "" }} /></label>
-      <small>{kind === "clients" ? "Columns: name, email (required); gst, enquiryMobile, salesMobile, onboarded, validTill." : "Columns: name, brand, mobile, pincodes (required); email, code, address, gst, onboarded, validTill."}</small>
+      <small>{kind === "clients" ? "Columns: name, email, gst (required); enquiryMobile, salesMobile, onboarded, validTill." : "Columns: name, brand, mobile, pincodes (required); email, code, address, gst, onboarded, validTill."}</small>
     </div>}
     <h2 className="full">{current ? "Edit" : "Add"} {kind === "clients" ? "client" : "dealer"}</h2>
     {kind === "dealers" && <label className="full">Client<input value={clientName ?? ""} readOnly /></label>}
