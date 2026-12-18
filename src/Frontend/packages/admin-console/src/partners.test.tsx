@@ -163,7 +163,8 @@ describe("Client management", () => {
     await user.clear(screen.getByLabelText("GST number"))
     await user.type(screen.getByLabelText("GST number"), "27AAPFU0939F1ZX")
     await save()
-    expect(screen.getByRole("alert")).toHaveTextContent("Enter a valid 15-character GSTIN")
+    expect(screen.getByRole("alert")).toHaveTextContent("Enter a valid 15-character GSTIN.")
+    expect(screen.getByRole("alert")).not.toHaveTextContent("leave it empty")
 
     await user.clear(screen.getByLabelText("GST number"))
     await user.type(screen.getByLabelText("GST number"), "27AAPFU0939F1ZV")

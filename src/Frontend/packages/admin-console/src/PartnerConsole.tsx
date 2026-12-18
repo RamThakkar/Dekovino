@@ -439,7 +439,7 @@ function partnerProblem(form: FormData, kind: Kind, isNew: boolean): string | nu
     if (wrong) return `${wrong} is not a pincode: use 6 digits, not starting with 0.`
     if (pincodes.length > 500) return "Enter at most 500 service pincodes."
   }
-  if (value("gst") && !isGstin(value("gst"))) return "Enter a valid 15-character GSTIN, or leave it empty."
+  if (value("gst") && !isGstin(value("gst"))) return kind === "clients" ? "Enter a valid 15-character GSTIN." : "Enter a valid 15-character GSTIN, or leave it empty."
   if (!value("onboarded")) return "Choose the onboard date."
   if (isNew && value("onboarded") < today()) return "The onboard date cannot be in the past."
   if (value("validTill") && value("validTill") < value("onboarded")) return "The access end date cannot be before the onboarding date."
