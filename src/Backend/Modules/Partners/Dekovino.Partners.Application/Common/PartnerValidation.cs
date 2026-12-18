@@ -21,6 +21,10 @@ public static class PartnerValidation
         rule.Must(v => string.IsNullOrWhiteSpace(v) || Gstin.IsValid(v))
             .WithMessage("Enter a valid 15-character GSTIN.");
 
+    /// <summary>A client's GST number is required and must be a valid GSTIN (dealers may leave it empty).</summary>
+    public static IRuleBuilderOptions<T, string?> RequiredGst<T>(this IRuleBuilder<T, string?> rule) =>
+        rule.NotEmpty().WithMessage("Enter the GST number.").Gst();
+
     /// <summary>The end date, when given, is on or after the onboarding date.</summary>
     public static IRuleBuilderOptions<T, DateOnly?> NotBefore<T>(this IRuleBuilder<T, DateOnly?> rule, Func<T, DateOnly?> start) =>
         rule.Must((model, end) => end is null || start(model) is not { } from || end >= from)

@@ -379,7 +379,7 @@ function PartnerForm({ kind, Icon, editing, clientId, clientName, busy, saving, 
   return <form className="feedback-panel feedback-grid" key={current?.id ?? "new"} noValidate onSubmit={onSubmit}>
     {!current && <div className="full">
       <label>Import {kind === "clients" ? "Clients" : "Dealers"} CSV<FileUpload Icon={Icon} accept=".csv,text/csv" onChange={event => { const file = event.target.files?.[0]; if (file) onImport(file); event.target.value = "" }} /></label>
-      <small>{kind === "clients" ? "Columns: name, email (required); gst, enquiryMobile, salesMobile, onboarded, validTill." : "Columns: name, brand, mobile, pincodes (required); email, code, address, gst, onboarded, validTill."}</small>
+      <small>{kind === "clients" ? "Columns: name, email, gst (required); enquiryMobile, salesMobile, onboarded, validTill." : "Columns: name, brand, mobile, pincodes (required); email, code, address, gst, onboarded, validTill."}</small>
     </div>}
     <h2 className="full">{current ? "Edit" : "Add"} {kind === "clients" ? "client" : "dealer"}</h2>
     {kind === "dealers" && <label className="full">Client<input value={clientName ?? ""} readOnly /></label>}
@@ -439,7 +439,7 @@ function partnerProblem(form: FormData, kind: Kind, isNew: boolean): string | nu
     if (wrong) return `${wrong} is not a pincode: use 6 digits, not starting with 0.`
     if (pincodes.length > 500) return "Enter at most 500 service pincodes."
   }
-  if (value("gst") && !isGstin(value("gst"))) return "Enter a valid 15-character GSTIN, or leave it empty."
+  if (value("gst") && !isGstin(value("gst"))) return kind === "clients" ? "Enter a valid 15-character GSTIN." : "Enter a valid 15-character GSTIN, or leave it empty."
   if (!value("onboarded")) return "Choose the onboard date."
   if (isNew && value("onboarded") < today()) return "The onboard date cannot be in the past."
   if (value("validTill") && value("validTill") < value("onboarded")) return "The access end date cannot be before the onboarding date."

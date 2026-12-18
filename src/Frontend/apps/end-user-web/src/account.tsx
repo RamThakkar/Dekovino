@@ -79,7 +79,7 @@ export function FeedbackSheet({ onClose }: { onClose: () => void }) {
     event.preventDefault()
     const form = new FormData(event.currentTarget)
     const note = String(form.get("note") ?? "").trim()
-    if (note.length < 5) { setError("Tell us a little more."); return }
+    if (note.length < 5) { setError("Write at least 5 characters so we can help."); return }
     try {
       await send.mutateAsync({ topic: String(form.get("topic")), note })
       notify.success("Thank you. Your feedback was sent.")

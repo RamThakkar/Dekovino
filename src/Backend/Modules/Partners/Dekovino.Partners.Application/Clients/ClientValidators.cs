@@ -10,7 +10,7 @@ public sealed class OnboardClientRequestValidator : AbstractValidator<OnboardCli
     {
         RuleFor(x => x.Name).PartnerName();
         RuleFor(x => x.Email).NotEmpty().PartnerEmail();
-        RuleFor(x => x.Gst).Gst();
+        RuleFor(x => x.Gst).RequiredGst();
         RuleFor(x => x.EnquiryMobile).Phone();
         RuleFor(x => x.SalesMobile).Phone();
         RuleFor(x => x.OnboardedOn).NotEmpty();
@@ -26,7 +26,7 @@ public sealed class UpdateClientRequestValidator : AbstractValidator<UpdateClien
     {
         RuleFor(x => x.Name).PartnerName();
         RuleFor(x => x.Email).NotEmpty().PartnerEmail();
-        RuleFor(x => x.Gst).Gst();
+        RuleFor(x => x.Gst).RequiredGst();
         RuleFor(x => x.EnquiryMobile).Phone();
         RuleFor(x => x.SalesMobile).Phone();
         RuleFor(x => x.OnboardedOn).NotEmpty();
@@ -50,7 +50,7 @@ public sealed class ImportClientsRequestValidator : AbstractValidator<ImportClie
         {
             row.RuleFor(r => r.Name).PartnerName();
             row.RuleFor(r => r.Email).NotEmpty().PartnerEmail();
-            row.RuleFor(r => r.Gst).Gst();
+            row.RuleFor(r => r.Gst).RequiredGst();
             row.RuleFor(r => r.EnquiryMobile).Phone();
             row.RuleFor(r => r.SalesMobile).Phone();
             row.RuleFor(r => r.AccessValidTill).NotBefore(r => r.OnboardedOn);
