@@ -17,3 +17,15 @@ export const modules: { id: ModuleId; label: string; short: string; icon: string
   { id: "notifications", label: "Notifications", short: "Notices", icon: "Bell", note: "Request updates and activity" },
   { id: "orders", label: "Order watch", short: "Orders", icon: "PackageSearch", note: "Monitor and send nudges" },
 ]
+
+/** The Platform page's tabs, in the approved design's order. Each tab is one of the screens above. */
+export const platformTabs: { id: ModuleId; label: string }[] = [
+  { id: "catalogues", label: "Upload e-catalogue" },
+  { id: "products", label: "Products" },
+  { id: "banners", label: "Banners" },
+  { id: "promotions", label: "Promo codes" },
+  { id: "ranges", label: "Discounted range" },
+  { id: "designs", label: "Custom designs" },
+  { id: "scenes", label: "Scene library" },
+]
+export const isPlatformModule = (id: string) => platformTabs.some(tab => tab.id === id)

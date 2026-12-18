@@ -368,8 +368,8 @@ main#main-content { width:min(1220px,100%); margin:0 auto; padding:34px 38px 80p
 .hotspot-toggle input { width:18px; height:18px; margin:0; accent-color:var(--green); }
 .hotspot-stage.shows-picks polygon:not(.is-selected) { fill:transparent; }
 .hotspot-stage.shows-picks polygon.is-selected { fill:color-mix(in srgb,#fff 8%,transparent); }
-.hotspot-workspace { display:grid; grid-template-columns:minmax(0,1fr) 320px; gap:18px; align-items:start; }
-.hotspot-viewport { max-height:78vh; overflow:auto; border-radius:10px; outline-offset:2px; }
+.hotspot-workspace { display:grid; grid-template-columns:200px minmax(0,1fr) 320px; gap:16px; align-items:start; }
+.hotspot-viewport { max-height:72vh; overflow:auto; scrollbar-gutter:stable; overscroll-behavior:contain; border-radius:10px; outline-offset:2px; }
 .hotspot-zoom { display:inline-flex; align-items:center; gap:4px; font-weight:800; }
 .hotspot-zoom .button { min-height:32px; padding:2px 10px; }
 .hotspot-grid line { stroke:#fff; stroke-width:1; stroke-opacity:.75; vector-effect:non-scaling-stroke; pointer-events:none; }
@@ -387,10 +387,10 @@ main#main-content { width:min(1220px,100%); margin:0 auto; padding:34px 38px 80p
 .hotspot-stage.is-drawing { cursor:crosshair; }
 .hotspot-texture { position:absolute; object-fit:cover; opacity:.67; mix-blend-mode:multiply; pointer-events:none; }
 .hotspot-stage svg { position:absolute; inset:0; width:100%; height:100%; }
-.hotspot-stage polygon { fill:color-mix(in srgb,var(--lime) 18%,transparent); stroke:var(--lime); stroke-width:2; vector-effect:non-scaling-stroke; cursor:pointer; }
-.hotspot-stage polygon.is-selected { fill:color-mix(in srgb,var(--green) 22%,transparent); stroke:#fff; stroke-dasharray:6 4; }
-.hotspot-stage polyline { fill:none; stroke:#fff; stroke-width:2; stroke-dasharray:4 3; vector-effect:non-scaling-stroke; }
-.hotspot-corner { fill:#fff; stroke:var(--green-dark); stroke-width:2; vector-effect:non-scaling-stroke; cursor:grab; }
+.hotspot-stage polygon { fill:#3078c530; stroke:#1d69c6; stroke-width:2; vector-effect:non-scaling-stroke; cursor:pointer; }
+.hotspot-stage polygon.is-selected { fill:#3078c540; stroke:#1d69c6; stroke-width:3; }
+.hotspot-stage polyline { fill:none; stroke:#1d69c6; stroke-width:2; vector-effect:non-scaling-stroke; pointer-events:none; }
+.hotspot-corner { fill:#fff; stroke:#1d69c6; stroke-width:2; vector-effect:non-scaling-stroke; cursor:grab; }
 .hotspot-number { position:absolute; transform:translate(-50%,-50%); width:30px; height:30px; border:2px solid #fff; border-radius:50%; background:var(--green); color:var(--ds-color-on-brand, #fff); font-weight:900; cursor:pointer; box-shadow:0 2px 8px #0004; }
 .hotspot-number[aria-pressed="true"] { background:var(--green-dark); outline:3px solid var(--lime); }
 .hotspot-panel { display:grid; gap:14px; }
@@ -416,7 +416,7 @@ main#main-content { width:min(1220px,100%); margin:0 auto; padding:34px 38px 80p
 @media (max-width: 980px) { .hotspot-workspace { grid-template-columns:1fr; } }
 
 /* Scene library: sample rooms for the storefront visualizer */
-.hotspot-hint { margin:0 0 12px; padding:10px 14px; border-radius:10px; background:var(--green-soft, #e7f2ec); color:var(--ink); font-weight:600; }
+.hotspot-hint-unused { margin:0 0 12px; padding:10px 14px; border-radius:10px; background:var(--green-soft, #e7f2ec); color:var(--ink); font-weight:600; }
 .scene-filters { display:flex; flex-wrap:wrap; gap:16px; align-items:flex-end; justify-content:space-between; margin-bottom:18px; }
 .scene-filters label { display:grid; gap:6px; flex:1 1 260px; max-width:420px; font-weight:700; }
 .scene-tabs { display:flex; gap:6px; }
@@ -439,3 +439,32 @@ main#main-content { width:min(1220px,100%); margin:0 auto; padding:34px 38px 80p
 /* Scene library: keep the filters and room cards off the panel edge. */
 .list-panel > .scene-filters { padding: 20px 20px 0; }
 .list-panel .scene-grid { padding: 0 20px 20px; }
+
+/* Create hotspots: the approved design. Every slot has a fixed size, so drawing a point never moves the photo. */
+.hotspot-editor { padding:0; border:0; background:transparent; margin:0; }
+.hotspot-head { margin-bottom:12px; }
+.hotspot-head h3 { font-family:"Merriweather Variable",serif; font-size:26px; font-weight:600; }
+.hotspot-toolbar { display:grid; gap:10px; padding:14px 16px; margin-bottom:16px; border:1px solid var(--line); border-radius:14px; background:var(--surface); }
+.hotspot-toolrow { display:flex; flex-wrap:wrap; gap:8px; align-items:center; min-height:40px; }
+.pill { min-height:38px; padding:8px 16px; border:1px solid var(--line); border-radius:999px; background:var(--paper); color:var(--ink); font:inherit; font-weight:700; cursor:pointer; white-space:nowrap; }
+.pill:hover:not(:disabled) { border-color:var(--green); }
+.pill:disabled { opacity:.45; cursor:not-allowed; }
+.pill[aria-pressed="true"], .pill-primary { background:var(--green); border-color:var(--green); color:var(--ds-color-on-brand,#fff); }
+.pill-danger { color:#b42318; border-color:color-mix(in srgb,#b42318 40%,var(--line)); }
+.hotspot-card { padding:16px; border:1px solid var(--line); border-radius:14px; background:var(--surface); min-width:0; }
+.hotspot-card h4 { margin:0 0 12px; font-size:15px; }
+.hotspot-status { margin:0 0 12px; padding:0 14px; height:40px; line-height:40px; border-radius:10px; background:var(--green-soft,#e7f2ec); font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.hotspot-centre .hotspot-empty { margin-top:12px; }
+.hotspot-viewport { contain:layout; }
+.hotspot-corner.is-point { stroke-width:2; pointer-events:none; }
+@media (max-width: 1180px) { .hotspot-workspace { grid-template-columns:1fr; } }
+.button-hotspot { background:var(--green); border-color:var(--green); color:var(--ds-color-on-brand,#fff); }
+.hotspot-page { display:grid; gap:12px; padding:0 var(--ds-space-card,24px) 24px; }
+.hotspot-back { justify-self:start; display:inline-flex; gap:6px; align-items:center; }
+.hotspot-page-for { margin:0; color:var(--muted); font-size:13px; font-weight:700; }
+
+/* Platform page: pill tabs over the catalogue, content and design screens. */
+.platform-tabs { display:flex; flex-wrap:wrap; gap:8px; margin:0 0 20px; }
+.platform-tabs button { min-height:38px; padding:8px 16px; border:1px solid var(--line); border-radius:999px; background:var(--surface); color:var(--ink); font:inherit; font-weight:700; cursor:pointer; }
+.platform-tabs button:hover { border-color:var(--green); }
+.platform-tabs button[aria-current="page"] { background:var(--green); border-color:var(--green); color:var(--ds-color-on-brand,#fff); }

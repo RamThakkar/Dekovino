@@ -13,9 +13,11 @@ import { Button, EmptyState, PageHeading, formatDate, statusClass } from "./ui"
 const IMAGE_TYPES = ["image/png", "image/jpeg", "image/webp"]
 const MAX_BYTES = 12 * 1024 * 1024
 
-const requestFromHash = () => new URLSearchParams(location.hash.split("?")[1]).get("request") ?? ""
+const hashParams = () => new URLSearchParams(location.hash.split("?")[1])
+const requestFromHash = () => hashParams().get("request") ?? ""
+const hotspotsFromHash = () => hashParams().get("hotspots") === "1"
 
-function RequestDetail({ request }: { request: DesignRequest }) {
+function RequestDetail({ request, onHotspots }: { request: DesignRequest; onHotspots: () => void }) {
   const api = useApi()
   const notify = useNotify()
   const { user } = useSession()
@@ -61,7 +63,9 @@ function RequestDetail({ request }: { request: DesignRequest }) {
     </div>
     {request.status === "Assigned" && <section className="upload-panel"><div><p className="eyebrow">Next step</p><h3>Start this design</h3><p>Starting tells the platform you are working on it.</p></div><span /><Button icon="PencilRuler" disabled={!canEdit || busy} onClick={() => run(actions.start.mutateAsync(request.id), `${request.code} is in progress.`)}>Start design</Button></section>}
     {request.status === "InProgress" && request.isReadyToReturn && !request.hotspots.length && <p className="feedback">Final image attached. Select Return to customer to complete this request.</p>}
-    {(request.status === "InProgress" || request.status === "Delivered") && <HotspotEditor key={`${request.id}-${request.hotspots.length}`} request={request} canEdit={canEdit} />}
+    {(request.status === "InProgress" || request.status === "Delivered") && (request.referenceImageUrl
+      ? <section className="upload-panel"><div><p className="eyebrow">Room hotspots</p><h3>{request.hotspots.length ? `${request.hotspots.length} area${request.hotspots.length === 1 ? "" : "s"} marked` : "Mark the areas customers can change"}</h3><p>Outline each surface on the customer's photo, then check the room in the visualizer.</p></div><span /><button type="button" className="button button-hotspot" onClick={onHotspots}><LocalIcon name="PencilRuler" size={18} />{request.status === "InProgress" ? "Create Hotspot" : "View hotspots"}</button></section>
+      : <HotspotEditor request={request} canEdit={canEdit} />)}
     {(request.status === "InProgress" || (request.status === "Delivered" && request.hasResultImage)) && <section className="upload-panel">
       <div><p className="eyebrow">Final image (optional)</p><h3>{request.hasResultImage ? "Final image attached" : request.hotspots.length ? "Add a finished picture too" : "Or attach a finished image"}</h3>
         {request.resultImageUrl ? <a href={request.resultImageUrl} target="_blank" rel="noreferrer">Open the attached image</a> : <p>{request.referenceImageUrl ? "Not needed: Publish to customer sends the room with your areas and picks." : "For a request without a room photo. PNG, JPG or WebP, up to 12 MB."}</p>}</div>
@@ -76,35 +80,47 @@ function RequestDetail({ request }: { request: DesignRequest }) {
 /** The request board: the designer's assigned requests, and the work on the selected one. */
 export function DesignBoard() {
   const api = useApi()
+  const { user } = useSession()
   const [sort, setSort] = useState<"desc" | "asc">("desc")
   const [selectedId, setSelectedId] = useState(requestFromHash)
+  const [hotspotPage, setHotspotPage] = useState(hotspotsFromHash)
   const list = useListPage({ resetOn: [sort] })
   const query = useMyDesignRequests(api.designerRequests, { oldestFirst: sort === "asc", ...list.page })
   // A request opened by link may be on another page: load it on its own.
   const opened = useMyDesignRequest(api.designerRequests, selectedId || undefined)
   useEffect(() => {
-    const sync = () => setSelectedId(requestFromHash())
+    const sync = () => { setSelectedId(requestFromHash()); setHotspotPage(hotspotsFromHash()) }
     addEventListener("hashchange", sync); addEventListener("popstate", sync)
     return () => { removeEventListener("hashchange", sync); removeEventListener("popstate", sync) }
   }, [])
 
   function select(id: string) {
     history.pushState(null, "", "#designs?request=" + encodeURIComponent(id))
-    setSelectedId(id)
+    setSelectedId(id); setHotspotPage(false)
+  }
+  function openHotspots(id: string, on: boolean) {
+    history.pushState(null, "", "#designs?request=" + encodeURIComponent(id) + (on ? "&hotspots=1" : ""))
+    setSelectedId(id); setHotspotPage(on)
+    document.getElementById("main-content")?.scrollTo({ top: 0 })
   }
 
   return <>
-    <PageHeading eyebrow="Custom design console" title="Request board" text="Keep the customer brief, final image and handoff state in one working view." />
+    {!hotspotPage && <PageHeading eyebrow="Custom design console" title="Request board" text="Keep the customer brief, final image and handoff state in one working view." />}
     <QueryState query={query} label="your design requests">{page => {
       const selected = page.items.find(item => item.id === selectedId) ?? (selectedId ? opened.data : undefined) ?? page.items[0]
       if (!selected) return <EmptyState icon="Inbox" title="No design requests" text="Requests assigned to you will appear here." />
+      if (hotspotPage && selected.referenceImageUrl) return <div className="hotspot-page">
+        <button type="button" className="pill hotspot-back" onClick={() => openHotspots(selected.id, false)}><LocalIcon name="ArrowLeft" size={16} />Back to request</button>
+        <p className="hotspot-page-for">{selected.code} · {selected.customerName} · {selected.title}</p>
+        <HotspotEditor key={`${selected.id}-${selected.hotspots.length}`} request={selected} canEdit={can(user, "designs", "edit")} />
+      </div>
       return <div className="request-layout">
         <aside className="request-list" aria-label="Design requests">
           <label>Sort Raised on<SelectControl Icon={LocalIcon} aria-label="Sort Raised on" value={sort} onChange={event => setSort(event.target.value as "desc" | "asc")}><option value="desc">Newest first</option><option value="asc">Oldest first</option></SelectControl></label>
           {page.items.map(request => { const stage = designStage(request); return <button key={request.id} aria-current={request.id === selected.id ? "true" : undefined} onClick={() => select(request.id)}><span className={statusClass(stage)}>{stage}</span><strong>{request.title}</strong><small>{request.code} · {request.customerName}</small><small>Raised on: {formatDate(request.raisedAtUtc)}</small></button> })}
           <Pagination label="requests" pageNumber={list.pageNumber} pageSize={list.pageSize} totalCount={page.totalCount} onPage={list.setPage} busy={query.isPlaceholderData} />
         </aside>
-        <RequestDetail key={selected.id} request={selected} />
+        <RequestDetail key={selected.id} request={selected} onHotspots={() => openHotspots(selected.id, true)} />
       </div>
     }}</QueryState>
   </>

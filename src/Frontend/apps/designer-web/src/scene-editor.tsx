@@ -76,7 +76,9 @@ export function SceneEditor({ imageUrl, imageAlt, initialHotspots, editable, hel
   const [hotspots, setHotspots] = useState<Hotspot[]>(initialHotspots)
   const [selected, setSelected] = useState<string | null>(initialHotspots[0]?.id ?? null)
   const [drawing, setDrawing] = useState<ScenePoint[] | null>(null)
-  const [preview, setPreview] = useState(true)
+  const [preview, setPreview] = useState(false)
+  const [editing, setEditing] = useState(false)
+  const [ratio, setRatio] = useState(0.625)
   const [error, setError] = useTransient("", 10000)
   const [dirty, setDirty] = useState(false)
   const [working, setWorking] = useState<"save" | "publish" | null>(null)
@@ -86,6 +88,8 @@ export function SceneEditor({ imageUrl, imageAlt, initialHotspots, editable, hel
   const [future, setFuture] = useState<Hotspot[][]>([])
   const stage = useRef<HTMLDivElement>(null)
   const dragging = useRef<{ hotspot: string; point: number; plane: boolean; moved: boolean } | null>(null)
+  const frame = useRef(0)
+  useEffect(() => () => cancelAnimationFrame(frame.current), [])
   const latest = useRef(hotspots)
   useEffect(() => { latest.current = hotspots }, [hotspots])
   const current = hotspots.find(item => item.id === selected)
@@ -152,10 +156,14 @@ export function SceneEditor({ imageUrl, imageAlt, initialHotspots, editable, hel
     if (!drag) return
     const point = event.altKey ? pointAt(event) : snap(pointAt(event), drag.hotspot, drag.point, drag.plane)
     if (!drag.moved) { remember(); drag.moved = true }
-    setHotspots(list => list.map(item => item.id !== drag.hotspot ? item
-      : drag.plane ? { ...item, plane: (item.plane ?? []).map((p, i) => (i === drag.point ? point : p)) }
-      : { ...item, points: item.points.map((p, i) => (i === drag.point ? point : p)) }))
-    setDirty(true)
+    // One update per screen frame, so dragging a corner never queues more renders than the screen can show.
+    cancelAnimationFrame(frame.current)
+    frame.current = requestAnimationFrame(() => {
+      setHotspots(list => list.map(item => item.id !== drag.hotspot ? item
+        : drag.plane ? { ...item, plane: (item.plane ?? []).map((p, i) => (i === drag.point ? point : p)) }
+        : { ...item, points: item.points.map((p, i) => (i === drag.point ? point : p)) }))
+      setDirty(true)
+    })
   }
 
   /** Adds a corner on the nearest edge of the selected outline (double-click the outline). */
@@ -191,7 +199,7 @@ export function SceneEditor({ imageUrl, imageAlt, initialHotspots, editable, hel
   function setAngled(on: boolean) {
     if (!current) return
     if (!on) { update(current.id, { plane: null, realWidthCm: null, realHeightCm: null, textureWidthCm: null, textureRotation: null }); return }
-    update(current.id, { plane: planeFromOutline(current.points), textureRotation: current.textureRotation ?? 0 })
+    update(current.id, { plane: planeFromOutline(current.points), textureRotation: current.textureRotation ?? 0 }); setEditing(true)
   }
 
   function setCm(field: "realWidthCm" | "realHeightCm" | "textureWidthCm", text: string) {
@@ -230,53 +238,83 @@ export function SceneEditor({ imageUrl, imageAlt, initialHotspots, editable, hel
   }
 
   const locked = !!working || !!busy || !!drawing
+  const W = 1000
+  const H = Math.round(W * ratio)
+  const pts = (list: ScenePoint[]) => list.map(p => `${Math.round(p.x * W * 10) / 10},${Math.round(p.y * H * 10) / 10}`).join(" ")
+  const showHandles = editable && !drawing && !preview && editing
+  const status = drawing ? `Drawing · ${drawing.length} point${drawing.length === 1 ? "" : "s"} placed${drawing.length >= 3 ? " · click the first point or Complete polygon to close" : ""}`
+    : preview ? "Visualizer · the designs picked for each area are shown on the room"
+    : current ? (editing ? `Editing ${current.name} · drag a corner, double-click an edge to add one` : `${current.name} selected`)
+    : "Select a polygon to inspect it."
   return <section className="hotspot-editor" aria-label="Room hotspots">
     <header className="hotspot-head">
-      <div><p className="eyebrow">Room hotspots</p><h3>Mark the areas customers can change</h3><p>{help}</p></div>
-      <div className="hotspot-tools">
-        <label className="hotspot-toggle"><input type="checkbox" checked={preview} onChange={event => setPreview(event.target.checked)} /> Show picks</label>
-        <span className="hotspot-zoom" role="group" aria-label="Zoom">
-          <button type="button" className="button button-quiet" aria-label="Zoom out" disabled={zoom <= ZOOMS[0]!} onClick={() => setZoom(ZOOMS[Math.max(0, ZOOMS.indexOf(zoom) - 1)]!)}>−</button>
-          <span aria-live="polite">{Math.round(zoom * 100)}%</span>
-          <button type="button" className="button button-quiet" aria-label="Zoom in" disabled={zoom >= ZOOMS[ZOOMS.length - 1]!} onClick={() => setZoom(ZOOMS[Math.min(ZOOMS.length - 1, ZOOMS.indexOf(zoom) + 1)]!)}>+</button>
-        </span>
-        {editable && <><button type="button" className="button button-quiet" aria-label="Undo" disabled={!past.length || !!drawing} onClick={undo}>Undo</button><button type="button" className="button button-quiet" aria-label="Redo" disabled={!future.length || !!drawing} onClick={redo}>Redo</button></>}
-        {editable && !drawing && <Button kind="quiet" icon="Plus" disabled={hotspots.length >= MAX_HOTSPOTS} onClick={() => { setDrawing([]); setSelected(null); setError("") }}>Add area</Button>}
-        {drawing && <><Button kind="quiet" icon="Check" disabled={drawing.length < 3} onClick={() => finishDrawing(drawing)}>Finish</Button><Button kind="quiet" icon="Undo2" disabled={!drawing.length} onClick={() => setDrawing(drawing.slice(0, -1))}>Undo corner</Button><Button kind="quiet" icon="X" onClick={() => setDrawing(null)}>Cancel</Button></>}
-      </div>
+      <div><h3>Create hotspots</h3><p>{help}</p></div>
     </header>
-    {drawing && <p className="hotspot-hint" role="status">{drawing.length === 0 ? "Click the first corner of the area on the photo." : drawing.length < 3 ? `${drawing.length} corner${drawing.length === 1 ? "" : "s"}. Keep clicking around the area.` : "Click the first corner again, or Finish, to close the area."}</p>}
+    <div className="hotspot-toolbar" role="toolbar" aria-label="Hotspot tools">
+      <div className="hotspot-toolrow">
+        {editable && <>
+          <button type="button" className="pill pill-primary" disabled={!!drawing || preview || hotspots.length >= MAX_HOTSPOTS} onClick={() => { setDrawing([]); setSelected(null); setEditing(false); setError("") }}>Draw polygon</button>
+          <button type="button" className="pill" disabled={!drawing || drawing.length < 3} onClick={() => drawing && finishDrawing(drawing)}>Complete polygon</button>
+          <button type="button" className="pill" aria-pressed={editing} disabled={!current || !!drawing || preview} onClick={() => setEditing(!editing)}>Edit polygon</button>
+          <button type="button" className="pill pill-danger" disabled={!current || !!drawing || preview} onClick={() => { if (current) { change(hotspots.filter(item => item.id !== current.id)); setSelected(null); setEditing(false) } }}>Delete polygon</button>
+          <button type="button" className="pill" aria-label="Undo" disabled={!past.length || !!drawing} onClick={undo}>Undo</button>
+          <button type="button" className="pill" aria-label="Redo" disabled={!future.length || !!drawing} onClick={redo}>Redo</button>
+        </>}
+      </div>
+      <div className="hotspot-toolrow">
+        {editable && <>
+          <button type="button" className="pill" disabled={!drawing?.length} onClick={() => drawing && setDrawing(drawing.slice(0, -1))}>Undo point</button>
+          <button type="button" className="pill" disabled={!drawing} onClick={() => setDrawing(null)}>Cancel drawing</button>
+        </>}
+        <button type="button" className="pill pill-primary" aria-pressed={preview} disabled={!!drawing} onClick={() => setPreview(!preview)}>{preview ? "Back to editor" : "Open visualizer"}</button>
+        <span className="hotspot-zoom" role="group" aria-label="Zoom">
+          <button type="button" className="pill" aria-label="Zoom out" disabled={zoom <= ZOOMS[0]!} onClick={() => setZoom(ZOOMS[Math.max(0, ZOOMS.indexOf(zoom) - 1)]!)}>−</button>
+          <span aria-live="polite">{Math.round(zoom * 100)}%</span>
+          <button type="button" className="pill" aria-label="Zoom in" disabled={zoom >= ZOOMS[ZOOMS.length - 1]!} onClick={() => setZoom(ZOOMS[Math.min(ZOOMS.length - 1, ZOOMS.indexOf(zoom) + 1)]!)}>+</button>
+        </span>
+      </div>
+    </div>
     <div className="hotspot-workspace" onKeyDown={keyDown}>
-      <div className="hotspot-viewport" tabIndex={0} aria-label="Room photo (scroll to move when zoomed in)">
-      <div ref={stage} style={{ width: `${zoom * 100}%` }} className={`hotspot-stage ${drawing ? "is-drawing" : ""} ${preview ? "shows-picks" : ""}`} onPointerUp={stageClick} onDoubleClick={addCorner}>
-        <img src={imageUrl} alt={imageAlt} draggable={false} />
-        {preview && hotspots.map(item => {
-          const pick = item.pickProductId ? picks[item.pickProductId] : undefined
-          return pick ? <SurfaceTexture key={`tex-${item.id}`} className="hotspot-texture" surface={surfaceFromHotspot(item)} imageUrl={pick.imageUrl} alt="" /> : null
-        })}
-        <svg viewBox="0 0 1 1" preserveAspectRatio="none" aria-hidden="true" onPointerMove={moveCorner} onPointerUp={() => { dragging.current = null }} onPointerLeave={() => { dragging.current = null }}>
-          {hotspots.map(item => <polygon key={item.id} className={item.id === selected ? "is-selected" : ""} points={item.points.map(p => `${p.x},${p.y}`).join(" ")} onPointerDown={() => !drawing && setSelected(item.id)} />)}
-          {drawing && drawing.length > 0 && <polyline className="is-drawing" points={drawing.map(p => `${p.x},${p.y}`).join(" ")} />}
-          {current?.plane?.length === 4 && !drawing && <g className="hotspot-grid" aria-hidden="true">
-            {[1, 2, 3].map(step => { const t = step / 4; const [a, b, c, d] = current.plane!; const mix = (p: ScenePoint, q: ScenePoint) => ({ x: p.x + (q.x - p.x) * t, y: p.y + (q.y - p.y) * t })
-              const l = mix(a!, d!), r = mix(b!, c!), top = mix(a!, b!), bottom = mix(d!, c!)
-              return <g key={step}><line x1={l.x} y1={l.y} x2={r.x} y2={r.y} /><line x1={top.x} y1={top.y} x2={bottom.x} y2={bottom.y} /></g> })}
-            <polygon className={`hotspot-plane ${isValidPlane(current.plane) ? "" : "is-invalid"}`} points={current.plane.map(p => `${p.x},${p.y}`).join(" ")} style={{ pointerEvents: "none" }} />
-          </g>}
-          {editable && current && !drawing && current.points.map((p, index) => <circle key={index} cx={p.x} cy={p.y} r={0.009 / zoom} className={`hotspot-corner ${corner === index ? "is-chosen" : ""}`} onPointerDown={event => { event.stopPropagation(); setCorner(index); (event.currentTarget.ownerSVGElement as SVGSVGElement).setPointerCapture(event.pointerId); dragging.current = { hotspot: current.id, point: index, plane: false, moved: false } }} />)}
-          {editable && current?.plane && !drawing && current.plane.map((p, index) => <rect key={`pl${index}`} x={p.x - 0.01 / zoom} y={p.y - 0.01 / zoom} width={0.02 / zoom} height={0.02 / zoom} className="hotspot-corner hotspot-plane-corner" data-corner={["TL", "TR", "BR", "BL"][index]} onPointerDown={event => { event.stopPropagation(); (event.currentTarget.ownerSVGElement as SVGSVGElement).setPointerCapture(event.pointerId); dragging.current = { hotspot: current.id, point: index, plane: true, moved: false } }} />)}
-          {drawing?.map((p, index) => <circle key={`d${index}`} cx={p.x} cy={p.y} r={0.007} className="hotspot-corner" />)}
-        </svg>
-        {hotspots.map((item, index) => <button key={`n-${item.id}`} type="button" className="hotspot-number" style={surfaceCentre(surfaceFromHotspot(item))} aria-pressed={item.id === selected} aria-label={`Select ${item.name}`} onClick={() => setSelected(item.id)}>{index + 1}</button>)}
+      <aside className="hotspot-card hotspot-left">
+        <h4>Polygon list</h4>
+        <ol className="hotspot-list" aria-label="Hotspots">{hotspots.map((item, index) => <li key={item.id}><button type="button" aria-current={item.id === selected ? "true" : undefined} onClick={() => { if (!drawing) setSelected(item.id) }}><b>{index + 1}</b>{item.name}<small>{[item.surfaceType ?? "Polygon", `${item.points.length} points`].join(" · ")}</small></button></li>)}</ol>
+        {!hotspots.length && !drawing && <p className="hotspot-empty">No areas yet. Select Draw polygon to start.</p>}
+      </aside>
+      <div className="hotspot-card hotspot-centre">
+        <p className="hotspot-status" role="status">{status}</p>
+        <div className="hotspot-viewport" tabIndex={0} aria-label="Room photo (scroll to move when zoomed in)">
+        <div ref={stage} style={{ width: `${zoom * 100}%` }} className={`hotspot-stage ${drawing ? "is-drawing" : ""} ${preview ? "shows-picks" : ""}`} onPointerUp={stageClick} onDoubleClick={addCorner}>
+          <img src={imageUrl} alt={imageAlt} draggable={false} onLoad={event => { const { naturalWidth: w, naturalHeight: h } = event.currentTarget; if (w && h) setRatio(h / w) }} />
+          {preview && hotspots.map(item => {
+            const pick = item.pickProductId ? picks[item.pickProductId] : undefined
+            return pick ? <SurfaceTexture key={`tex-${item.id}`} className="hotspot-texture" surface={surfaceFromHotspot(item)} imageUrl={pick.imageUrl} alt="" /> : null
+          })}
+          <svg viewBox={`0 0 ${W} ${H}`} aria-hidden="true" onPointerMove={moveCorner} onPointerUp={() => { dragging.current = null }} onPointerLeave={() => { dragging.current = null }}>
+            {hotspots.map(item => <polygon key={item.id} className={item.id === selected ? "is-selected" : ""} points={pts(item.points)} onPointerDown={() => !drawing && setSelected(item.id)} />)}
+            {drawing && drawing.length > 0 && <polyline className="is-drawing" points={pts(drawing)} />}
+            {current?.plane?.length === 4 && !drawing && !preview && <g className="hotspot-grid" aria-hidden="true">
+              {[1, 2, 3].map(step => { const t = step / 4; const [a, b, c, d] = current.plane!; const mix = (p: ScenePoint, q: ScenePoint) => ({ x: (p.x + (q.x - p.x) * t) * W, y: (p.y + (q.y - p.y) * t) * H })
+                const l = mix(a!, d!), r = mix(b!, c!), top = mix(a!, b!), bottom = mix(d!, c!)
+                return <g key={step}><line x1={l.x} y1={l.y} x2={r.x} y2={r.y} /><line x1={top.x} y1={top.y} x2={bottom.x} y2={bottom.y} /></g> })}
+              <polygon className={`hotspot-plane ${isValidPlane(current.plane) ? "" : "is-invalid"}`} points={pts(current.plane)} style={{ pointerEvents: "none" }} />
+            </g>}
+            {showHandles && current && current.points.map((p, index) => <circle key={index} cx={p.x * W} cy={p.y * H} r={W * 0.009 / zoom} className={`hotspot-corner ${corner === index ? "is-chosen" : ""}`} onPointerDown={event => { event.stopPropagation(); setCorner(index); (event.currentTarget.ownerSVGElement as SVGSVGElement).setPointerCapture(event.pointerId); dragging.current = { hotspot: current.id, point: index, plane: false, moved: false } }} />)}
+            {showHandles && current?.plane && current.plane.map((p, index) => <rect key={`pl${index}`} x={p.x * W - W * 0.01 / zoom} y={p.y * H - W * 0.01 / zoom} width={W * 0.02 / zoom} height={W * 0.02 / zoom} className="hotspot-corner hotspot-plane-corner" data-corner={["TL", "TR", "BR", "BL"][index]} onPointerDown={event => { event.stopPropagation(); (event.currentTarget.ownerSVGElement as SVGSVGElement).setPointerCapture(event.pointerId); dragging.current = { hotspot: current.id, point: index, plane: true, moved: false } }} />)}
+            {drawing?.map((p, index) => <circle key={`d${index}`} cx={p.x * W} cy={p.y * H} r={W * 0.006 / zoom} className="hotspot-corner is-point" />)}
+          </svg>
+          {!drawing && !preview && hotspots.map((item, index) => <button key={`n-${item.id}`} type="button" className="hotspot-number" style={surfaceCentre(surfaceFromHotspot(item))} aria-pressed={item.id === selected} aria-label={`Select ${item.name}`} onClick={() => setSelected(item.id)}>{index + 1}</button>)}
+        </div>
+        </div>
+        <p className="hotspot-empty">Click the corners of a surface on the photo. Click the first corner again to close it. Drag the photo with the scroll bars when zoomed in.</p>
       </div>
-      </div>
-      <aside className="hotspot-panel">
-        <ol className="hotspot-list" aria-label="Hotspots">{hotspots.map((item, index) => <li key={item.id}><button type="button" aria-current={item.id === selected ? "true" : undefined} onClick={() => setSelected(item.id)}><b>{index + 1}</b>{item.name}<small>{[item.surfaceType, `${item.suggestedProductIds.length} suggested`].filter(Boolean).join(" · ")}</small></button></li>)}</ol>
-        {!hotspots.length && !drawing && <p className="hotspot-empty">No areas yet. Select Add area to start.</p>}
+      <aside className="hotspot-card hotspot-panel">
+        <h4>Selected surface</h4>
+        {!current && <p className="hotspot-empty">Select a polygon to edit its name, type and suggested designs.</p>}
         {current && <div className="hotspot-details">
           <label>Name<input value={current.name} maxLength={80} disabled={!editable} onChange={event => update(current.id, { name: event.target.value })} placeholder="Upper cabinet 1, feature wall…" /></label>
           <label>Surface type (optional)<input value={current.surfaceType ?? ""} maxLength={50} disabled={!editable} list={listId} onChange={event => update(current.id, { surfaceType: event.target.value })} placeholder="Upper cabinet, wall panel…" /></label>
-          {editable && <div className="hotspot-corner-tools"><p className="hotspot-empty">Double-click an edge to add a corner. Select a corner and press Delete to remove it. Hold Alt to drag without snapping.</p>
+          <p className="hotspot-empty">{current.points.length} points · Selected polygon.</p>
+          {editable && editing && <div className="hotspot-corner-tools"><p className="hotspot-empty">Double-click an edge to add a corner. Select a corner and press Delete to remove it. Hold Alt to drag without snapping.</p>
             <Button kind="quiet" icon="Trash2" disabled={corner === null || current.points.length <= 3} onClick={removeCorner}>Delete selected corner</Button></div>}
           <fieldset className="hotspot-angle"><legend>Angle and size</legend>
             <label className="hotspot-toggle"><input type="checkbox" checked={!!current.plane} disabled={!editable} onChange={event => setAngled(event.target.checked)} /> Angled surface (follows the perspective)</label>
@@ -300,7 +338,6 @@ export function SceneEditor({ imageUrl, imageAlt, initialHotspots, editable, hel
             onRemove={() => update(current.id, { suggestedProductIds: current.suggestedProductIds.filter(item => item !== id), pickProductId: current.pickProductId === id ? null : current.pickProductId })} />)}</ul>
           {!current.suggestedProductIds.length && <p className="hotspot-empty">Optional. Customers can try any design; suggestions show first.</p>}
           {editable && current.suggestedProductIds.length < MAX_SUGGESTIONS && <ProductSearch exclude={current.suggestedProductIds} onAdd={id => update(current.id, { suggestedProductIds: [...current.suggestedProductIds, id], pickProductId: current.pickProductId ?? id })} />}
-          {editable && <Button kind="danger" icon="Trash2" onClick={() => { change(hotspots.filter(item => item.id !== current.id)); setSelected(null) }}>Remove area</Button>}
         </div>}
       </aside>
     </div>
