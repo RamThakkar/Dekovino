@@ -35,6 +35,26 @@ export function useAcknowledgeNotification(api: MyNotificationsApi) {
   });
 }
 
+/** Marks every unread notification as read (the API has no bulk call, so it goes through them in small groups). */
+export function useAcknowledgeAllNotifications(api: MyNotificationsApi) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async () => {
+      let done = 0;
+      for (let round = 0; round < 20; round++) {
+        const page = await api.search({ pendingOnly: true, pageSize: 100 });
+        if (!page.items.length) break;
+        for (let i = 0; i < page.items.length; i += 5) {
+          await Promise.all(page.items.slice(i, i + 5).map((notice) => api.acknowledge(notice.id)));
+        }
+        done += page.items.length;
+      }
+      return done;
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: myNotificationKeys.all }),
+  });
+}
+
 export const adminNoticeKeys = {
   all: ['admin-notices'] as const,
   list: (params: AdminNoticeParams) => [...adminNoticeKeys.all, 'list', params] as const,

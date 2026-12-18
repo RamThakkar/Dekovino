@@ -19,6 +19,7 @@ export function PincodeConsole({ Icon }: { Icon: IconType }) {
   const { run, error, setError } = useRun()
   const [adding, setAdding] = useState(false)
   const [removing, setRemoving] = useState("")
+  const [switching, setSwitching] = useState("") // the pincode whose switch is running: only its button spins
   useClearOnChange(setError, adding, removing)
   const [serviceableOnly, setServiceableOnly] = useState(false)
   const listPage = useListPage({ resetOn: [serviceableOnly] })
@@ -71,8 +72,8 @@ export function PincodeConsole({ Icon }: { Icon: IconType }) {
               { key: "region", label: "Region", value: row => row.region },
               { key: "status", label: "Delivery", value: row => (row.isServiceable ? "Delivers" : "Off"), render: row => <Status value={row.isServiceable ? "Delivers" : "Off"} /> },
               { key: "switch", label: "Switch", value: row => row.code, render: row => canEdit
-                ? <button type="button" disabled={change.isPending} aria-busy={change.isPending} onClick={() => void run(() => change.mutateAsync(() => api.pincodes.setServiceable(row.code, !row.isServiceable)),
-                    () => `Pincode ${row.code} ${row.isServiceable ? "is switched off" : "delivers again"}.`)}>{row.isServiceable ? "Switch off" : "Switch on"}</button>
+                ? <button type="button" disabled={change.isPending} aria-busy={change.isPending && switching === row.code} onClick={() => { setSwitching(row.code); void run(() => change.mutateAsync(() => api.pincodes.setServiceable(row.code, !row.isServiceable)),
+                    () => `Pincode ${row.code} ${row.isServiceable ? "is switched off" : "delivers again"}.`) }}>{row.isServiceable ? "Switch off" : "Switch on"}</button>
                 : "" },
             ]} />
             <ListPager list={listPage} total={page.totalCount} label="pincodes" busy={pincodes.isPlaceholderData} /></>}</QueryState>

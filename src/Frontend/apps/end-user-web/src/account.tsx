@@ -1,5 +1,5 @@
 import {
-  useAcknowledgeNotification, useCustomerDesignRequests, useCustomerEnquiries, useCustomerMutation, useCustomerOrders, useMyNotifications, usePackagePurchases, useStorePackages, useWishlist,
+  useAcknowledgeAllNotifications, useAcknowledgeNotification, useUnreadNotificationCount, useCustomerDesignRequests, useCustomerEnquiries, useCustomerMutation, useCustomerOrders, useMyNotifications, usePackagePurchases, useStorePackages, useWishlist,
   type CustomerAddress, type DesignRequest, type Enquiry, type Package, type TaxInvoiceInput, type WishlistItem,
 } from "@dekovino/api-client"
 import { FILE_RULES, fieldError, fileProblem, formError, isEmail, isPincode, useApi, useNotify, useListPage, useTransient, useClearOnChange } from "@dekovino/app-shell"
@@ -194,7 +194,7 @@ export function AccountDetails() {
       <div className="section-head" style={{ marginBottom: 12 }}><h2>Addresses</h2><button type="button" className="btn-outline" onClick={() => setEditing("new")}><Icon name="Plus" size={16} /> Add address</button></div>
       {profile.addresses.length ? profile.addresses.map(address => <div key={address.id} className="address-row">
         <p><strong>{address.label ?? address.recipientName}</strong>{address.isDefault && <> <span className="tag">Default</span></>}<br />{address.recipientName} · {address.recipientMobile}<br />{address.line}{address.city ? `, ${address.city}` : ""}{address.state ? `, ${address.state}` : ""} {address.pincode}</p>
-        <div className="stack"><button type="button" className="btn-outline" onClick={() => setEditing(address)}><Icon name="Pencil" size={16} /> Edit</button><button type="button" className="btn-outline" disabled={remove.isPending} aria-busy={remove.isPending} onClick={() => void remove.mutateAsync(address.id).then(() => notify.success("Address removed."), caught => notify.error(caught))}><Icon name="Trash2" size={16} /> Remove</button></div>
+        <div className="stack"><button type="button" className="btn-outline" onClick={() => setEditing(address)}><Icon name="Pencil" size={16} /> Edit</button><button type="button" className="btn-outline" disabled={remove.isPending} aria-busy={remove.isPending && remove.variables === address.id} onClick={() => void remove.mutateAsync(address.id).then(() => notify.success("Address removed."), caught => notify.error(caught))}><Icon name="Trash2" size={16} /> Remove</button></div>
       </div>) : <p>No address saved yet. Add one now or at checkout.</p>}
     </div>
     <div className="panel" style={{ maxWidth: 820, marginTop: 20 }}>
@@ -396,6 +396,11 @@ export function Notifications() {
   const list = useListPage()
   const notices = useMyNotifications(api.myNotifications, list.page)
   const acknowledge = useAcknowledgeNotification(api.myNotifications)
+  const acknowledgeAll = useAcknowledgeAllNotifications(api.myNotifications)
+  const notify = useNotify()
+  const unread = useUnreadNotificationCount(api.myNotifications)
+  // Only the notice being marked shows the spinner, not every "Mark as read" button.
+  const marking = acknowledge.isPending ? acknowledge.variables : null
   if (!customer.signedIn) return <SignInFirst eyebrow="Updates" heading="Notifications" title="Nothing new yet." body="Sign in to see updates about your orders, enquiries and designs." />
   const link = (type: string | null, id: string | null) => {
     if (!id) return null
@@ -407,7 +412,10 @@ export function Notifications() {
   return <section className="wrap section">
     <div className="eyebrow">Updates</div><Title back="#account">Notifications</Title>
     {notices.isPending ? <Loading label="notifications" /> : notices.isError ? <LoadError error={notices.error} retry={() => void notices.refetch()} />
-      : notices.data.items.length ? <>{notices.data.items.map(notice => {
+      : notices.data.items.length ? <>
+        {unread > 1 && <div className="notice-toolbar"><button type="button" className="btn-outline" disabled={acknowledgeAll.isPending} aria-busy={acknowledgeAll.isPending}
+          onClick={() => acknowledgeAll.mutate(undefined, { onSuccess: count => notify.success(`${count} ${count === 1 ? "notification" : "notifications"} marked as read.`) })}><Icon name="Check" size={16} /> Mark all as read ({unread})</button></div>}
+        {notices.data.items.map(notice => {
         const href = link(notice.relatedType, notice.relatedId)
         return <div key={notice.id} className={`panel order-card ${notice.acknowledgedAtUtc ? "" : "is-unread"}`}>
           <strong><Icon name="Bell" size={18} /> {notice.subject}</strong>
@@ -415,7 +423,7 @@ export function Notifications() {
           <p className="tiny muted">{day(notice.createdAtUtc)}</p>
           <div className="stack">
             {href && <a className="btn" href={href} onClick={() => !notice.acknowledgedAtUtc && acknowledge.mutate(notice.id)}>Open</a>}
-            {!notice.acknowledgedAtUtc && <button type="button" className="btn-outline" disabled={acknowledge.isPending} aria-busy={acknowledge.isPending} onClick={() => acknowledge.mutate(notice.id)}><Icon name="Check" size={16} /> Mark as read</button>}
+            {!notice.acknowledgedAtUtc && <button type="button" className="btn-outline" disabled={marking === notice.id} aria-busy={marking === notice.id} onClick={() => acknowledge.mutate(notice.id)}><Icon name="Check" size={16} /> Mark as read</button>}
           </div>
         </div>
       })}
