@@ -63,13 +63,20 @@ export function isValidPlane(plane: readonly Pt[]): boolean {
   return signs.every(s => s > 0)
 }
 
+/** Whether a point lies inside (or on) a four-cornered shape whose corners go round in order. */
+function insideQuad(quad: readonly Pt[], p: Pt, slack = 0.0005): boolean {
+  const signs = quad.map((a, i) => { const b = quad[(i + 1) % quad.length]!; return (b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x) })
+  return signs.every(v => v >= -slack) || signs.every(v => v <= slack)
+}
+
 /** A first guess of the plane from an outline: its four extreme corners, in top-left, top-right, bottom-right, bottom-left order. */
 export function planeFromOutline(points: readonly Pt[]): Quad {
   const pick = (score: (p: Pt) => number, best: "min" | "max") =>
     points.reduce((a, p) => ((best === "min" ? score(p) < score(a) : score(p) > score(a)) ? p : a), points[0]!)
   const tl = pick(p => p.x + p.y, "min"), tr = pick(p => p.x - p.y, "max"), br = pick(p => p.x + p.y, "max"), bl = pick(p => p.x - p.y, "min")
   const quad: Quad = [{ ...tl }, { ...tr }, { ...br }, { ...bl }]
-  if (isValidPlane(quad)) return quad
+  // The plane must cover the whole outline, or the design would stop short in the corners of an irregular shape.
+  if (isValidPlane(quad) && points.every(p => insideQuad(quad, p))) return quad
   const xs = points.map(p => p.x), ys = points.map(p => p.y)
   const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys)
   return [{ x: x0, y: y0 }, { x: x1, y: y0 }, { x: x1, y: y1 }, { x: x0, y: y1 }]
