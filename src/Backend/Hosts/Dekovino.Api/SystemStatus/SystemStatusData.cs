@@ -129,7 +129,46 @@ public sealed class SystemStatusData
                 reader.IsDBNull(5) ? null : reader.GetString(5), reader.GetFieldValue<DateTimeOffset>(6)));
         }
 
+        await reader.DisposeAsync().ConfigureAwait(false);
+        if (kind == "Security")
+        {
+            items = await WithEmailsAsync(items, cancellationToken).ConfigureAwait(false);
+        }
+
         return new PageOf<SystemEventDto>(items, total, pageNumber, pageSize);
+    }
+
+    private static readonly System.Text.RegularExpressions.Regex GuidPattern = new(
+        "[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}", System.Text.RegularExpressions.RegexOptions.Compiled);
+
+    /// <summary>
+    /// Security events are saved with user ids only. When they are shown, ids that belong to a user are replaced by that user's
+    /// email so the list is readable. The saved event is not changed; other ids (sessions) stay as they are.
+    /// </summary>
+    private async Task<List<SystemEventDto>> WithEmailsAsync(List<SystemEventDto> items, CancellationToken cancellationToken)
+    {
+        var ids = items.SelectMany(item => GuidPattern.Matches(item.Message).Select(match => Guid.Parse(match.Value))).Distinct().ToArray();
+        if (ids.Length == 0)
+        {
+            return items;
+        }
+
+        var emails = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        await using var lookup = new NpgsqlConnection(_platform);
+        await lookup.OpenAsync(cancellationToken).ConfigureAwait(false);
+        await using var command = lookup.CreateCommand();
+        command.CommandText = """SELECT "Id","Email" FROM identity."AspNetUsers" WHERE "Id" = ANY(@ids) AND "Email" IS NOT NULL""";
+        command.Parameters.Add(new NpgsqlParameter("ids", NpgsqlTypes.NpgsqlDbType.Array | NpgsqlTypes.NpgsqlDbType.Uuid) { Value = ids });
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+        while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+        {
+            emails[reader.GetGuid(0).ToString()] = reader.GetString(1);
+        }
+
+        return [.. items.Select(item => item with
+        {
+            Message = GuidPattern.Replace(item.Message, match => emails.TryGetValue(match.Value, out var email) ? email : match.Value),
+        })];
     }
 
     /// <summary>When an alert of this kind was last sent (so a restart does not repeat it), or null.</summary>
