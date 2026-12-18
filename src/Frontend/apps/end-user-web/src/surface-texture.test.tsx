@@ -15,7 +15,7 @@ describe("SurfaceTexture", () => {
     render(<SurfaceTexture surface={surfaceFromHotspot({ id: "a", name: "Wall", points: outline, plane: outline, realWidthCm: 400, realHeightCm: 240 })} imageUrl="/t.png" alt="Oak on Wall" className="tex" />)
     const box = screen.getByRole("img", { name: "Oak on Wall" })
     expect(box.tagName).toBe("DIV")
-    expect(box.style.clipPath).toContain("polygon(")
+    expect(box.getAttribute("data-surface-id")).toBe("a")
   })
 
   it("ignores an angled plane whose corners cross over", () => {

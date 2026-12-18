@@ -40,7 +40,7 @@ export function EnquiryConsole({ Icon, area = "Admin" }: { Icon: IconType; area?
         <label>Status<SelectControl Icon={Icon} value={status} onChange={event => setStatus(event.target.value)}><option value="">All statuses</option>{statuses.map(value => <option key={value} value={value}>{statusLabel(value)}</option>)}</SelectControl></label>
       </>}>
         <QueryState query={enquiries} label="the enquiries">{page => <>
-          <RecordRows Icon={Icon} selected={place.record} onOpen={id => place.go("", id)} empty="No enquiries match these filters." rows={page.items.map(row => ({
+          <RecordRows Icon={Icon} rowIcon="MessagesSquare" selected={place.record} onOpen={id => place.go("", id)} empty="No enquiries match these filters." rows={page.items.map(row => ({
             id: row.id, title: row.subject, summary: [row.code, row.client.name, row.customerName, formatDate(row.raisedAtUtc)].filter(Boolean).join(" · "),
             status: <Pill value={statusLabel(row.status)} />,
           }))} />

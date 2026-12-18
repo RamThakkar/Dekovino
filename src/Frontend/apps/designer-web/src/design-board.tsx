@@ -25,6 +25,7 @@ function RequestDetail({ request, onHotspots }: { request: DesignRequest; onHots
   const canEdit = can(user, "designs", "edit")
   const stage = designStage(request)
   const open = isOpen(request)
+  const hotspotsAvailable = !!request.referenceImageUrl && (request.status === "Assigned" || request.status === "InProgress" || request.status === "Delivered")
   const busy = actions.start.isPending || actions.attachImage.isPending || actions.returnToCustomer.isPending || actions.nudgeCustomer.isPending
 
   async function attach(event: ChangeEvent<HTMLInputElement>) {
@@ -42,8 +43,12 @@ function RequestDetail({ request, onHotspots }: { request: DesignRequest; onHots
 
   return <section className="request-board" aria-label={`Request ${request.code}`}>
     <header className="request-head">
-      <div><span className={statusClass(stage)}>{stage}</span><h2>{request.title}</h2><p>{request.code} · {request.customerName}</p></div>
-      <Button kind="quiet" icon="Bell" disabled={!canEdit || !open || busy} onClick={() => run(actions.nudgeCustomer.mutateAsync(request.id), `${request.customerName} was reminded about ${request.code}.`)}>Nudge end user</Button>
+      <div><span className={statusClass(stage)}>{stage}</span><h2>{request.title}</h2><p>{request.code} · {request.customerName}</p>
+        <div className="request-head-actions">
+          {hotspotsAvailable && <button type="button" className="button button-hotspot" disabled={request.status === "Assigned"} title={request.status === "Assigned" ? "Start the design first" : undefined} onClick={onHotspots}><LocalIcon name="PencilRuler" size={18} />{request.status === "Delivered" ? "View hotspots" : "Create Hotspot"}</button>}
+          <Button kind="quiet" icon="Bell" disabled={!canEdit || !open || busy} onClick={() => run(actions.nudgeCustomer.mutateAsync(request.id), `${request.customerName} was reminded about ${request.code}.`)}>Nudge end user</Button>
+        </div>
+      </div>
     </header>
     <div className="handoff-rail" aria-label="Design handoff stages">
       <div data-done="true"><span><LocalIcon name="Image" size={20} /></span><b>Original received</b><small>{formatDate(request.raisedAtUtc)}</small></div><i></i>
@@ -64,7 +69,7 @@ function RequestDetail({ request, onHotspots }: { request: DesignRequest; onHots
     {request.status === "Assigned" && <section className="upload-panel"><div><p className="eyebrow">Next step</p><h3>Start this design</h3><p>Starting tells the platform you are working on it.</p></div><span /><Button icon="PencilRuler" disabled={!canEdit || busy} onClick={() => run(actions.start.mutateAsync(request.id), `${request.code} is in progress.`)}>Start design</Button></section>}
     {request.status === "InProgress" && request.isReadyToReturn && !request.hotspots.length && <p className="feedback">Final image attached. Select Return to customer to complete this request.</p>}
     {(request.status === "InProgress" || request.status === "Delivered") && (request.referenceImageUrl
-      ? <section className="upload-panel"><div><p className="eyebrow">Room hotspots</p><h3>{request.hotspots.length ? `${request.hotspots.length} area${request.hotspots.length === 1 ? "" : "s"} marked` : "Mark the areas customers can change"}</h3><p>Outline each surface on the customer's photo, then check the room in the visualizer.</p></div><span /><button type="button" className="button button-hotspot" onClick={onHotspots}><LocalIcon name="PencilRuler" size={18} />{request.status === "InProgress" ? "Create Hotspot" : "View hotspots"}</button></section>
+      ? <p className="hotspot-summary"><LocalIcon name="PencilRuler" size={16} /> {request.hotspots.length ? `${request.hotspots.length} area${request.hotspots.length === 1 ? "" : "s"} marked on the customer's photo.` : "No areas marked yet. Select Create Hotspot to outline the surfaces customers can change."}</p>
       : <HotspotEditor request={request} canEdit={canEdit} />)}
     {(request.status === "InProgress" || (request.status === "Delivered" && request.hasResultImage)) && <section className="upload-panel">
       <div><p className="eyebrow">Final image (optional)</p><h3>{request.hasResultImage ? "Final image attached" : request.hotspots.length ? "Add a finished picture too" : "Or attach a finished image"}</h3>
@@ -118,7 +123,7 @@ export function DesignBoard() {
         <aside className="request-list" aria-label="Design requests">
           <label>Sort Raised on<SelectControl Icon={LocalIcon} aria-label="Sort Raised on" value={sort} onChange={event => setSort(event.target.value as "desc" | "asc")}><option value="desc">Newest first</option><option value="asc">Oldest first</option></SelectControl></label>
           {page.items.map(request => { const stage = designStage(request); return <button key={request.id} aria-current={request.id === selected.id ? "true" : undefined} onClick={() => select(request.id)}><span className={statusClass(stage)}>{stage}</span><strong>{request.title}</strong><small>{request.code} · {request.customerName}</small><small>Raised on: {formatDate(request.raisedAtUtc)}</small></button> })}
-          <Pagination label="requests" pageNumber={list.pageNumber} pageSize={list.pageSize} totalCount={page.totalCount} onPage={list.setPage} busy={query.isPlaceholderData} />
+          <Pagination label="requests" pageNumber={list.pageNumber} pageSize={list.pageSize} totalCount={page.totalCount} onPage={list.setPage} onPageSize={list.setPageSize} busy={query.isPlaceholderData} />
         </aside>
         <RequestDetail key={selected.id} request={selected} onHotspots={() => openHotspots(selected.id, true)} />
       </div>

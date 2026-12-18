@@ -28,7 +28,13 @@ function SectionHeading({ eyebrow, title, description, action, onBack, backLabel
 }
 
 function App() {
-  const [section, setSection] = useState<ModuleId>(currentModule)
+  const { user, signOut, signedInHere } = useSession()
+  // Someone who has just signed in starts at Overview, even if the address still points at the page they were last on
+  // (a reload with a live session keeps its place; a link to one record, which has a "?", is kept too).
+  const [section, setSection] = useState<ModuleId>(() => {
+    if (signedInHere && !location.hash.includes("?") && currentModule() !== "overview") history.replaceState(null, "", `${location.pathname}${location.search}#overview`)
+    return currentModule()
+  })
   const [mobileNav, setMobileNav] = useState(false)
   const [sidebarCollapsed, setSidebarCollapsed] = useState(() => localStorage.getItem("dk-admin-sidebar-collapsed") === "true")
   const [subnavOpen, setSubnavOpen] = useState(false)
@@ -39,7 +45,6 @@ function App() {
   const unread = liveNotices.count
   useNoticeToasts(liveNotices.items, liveNotices.ready)
   const { theme, setTheme } = useTheme()
-  const { user, signOut } = useSession()
   const unknownPage = useUnknownPage(id => modules.some(item => item.id === id))
   const module = modules.find(item => item.id === section) || modules[0]
   const secondaryPages = modules.filter(item => item.group === module.group && (module.group === "Platform" || module.group === "Clients" || module.group === "Users"))

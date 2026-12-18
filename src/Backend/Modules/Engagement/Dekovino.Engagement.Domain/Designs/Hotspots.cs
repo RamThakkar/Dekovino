@@ -13,10 +13,12 @@ public sealed record HotspotPoint(double X, double Y);
 /// "Upper cabinet"). The customer tries any design on it in the visualizer. For an angled surface
 /// the designer also marks its four real corners (<c>Plane</c>: top-left, top-right, bottom-right,
 /// bottom-left) and may give its real size, so the design is tilted to match and shown at true scale.
+/// <c>Holes</c> are areas inside the outline that stay as the photo (a clock on a wall, a socket).
 /// </summary>
 public sealed record Hotspot(string Id, string Name, IReadOnlyList<HotspotPoint> Points, IReadOnlyList<Guid> SuggestedProductIds, Guid? PickProductId,
     string? SurfaceType = null, IReadOnlyList<HotspotPoint>? Plane = null, double? RealWidthCm = null, double? RealHeightCm = null,
-    double? TextureWidthCm = null, int? TextureRotation = null);
+    double? TextureWidthCm = null, int? TextureRotation = null,
+    IReadOnlyList<IReadOnlyList<HotspotPoint>>? Holes = null);
 
 /// <summary>A version of the room the customer saved: the design on each hotspot (by hotspot id).</summary>
 public sealed record DesignLook(string Id, string Name, IReadOnlyDictionary<string, Guid> Assignments, DateTimeOffset SavedAtUtc);
@@ -27,6 +29,7 @@ public static class DesignScene
     public const int MaxHotspots = 20;
     public const int MinPoints = 3;
     public const int MaxPoints = 40;
+    public const int MaxHoles = 8;
     public const int MaxSuggestions = 8;
     public const int IdMaxLength = 40;
     public const int NameMaxLength = 80;
@@ -90,7 +93,8 @@ public static class DesignScene
                 plane is null ? null : CheckCm(hotspot.RealWidthCm, "width", name),
                 plane is null ? null : CheckCm(hotspot.RealHeightCm, "height", name),
                 plane is null ? null : CheckCm(hotspot.TextureWidthCm, "design width", name),
-                plane is null || hotspot.TextureRotation is null ? null : CheckRotation(hotspot.TextureRotation.Value, name)));
+                plane is null || hotspot.TextureRotation is null ? null : CheckRotation(hotspot.TextureRotation.Value, name),
+                CheckHoles(hotspot.Holes, name)));
         }
 
         return result;
@@ -125,6 +129,37 @@ public static class DesignScene
         }
 
         return plane.Select(p => new HotspotPoint(Math.Round(p.X, 5), Math.Round(p.Y, 5))).ToList();
+    }
+
+    private static List<IReadOnlyList<HotspotPoint>>? CheckHoles(IReadOnlyList<IReadOnlyList<HotspotPoint>>? holes, string name)
+    {
+        if (holes is null || holes.Count == 0)
+        {
+            return null;
+        }
+
+        if (holes.Count > MaxHoles)
+        {
+            throw Invalid($"\"{name}\" can have at most {MaxHoles} excluded areas.");
+        }
+
+        var result = new List<IReadOnlyList<HotspotPoint>>(holes.Count);
+        foreach (var hole in holes)
+        {
+            if (hole is null || hole.Count is < MinPoints or > MaxPoints)
+            {
+                throw Invalid($"An excluded area of \"{name}\" needs {MinPoints} to {MaxPoints} corners.");
+            }
+
+            if (hole.Any(p => !double.IsFinite(p.X) || !double.IsFinite(p.Y) || p.X < 0 || p.X > 1 || p.Y < 0 || p.Y > 1))
+            {
+                throw Invalid($"Keep the excluded areas of \"{name}\" inside the photo.");
+            }
+
+            result.Add(hole.Select(p => new HotspotPoint(Math.Round(p.X, 5), Math.Round(p.Y, 5))).ToList());
+        }
+
+        return result;
     }
 
     private static double? CheckCm(double? value, string what, string name)

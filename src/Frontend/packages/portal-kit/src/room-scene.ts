@@ -22,6 +22,8 @@ export interface Surface {
   /** An angled surface: its four corners in the photo, and how the design is laid on it. Without it the design is simply cut to the outline. */
   plane?: Quad
   layout?: PlaneLayout
+  /** Areas inside the outline that stay as the photo (a clock, a socket), as points on the whole photo. */
+  holes?: ScenePoint[][]
 }
 
 export interface RoomImage {
@@ -55,11 +57,13 @@ export interface HotspotLike {
   realHeightCm?: number | null
   textureWidthCm?: number | null
   textureRotation?: number | null
+  holes?: readonly (readonly ScenePoint[])[] | null
 }
 
 /** A surface from a hotspot: its outline, plus the angled plane and real size when the designer set them. */
 export function surfaceFromHotspot(hotspot: HotspotLike): Surface {
   const surface = surfaceFromPoints(hotspot.id, hotspot.name, hotspot.points)
+  if (hotspot.holes?.length) surface.holes = hotspot.holes.filter(h => h.length >= 3).map(h => h.map(p => ({ x: p.x, y: p.y })))
   if (hotspot.plane?.length === 4) {
     surface.plane = hotspot.plane.map(p => ({ x: p.x, y: p.y })) as Quad
     surface.layout = { widthCm: hotspot.realWidthCm ?? null, heightCm: hotspot.realHeightCm ?? null, textureWidthCm: hotspot.textureWidthCm ?? null, rotation: hotspot.textureRotation ?? 0 }
@@ -70,13 +74,81 @@ export function surfaceFromHotspot(hotspot: HotspotLike): Surface {
 /** The outline of a surface as points on the whole photo. */
 export const surfaceOutline = (surface: Surface): ScenePoint[] => surface.clip.map(([cx, cy]) => ({ x: surface.x + cx * surface.w, y: surface.y + cy * surface.h }))
 
+const area = (points: readonly ScenePoint[]) => points.reduce((sum, p, i) => { const q = points[(i + 1) % points.length]!; return sum + (p.x * q.y - q.x * p.y) }, 0) / 2
+
+/**
+ * One outline that goes around the surface and also around each hole, joined by a hairline
+ * bridge and turning the opposite way, so a plain polygon clip (CSS or canvas) leaves the holes out.
+ */
+export function outlineWithHoles(outline: readonly ScenePoint[], holes: readonly (readonly ScenePoint[])[] | undefined): ScenePoint[] {
+  const result = [...outline]
+  if (!holes?.length || outline.length < 3) return result
+  const outer = area(outline)
+  for (const raw of holes) {
+    if (raw.length < 3) continue
+    const hole = smoothRing(raw)
+    const ring = Math.sign(area(hole)) === Math.sign(outer) ? [...hole].reverse() : [...hole]
+    const start = ring[0]!
+    let near = 0, best = Infinity
+    result.forEach((p, i) => { const d = (p.x - start.x) ** 2 + (p.y - start.y) ** 2; if (d < best) { best = d; near = i } })
+    const anchor = result[near]!
+    result.splice(near + 1, 0, { ...anchor }, ...ring.map(p => ({ ...p })), { ...start }, { ...anchor })
+  }
+  return result
+}
+
+/** How soft the edge of a laminate is, in pixels of a 1000-pixel-wide photo: enough to hide jagged edges, too little to blur the wall edge. */
+export const EDGE_FEATHER = 1.1
+/** A round cut-out drawn with this many points or more is smoothed into a curve. */
+export const SMOOTH_FROM = 8
+
+/** A closed curve through the points (Catmull-Rom), so a round object drawn with a few points comes out round, not faceted. */
+export function smoothRing(ring: readonly ScenePoint[], steps = 6): ScenePoint[] {
+  const n = ring.length
+  if (n < SMOOTH_FROM) return ring.map(p => ({ ...p }))
+  const out: ScenePoint[] = []
+  for (let i = 0; i < n; i++) {
+    const p0 = ring[(i + n - 1) % n]!, p1 = ring[i]!, p2 = ring[(i + 1) % n]!, p3 = ring[(i + 2) % n]!
+    for (let s = 0; s < steps; s++) {
+      const t = s / steps, t2 = t * t, t3 = t2 * t
+      const at = (a: number, b: number, c: number, d: number) => 0.5 * (2 * b + (-a + c) * t + (2 * a - 5 * b + 4 * c - d) * t2 + (-a + 3 * b - 3 * c + d) * t3)
+      out.push({ x: at(p0.x, p1.x, p2.x, p3.x), y: at(p0.y, p1.y, p2.y, p3.y) })
+    }
+  }
+  return out
+}
+
+const ringPath = (ring: readonly ScenePoint[], map: (p: ScenePoint) => [number, number]) =>
+  `M${ring.map(p => map(p).map(v => Math.round(v * 100) / 100).join(" ")).join("L")}Z`
+
+/**
+ * A soft-edged mask (an SVG picture, for CSS mask-image) of a surface with its holes. `frame` maps
+ * a photo point into the mask's 0-1000 square; `blur` is the edge softness in that square's units.
+ */
+export function surfaceMask(surface: Surface, frame: "stage" | "box" = "stage"): string {
+  const outline = surfaceOutline(surface)
+  const map = (p: ScenePoint): [number, number] => frame === "stage" ? [p.x * 1000, p.y * 1000] : [((p.x - surface.x) / surface.w) * 1000, ((p.y - surface.y) / surface.h) * 1000]
+  // The photo is about 4:3, so the same number of pixels is 4/3 more units up and down.
+  const bx = frame === "stage" ? EDGE_FEATHER : EDGE_FEATHER / surface.w
+  const by = frame === "stage" ? EDGE_FEATHER * 1.33 : (EDGE_FEATHER * 1.33) / surface.h
+  const d = [outline, ...(surface.holes ?? []).map(hole => smoothRing(hole))].map(ring => ringPath(ring, map)).join("")
+  const svg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1000 1000' preserveAspectRatio='none'><defs><filter id='f' x='-10%' y='-10%' width='120%' height='120%'><feGaussianBlur stdDeviation='${Math.round(bx * 100) / 100} ${Math.round(by * 100) / 100}'/></filter></defs><path filter='url(#f)' fill-rule='evenodd' d='${d}'/></svg>`
+  return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`
+}
+
+/** The CSS that cuts an element to a surface with soft edges (with the prefixed name for older browsers). */
+export const maskStyle = (surface: Surface, frame: "stage" | "box" = "stage") => {
+  const image = surfaceMask(surface, frame)
+  return { maskImage: image, WebkitMaskImage: image, maskSize: "100% 100%", WebkitMaskSize: "100% 100%", maskRepeat: "no-repeat", WebkitMaskRepeat: "no-repeat" } as const
+}
+
 /** Positions a texture over its surface (an absolutely positioned image). */
 export const surfaceStyle = (surface: Surface) => ({
   left: `${surface.x * 100}%`,
   top: `${surface.y * 100}%`,
   width: `${surface.w * 100}%`,
   height: `${surface.h * 100}%`,
-  clipPath: `polygon(${surface.clip.map(([x, y]) => `${x * 100}% ${y * 100}%`).join(",")})`,
+  ...maskStyle(surface, "box"),
 })
 
 /** Where a surface's number badge goes: the middle of its box. */
@@ -179,24 +251,35 @@ export async function composeRoom(room: Pick<RoomImage, "image" | "surfaces">, a
     const assigned = assignments[surface.id]
     if (!assigned) continue
     const texture = await loadImage(assigned.imageUrl)
-    context.save()
-    context.beginPath()
+    const W = canvas.width, H = canvas.height
+    // The design goes on its own layer first, is cut to the surface with a soft edge, then multiplied into the photo.
+    const layer = document.createElement("canvas")
+    layer.width = W; layer.height = H
+    const draw = layer.getContext("2d")
+    if (!draw) continue
     if (surface.plane) {
-      surfaceOutline(surface).forEach((p, index) => (index ? context.lineTo(p.x * canvas.width, p.y * canvas.height) : context.moveTo(p.x * canvas.width, p.y * canvas.height)))
+      drawOnPlane(draw, texture, surface.plane, surface.layout ?? {}, W, H)
     } else {
-      const x = surface.x * canvas.width, y = surface.y * canvas.height, w = surface.w * canvas.width, h = surface.h * canvas.height
-      surface.clip.forEach(([cx, cy], index) => (index ? context.lineTo(x + cx * w, y + cy * h) : context.moveTo(x + cx * w, y + cy * h)))
+      draw.drawImage(texture, surface.x * W, surface.y * H, surface.w * W, surface.h * H)
     }
-    context.closePath()
-    context.clip()
+    const mask = document.createElement("canvas")
+    mask.width = W; mask.height = H
+    const cut = mask.getContext("2d")
+    if (!cut) continue
+    // The same softness as on screen (EDGE_FEATHER is measured on a 1000-pixel-wide photo).
+    cut.filter = `blur(${(EDGE_FEATHER * W) / 1000}px)`
+    cut.beginPath()
+    for (const ring of [surfaceOutline(surface), ...(surface.holes ?? []).map(hole => smoothRing(hole))]) {
+      ring.forEach((p, index) => (index ? cut.lineTo(p.x * W, p.y * H) : cut.moveTo(p.x * W, p.y * H)))
+      cut.closePath()
+    }
+    cut.fill("evenodd")
+    draw.globalCompositeOperation = "destination-in"
+    draw.drawImage(mask, 0, 0)
+    context.save()
     context.globalAlpha = TEXTURE_OPACITY
     context.globalCompositeOperation = "multiply"
-    if (surface.plane) {
-      drawOnPlane(context, texture, surface.plane, surface.layout ?? {}, canvas.width, canvas.height)
-    } else {
-      const x = surface.x * canvas.width, y = surface.y * canvas.height, w = surface.w * canvas.width, h = surface.h * canvas.height
-      context.drawImage(texture, x, y, w, h)
-    }
+    context.drawImage(layer, 0, 0)
     context.restore()
   }
   return new Promise((resolve, reject) => canvas.toBlob(blob => (blob ? resolve(blob) : reject(new Error("The room design could not be saved."))), "image/jpeg", 0.9))

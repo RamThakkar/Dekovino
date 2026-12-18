@@ -366,8 +366,6 @@ main#main-content { width:min(1220px,100%); margin:0 auto; padding:34px 38px 80p
 .hotspot-tools { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
 .hotspot-toggle { display:inline-flex; gap:6px; align-items:center; font-weight:700; }
 .hotspot-toggle input { width:18px; height:18px; margin:0; accent-color:var(--green); }
-.hotspot-stage.shows-picks polygon:not(.is-selected) { fill:transparent; }
-.hotspot-stage.shows-picks polygon.is-selected { fill:color-mix(in srgb,#fff 8%,transparent); }
 .hotspot-workspace { display:grid; grid-template-columns:200px minmax(0,1fr) 320px; gap:16px; align-items:start; }
 .hotspot-viewport { max-height:72vh; overflow:auto; scrollbar-gutter:stable; overscroll-behavior:contain; border-radius:10px; outline-offset:2px; }
 .hotspot-zoom { display:inline-flex; align-items:center; gap:4px; font-weight:800; }
@@ -385,10 +383,10 @@ main#main-content { width:min(1220px,100%); margin:0 auto; padding:34px 38px 80p
 .hotspot-stage { position:relative; overflow:hidden; border-radius:10px; background:var(--green-soft); touch-action:none; user-select:none; }
 .hotspot-stage > img:first-child { display:block; width:100%; height:auto; }
 .hotspot-stage.is-drawing { cursor:crosshair; }
-.hotspot-texture { position:absolute; object-fit:cover; opacity:.67; mix-blend-mode:multiply; pointer-events:none; }
+.hotspot-texture { position:absolute; object-fit:cover; opacity:.85; mix-blend-mode:multiply; pointer-events:none; }
 .hotspot-stage svg { position:absolute; inset:0; width:100%; height:100%; }
-.hotspot-stage polygon { fill:#3078c530; stroke:#1d69c6; stroke-width:2; vector-effect:non-scaling-stroke; cursor:pointer; }
-.hotspot-stage polygon.is-selected { fill:#3078c540; stroke:#1d69c6; stroke-width:3; }
+.hotspot-stage polygon, .hotspot-stage path { fill:#3078c530; stroke:#1d69c6; stroke-width:2; vector-effect:non-scaling-stroke; cursor:pointer; }
+.hotspot-stage polygon.is-selected, .hotspot-stage path.is-selected { fill:#3078c540; stroke:#1d69c6; stroke-width:3; }
 .hotspot-stage polyline { fill:none; stroke:#1d69c6; stroke-width:2; vector-effect:non-scaling-stroke; pointer-events:none; }
 .hotspot-corner { fill:#fff; stroke:#1d69c6; stroke-width:2; vector-effect:non-scaling-stroke; cursor:grab; }
 .hotspot-number { position:absolute; transform:translate(-50%,-50%); width:30px; height:30px; border:2px solid #fff; border-radius:50%; background:var(--green); color:var(--ds-color-on-brand, #fff); font-weight:900; cursor:pointer; box-shadow:0 2px 8px #0004; }
@@ -463,8 +461,25 @@ main#main-content { width:min(1220px,100%); margin:0 auto; padding:34px 38px 80p
 .hotspot-back { justify-self:start; display:inline-flex; gap:6px; align-items:center; }
 .hotspot-page-for { margin:0; color:var(--muted); font-size:13px; font-weight:700; }
 
-/* Platform page: pill tabs over the catalogue, content and design screens. */
-.platform-tabs { display:flex; flex-wrap:wrap; gap:8px; margin:0 0 20px; }
-.platform-tabs button { min-height:38px; padding:8px 16px; border:1px solid var(--line); border-radius:999px; background:var(--surface); color:var(--ink); font:inherit; font-weight:700; cursor:pointer; }
-.platform-tabs button:hover { border-color:var(--green); }
-.platform-tabs button[aria-current="page"] { background:var(--green); border-color:var(--green); color:var(--ds-color-on-brand,#fff); }
+/* Platform page: tab bar, as in the approved design (grey track, white current tab). */
+.platform-tabs { display:inline-flex; flex-wrap:wrap; gap:4px; margin:0 0 20px; padding:6px; border-radius:999px; background:var(--green-soft,#eef2ef); }
+.platform-tabs button { min-height:38px; padding:8px 16px; border:0; border-radius:999px; background:transparent; color:var(--muted); font:inherit; font-weight:600; cursor:pointer; }
+.platform-tabs button:hover { color:var(--ink); }
+.platform-tabs button[aria-current="page"] { background:var(--surface,#fff); color:var(--ink); box-shadow:0 1px 3px #0002; }
+.request-head-actions { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:16px; }
+.hotspot-summary { display:flex; gap:8px; align-items:center; margin:0; padding:12px 24px; color:var(--muted); font-weight:600; }
+.hotspot-sample { display:grid; gap:8px; font-weight:800; }
+.hotspot-sample > span:last-child { display:flex; gap:8px; }
+.hotspot-swatch { width:28px; height:28px; border:2px solid #fff; border-radius:50%; box-shadow:0 0 0 1px var(--line); cursor:pointer; }
+.hotspot-swatch[aria-pressed="true"] { box-shadow:0 0 0 2px var(--green); }
+/* Visualizer: no outlines, so the design reads as part of the wall rather than a shape drawn on the photo. */
+.hotspot-stage.shows-picks polygon, .hotspot-stage.shows-picks polygon.is-selected, .hotspot-stage.shows-picks path, .hotspot-stage.shows-picks path.is-selected { stroke:transparent; }
+
+.hotspot-stage svg .hotspot-hole { fill:#e0525233; stroke:#d03b3b; stroke-width:1.5; stroke-dasharray:5 4; vector-effect:non-scaling-stroke; }
+.hotspot-holes { list-style:none; margin:8px 0; padding:0; display:grid; gap:6px; }
+.hotspot-holes li { display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:14px; padding:6px 10px; border:1px solid var(--border,#d8dde6); border-radius:10px; }
+
+.hotspot-viewport { position:relative; }
+.hotspot-centre { position:relative; }
+.hotspot-loupe { position:absolute; right:22px; top:60px; width:140px; height:140px; border-radius:50%; border:3px solid #fff; box-shadow:0 2px 10px #0006; background-repeat:no-repeat; pointer-events:none; z-index:5; }
+.hotspot-loupe i { position:absolute; left:50%; top:50%; width:14px; height:14px; margin:-7px 0 0 -7px; border:2px solid #e5484d; border-radius:50%; }
