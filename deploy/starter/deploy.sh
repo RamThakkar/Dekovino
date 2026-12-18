@@ -102,7 +102,7 @@ for attempt in $(seq 1 30); do
 done
 
 echo "== Secret refresh timer"
-# Every 5 minutes refresh-secrets.sh compares Secrets Manager with secrets.env and restarts the
+# Every minute refresh-secrets.sh compares Secrets Manager with secrets.env and restarts the
 # API and the worker when a value changed, so a rotated database password never locks the app out.
 chmod 700 refresh-secrets.sh
 cat > /etc/systemd/system/dekovino-secrets-refresh.service <<UNIT
@@ -114,10 +114,10 @@ ExecStart=$dir/refresh-secrets.sh
 UNIT
 cat > /etc/systemd/system/dekovino-secrets-refresh.timer <<UNIT
 [Unit]
-Description=Check the Dekovino secrets every 5 minutes
+Description=Check the Dekovino secrets every minute
 [Timer]
 OnBootSec=2min
-OnUnitActiveSec=5min
+OnUnitActiveSec=1min
 [Install]
 WantedBy=timers.target
 UNIT

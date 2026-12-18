@@ -185,12 +185,13 @@ describe("Hotspot editor", () => {
     const calls = backend(request({ status: "InProgress", startedAtUtc: "2026-12-02T09:00:00Z", referenceImageUrl: `${api}/api/files/local/room`, hasReferenceImage: true }))
     const { user } = renderInApp(<DesignBoard />, { accessToken: fixtures.tokens().accessToken })
 
+    await user.click(await screen.findByRole("button", { name: "Create Hotspot" }))
     const editor = await screen.findByRole("region", { name: "Room hotspots" })
-    await user.click(within(editor).getByRole("button", { name: "Add area" }))
-    expect(within(editor).getByRole("status")).toHaveTextContent("Click the first corner")
+    await user.click(within(editor).getByRole("button", { name: "Draw polygon" }))
+    expect(within(editor).getByRole("status")).toHaveTextContent("Drawing · 0 points placed")
     const stage = within(editor).getByAltText("The customer's room photo for DSR-0007").parentElement!
     for (const [x, y] of [[20, 20], [100, 20], [100, 80]]) fireEvent.pointerUp(stage, { clientX: x, clientY: y })
-    await user.click(within(editor).getByRole("button", { name: "Finish" }))
+    await user.click(within(editor).getByRole("button", { name: "Complete polygon" }))
 
     await user.clear(within(editor).getByLabelText("Name"))
     await user.type(within(editor).getByLabelText("Name"), "Feature wall")

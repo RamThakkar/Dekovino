@@ -117,12 +117,14 @@ test("DSG-UI-006 Return is only possible after the final image is attached", asy
 })
 
 test("DSG-UI-012 The designer marks an area on the room photo, with a type and a suggested design", async () => {
-  const editor = board().getByRole("region", { name: "Room hotspots" })
-  await editor.getByRole("button", { name: "Add area" }).click()
+  await board().getByRole("button", { name: "Create Hotspot" }).click()
+  const editor = page.getByRole("region", { name: "Room hotspots" })
+  await expect(editor).toBeVisible()
+  await editor.getByRole("button", { name: "Draw polygon" }).click()
   const stage = editor.getByAltText(`The customer's room photo for ${code}`).locator("..")
   const box = (await stage.boundingBox())!
   for (const [x, y] of [[0.2, 0.2], [0.7, 0.2], [0.7, 0.7], [0.2, 0.7]]) await stage.click({ position: { x: box.width * x!, y: box.height * y! } })
-  await editor.getByRole("button", { name: "Finish" }).click()
+  await editor.getByRole("button", { name: "Complete polygon" }).click()
   await editor.getByLabel("Name").fill("TV wall")
   await editor.getByLabel("Surface type (optional)").fill("Wall panel")
   await editor.getByLabel("Suggest a design").fill(design.designCode)
@@ -140,10 +142,11 @@ test("DSG-UI-012 The designer marks an area on the room photo, with a type and a
 
 test("DSG-UI-007 Publish to customer completes the request in one step", async () => {
   const published = page.waitForResponse(r => r.url().endsWith(`/api/designer/design-requests/${requestId}/publish`))
-  await board().getByRole("region", { name: "Room hotspots" }).getByRole("button", { name: "Publish to customer" }).click()
+  await page.getByRole("region", { name: "Room hotspots" }).getByRole("button", { name: "Publish to customer" }).click()
 
   expect((await published).status()).toBe(200)
   await expect(page.getByText("Published to E2E Walk-in. They get a WhatsApp message and an email.")).toBeVisible()
+  await page.getByRole("button", { name: "Back to request" }).click()
   await expect(board().getByText("Completed", { exact: true })).toBeVisible()
   expect((await asAdmin()).status).toBe("Delivered")
 })
@@ -169,11 +172,18 @@ test("DSG-UI-013 Scene library: a new room is drawn, published for every visitor
 
   const editor = page.getByRole("region", { name: "Room hotspots" })
   await expect(editor).toBeVisible()
-  await editor.getByRole("button", { name: "Add area" }).click()
   const stage = editor.getByAltText(`${name} room photo`).locator("..")
+  // Position on the page (not the screen), so the browser scrolling to the photo doesn't count as movement.
+  const onPage = async () => { const b = (await stage.boundingBox())!; const y = await page.evaluate(() => scrollY + (document.getElementById("main-content")?.scrollTop ?? 0)); return { x: b.x, y: Math.round(b.y + y), width: b.width, height: b.height } }
   const box = (await stage.boundingBox())!
-  for (const [x, y] of [[0.2, 0.1], [0.8, 0.1], [0.8, 0.3], [0.2, 0.3]]) await stage.click({ position: { x: box.width * x!, y: box.height * y! } })
-  await editor.getByRole("button", { name: "Finish" }).click()
+  const placed = await onPage()
+  await editor.getByRole("button", { name: "Draw polygon" }).click()
+  // Drawing must never move or resize the photo (it used to jump when the hint line appeared).
+  for (const [x, y] of [[0.2, 0.1], [0.8, 0.1], [0.8, 0.3], [0.2, 0.3]]) {
+    await stage.click({ position: { x: box.width * x!, y: box.height * y! } })
+    expect(await onPage()).toEqual(placed)
+  }
+  await editor.getByRole("button", { name: "Complete polygon" }).click()
   await editor.getByLabel("Name").fill("Upper cabinet 1")
   await editor.getByLabel("Surface type (optional)").fill("Upper cabinet")
   await editor.getByRole("button", { name: "Publish" }).click()

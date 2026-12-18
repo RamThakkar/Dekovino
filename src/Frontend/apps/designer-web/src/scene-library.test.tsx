@@ -65,7 +65,7 @@ describe("Scene library", () => {
     expect(screen.getByText("Draft")).toBeInTheDocument()
     expect(within(editor).getByRole("button", { name: "Publish" })).toBeDisabled()
 
-    await user.click(within(editor).getByRole("button", { name: "Add area" }))
+    await user.click(within(editor).getByRole("button", { name: "Draw polygon" }))
     const stage = within(editor).getByAltText("Kitchen 01 room photo").parentElement!
     for (const [x, y] of [[20, 10], [180, 10], [180, 40], [20, 40]]) fireEvent.pointerUp(stage, { clientX: x, clientY: y })
     fireEvent.pointerUp(stage, { clientX: 21, clientY: 11 })
