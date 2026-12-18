@@ -18,6 +18,9 @@ dir=/opt/dekovino
 mkdir -p "$dir/site"
 cd "$dir"
 umask 077
+# Held for the whole deploy: refresh-secrets.sh (the 5-minute timer) skips its round meanwhile.
+exec 9>"$dir/.lock"
+flock 9
 
 echo "== Files and settings"
 aws s3 cp "s3://$bucket/deploy/" "$dir/" --recursive --only-show-errors
@@ -97,6 +100,29 @@ for attempt in $(seq 1 30); do
   fi
   sleep 5
 done
+
+echo "== Secret refresh timer"
+# Every 5 minutes refresh-secrets.sh compares Secrets Manager with secrets.env and restarts the
+# API and the worker when a value changed, so a rotated database password never locks the app out.
+chmod 700 refresh-secrets.sh
+cat > /etc/systemd/system/dekovino-secrets-refresh.service <<UNIT
+[Unit]
+Description=Reload the Dekovino secrets when Secrets Manager changed them
+[Service]
+Type=oneshot
+ExecStart=$dir/refresh-secrets.sh
+UNIT
+cat > /etc/systemd/system/dekovino-secrets-refresh.timer <<UNIT
+[Unit]
+Description=Check the Dekovino secrets every 5 minutes
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=5min
+[Install]
+WantedBy=timers.target
+UNIT
+systemctl daemon-reload
+systemctl enable --now dekovino-secrets-refresh.timer
 
 echo "== Web apps"
 # --exact-timestamps: by default a download sync skips a file of the same size, so a new

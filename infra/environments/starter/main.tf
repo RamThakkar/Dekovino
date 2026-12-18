@@ -507,6 +507,7 @@ resource "aws_s3_object" "deploy" {
     "deploy/docker-compose.yml" = file("${path.module}/../../../deploy/starter/docker-compose.yml")
     "deploy/Caddyfile"          = file("${path.module}/../../../deploy/starter/Caddyfile")
     "deploy/deploy.sh"          = file("${path.module}/../../../deploy/starter/deploy.sh")
+    "deploy/refresh-secrets.sh" = file("${path.module}/../../../deploy/starter/refresh-secrets.sh")
     "deploy/app.env"            = join("\n", [for k, v in local.app_environment : "${k}=${v}"])
     "deploy/secrets.json"       = jsonencode(local.secret_settings)
     "deploy/server.env"         = local.server_env
