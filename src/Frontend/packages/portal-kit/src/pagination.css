@@ -12,7 +12,9 @@
 .list-pagination[aria-busy="true"] { opacity: 0.7; }
 .list-pagination-summary { margin: 0; }
 .list-pagination-summary strong { color: var(--ink, var(--foreground, inherit)); font-weight: 700; }
-.list-pagination-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+/* One row: Previous, the numbers and Next never break apart (the summary above wraps instead). */
+.list-pagination-controls { display: flex; align-items: center; flex-wrap: nowrap; gap: 8px; max-width: 100%; }
+.list-pagination-step, .list-pagination-size { flex: none; }
 .list-pagination-size { display: inline-flex; align-items: center; gap: 8px; margin-right: 8px; white-space: nowrap; }
 .list-pagination-size select {
   height: 36px;
@@ -55,5 +57,6 @@
   .list-pagination { justify-content: center; text-align: center; }
   /* Small screens: previous, the current page and next only. */
   .list-pagination-pages li:not(:has([aria-current="page"])) { display: none; }
+  .list-pagination-controls { flex-wrap: wrap; justify-content: center; }
   .list-pagination-size { width: 100%; justify-content: center; margin: 0; }
 }

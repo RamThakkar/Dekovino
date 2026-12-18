@@ -83,9 +83,9 @@ html.maia[data-theme=dark],html.maia.dark {--ds-color-page:#0a0a0a;--ds-color-su
 
 /* Paging under lists: same look as the approved design's record pager (summary, "Per page", round page buttons). */
 .maia body .list-pagination { padding: 16px; border-top: 1px solid var(--ds-color-border); background: var(--ds-color-surface); color: var(--ds-color-muted); font-size: 13px; gap: 12px; justify-content: space-between; }
-.maia body .list-pagination-controls { flex: 1; justify-content: flex-start; gap: 4px; }
+.maia body .list-pagination-controls { flex: 1 1 auto; justify-content: flex-start; flex-wrap: nowrap; gap: 4px; min-width: 0; }
 .maia body .list-pagination-summary strong { color: inherit; font-weight: 400; }
-.maia body .list-pagination-size { margin: 0 auto; gap: 8px; }
+.maia body .list-pagination-size { margin: 0 8px 0 0; gap: 8px; }
 .maia body .list-pagination-size select { height: 44px; min-height: 44px; appearance: none; padding: 8px 48px 8px 16px; border: 1px solid var(--ds-color-control-border); border-radius: var(--ds-radius-control); background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23707070' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='m6 9 6 6 6-6'/></svg>"); background-repeat: no-repeat; background-position: right 14px center; background-color: color-mix(in oklch, var(--ds-color-control-border) 30%, transparent); color: var(--ds-color-text); font-size: 14px; font-weight: 400; }
 .maia body .list-pagination button { min-width: 44px; height: 44px; border: 1px solid transparent; border-radius: 32px; background: transparent; color: var(--ds-color-text); font-size: 14px; font-weight: 500; }
 .maia body .list-pagination button:hover:not(:disabled) { background: var(--ds-color-surface-secondary); border-color: transparent; }

@@ -52,3 +52,18 @@ describe("perspective", () => {
     expect(planeSpace({ widthCm: 360, heightCm: 240 }, 2).tileW).toBe(122)
   })
 })
+
+describe("planeFromOutline covers an irregular outline", () => {
+  it("keeps the extreme-corner quad when it holds every point", () => {
+    const box = [{ x: 0.1, y: 0.1 }, { x: 0.9, y: 0.12 }, { x: 0.9, y: 0.8 }, { x: 0.1, y: 0.8 }]
+    expect(planeFromOutline(box)).toEqual(box)
+  })
+
+  it("falls back to the bounding box when a bulge sticks out of the extreme-corner quad", () => {
+    // A notch-shaped outline whose top middle rises above the line between the two top corners.
+    const outline = [{ x: 0.1, y: 0.3 }, { x: 0.5, y: 0.05 }, { x: 0.9, y: 0.3 }, { x: 0.9, y: 0.8 }, { x: 0.1, y: 0.8 }]
+    const plane = planeFromOutline(outline)
+    const ys = plane.map(p => p.y)
+    expect(Math.min(...ys)).toBeLessThanOrEqual(0.05)
+  })
+})
