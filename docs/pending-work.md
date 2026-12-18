@@ -24,7 +24,7 @@ None. Everything up to #109 is merged and deployed. See the release test report:
 - [ ] Decisions needed from you (stakeholder questions 38 and 39):
   - who at Dekovino answers privacy requests, and within how many days;
   - how many years orders, invoices and payments must be kept (GST usually about 8);
-  - how many months sent messages are kept (now 90 days);
+  - how many months sent messages are kept (now 15 days);
   - who writes the privacy policy and terms.
 
 ## 3. Onboarding and emails (on hold until you confirm)

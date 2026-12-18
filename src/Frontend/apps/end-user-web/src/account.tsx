@@ -141,7 +141,7 @@ export function AccountDetails() {
   const remove = useCustomerMutation((id: string) => api.customer.removeAddress(id))
   const request = useCustomerMutation(({ kind, note }: { kind: "Copy" | "Delete"; note: string | null }) => api.customer.requestData(kind, note))
 
-  if (!customer.signedIn) return <section className="wrap section account-details-page"><Title back="#account">Account details</Title><div className="panel account-profile"><h2>Keep your plans together.</h2><p>Register or sign in to continue with enquiries and orders.</p><button type="button" className="btn" onClick={customer.openSignIn}>Register or sign in</button></div></section>
+  if (!customer.signedIn) return <section className="wrap section account-details-page"><Title back="#account" previous={false}>Account details</Title><div className="panel account-profile"><h2>Keep your plans together.</h2><p>Register or sign in to continue with enquiries and orders.</p><button type="button" className="btn" onClick={customer.openSignIn}>Register or sign in</button></div></section>
   if (!profile) return <section className="wrap section"><Loading label="your account" /></section>
 
   async function saveProfile(event: FormEvent<HTMLFormElement>) {
@@ -179,7 +179,7 @@ export function AccountDetails() {
   }
 
   return <section className="wrap section account-details-page">
-    <Title back="#account">Account details</Title>
+    <Title back="#account" previous={false}>Account details</Title>
     <form className="panel form account-profile" noValidate onSubmit={event => void saveProfile(event)} style={{ maxWidth: 820 }}>
       <h2>Your details</h2>
       <p>Mobile {profile.mobile} · Terms accepted {day(profile.termsAcceptedAtUtc)}</p>

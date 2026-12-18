@@ -119,7 +119,7 @@ Nothing is kept forever. Old rows are deleted automatically:
 |---|---|---|
 | Activity log (audit) | 90 days | `Audit:RetentionDays` (hourly worker job `audit-retention`) |
 | Security events, browser errors, alerts | 30 days | `SystemEvents:RetentionDays` (daily, in the API) |
-| Messages (notices and their deliveries) | 90 days; a notice with a message still waiting to be sent is never deleted | `Notifications:Retention:RetentionDays` (daily worker job `notice-retention`, 01:30 UTC) |
+| Messages (notices and their deliveries) | 15 days; a notice with a message still waiting to be sent is never deleted | `Notifications:Retention:RetentionDays` (daily worker job `notice-retention`, 01:30 UTC) |
 | Background job history | handled by Hangfire | - |
 | Application logs and traces | set on the AWS log group | infrastructure |
 
