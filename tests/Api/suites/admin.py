@@ -262,7 +262,7 @@ S = PAR
         expected="201 with a CLI code, a sign-in and a private ID-proof link the admin can download")
 def _(t):
     key = upload_pdf(t, "admin", "client-id-proof", "gst-certificate.pdf")
-    body = {"name": f"QA Client {RUN}", "email": f"qa.client.{RUN}@example.com", "gst": None, "enquiryMobile": data.mobile("+9192"),
+    body = {"name": f"QA Client {RUN}", "email": f"qa.client.{RUN}@example.com", "gst": "27AAPFU0939F1ZV", "enquiryMobile": data.mobile("+9192"),
             "salesMobile": None, "onboardedOn": day_offset(t, 0), "accessValidTill": day_offset(t, 365),
             "password": t.config["newPassword"], "idProofUploadKey": key}
     r = t.status(t.post("/api/partners/clients", "admin", body), 201)
@@ -332,7 +332,7 @@ def _(t):
 
 @S.case("Import clients from a sheet", priority=P2, needs=("tokens",), expected="Two rows create two clients with codes")
 def _(t):
-    rows = [{"name": f"QA Import {i} {RUN}", "email": f"qa.import{i}.{RUN}@example.com", "gst": None, "enquiryMobile": None,
+    rows = [{"name": f"QA Import {i} {RUN}", "email": f"qa.import{i}.{RUN}@example.com", "gst": "27AAPFU0939F1ZV", "enquiryMobile": None,
              "salesMobile": None, "onboardedOn": day_offset(t, 0), "accessValidTill": day_offset(t, 90)} for i in (1, 2)]
     r = t.status(t.post("/api/partners/clients/import", "admin", {"rows": rows}), 200)
     t.check(r.field("created") == 2 and len(r.field("codes", default=[])) == 2, "two created", r.json)
