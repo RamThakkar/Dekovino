@@ -3,7 +3,7 @@ import { QueryState, isEmail, isPhone, passwordProblem, useApi, useListPage, use
 import { PasswordInput } from "@dekovino/portal-kit/PasswordInput"
 import { useState, type FormEvent } from "react"
 import { can } from "./permissions"
-import { AccessRestricted, ConfirmRemove, Heading, InputError, ListPager, optional, text, useClearOnChange, useHashPlace, useRun, type IconType } from "./shared"
+import { AccessRestricted, ConfirmRemove, Heading, InputError, ListPager, optional, text, useClearOnChange, useHashPlace, useRun, type IconType, savedText, deletedText } from "./shared"
 import { InfoList, Pill, RecordRows, SplitDetail, SplitLayout, SplitList, SplitPlaceholder } from "./split"
 
 /**
@@ -50,7 +50,7 @@ export function DesignerConsole({ Icon }: { Icon: IconType }) {
         name: text(form, "name"), employeeId: text(form, "employeeId"), whatsApp: optional(text(form, "whatsApp")), email: optional(text(form, "email")),
         workAreas: form.getAll("workAreas").map(String), password: current ? null : optional(password),
       } })
-    }, result => `${result.name} saved.`)
+    }, result => savedText("Designer", result.name, !!current))
     if (saved.ok) { setEditing(null); place.go("", saved.value.id) }
   }
 
@@ -76,7 +76,7 @@ export function DesignerConsole({ Icon }: { Icon: IconType }) {
           </label>)}</div>}</QueryState>
         </fieldset>
         <div className="full feedback-actions">
-          <button type="submit" className="catalogue-button" disabled={save.isPending}><Icon name="Save" size={18} />{save.isPending ? "Saving…" : "Save designer"}</button>
+          <button type="submit" className="catalogue-button" disabled={save.isPending} aria-busy={save.isPending}><Icon name="Save" size={18} />{save.isPending ? "Saving…" : "Save designer"}</button>
           <button type="button" onClick={() => { setEditing(null); setError("") }}>Cancel</button>
         </div>
       </form>
@@ -95,10 +95,10 @@ export function DesignerConsole({ Icon }: { Icon: IconType }) {
               status={<Pill value={detail.status} />} onClose={() => place.go()}
               footer={canEdit ? <div className="action-stack">
                 <button type="button" className="catalogue-button" onClick={() => { setEditing(detail); setError("") }}><Icon name="Pencil" size={18} />Edit details</button>
-                <button type="button" disabled={access.isPending} onClick={() => void run(() => access.mutateAsync({ id: detail.id, revoke: detail.status === "Active" }),
+                <button type="button" disabled={access.isPending} aria-busy={access.isPending} onClick={() => void run(() => access.mutateAsync({ id: detail.id, revoke: detail.status === "Active" }),
                   () => `${detail.name}'s access is ${detail.status === "Active" ? "revoked" : "restored"}.`)}>{detail.status === "Active" ? "Revoke access" : "Restore access"}</button>
                 {removing ? <ConfirmRemove name={detail.name} busy={remove.isPending} onCancel={() => setRemoving(false)}
-                  onConfirm={() => void run(() => remove.mutateAsync(detail.id), () => `${detail.name} removed.`).then(result => { if (result.ok) place.go() })} />
+                  onConfirm={() => void run(() => remove.mutateAsync(detail.id), () => deletedText("Designer", detail.name)).then(result => { if (result.ok) place.go() })} />
                   : <button type="button" onClick={() => setRemoving(true)}>Remove record</button>}
               </div> : undefined}>
               <InfoList label="Designer details" rows={[

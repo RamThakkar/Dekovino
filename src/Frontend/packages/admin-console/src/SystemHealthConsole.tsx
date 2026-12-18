@@ -97,7 +97,7 @@ export function SystemHealthConsole({ Icon }: { Icon: IconType }) {
           <tbody>{page.items.map(item => <tr key={item.id}>
             <td>{channelLabels[item.channel]}</td><td>{item.address}</td><td><Status value={item.state} /></td><td>{item.attempts}</td><td>{when(item.createdAtUtc)}</td>
             <td>{item.state === "Failed" ? item.lastError ?? "Failed" : item.state === "Pending" ? `Next try ${when(item.nextAttemptAtUtc)}` : item.completedAtUtc ? `Sent ${when(item.completedAtUtc)}` : "Sent"}</td>
-            {canRetry && <td>{item.state === "Failed" && <button type="button" className="catalogue-button" disabled={retry.isPending} aria-label={`Retry ${channelLabels[item.channel]} to ${item.address}`}
+            {canRetry && <td>{item.state === "Failed" && <button type="button" className="catalogue-button" disabled={retry.isPending} aria-busy={retry.isPending} aria-label={`Retry ${channelLabels[item.channel]} to ${item.address}`}
               onClick={() => void run(() => retry.mutateAsync(item.id), () => "Queued again. The worker will send it shortly.")}>Retry</button>}</td>}
           </tr>)}</tbody></table>
           : <p className="split-empty">{show === "Failed" ? "No failed messages. Nothing needs your attention." : show === "Overdue" ? "No overdue messages." : "No messages yet."}</p>}

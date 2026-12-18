@@ -85,17 +85,20 @@ test("ADM-CAT-002 Add product uploads the image and saves the product", async ()
   const category = brand.categories.find(item => item.isActive)!
   await page.getByRole("button", { name: "Add product" }).click()
   await page.getByLabel("Name", { exact: true }).fill(product.name)
-  await page.getByLabel("Sample code").fill(product.designCode)
-  await page.getByRole("combobox", { name: /^Category/ }).selectOption({ label: category.name })
-  await page.getByRole("combobox", { name: /^Brand/ }).selectOption({ label: brand.name })
+  await page.getByLabel("Design ID").fill(product.designCode)
+  // Added from inside Client > Category > Brand: those three are view only.
+  await expect(page.getByLabel("Category", { exact: true })).toHaveValue(category.name)
+  await expect(page.getByLabel("Category", { exact: true })).not.toBeEditable()
+  await expect(page.getByLabel("Brand", { exact: true })).toHaveValue(brand.name)
+  await expect(page.getByLabel("Brand", { exact: true })).not.toBeEditable()
   await page.getByText("Choose finishes").click()
   await page.getByLabel(/^Matt/).check()
   await page.getByLabel(/^Suede/).check()
   await page.getByLabel("Available Qty").fill("40")
-  await page.getByLabel("Image", { exact: true }).setInputFiles({ name: "oak.png", mimeType: "image/png", buffer: tinyPng })
+  await page.getByLabel("Image 1", { exact: true }).setInputFiles({ name: "oak.png", mimeType: "image/png", buffer: tinyPng })
   await page.getByRole("button", { name: "Save changes" }).click()
 
-  await expect(page.getByText(`${product.name} saved.`)).toBeVisible()
+  await expect(page.getByText(`Product ${product.name} created.`)).toBeVisible()
   productId = new URLSearchParams(new URL(page.url()).hash.split("?")[1]).get("record") ?? ""
   const saved = await json<{ name: string; designCode: string; finishes: string[]; quantity: number; status: string; brand: Ref; category: Ref; imageUrl: string }>(`/api/catalogue/products/${productId}`)
   expect(saved).toMatchObject({ name: product.name, designCode: product.designCode, finishes: ["Matt", "Suede"], quantity: 40, status: "Draft", brand: { id: brand.id }, category: { id: category.id } })
@@ -116,10 +119,8 @@ test("ADM-CAT-004 A taken design code is refused with the API's message", async 
   await open(`products?client=${client.id}&category=${category.id}&brand=${brand.id}`)
   await page.getByRole("button", { name: "Add product" }).click()
   await page.getByLabel("Name", { exact: true }).fill(`${product.name} copy`)
-  await page.getByLabel("Sample code").fill(product.designCode)
-  await page.getByRole("combobox", { name: /^Category/ }).selectOption({ label: category.name })
-  await page.getByRole("combobox", { name: /^Brand/ }).selectOption({ label: brand.name })
-  await page.getByLabel("Image", { exact: true }).setInputFiles({ name: "oak.png", mimeType: "image/png", buffer: tinyPng })
+  await page.getByLabel("Design ID").fill(product.designCode)
+  await page.getByLabel("Image 1", { exact: true }).setInputFiles({ name: "oak.png", mimeType: "image/png", buffer: tinyPng })
   await page.getByRole("button", { name: "Save changes" }).click()
 
   await expect(page.getByRole("alert")).toContainText(product.designCode)
@@ -134,7 +135,7 @@ test("ADM-CAT-005 Remove product takes it out of the client's catalogue", async 
   await page.getByRole("button", { name: "Remove product" }).click()
   await page.getByRole("button", { name: "Confirm removal" }).click()
 
-  await expect(page.getByText(`${product.name} removed.`)).toBeVisible()
+  await expect(page.getByText(`Product ${product.name} deleted.`)).toBeVisible()
   const found = await json<Paged<unknown>>(`/api/catalogue/clients/${client.id}/products?search=${encodeURIComponent(product.designCode)}`)
   expect(found.totalCount).toBe(0)
 })
@@ -144,7 +145,7 @@ test("ADM-CAT-006 Product categories: add one, then switch it off", async () => 
   await page.getByRole("button", { name: "Add category" }).click()
   await page.getByLabel("Category name").fill(categoryName)
   await page.getByRole("button", { name: "Save category" }).click()
-  await expect(page.getByText(`${categoryName} saved.`)).toBeVisible()
+  await expect(page.getByText(`Category ${categoryName} created.`)).toBeVisible()
 
   await page.getByRole("button", { name: `View details for ${categoryName}` }).click()
   await page.getByLabel("Active").uncheck()
@@ -171,14 +172,14 @@ test("ADM-CAT-007 Banners: an outside link is refused; a banner with an image is
 
   await page.getByLabel("Destination", { exact: true }).fill("#catalogue")
   await page.getByRole("button", { name: "Save banner" }).click()
-  await expect(page.getByText(`${bannerName} saved.`)).toBeVisible()
+  await expect(page.getByText(`Banner ${bannerName} created.`)).toBeVisible()
   const saved = await json<Paged<{ name: string; sequence: number; link: string; status: string }>>(`/api/catalogue/banners?search=${run}`)
   expect(saved.items[0]).toMatchObject({ name: bannerName, sequence: 9, link: "#catalogue", status: "Draft" })
   await loaded(page.getByRole("img", { name: `${bannerName} banner` }))
 
   await page.getByRole("button", { name: "Remove banner" }).click()
   await page.getByRole("button", { name: "Confirm removal" }).click()
-  await expect(page.getByText(`${bannerName} removed.`)).toBeVisible()
+  await expect(page.getByText(`Banner ${bannerName} deleted.`)).toBeVisible()
   expect((await json<Paged<unknown>>(`/api/catalogue/banners?search=${run}`)).totalCount).toBe(0)
 })
 

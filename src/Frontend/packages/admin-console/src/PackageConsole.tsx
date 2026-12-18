@@ -8,7 +8,7 @@ import "@dekovino/portal-kit/record-toolbar.css"
 import { useState, type FormEvent } from "react"
 import "./admin-console.css"
 import { can } from "./permissions"
-import { AccessRestricted, ConfirmRemove, InputError, ListPager, optional, text, useClearOnChange, useHashPlace, useRun, type IconType } from "./shared"
+import { AccessRestricted, ConfirmRemove, InputError, ListPager, optional, text, useClearOnChange, useHashPlace, useRun, type IconType, savedText, deletedText } from "./shared"
 import { InfoList, Pill, RecordRows, SplitDetail, SplitLayout, SplitList, SplitPlaceholder } from "./split"
 
 export const packagePrice = (item: Package) => item.price.toLocaleString("en-IN", { style: "currency", currency: item.currency, minimumFractionDigits: 0, maximumFractionDigits: 2 })
@@ -55,7 +55,7 @@ export function PackageConsole({ Icon }: { Icon: IconType }) {
         name: text(form, "name"), description: optional(text(form, "description")), price, validityDays: Number(days),
         isActive: previous ? form.get("isActive") === "on" : true,
       } })
-    }, result => `${result.name} saved.`)
+    }, result => savedText("Package", result.name, !!previous))
     if (saved.ok) { setEditing(null); place.go("", saved.value.id) }
   }
 
@@ -80,7 +80,7 @@ export function PackageConsole({ Icon }: { Icon: IconType }) {
         {current && <label className="feedback-check"><input type="checkbox" name="isActive" defaultChecked={current.isActive} /> Active (customers can buy it)</label>}
         <label className="full">Description<textarea name="description" maxLength={500} rows={2} defaultValue={current?.description ?? ""} /></label>
         <div className="full feedback-actions">
-          <button type="submit" className="catalogue-button" disabled={save.isPending}><Icon name="Save" size={18} />{save.isPending ? "Saving…" : "Save package"}</button>
+          <button type="submit" className="catalogue-button" disabled={save.isPending} aria-busy={save.isPending}><Icon name="Save" size={18} />{save.isPending ? "Saving…" : "Save package"}</button>
           <button type="button" onClick={() => { setEditing(null); setError("") }}>Cancel</button>
         </div>
       </form>
@@ -102,7 +102,7 @@ export function PackageConsole({ Icon }: { Icon: IconType }) {
               footer={canEdit ? <div className="action-stack">
                 <button type="button" className="catalogue-button" onClick={() => { setEditing(detail); setError("") }}><Icon name="Pencil" size={18} />Edit details</button>
                 {removing ? <ConfirmRemove name={detail.name} busy={remove.isPending} onCancel={() => setRemoving(false)}
-                  onConfirm={() => void run(() => remove.mutateAsync(detail.id), () => `${detail.name} removed.`).then(result => { if (result.ok) place.go() })} />
+                  onConfirm={() => void run(() => remove.mutateAsync(detail.id), () => deletedText("Package", detail.name)).then(result => { if (result.ok) place.go() })} />
                   : <button type="button" onClick={() => setRemoving(true)}>Remove record</button>}
               </div> : undefined}>
               <InfoList label="Package details" rows={[

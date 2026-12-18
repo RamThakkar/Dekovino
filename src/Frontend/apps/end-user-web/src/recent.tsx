@@ -48,7 +48,7 @@ export function RatingSheet({ onClose }: { onClose: () => void }) {
       </div>
       <div className="form-field"><label htmlFor="rating-comment">Tell us more (optional)</label><textarea id="rating-comment" name="comment" maxLength={900} /></div>
       <FormError message={error} />
-      <button type="submit" className="btn" disabled={send.isPending}>{send.isPending ? "Sending…" : "Send rating"}</button>
+      <button type="submit" className="btn" disabled={send.isPending} aria-busy={send.isPending}>{send.isPending ? "Sending…" : "Send rating"}</button>
     </form>
   </Sheet>
 }

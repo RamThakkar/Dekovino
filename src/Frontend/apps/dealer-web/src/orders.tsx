@@ -74,11 +74,11 @@ function OrderDetail({ id, stage }: { id: string; stage: DealerOrderStage }) {
         <div><label htmlFor="quantity">Available quantity</label><input id="quantity" name="quantity" type="number" min="1" max={order.quantity} step="1" defaultValue={order.quantity} required /><small>Maximum requested: {order.quantity} sheets</small></div>
         <div><label htmlFor="days">Expected delivery days</label><input id="days" name="days" type="number" min="1" max={MAX_DELIVERY_DAYS} step="1" required /><small>Enter 1–{MAX_DELIVERY_DAYS} days</small></div>
         {order.isQuotePending && <div><label htmlFor="total">Total price (₹)</label><input id="total" name="total" type="number" min="1" step="0.01" required /><small>No price is quoted yet</small></div>}
-        <button className="button primary" type="submit" disabled={busy}>Confirm availability<LocalIcon name="Check" size={17} /></button>
+        <button className="button primary" type="submit" disabled={busy} aria-busy={busy}>Confirm availability<LocalIcon name="Check" size={17} /></button>
       </form>}
       {order.status === "Confirmed" && <Boundary icon="WalletCards">Waiting for the customer to pay. Customer details are released after payment.</Boundary>}
       {canEdit && order.status === "PaymentDone" && <div className="action-row"><div><strong>Paid: ready to deliver</strong><p>Tell the customer it will be delivered today, or attach the signed challan once delivered.</p></div>
-        <button className="button quiet" disabled={busy} onClick={deliverToday}><LocalIcon name="Truck" size={17} />Order will be delivered today</button>
+        <button className="button quiet" disabled={busy} aria-busy={busy} onClick={deliverToday}><LocalIcon name="Truck" size={17} />Order will be delivered today</button>
         <label className="button primary">Attach signed challan<input type="file" accept="image/*,application/pdf" hidden disabled={busy} onChange={event => void attachChallan(event.target.files?.[0])} /></label></div>}
       {canEdit && order.status === "OutForDelivery" && <div className="action-row"><div><strong>On its way</strong><p>Attach the signed delivery challan to complete the order.</p></div>
         <label className="button primary">Attach signed challan<input type="file" accept="image/*,application/pdf" hidden disabled={busy} onChange={event => void attachChallan(event.target.files?.[0])} /></label></div>}

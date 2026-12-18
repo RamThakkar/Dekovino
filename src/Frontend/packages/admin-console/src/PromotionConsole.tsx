@@ -22,7 +22,7 @@ import "@dekovino/portal-kit/record-toolbar.css"
 import { useState, type FormEvent } from "react"
 import "./admin-console.css"
 import { can } from "./permissions"
-import { AccessRestricted, ConfirmRemove, Facts, formatDate, InputError, ListPager, optional, text, endDateMin, defaultEndDate, useClearOnChange, useHashPlace, useRun, type IconType } from "./shared"
+import { AccessRestricted, ConfirmRemove, Facts, formatDate, InputError, ListPager, optional, text, endDateMin, defaultEndDate, useClearOnChange, useHashPlace, useRun, type IconType, savedText, deletedText } from "./shared"
 
 export interface PromotionConsoleProps {
   kind: PromotionKind
@@ -76,7 +76,7 @@ export function PromotionConsole({ kind, Icon, area = "Admin", section }: Promot
   }
 
   async function submit(input: PromotionInput, previous: Promotion | null) {
-    const saved = await run(() => save.mutateAsync({ input, previous }), result => `${result.name} saved (${result.code}).`)
+    const saved = await run(() => save.mutateAsync({ input, previous }), result => `${savedText("Promotion", result.name, !!previous).slice(0, -1)} (${result.code}).`)
     if (saved.ok) { setEditing(null); place.go("", saved.value.id) }
   }
 
@@ -107,7 +107,7 @@ export function PromotionConsole({ kind, Icon, area = "Admin", section }: Promot
             <button type="button" onClick={() => setRemoving(true)}><Icon name="Trash2" size={18} />Remove {labels.one}</button>
           </div>}
           {canEdit && removing && <ConfirmRemove name={detail.name} busy={remove.isPending} onCancel={() => setRemoving(false)}
-            onConfirm={() => void run(() => remove.mutateAsync(detail.id), () => `${detail.name} removed.`).then(result => { if (result.ok) place.go() })} />}
+            onConfirm={() => void run(() => remove.mutateAsync(detail.id), () => deletedText("Promotion", detail.name)).then(result => { if (result.ok) place.go() })} />}
         </article>}</QueryState>
       : <>
           <section className="record-toolbar" aria-label={`${labels.title} filters`}>
@@ -203,7 +203,7 @@ function PromotionForm({ kind, Icon, editing, busy, onSubmit, onError, onCancel 
     </fieldset>
     <label className="full">Eligibility conditions<textarea name="condition" maxLength={500} rows={3} defaultValue={current?.condition ?? ""} /></label>
     <div className="full feedback-actions">
-      <button type="submit" className="catalogue-button" disabled={busy}><Icon name="Save" size={18} />{busy ? "Saving…" : "Save changes"}</button>
+      <button type="submit" className="catalogue-button" disabled={busy} aria-busy={busy}><Icon name="Save" size={18} />{busy ? "Saving…" : "Save changes"}</button>
       <button type="button" onClick={onCancel}>Cancel</button>
     </div>
   </form>

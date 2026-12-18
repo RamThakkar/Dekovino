@@ -123,7 +123,7 @@ export function SetupTab({ canTest }: { canTest: boolean }) {
     {canTest && <div className="system-test">
       <h3>Send a test email</h3>
       <p>Sends one email to the admin contact address through the normal path (queue, worker, mail account). Then look at the Messages tab to see whether it was sent.</p>
-      <button type="button" className="catalogue-button" disabled={test.isPending}
+      <button type="button" className="catalogue-button" disabled={test.isPending} aria-busy={test.isPending}
         onClick={() => void run(() => test.mutateAsync(), result => result.message)}>{test.isPending ? "Sending…" : "Send test email"}</button>
     </div>}
   </section>

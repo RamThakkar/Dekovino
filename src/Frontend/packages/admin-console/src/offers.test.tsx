@@ -99,7 +99,7 @@ describe("Promo codes", () => {
     await user.type(screen.getByLabelText("Eligibility conditions"), "Orders over ₹10,000")
     await user.click(screen.getByRole("button", { name: "Save changes" }))
 
-    expect(await screen.findByText("Festive 500 saved (PRM-0002).")).toBeInTheDocument()
+    expect(await screen.findByText("Promotion Festive 500 created (PRM-0002).")).toBeInTheDocument()
     expect(location.hash).toBe(`#offers?record=${id(62)}`)
     expect(writes(calls)).toEqual([`POST /api/marketing/promo-codes ${JSON.stringify({
       clientId, name: "Festive 500", discountType: "Amount", discountValue: 500, validTill: "2099-12-31", condition: "Orders over ₹10,000",
@@ -151,11 +151,11 @@ describe("Promo codes", () => {
     await user.clear(screen.getByLabelText("Discount value"))
     await user.type(screen.getByLabelText("Discount value"), "15")
     await user.click(screen.getByRole("button", { name: "Save changes" }))
-    expect(await screen.findByText("Monsoon 10 saved (PRM-0001).")).toBeInTheDocument()
+    expect(await screen.findByText("Promotion Monsoon 10 updated (PRM-0001).")).toBeInTheDocument()
 
     await user.click(await screen.findByRole("button", { name: "Remove promo code" }))
     await user.click(screen.getByRole("button", { name: "Confirm removal" }))
-    expect(await screen.findByText("Monsoon 10 removed.")).toBeInTheDocument()
+    expect(await screen.findByText("Promotion Monsoon 10 deleted.")).toBeInTheDocument()
     expect(location.hash).toBe("#offers")
 
     const [update, removal] = writes(calls)
@@ -179,7 +179,7 @@ describe("Discounted ranges", () => {
 
     await user.selectOptions(screen.getByLabelText("Catalogue"), "Gloss 2027")
     await user.click(screen.getByRole("button", { name: "Save changes" }))
-    expect(await screen.findByText("Festive 500 saved (PRM-0002).")).toBeInTheDocument()
+    expect(await screen.findByText("Promotion Festive 500 created (PRM-0002).")).toBeInTheDocument()
     expect(writes(calls)[0]).toContain(`POST /api/marketing/discounted-ranges `)
     expect(writes(calls)[0]).toContain(`"catalogueId":"${pdf.id}"`)
   })
@@ -211,14 +211,14 @@ describe("Package prices", () => {
     await user.clear(screen.getByLabelText("Price in ₹"))
     await user.type(screen.getByLabelText("Price in ₹"), "1499")
     await user.click(screen.getByRole("button", { name: "Save package" }))
-    expect(await screen.findByText("Pro design saved.")).toBeInTheDocument()
+    expect(await screen.findByText("Package Pro design created.")).toBeInTheDocument()
 
     history.replaceState(null, "", `#packages?record=${basic.id}`)
     window.dispatchEvent(new HashChangeEvent("hashchange"))
     await user.click(await screen.findByRole("button", { name: "Edit details" }))
     await user.click(screen.getByLabelText(/^Active/))
     await user.click(screen.getByRole("button", { name: "Save package" }))
-    expect(await screen.findByText("Room visualization saved.")).toBeInTheDocument()
+    expect(await screen.findByText("Package Room visualization updated.")).toBeInTheDocument()
 
     expect(writes(calls)).toEqual([
       `POST /api/billing/packages ${JSON.stringify({ name: "Pro design", description: null, price: 1499, validityDays: 30, isActive: true })}`,

@@ -9,7 +9,7 @@ import "@dekovino/portal-kit/record-toolbar.css"
 import { useState, type FormEvent } from "react"
 import "./admin-console.css"
 import { can } from "./permissions"
-import { AccessRestricted, ConfirmRemove, formatDate, InputError, ListPager, optional, text, today, endDateMin, defaultEndDate, useClearOnChange, useHashPlace, useRun, type IconType } from "./shared"
+import { AccessRestricted, ConfirmRemove, formatDate, InputError, ListPager, optional, text, today, endDateMin, defaultEndDate, useClearOnChange, useHashPlace, useRun, type IconType, savedText, deletedText } from "./shared"
 
 export interface BannerConsoleProps {
   Icon: IconType
@@ -58,7 +58,7 @@ export function BannerConsole({ Icon, area = "Admin" }: BannerConsoleProps) {
   }
 
   async function submit(fields: BannerFields, image: File | null, previous: Banner | null) {
-    const saved = await run(() => save.mutateAsync({ fields, image, previous }), result => `${result.name} saved.`)
+    const saved = await run(() => save.mutateAsync({ fields, image, previous }), result => savedText("Banner", result.name, !!previous))
     if (saved.ok) { setEditing(null); place.go("", saved.value.id) }
   }
 
@@ -89,7 +89,7 @@ export function BannerConsole({ Icon, area = "Admin" }: BannerConsoleProps) {
               <button type="button" onClick={() => setRemoving(true)}><Icon name="Trash2" size={18} />Remove banner</button>
             </div>}
             {canEdit && removing && <ConfirmRemove name={detail.name} busy={remove.isPending} onCancel={() => setRemoving(false)}
-              onConfirm={() => void run(() => remove.mutateAsync(detail.id), () => `${detail.name} removed.`).then(result => { if (result.ok) place.go() })} />}
+              onConfirm={() => void run(() => remove.mutateAsync(detail.id), () => deletedText("Banner", detail.name)).then(result => { if (result.ok) place.go() })} />}
           </div>
         </article> : <p>This banner no longer exists.</p>}</QueryState>
       : <>
@@ -154,7 +154,7 @@ function BannerForm({ Icon, editing, busy, onSubmit, onError, onCancel }: {
     <label>Destination<input name="link" maxLength={300} placeholder="#catalogue" defaultValue={current?.link ?? ""} /></label>
     <label>Button label<input name="actionLabel" maxLength={50} placeholder="Explore" defaultValue={current?.actionLabel ?? ""} /></label>
     <div className="full feedback-actions">
-      <button type="submit" className="catalogue-button" disabled={busy}><Icon name="Save" size={18} />{busy ? "Saving…" : "Save banner"}</button>
+      <button type="submit" className="catalogue-button" disabled={busy} aria-busy={busy}><Icon name="Save" size={18} />{busy ? "Saving…" : "Save banner"}</button>
       <button type="button" onClick={onCancel}>Cancel</button>
     </div>
   </form>

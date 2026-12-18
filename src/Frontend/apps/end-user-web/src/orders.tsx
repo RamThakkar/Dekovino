@@ -76,7 +76,7 @@ function CartRow({ line }: { line: CartLine }) {
       <p className="tiny">{line.brandName} · {line.designCode}<br />{line.isAvailable ? "Price on request" : "No longer available: remove it to continue"}</p>
       {line.finishes.length > 1 && <label className="cart-finish"><span className="sr-only">Finish for {line.name}</span><select value={line.finish ?? ""} disabled={busy} onChange={event => set(line.quantity, event.target.value)}>{line.finishes.map(item => <option key={item}>{item}</option>)}</select></label>}
       {line.finishes.length === 1 && <p className="tiny">{line.finish ?? line.finishes[0]}</p>}
-      <button type="button" className="text-link cart-remove" disabled={busy} onClick={() => set(0)}>Remove</button>
+      <button type="button" className="text-link cart-remove" disabled={busy} aria-busy={busy} onClick={() => set(0)}>Remove</button>
     </div>
     <Stepper label={line.name} value={line.quantity} min={1} busy={busy} onChange={value => set(value)} />
   </div>
@@ -179,7 +179,7 @@ export function Checkout() {
       <label className="choice-row" style={{ marginBottom: 20 }}><input type="checkbox" name="terms" /><span>I accept the <a className="text-link" href="#help">terms and conditions</a></span></label>
       <p className="tiny muted">{cart.data.designCount === 1 ? "Your design becomes one order." : `Your ${cart.data.designCount} designs become ${cart.data.designCount} orders.`} The dealer confirms quantity, price and delivery days before you pay.</p>
       <FormError message={error} />
-      <button className="btn" type="submit" disabled={place.isPending}>{place.isPending ? "Placing…" : "Place order request"} <Icon name="ArrowRight" /></button>
+      <button className="btn" type="submit" disabled={place.isPending} aria-busy={place.isPending}>{place.isPending ? "Placing…" : "Place order request"} <Icon name="ArrowRight" /></button>
     </form>
   </section>
 }

@@ -77,7 +77,7 @@ export function OrderConsole({ Icon, area = "Admin" }: { Icon: IconType; area?: 
                 () => `The quote for ${detail.summary.code} is saved.`)
             }}>
               <label>Quoted total (₹)<input name="total" inputMode="decimal" defaultValue={detail.summary.total ?? ""} /></label>
-              <button type="submit" className="catalogue-button" disabled={quote.isPending}>Save quote</button>
+              <button type="submit" className="catalogue-button" disabled={quote.isPending} aria-busy={quote.isPending}>Save quote</button>
             </form>
             <form className="split-action" noValidate onSubmit={event => {
               event.preventDefault()
@@ -92,7 +92,7 @@ export function OrderConsole({ Icon, area = "Admin" }: { Icon: IconType; area?: 
                 {statuses.filter(value => statuses.indexOf(value) > statuses.indexOf(detail.summary.status)).map(value => <option key={value} value={value}>{stepLabel[value]}</option>)}
               </SelectControl></label>
               <label>Note (optional)<input name="note" maxLength={500} /></label>
-              <button type="submit" className="catalogue-button" disabled={move.isPending}>Update status</button>
+              <button type="submit" className="catalogue-button" disabled={move.isPending} aria-busy={move.isPending}>Update status</button>
             </form>
           </>}
           {canLog && <div className="action-stack" role="group" aria-label="Follow-ups">
@@ -101,7 +101,7 @@ export function OrderConsole({ Icon, area = "Admin" }: { Icon: IconType; area?: 
               ...(detail.summary.route === "Dealer" ? [["dealer-follow-up", "Log dealer follow-up", "Dealer", "PhoneCall", `follow-up requested for ${detail.summary.dealer?.name ?? "the dealer"}`] as const] : []),
               ["customer-follow-up", "Log customer follow-up", "Customer", "MessageCircle", "customer follow-up requested"],
             ] as const).map(([kind, label, recipient, icon, note], index) =>
-              <button key={kind} type="button" className={index === 0 ? "catalogue-button" : undefined} disabled={log.isPending}
+              <button key={kind} type="button" className={index === 0 ? "catalogue-button" : undefined} disabled={log.isPending} aria-busy={log.isPending}
                 onClick={() => void run(() => log.mutateAsync({
                   kind, subject: `${detail.summary.code} ${detail.summary.productName}`,
                   recipientName: recipient === "Client" ? detail.summary.client.name ?? null : recipient === "Dealer" ? detail.summary.dealer?.name ?? null : detail.summary.customerName ?? null,

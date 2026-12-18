@@ -163,3 +163,20 @@
 @media (prefers-reduced-motion: reduce) {
   .dk-activity, .dk-activity-spinner, .dk-activity-bar[data-indeterminate] span { animation: none; }
 }
+
+/* A button whose request is running shows a small spinner before its label (aria-busy="true"). */
+button[aria-busy="true"]::before {
+  content: "";
+  display: inline-block;
+  width: 0.95em;
+  height: 0.95em;
+  margin-right: 0.5em;
+  vertical-align: -0.12em;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: dk-activity-spin 0.7s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  button[aria-busy="true"]::before { animation: none; }
+}

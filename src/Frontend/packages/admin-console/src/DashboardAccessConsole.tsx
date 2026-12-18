@@ -3,7 +3,7 @@ import { QueryState, useApi, useListPage, useSession } from "@dekovino/app-shell
 import { SelectControl } from "@dekovino/portal-kit/SelectControl"
 import { useState, type FormEvent } from "react"
 import { can } from "./permissions"
-import { AccessRestricted, ConfirmRemove, formatDate, Heading, InputError, ListPager, text, endDateMin, defaultEndDate, useClearOnChange, useHashPlace, useRun, type IconType } from "./shared"
+import { AccessRestricted, ConfirmRemove, formatDate, Heading, InputError, ListPager, text, endDateMin, defaultEndDate, useClearOnChange, useHashPlace, useRun, type IconType, savedText } from "./shared"
 import { InfoList, Pill, RecordRows, SplitDetail, SplitLayout, SplitList, SplitPlaceholder } from "./split"
 
 /**
@@ -46,7 +46,7 @@ export function DashboardAccessConsole({ Icon }: { Icon: IconType }) {
       if (!current && !text(form, "userId")) throw new InputError("Choose the client and the user.")
       if (!text(form, "dashboard") || !text(form, "validTill")) throw new InputError("Choose the dashboard and the access end date.")
       return save.mutateAsync({ form, previous: current })
-    }, result => `${result.user?.name ?? "The user"} can see ${result.dashboard.label} until ${formatDate(result.validTill)}.`)
+    }, result => `${savedText("Dashboard access for", result.user?.name ?? "the user", !!current).slice(0, -1)}: ${result.dashboard.label} until ${formatDate(result.validTill)}.`)
     if (saved.ok) { setEditing(null); place.go("", saved.value.id) }
   }
 
@@ -67,7 +67,7 @@ export function DashboardAccessConsole({ Icon }: { Icon: IconType }) {
         <label>Dashboard<SelectControl Icon={Icon} name="dashboard" required defaultValue={current?.dashboard.key ?? ""}><option value="">Choose a dashboard</option>{dashboards.data?.map(item => <option key={item.key} value={item.key}>{item.label}</option>)}</SelectControl></label>
         <label>Access end date<input name="validTill" type="date" min={endDateMin(current?.validTill)} required defaultValue={current?.validTill ?? defaultEndDate()} /></label>
         <div className="full feedback-actions">
-          <button type="submit" className="catalogue-button" disabled={save.isPending}><Icon name="Save" size={18} />{save.isPending ? "Saving…" : "Save access"}</button>
+          <button type="submit" className="catalogue-button" disabled={save.isPending} aria-busy={save.isPending}><Icon name="Save" size={18} />{save.isPending ? "Saving…" : "Save access"}</button>
           <button type="button" onClick={() => { setEditing(null); setError("") }}>Cancel</button>
         </div>
       </form>
@@ -90,7 +90,7 @@ export function DashboardAccessConsole({ Icon }: { Icon: IconType }) {
               footer={canEdit ? <div className="action-stack">
                 <button type="button" className="catalogue-button" onClick={() => { setEditing(detail); setError("") }}><Icon name="Pencil" size={18} />Edit or renew</button>
                 {removing ? <ConfirmRemove name={`${detail.user?.name ?? "this user"}'s ${detail.dashboard.label} access`} busy={remove.isPending} onCancel={() => setRemoving(false)}
-                  onConfirm={() => void run(() => remove.mutateAsync(detail.id), () => "The access is removed.").then(result => { if (result.ok) place.go() })} />
+                  onConfirm={() => void run(() => remove.mutateAsync(detail.id), () => "Dashboard access deleted.").then(result => { if (result.ok) place.go() })} />
                   : <button type="button" onClick={() => setRemoving(true)}><Icon name="Trash2" size={18} />Remove access</button>}
               </div> : undefined}>
               <InfoList label="Dashboard access details" rows={[
