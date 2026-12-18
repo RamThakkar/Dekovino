@@ -1,5 +1,6 @@
 import { SCENE_IMAGE_PURPOSE, useScene, useSceneMutation, useScenes, useSceneVocabulary, type RoomScene } from "@dekovino/api-client"
 import { FILE_RULES, QueryState, fileProblem, formError, useApi, useListPage, useNotify, useSession, useTransient, useClearOnChange } from "@dekovino/app-shell"
+import { FileUpload } from "@dekovino/portal-kit/FileUpload"
 import { LocalIcon } from "@dekovino/portal-kit/LocalIcon"
 import { Pagination } from "@dekovino/portal-kit/Pagination"
 import { useEffect, useId, useState, type FormEvent } from "react"
@@ -44,7 +45,7 @@ function SceneDetailsForm({ scene, onDone, onCancel }: { scene?: RoomScene; onDo
     <label>Room name<input name="name" required maxLength={100} defaultValue={scene?.name ?? ""} placeholder="Kitchen 01" /></label>
     <label>Room type<input name="roomType" required maxLength={50} list={listId} defaultValue={scene?.roomType ?? ""} placeholder="Kitchen, Bedroom…" /></label>
     <datalist id={listId}>{roomTypes.map(type => <option key={type} value={type} />)}</datalist>
-    <label>{scene ? "Replace photo (optional)" : "Room photo"}<input name="photo" type="file" accept="image/jpeg,image/png,image/webp" aria-describedby={`${listId}-photo`} onChange={event => setPhoto(event.target.files?.[0] ?? null)} /></label>
+    <label>{scene ? "Replace photo (optional)" : "Room photo"}<FileUpload Icon={LocalIcon} name="photo" aria-label="Room photo" accept="image/jpeg,image/png,image/webp" aria-describedby={`${listId}-photo`} placeholder={scene ? "Keep the current photo" : "Attach the room photo"} onChange={event => setPhoto(event.target.files?.[0] ?? null)} /></label>
     <small id={`${listId}-photo`}>JPG, PNG or WebP, up to 12 MB. A straight, well-lit photo works best.</small>
     {error && <p className="feedback feedback-error" role="alert">{error}</p>}
     <div className="scene-form-actions">
