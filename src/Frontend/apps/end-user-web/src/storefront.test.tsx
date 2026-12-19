@@ -309,6 +309,21 @@ describe("Customer storefront", () => {
     expect(screen.queryByText("Full sheet")).not.toBeInTheDocument()
   })
 
+  it("takes a sign-in code of 6 digits only", async () => {
+    backend()
+    const { user } = open(`#product/${product.id}`)
+    await user.click(await screen.findByRole("button", { name: /Add to cart/ }))
+    const sheet = await screen.findByRole("dialog", { name: "Register or sign in" })
+    await user.type(within(sheet).getByLabelText("Mobile number"), "98200 11001")
+    await user.click(within(sheet).getByRole("button", { name: /^Send code/ }))
+    const code = await screen.findByLabelText("Code")
+    expect(code).toHaveAttribute("maxlength", "6")
+    expect(code).toHaveAttribute("data-digits", "otp")
+    await user.type(code, "12345")
+    await user.click(screen.getByRole("button", { name: /^Continue/ }))
+    expect(await screen.findByRole("alert")).toHaveTextContent("Enter the 6-digit code from the message.")
+  })
+
   it("asks a guest to sign in with a mobile code, then adds the design to the cart", async () => {
     const calls = backend()
     const { user } = open(`#product/${product.id}`)

@@ -53,7 +53,8 @@ public sealed class VerifyCodeRequestValidator : AbstractValidator<VerifyCodeReq
     public VerifyCodeRequestValidator()
     {
         RuleFor(x => x.Mobile).NotEmpty().MaximumLength(Customer.MobileMaxLength).Must(PhoneNumber.IsValid).WithMessage("Enter a valid mobile number.");
-        RuleFor(x => x.Code).NotEmpty().MaximumLength(10).Matches("^[0-9]+$").WithMessage("Enter the code from the message.");
+        // Digits only, 4 to 8 of them (the configured code length is 6; Customers:Otp:Length allows 4-8).
+        RuleFor(x => x.Code).NotEmpty().Matches("^[0-9]{4,8}$").WithMessage("Enter the code from the message.");
     }
 }
 

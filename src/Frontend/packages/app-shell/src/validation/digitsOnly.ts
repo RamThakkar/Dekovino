@@ -1,12 +1,12 @@
 /**
  * Keeps number fields to digits while the person types or pastes. An input marked
  * `data-digits="mobile"` keeps 10 digits (a pasted +91 / 91 / 0 prefix is dropped);
- * `data-digits="pincode"` keeps 6 digits; `data-digits="pincodes"` keeps digits, commas and spaces.
+ * `data-digits="pincode"` keeps 6 digits; `data-digits="otp"` keeps the 6 digits of a sign-in code; `data-digits="pincodes"` keeps digits, commas and spaces.
  */
 export function cleanDigits(kind: string, raw: string): string {
   if (kind === "pincodes") return raw.replace(/[^\d,\s]/g, "")
   const digits = raw.replace(/\D/g, "")
-  if (kind === "pincode") return digits.slice(0, 6)
+  if (kind === "pincode" || kind === "otp") return digits.slice(0, 6)
   let local = digits
   if (/^\s*\+/.test(raw) && local.startsWith("91") && local.length > 10) local = local.slice(2)
   else if (local.length >= 12 && local.startsWith("91")) local = local.slice(2)
