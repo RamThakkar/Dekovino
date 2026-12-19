@@ -183,7 +183,7 @@ function SignInSheet({ pin, onPin, onClose, onSignedIn }: { pin: string; onPin: 
   function verify(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const code = String(new FormData(event.currentTarget).get("code") ?? "").trim()
-    if (!/^\d{4,10}$/.test(code)) { setError("Enter the code from the message."); return }
+    if (!/^\d{6}$/.test(code)) { setError("Enter the 6-digit code from the message."); return }
     void run(async () => {
       let tokens: CustomerSignIn
       try {
@@ -247,7 +247,7 @@ function SignInSheet({ pin, onPin, onClose, onSignedIn }: { pin: string; onPin: 
     </form>}
     {step === "code" && <form className="form auth-form" noValidate onSubmit={verify}>
       <p className="auth-intro">We sent a code to <strong>{sentTo}</strong>. Enter it to {tab === "signin" ? "sign in" : "finish registering"}.</p>
-      <div className="form-field"><label htmlFor="auth-code">Code</label><input id="auth-code" name="code" inputMode="numeric" autoComplete="one-time-code" maxLength={10} /></div>
+      <div className="form-field"><label htmlFor="auth-code">Code</label><input id="auth-code" name="code" data-digits="otp" inputMode="numeric" pattern="[0-9]*" autoComplete="one-time-code" maxLength={6} /></div>
       <FormError message={error} />
       <button className="btn auth-submit" type="submit" disabled={busy} aria-busy={busy}>{busy ? "Checking…" : "Continue"} <Icon name="ArrowRight" /></button>
       <button className="btn-outline auth-guest" type="button" disabled={busy} aria-busy={busy} onClick={() => { setStep("form"); setError("") }}>Change the number or send a new code</button>

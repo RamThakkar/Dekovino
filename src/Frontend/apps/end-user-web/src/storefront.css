@@ -53,7 +53,15 @@ body:not(#refresh-skin) .privacy-row button.btn-danger-outline:hover { backgroun
 .select-control > .local-icon.ui-icon { pointer-events: none; }
 .studio-empty > .local-icon { color: var(--brand-primary); }
 @media (max-width: 1100px) and (min-width: 761px) { .studio-room-thumbnails button > .local-icon { display: none; } }
-.filters .chip.chip-labelled { width: auto; min-width: 0; padding: 0 14px; gap: 6px; white-space: nowrap; }
+/* Filter-bar chips stay on one line and keep their size. customer.css squares any chip that holds an icon
+   (.chip:has(>.ui-icon)), which cut "On offer" to "On off"; this wins over it (and over refresh.css). */
+body:not(#refresh-skin) .filters .chip { flex: 0 0 auto; white-space: nowrap; }
+body:not(#refresh-skin) .filters .chip.chip-labelled { width: auto; min-width: 0; height: auto; min-height: 44px; padding: 0 14px; gap: 6px; }
+/* The bar wraps onto a second line instead of scrolling sideways, and a very long catalogue name no longer
+   stretches its select (staging had a 490px one): selects stay between 150 and 210px. */
+body:not(#refresh-skin) .filters-inner { flex-wrap: wrap; overflow: visible; }
+body:not(#refresh-skin) .filters-inner > .select-control { flex: 0 1 auto; min-width: 150px; max-width: 210px; }
+body:not(#refresh-skin) .filters-inner > .select-control > select { width: 100%; padding-inline-end: 36px; text-overflow: ellipsis; }
 
 /* Rules kept from the earlier copy of the design files: our icons render inside span.local-icon, and the
    account menu / visualizer markup is React's, so these were added next to the approved stylesheets. */
