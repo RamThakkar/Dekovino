@@ -227,15 +227,15 @@ function ChangePasswordForm({ onSaved, extraActions }: { onSaved?: () => void; e
     <form className="dk-session-form" onSubmit={(event) => void submit(event)} noValidate>
       <label>
         Current password
-        <PasswordField label="current password" name="current" autoComplete="current-password" onChange={() => setError(undefined)} />
+        <PasswordField label="password" name="current" autoComplete="current-password" onChange={() => setError(undefined)} />
       </label>
       <label>
         New password
-        <PasswordField label="new password" name="next" autoComplete="new-password" onChange={() => setError(undefined)} />
+        <PasswordField label="password" name="next" autoComplete="new-password" onChange={() => setError(undefined)} />
       </label>
       <label>
         Confirm the new password
-        <PasswordField label="confirm password" name="confirm" autoComplete="new-password" onChange={() => setError(undefined)} />
+        <PasswordField label="password" name="confirm" autoComplete="new-password" onChange={() => setError(undefined)} />
       </label>
       <ErrorText error={error} />
       <button type="submit" disabled={busy} aria-busy={busy}>
