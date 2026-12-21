@@ -49,7 +49,7 @@ public sealed class CustomerEnquiryRequestValidator : AbstractValidator<Customer
     public CustomerEnquiryRequestValidator()
     {
         RuleFor(x => x.ProductId).NotEmpty();
-        RuleFor(x => x.Question).NotEmpty().MinimumLength(10).MaximumLength(Enquiry.TextMaxLength);
+        RuleFor(x => x.Question).NotEmpty().MinimumLength(10).MaximumLength(Enquiry.CustomerQuestionMaxLength);
         RuleFor(x => x.ContactConsent).Equal(true).WithMessage("Agree to be contacted about this enquiry.");
     }
 }

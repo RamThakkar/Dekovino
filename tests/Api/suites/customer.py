@@ -550,6 +550,12 @@ def _(t):
                                                            "question": "Is this available in 1 mm?", "contactConsent": False}), 400)
 
 
+@S.case("An enquiry question is at most 2000 characters", kind=VALIDATION, priority=P2, needs=("store_products", "customer_user_id"), expected="400")
+def _(t):
+    t.status(t.post("/api/customer/enquiries", "customer", {"productId": t.ctx.store_products["BRV-1001"]["id"],
+                                                           "question": "a" * 2001, "contactConsent": True}), 400)
+
+
 @S.case("Raise an enquiry about a design", priority=P1, needs=("store_products", "customer_user_id"),
         expected="200 AwaitingClient, prefilled with the customer's name and the design code; the company sees it")
 def _(t):

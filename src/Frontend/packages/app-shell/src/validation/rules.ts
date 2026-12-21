@@ -48,7 +48,7 @@ export function isGstin(value: string): boolean {
 /** The sign-in password policy (IdentityPolicy in the API's settings). */
 export const PASSWORD_MIN_LENGTH = 12
 export const PASSWORD_MAX_LENGTH = 128
-export const PASSWORD_RULE = `Use ${PASSWORD_MIN_LENGTH} or more characters with an upper-case letter, a lower-case letter, a number and a symbol.`
+export const PASSWORD_RULE = `Use ${PASSWORD_MIN_LENGTH} to ${PASSWORD_MAX_LENGTH} characters with an upper-case letter, a lower-case letter, a number and a symbol.`
 
 /** The reason a new password is refused, or null when it meets the policy. */
 export function passwordProblem(value: string): string | null {

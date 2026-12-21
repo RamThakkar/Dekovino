@@ -176,7 +176,7 @@ describe("Client management", () => {
     await user.clear(screen.getByLabelText("Enquiry contact number"))
     await user.type(screen.getByLabelText("Enquiry contact number"), "9876543210")
     await save()
-    expect(screen.getByRole("alert")).toHaveTextContent("Use 12 or more characters")
+    expect(screen.getByRole("alert")).toHaveTextContent("Use 12 to 128 characters")
     expect(calls).toEqual([])
   })
 

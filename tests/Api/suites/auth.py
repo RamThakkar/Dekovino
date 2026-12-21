@@ -107,6 +107,13 @@ def _(t):
                     {"currentPassword": t.config["samplePassword"], "newPassword": "short"}), 400)
 
 
+@S.case("A new password over 128 characters is rejected", kind=VALIDATION, priority=P2, needs=("dealer_first",),
+        expected="400: the longest password is 128 characters")
+def _(t):
+    t.status(t.post("/api/auth/change-password", "dealer_temp",
+                    {"currentPassword": t.config["samplePassword"], "newPassword": "Aa1!" + "x" * 125}), 400)
+
+
 @S.case("Dealer changes the password and gets full tokens", priority=P1, needs=("dealer_first",),
         expected="200 with passwordChangeRequired = false")
 def _(t):

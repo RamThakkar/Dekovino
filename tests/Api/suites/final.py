@@ -83,12 +83,14 @@ def _(t):
 
 
 @S.case("An account locks after repeated wrong passwords", kind=SECURITY, priority=P1, needs=("employee_body",),
-        expected="After 5 wrong passwords the right password is refused (401) during the lockout")
+        expected="Wrong passwords 1-4 get 401; the 5th locks the account (423, auth.locked_out, says to try again in 15 minutes) and the right password is refused the same way")
 def _(t):
     email = t.ctx.employee_body["email"]
-    for _ in range(5):
+    for _ in range(4):
         t.status(t.post("/api/auth/login", body={"email": email, "password": "Wrong!Password123"}), 401)
-    t.status(t.post("/api/auth/login", body={"email": email, "password": t.config["newPassword"]}), 401)
+    locked = t.status(t.post("/api/auth/login", body={"email": email, "password": "Wrong!Password123"}), 423)
+    t.check(locked.field("errorCode") == "auth.locked_out" and "15 minutes" in (locked.field("detail") or ""), "the lock is explained", locked.json)
+    t.status(t.post("/api/auth/login", body={"email": email, "password": t.config["newPassword"]}), 423)
 
 
 @S.case("Sign-in is rate limited per address", kind=SECURITY, priority=P1,

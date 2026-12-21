@@ -8,7 +8,7 @@ import { ModuleTitle } from "@dekovino/portal-kit/ModuleTitle"
 import { useEffect, useRef, useState, type ReactNode } from "react"
 import { LocalIcon } from "@dekovino/portal-kit/LocalIcon"
 import { useUnreadNotifications } from "@dekovino/api-client"
-import { ErrorPage, useNoticeToasts, useApi, useSession, useTheme, useUnknownPage, useTransient } from "@dekovino/app-shell"
+import { ChangePasswordDialog, ErrorPage, useNoticeToasts, useApi, useSession, useTheme, useUnknownPage, useTransient } from "@dekovino/app-shell"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { modules, primaryNavigation, type ModuleId } from "./navigation"
@@ -36,6 +36,7 @@ function App() {
     return currentModule()
   })
   const [mobileNav, setMobileNav] = useState(false)
+  const [changingPassword, setChangingPassword] = useState(false)
   const [sidebarCollapsed, setSidebarCollapsed] = useState(() => localStorage.getItem("dk-admin-sidebar-collapsed") === "true")
   const [subnavOpen, setSubnavOpen] = useState(false)
   const [message, setMessage] = useTransient("", 6000)
@@ -95,7 +96,7 @@ function App() {
     <div className="main-column">
       <header className="topbar">
         <div className="topbar-left"><Button variant="ghost" size="icon" className="mobile-menu" aria-label={mobileNav ? "Close category menu" : "Open category menu"} onClick={() => setMobileNav(!mobileNav)}><LocalIcon name={mobileNav ? "X" : "Menu"} size={20} /></Button><div><small>DEKOVINO / ADMIN</small><strong>{module.group === "Workspace" || module.group === "Notifications" || module.group === module.label ? module.label : `${module.group} / ${module.label}`}</strong></div></div>
-        <div className="topbar-actions"><Button variant="ghost" size="icon" className="notification-trigger" aria-label={`Notifications, ${unread} unread`} aria-current={section === "notifications" ? "page" : undefined} onClick={() => go("notifications")}><LocalIcon name="Bell" size={19} />{unread > 0 && <span className="notification-count">{unread}</span>}</Button><Button variant="ghost" size="icon" aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`} onClick={() => setTheme(theme === "dark" ? "light" : "dark")}><LocalIcon name={theme === "dark" ? "Sun" : "Moon"} size={19} /></Button><AccountMenu name={user?.fullName || user?.email || "Signed in"} role={user?.roles.join(", ") || "Admin"} Icon={LocalIcon} note={null} onSignOut={() => void signOut()} /></div>
+        <div className="topbar-actions"><Button variant="ghost" size="icon" className="notification-trigger" aria-label={`Notifications, ${unread} unread`} aria-current={section === "notifications" ? "page" : undefined} onClick={() => go("notifications")}><LocalIcon name="Bell" size={19} />{unread > 0 && <span className="notification-count">{unread}</span>}</Button><Button variant="ghost" size="icon" aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`} onClick={() => setTheme(theme === "dark" ? "light" : "dark")}><LocalIcon name={theme === "dark" ? "Sun" : "Moon"} size={19} /></Button><AccountMenu onChangePassword={() => setChangingPassword(true)} name={user?.fullName || user?.email || "Signed in"} role={user?.roles.join(", ") || "Admin"} Icon={LocalIcon} note={null} onSignOut={() => void signOut()} />{changingPassword && <ChangePasswordDialog onClose={() => setChangingPassword(false)} />}</div>
       </header>
       <main id="main" className="main-content" tabIndex={-1}>
         {message && <div className="feedback" role="status"><LocalIcon name="CircleCheck" size={18} /><span>{message}</span><Button variant="ghost" size="icon-sm" aria-label="Dismiss message" onClick={() => setMessage("")}><LocalIcon name="X" size={16} /></Button></div>}

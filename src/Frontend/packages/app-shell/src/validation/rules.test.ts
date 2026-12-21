@@ -44,7 +44,9 @@ describe("input rules (mirror the API's validators)", () => {
 
   it("refuses passwords that miss the policy", () => {
     expect(passwordProblem("Sample-Pass-2026!")).toBeNull()
-    expect(passwordProblem("short")).toMatch(/12 or more/)
+    expect(passwordProblem("short")).toMatch(/12 to 128/)
+    expect(passwordProblem("Aa1!" + "x".repeat(124))).toBeNull() // 128 characters
+    expect(passwordProblem("Aa1!" + "x".repeat(125))).toMatch(/12 to 128/) // 129
     expect(passwordProblem("sample-pass-2026!")).not.toBeNull()
     expect(passwordProblem("Sample-Pass-twenty")).not.toBeNull()
     expect(passwordProblem("SamplePass2026")).not.toBeNull()

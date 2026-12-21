@@ -17,5 +17,6 @@ public static class AccessErrors
     public const string NotAClientUser = "access.not_a_client_user";
     public const string GrantNotFound = "access.dashboard_grant_not_found";
     public const string GrantExists = "access.dashboard_grant_exists";
+    public const string SignInLockedOut = "auth.locked_out";
     public const string ValidTillInPast = "access.valid_till_in_past";
 }

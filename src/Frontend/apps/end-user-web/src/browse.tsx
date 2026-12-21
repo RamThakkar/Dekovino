@@ -370,15 +370,19 @@ export function Designs({ place }: { place: Place }) {
 }
 
 /** "Ask about this product": the question goes to the brand's team, and the answer comes to the customer's enquiries. */
+const ENQUIRY_MAX = 2000
+
 export function EnquirySheet({ product, onClose }: { product: StoreProduct; onClose: () => void }) {
   const api = useApi()
+  const [draft, setDraft] = useState("")
+  const [trimmed, setTrimmed] = useState(false)
   const notify = useNotify()
   const [error, setError] = useTransient("", 10000)
   const [busy, setBusy] = useState(false)
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const form = new FormData(event.currentTarget)
-    const question = String(form.get("question") ?? "").trim()
+    const question = String(form.get("question") ?? "").trim().slice(0, ENQUIRY_MAX)
     if (question.length < 10) { setError("Write your question in at least 10 characters."); return }
     if (form.get("consent") !== "on") { setError("Agree to be contacted so the team can answer you."); return }
     setBusy(true); setError("")
@@ -394,7 +398,8 @@ export function EnquirySheet({ product, onClose }: { product: StoreProduct; onCl
   return <Sheet title={`Enquire about ${product.name}`} onClose={onClose}>
     <div className="pdp-enquiry-product"><img src={product.thumbnailUrl} alt="" /><span><strong>{product.name}</strong><small>{product.brand.name} · {product.designCode}</small></span></div>
     <form className="form pdp-enquiry-form" noValidate onSubmit={event => void submit(event)}>
-      <div className="form-field"><label htmlFor="enquiry-question">Your question</label><textarea id="enquiry-question" name="question" maxLength={4000} placeholder="Ask about sizes, finishes, stock or anything else." /></div>
+      <div className="form-field"><label htmlFor="enquiry-question">Your question</label><textarea id="enquiry-question" name="question" value={draft} onChange={event => { const value = event.target.value; setTrimmed(value.length > ENQUIRY_MAX); setDraft(value.slice(0, ENQUIRY_MAX)) }} aria-describedby="enquiry-count" placeholder="Ask about sizes, finishes, stock or anything else." />
+        <small id="enquiry-count" className={trimmed ? "field-hint is-limit" : "field-hint"} aria-live="polite">{trimmed ? `Trimmed to the ${ENQUIRY_MAX}-character limit. ` : ""}{draft.length} / {ENQUIRY_MAX}</small></div>
       <label className="choice-row"><input type="checkbox" name="consent" /><span>I agree to be contacted about this enquiry.</span></label>
       <FormError message={error} />
       <button className="btn" type="submit" disabled={busy} aria-busy={busy}>{busy ? "Sending…" : "Send enquiry"} <Icon name="ArrowRight" /></button>

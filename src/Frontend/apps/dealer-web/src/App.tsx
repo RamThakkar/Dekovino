@@ -1,4 +1,4 @@
-import { ErrorPage, useApi, useSession, useTheme, useUnknownPage } from "@dekovino/app-shell"
+import { ChangePasswordDialog, ErrorPage, useApi, useSession, useTheme, useUnknownPage } from "@dekovino/app-shell"
 import { useDealerProfile } from "@dekovino/api-client"
 import { AccountMenu } from "@dekovino/portal-kit/AccountMenu"
 import { appLinks } from "@dekovino/portal-kit/app-links"
@@ -17,6 +17,7 @@ export default function App() {
   const unknownPage = useUnknownPage(id => sections.some(item => item.id === id))
   const [selected, setSelected] = useState<string | null>(recordFromHash)
   const [mobileNav, setMobileNav] = useState(false)
+  const [changingPassword, setChangingPassword] = useState(false)
   const profile = useDealerProfile(api.dealer)
 
   useEffect(() => {
@@ -37,7 +38,7 @@ export default function App() {
     {mobileNav && <button className="backdrop" aria-label="Close navigation" onClick={() => setMobileNav(false)} />}
     <div className="main-column">
       <header className="topbar"><div className="topbar-title"><button className="icon-button menu-button" aria-label="Open navigation" onClick={() => setMobileNav(true)}><LocalIcon name="Menu" size={20} /></button><div><small>DEKOVINO / DEALER</small><strong>{sections.find(item => item.id === section)?.label}</strong></div></div>
-        <div className="topbar-actions"><button className="icon-button" aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`} onClick={() => setTheme(theme === "dark" ? "light" : "dark")}><LocalIcon name={theme === "dark" ? "Sun" : "Moon"} size={19} /></button><AccountMenu name={user?.fullName || dealer} role={dealer} Icon={LocalIcon} note={null} onResetPassword={() => go("access")} onSignOut={() => void signOut()} /></div></header>
+        <div className="topbar-actions"><button className="icon-button" aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`} onClick={() => setTheme(theme === "dark" ? "light" : "dark")}><LocalIcon name={theme === "dark" ? "Sun" : "Moon"} size={19} /></button><AccountMenu onChangePassword={() => setChangingPassword(true)} name={user?.fullName || dealer} role={dealer} Icon={LocalIcon} note={null} onResetPassword={() => go("access")} onSignOut={() => void signOut()} />{changingPassword && <ChangePasswordDialog onClose={() => setChangingPassword(false)} />}</div></header>
       <main id="main" tabIndex={-1}>
         <p className="temporary-note" role="note">Temporary web version of the Dealer app, for testing the dealer flow. The mobile app comes in phase II.</p>
         {unknownPage && <ErrorPage code={404} home="#overview" primary={{ label: "Back to Overview", href: "#overview" }} secondary={{ label: "Go to the Storefront", href: appLinks.customer }} />}

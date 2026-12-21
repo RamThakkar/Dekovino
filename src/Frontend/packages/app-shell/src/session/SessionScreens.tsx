@@ -1,9 +1,11 @@
-import { useState, type ComponentType, type FormEvent, type InputHTMLAttributes, type ReactNode } from 'react';
+import { useEffect, useState, type ComponentType, type FormEvent, type InputHTMLAttributes, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { ApiError } from '@dekovino/api-client';
 import { describeError, fieldError, type ErrorDescription } from '../errors/describeError';
 import { ErrorPage } from '../errors/ErrorPage';
+import { useNotify } from '../notifications/Notifications';
 import { useTransient } from '../notifications/useTransient';
-import { passwordProblem } from '../validation/rules';
+import { PASSWORD_RULE, passwordProblem } from '../validation/rules';
 import { useSession } from './SessionProvider';
 
 export interface SessionScreenOptions {
@@ -70,6 +72,9 @@ function ErrorText({ error }: { error: ErrorDescription | undefined }): ReactNod
 
 function signInError(error: unknown, identifier: 'email' | 'mobile' = 'email'): ErrorDescription {
   // The API answers 401 for every failed sign-in, so nobody can probe which accounts exist.
+  if (error instanceof ApiError && error.errorCode === 'auth.locked_out') {
+    return { message: error.message };
+  }
   if (error instanceof ApiError && error.status === 401) {
     return { message: `The ${identifier === 'mobile' ? 'mobile number' : 'email'} or password is incorrect.` };
   }
@@ -177,8 +182,12 @@ export function SignInPage({ options }: { options: SessionScreenOptions }): Reac
   );
 }
 
-export function ChangePasswordPage({ options }: { options: SessionScreenOptions }): ReactNode {
-  const { changePassword, signOut } = useSession();
+/**
+ * The three password boxes and the Save button, shared by the first-sign-in screen and the account menu's
+ * "Change password". Nothing cuts a long password short: one over the limit is refused with the rules.
+ */
+function ChangePasswordForm({ onSaved, extraActions }: { onSaved?: () => void; extraActions?: ReactNode }): ReactNode {
+  const { changePassword } = useSession();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useTransient<ErrorDescription | undefined>(undefined, 10000);
 
@@ -205,6 +214,8 @@ export function ChangePasswordPage({ options }: { options: SessionScreenOptions 
     setError(undefined);
     try {
       await changePassword(current, next);
+      setBusy(false);
+      onSaved?.();
     } catch (caught) {
       const field = fieldError(caught, 'currentPassword') ?? fieldError(caught, 'newPassword');
       setError(field ? { message: field } : describeError(caught));
@@ -213,30 +224,73 @@ export function ChangePasswordPage({ options }: { options: SessionScreenOptions 
   }
 
   return (
+    <form className="dk-session-form" onSubmit={(event) => void submit(event)} noValidate>
+      <label>
+        Current password
+        <PasswordField label="password" name="current" autoComplete="current-password" onChange={() => setError(undefined)} />
+      </label>
+      <label>
+        New password
+        <PasswordField label="password" name="next" autoComplete="new-password" onChange={() => setError(undefined)} />
+      </label>
+      <label>
+        Confirm the new password
+        <PasswordField label="password" name="confirm" autoComplete="new-password" onChange={() => setError(undefined)} />
+      </label>
+      <ErrorText error={error} />
+      <button type="submit" disabled={busy} aria-busy={busy}>
+        {busy ? 'Saving…' : 'Save password'}
+      </button>
+      {extraActions}
+    </form>
+  );
+}
+
+export function ChangePasswordPage({ options }: { options: SessionScreenOptions }): ReactNode {
+  const { signOut } = useSession();
+  return (
     <Card options={options} heading="Set a new password">
       <p className="dk-session-text">Your password was set by someone else. Choose your own to continue.</p>
-      <form className="dk-session-form" onSubmit={(event) => void submit(event)} noValidate>
-        <label>
-          Current password
-          <PasswordField label="password" name="current" autoComplete="current-password" maxLength={128} onChange={() => setError(undefined)} />
-        </label>
-        <label>
-          New password
-          <PasswordField label="password" name="next" autoComplete="new-password" maxLength={128} onChange={() => setError(undefined)} />
-        </label>
-        <label>
-          Confirm the new password
-          <PasswordField label="password" name="confirm" autoComplete="new-password" maxLength={128} onChange={() => setError(undefined)} />
-        </label>
-        <ErrorText error={error} />
-        <button type="submit" disabled={busy} aria-busy={busy}>
-          {busy ? 'Saving…' : 'Save password'}
-        </button>
-        <button type="button" className="dk-session-secondary" onClick={() => void signOut()}>
-          Sign out
-        </button>
-      </form>
+      <ChangePasswordForm
+        extraActions={
+          <button type="button" className="dk-session-secondary" onClick={() => void signOut()}>
+            Sign out
+          </button>
+        }
+      />
     </Card>
+  );
+}
+
+/** "Change password" from the account menu: a window over the page; closes when saved or cancelled (Escape too). */
+export function ChangePasswordDialog({ onClose }: { onClose: () => void }): ReactNode {
+  const notify = useNotify();
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent): void => {
+      if (event.key === 'Escape') onClose();
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [onClose]);
+  return createPortal(
+    <div className="dk-dialog-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+      <section className="dk-dialog" role="dialog" aria-modal="true" aria-labelledby="dk-change-password-title">
+        <h2 id="dk-change-password-title">Change password</h2>
+        <p className="dk-session-text">{PASSWORD_RULE} Other devices will be signed out.</p>
+        <ChangePasswordForm
+          onSaved={() => {
+            notify.success('Password changed.');
+            onClose();
+          }}
+          extraActions={
+            <button type="button" className="dk-session-secondary" onClick={onClose}>
+              Cancel
+            </button>
+          }
+        />
+      </section>
+    </div>,
+    document.body,
   );
 }
 

@@ -20,6 +20,8 @@ public sealed class Enquiry : AuditableAggregate, ITenantOwned
     public const int CodeMaxLength = 32;
     public const int SubjectMaxLength = 200;
     public const int TextMaxLength = 4000;
+    /// <summary>What a customer may type in an enquiry (answers and the stored column keep the larger limit).</summary>
+    public const int CustomerQuestionMaxLength = 2000;
     public const int NameMaxLength = 200;
 
     private Enquiry()
