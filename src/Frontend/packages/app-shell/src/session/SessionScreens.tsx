@@ -5,7 +5,8 @@ import { describeError, fieldError, type ErrorDescription } from '../errors/desc
 import { ErrorPage } from '../errors/ErrorPage';
 import { useNotify } from '../notifications/Notifications';
 import { useTransient } from '../notifications/useTransient';
-import { PASSWORD_RULE, passwordProblem } from '../validation/rules';
+import { PASSWORD_RULE, isEmail, passwordProblem } from '../validation/rules';
+import { useApi } from '../api/ApiProvider';
 import { useSession } from './SessionProvider';
 
 export interface SessionScreenOptions {
@@ -134,7 +135,7 @@ export function useSignIn(identifier: 'email' | 'mobile' = 'email'): {
   };
 }
 
-export function SignInPage({ options }: { options: SessionScreenOptions }): ReactNode {
+function SignInForm({ options, onForgot }: { options: SessionScreenOptions; onForgot?: (() => void) | undefined }): ReactNode {
   const byMobile = options.identifier === 'mobile';
   const { submit: signIn, busy, error, clearError } = useSignIn(byMobile ? 'mobile' : 'email');
   const [email, setEmail] = useState('');
@@ -173,6 +174,11 @@ export function SignInPage({ options }: { options: SessionScreenOptions }): Reac
             onChange={(e) => { setPassword(e.target.value); clearError(e); setMissing(false); }}
           />
         </label>
+        {onForgot && (
+          <button type="button" className="dk-session-link" onClick={onForgot}>
+            Forgot password?
+          </button>
+        )}
         <ErrorText error={error ?? (missing ? { message: byMobile ? 'Enter your mobile number and password.' : 'Enter your email and password.' } : undefined)} />
         <button type="submit" disabled={busy} aria-busy={busy}>
           {busy ? 'Signing in…' : 'Sign in'}
@@ -243,6 +249,187 @@ function ChangePasswordForm({ onSaved, extraActions }: { onSaved?: () => void; e
       </button>
       {extraActions}
     </form>
+  );
+}
+
+/** The reset link's email and token, read from the address (#reset-password?email=...&token=...), or null. */
+function resetLink(): { email: string; token: string } | null {
+  const hash = window.location.hash;
+  if (!hash.startsWith('#reset-password')) {
+    return null;
+  }
+  const params = new URLSearchParams(hash.slice(hash.indexOf('?') + 1));
+  const email = params.get('email');
+  const token = params.get('token');
+  return email && token ? { email, token } : null;
+}
+
+function leaveResetLink(): void {
+  window.history.replaceState(null, '', window.location.pathname + window.location.search);
+}
+
+type SignedOutView = 'signin' | 'forgot' | 'sent' | 'reset' | 'expired' | 'done';
+
+/**
+ * The signed-out screens of the shared sign-in: sign in (with "Forgot password?"), ask for a reset email, the page the
+ * emailed link opens, and its outcomes.
+ */
+export function SignInPage({ options }: { options: SessionScreenOptions }): ReactNode {
+  const link = resetLink();
+  const [view, setView] = useState<SignedOutView>(link ? 'reset' : 'signin');
+  const [email, setEmail] = useState('');
+  const toSignIn = (): void => {
+    leaveResetLink();
+    setView('signin');
+  };
+  if (view === 'forgot' || view === 'sent') {
+    return <ForgotPassword options={options} sent={view === 'sent'} email={email} setEmail={setEmail} onSent={() => setView('sent')} onBack={toSignIn} />;
+  }
+  if (view === 'reset' && link) {
+    return <ResetPassword options={options} link={link} onDone={() => setView('done')} onExpired={() => { setEmail(link.email); leaveResetLink(); setView('expired'); }} />;
+  }
+  if (view === 'done') {
+    return (
+      <Card options={options} heading="Password changed">
+        <p className="dk-session-text">Your password has been changed. For safety, you were signed out on every device. Sign in with your new password.</p>
+        <form className="dk-session-form" onSubmit={(event) => { event.preventDefault(); toSignIn(); }}>
+          <button type="submit">Go to sign in</button>
+        </form>
+      </Card>
+    );
+  }
+  if (view === 'expired') {
+    return (
+      <Card options={options} heading="This link has expired">
+        <p className="dk-session-text">Reset links work once and last 30 minutes. Request a new one to continue.</p>
+        <form className="dk-session-form" onSubmit={(event) => { event.preventDefault(); setView('forgot'); }}>
+          <button type="submit">Send a new link</button>
+          <button type="button" className="dk-session-secondary" onClick={toSignIn}>
+            Back to sign in
+          </button>
+        </form>
+      </Card>
+    );
+  }
+  return <SignInForm options={options} onForgot={options.identifier === 'mobile' ? undefined : () => setView('forgot')} />;
+}
+
+function ForgotPassword({ options, sent, email, setEmail, onSent, onBack }: {
+  options: SessionScreenOptions; sent: boolean; email: string; setEmail: (value: string) => void; onSent: () => void; onBack: () => void;
+}): ReactNode {
+  const api = useApi();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useTransient<ErrorDescription | undefined>(undefined, 10000);
+  async function submit(event: FormEvent<HTMLFormElement>): Promise<void> {
+    event.preventDefault();
+    const value = email.trim();
+    if (!isEmail(value)) {
+      setError({ message: 'Enter a valid email address, like name@company.com.' });
+      return;
+    }
+    setBusy(true);
+    setError(undefined);
+    try {
+      await api.auth.forgotPassword(value, window.location.origin + window.location.pathname);
+      onSent();
+    } catch (caught) {
+      setError(describeError(caught));
+    }
+    setBusy(false);
+  }
+  if (sent) {
+    return (
+      <Card options={options} heading="Check your email">
+        <p className="dk-session-text">
+          If an account exists for <strong>{email.trim()}</strong>, we have sent a link to reset the password. The link works once and expires in 30 minutes.
+        </p>
+        <p className="dk-session-text">Nothing arrived? Check your spam folder, or ask the platform owner.</p>
+        <form className="dk-session-form" onSubmit={(event) => { event.preventDefault(); onBack(); }}>
+          <button type="submit" className="dk-session-secondary">
+            Back to sign in
+          </button>
+        </form>
+      </Card>
+    );
+  }
+  return (
+    <Card options={options} heading="Forgot your password?">
+      <p className="dk-session-text">Enter the email you sign in with. We will email you a link to choose a new password.</p>
+      <form className="dk-session-form" onSubmit={(event) => void submit(event)} noValidate>
+        <label>
+          Email
+          <input type="email" name="email" autoComplete="username" maxLength={256} value={email} onChange={(e) => { setEmail(e.target.value); setError(undefined); }} />
+        </label>
+        <ErrorText error={error} />
+        <button type="submit" disabled={busy} aria-busy={busy}>
+          {busy ? 'Sending…' : 'Send reset link'}
+        </button>
+        <button type="button" className="dk-session-secondary" onClick={onBack}>
+          Back to sign in
+        </button>
+      </form>
+    </Card>
+  );
+}
+
+function ResetPassword({ options, link, onDone, onExpired }: {
+  options: SessionScreenOptions; link: { email: string; token: string }; onDone: () => void; onExpired: () => void;
+}): ReactNode {
+  const api = useApi();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useTransient<ErrorDescription | undefined>(undefined, 10000);
+  async function submit(event: FormEvent<HTMLFormElement>): Promise<void> {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    const next = String(form.get('next') ?? '');
+    const confirm = String(form.get('confirm') ?? '');
+    if (!next || !confirm) {
+      setError({ message: 'Fill in both password boxes.' });
+      return;
+    }
+    if (next !== confirm) {
+      setError({ message: 'The new passwords do not match.' });
+      return;
+    }
+    const weak = passwordProblem(next);
+    if (weak) {
+      setError({ message: weak });
+      return;
+    }
+    setBusy(true);
+    setError(undefined);
+    try {
+      await api.auth.resetPassword(link.email, link.token, next);
+      leaveResetLink();
+      onDone();
+    } catch (caught) {
+      if (caught instanceof ApiError && caught.errorCode === 'auth.reset_link_invalid') {
+        onExpired();
+        return;
+      }
+      const field = fieldError(caught, 'newPassword');
+      setError(field ? { message: field } : describeError(caught));
+      setBusy(false);
+    }
+  }
+  return (
+    <Card options={options} heading="Choose a new password">
+      <p className="dk-session-text">{PASSWORD_RULE}</p>
+      <form className="dk-session-form" onSubmit={(event) => void submit(event)} noValidate>
+        <label>
+          New password
+          <PasswordField label="password" name="next" autoComplete="new-password" onChange={() => setError(undefined)} />
+        </label>
+        <label>
+          Confirm the new password
+          <PasswordField label="password" name="confirm" autoComplete="new-password" onChange={() => setError(undefined)} />
+        </label>
+        <ErrorText error={error} />
+        <button type="submit" disabled={busy} aria-busy={busy}>
+          {busy ? 'Saving…' : 'Save password'}
+        </button>
+      </form>
+    </Card>
   );
 }
 

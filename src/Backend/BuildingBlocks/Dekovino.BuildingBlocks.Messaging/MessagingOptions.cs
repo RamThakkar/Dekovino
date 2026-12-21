@@ -31,6 +31,12 @@ public static class MessagingProviders
 
     /// <summary>SMS through Gupshup Enterprise (India, DLT templates).</summary>
     public const string Gupshup = "Gupshup";
+
+    /// <summary>
+    /// Email written to text files in a folder instead of being sent, for local runs and automated tests (so a
+    /// reset link can be read without a mailbox). Refused at start-up unless <c>Messaging:Email:File:Allow</c> is true.
+    /// </summary>
+    public const string File = "File";
 }
 
 /// <summary>Messaging settings, bound from <c>Messaging</c>. Secrets (tokens) come from the secret store, never from files.</summary>
@@ -88,6 +94,19 @@ public sealed class EmailOptions
 
     /// <summary>The <c>Smtp</c> provider's server and sign-in.</summary>
     public SmtpOptions Smtp { get; set; } = new();
+
+    /// <summary>The <c>File</c> provider (development and tests only).</summary>
+    public FileEmailOptions File { get; set; } = new();
+}
+
+/// <summary>Settings of the <c>File</c> email provider. Never switch it on in a live environment.</summary>
+public sealed class FileEmailOptions
+{
+    /// <summary>Must be true for the <c>File</c> provider to start; a guard against switching it on by accident.</summary>
+    public bool Allow { get; set; }
+
+    /// <summary>Where each email is written, one text file per message.</summary>
+    public string Folder { get; set; } = "artifacts/outbox";
 }
 
 /// <summary>SMTP settings. Gmail: host smtp.gmail.com, port 587, the account and a Google app password.</summary>

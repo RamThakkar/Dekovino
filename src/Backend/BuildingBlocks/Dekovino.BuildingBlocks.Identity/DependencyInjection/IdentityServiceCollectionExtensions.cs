@@ -60,6 +60,9 @@ public static class IdentityServiceCollectionExtensions
             .AddEntityFrameworkStores<PlatformIdentityDbContext>()
             .AddDefaultTokenProviders();
 
+        // The password-reset link expires after PasswordResetMinutes.
+        services.Configure<DataProtectionTokenProviderOptions>(o => o.TokenLifespan = TimeSpan.FromMinutes(policy.PasswordResetMinutes));
+
         services.AddScoped<IPermissionResolver, PermissionResolver>();
         services.AddScoped<ITokenService, TokenService>();
         services.AddScoped<IdentitySeeder>();

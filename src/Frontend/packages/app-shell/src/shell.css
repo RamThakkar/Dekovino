@@ -85,6 +85,8 @@
   display: flex; align-items: center; justify-content: center; background: transparent; color: inherit; border: 0; border-radius: 6px;
 }
 .dk-password input::-ms-reveal, .dk-password input::-ms-clear { display: none; }
+.dk-session-form .dk-session-link { justify-self: end; margin-top: -6px; height: auto; padding: 0; border: 0; background: none; color: var(--primary, #1a6b4a); font-size: 0.875rem; font-weight: 600; cursor: pointer; }
+.dk-session-form .dk-session-link:hover { text-decoration: underline; }
 .dk-session-form .dk-session-secondary { border: 1px solid var(--border, #d9dcd6); background: transparent; color: inherit; }
 .dk-session-error {
   padding: 10px 12px;

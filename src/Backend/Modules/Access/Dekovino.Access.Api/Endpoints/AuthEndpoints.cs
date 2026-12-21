@@ -7,6 +7,8 @@ using Dekovino.BuildingBlocks.Api.DependencyInjection;
 using Dekovino.BuildingBlocks.Api.Routing;
 using Dekovino.BuildingBlocks.Api.Validation;
 using Dekovino.BuildingBlocks.Identity.Entities;
+using Dekovino.BuildingBlocks.Messaging;
+using Dekovino.BuildingBlocks.Abstractions.Messaging;
 using Dekovino.BuildingBlocks.Identity.Options;
 using Dekovino.BuildingBlocks.Identity.Services;
 using Dekovino.BuildingBlocks.Security.Permissions;
@@ -15,6 +17,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
@@ -50,6 +53,15 @@ public static class AuthEndpoints
             .WithValidation<ChangePasswordRequest>()
             .WithName("ChangePassword")
             .WithSummary("Replace your password (required on first sign-in when PasswordChangeRequired); returns new tokens.");
+
+        group.MapPost("/forgot-password", ForgotPasswordAsync).AllowAnonymous()
+            .RequireRateLimiting(RateLimitPolicies.Auth)
+            .WithValidation<ForgotPasswordRequest>().WithName("ForgotPassword")
+            .WithSummary("Email a link to choose a new password. Always answers 204, whether or not the email has an account.");
+        group.MapPost("/reset-password", ResetPasswordAsync).AllowAnonymous()
+            .RequireRateLimiting(RateLimitPolicies.Auth)
+            .WithValidation<ResetPasswordRequest>().ProducesProblem(StatusCodes.Status400BadRequest).WithName("ResetPassword")
+            .WithSummary("Choose a new password with the token from the emailed link; ends every session and clears a lockout.");
 
         return app;
     }
@@ -124,6 +136,103 @@ public static class AuthEndpoints
         detail: $"Too many failed sign-in attempts. Try again in {minutes} minutes.",
         statusCode: StatusCodes.Status423Locked,
         extensions: new Dictionary<string, object?> { ["errorCode"] = AccessErrors.SignInLockedOut });
+
+    /// <summary>
+    /// Sends the reset email when the email has an active account and the app address is an allowed origin; the answer is
+    /// always the same 204, so nobody can learn which emails have accounts (or probe origins).
+    /// </summary>
+    private static async Task<NoContent> ForgotPasswordAsync(
+        ForgotPasswordRequest request,
+        UserManager<ApplicationUser> userManager,
+        IMessageQueue queue,
+        IBusinessCalendar calendar,
+        IConfiguration configuration,
+        IOptions<IdentityPolicyOptions> policy,
+        ILoggerFactory loggerFactory,
+        CancellationToken cancellationToken)
+    {
+        var logger = loggerFactory.CreateLogger(SecurityEvents.Category);
+        var appUrl = AllowedAppUrl(request.AppUrl, configuration);
+        if (appUrl is null)
+        {
+            logger.LogWarning("Password reset requested from an app address that is not an allowed origin; no email sent.");
+            return TypedResults.NoContent();
+        }
+
+        var user = await userManager.FindByEmailAsync(request.Email.Trim());
+        if (user is null || !user.IsActive || !user.CanSignIn(calendar.Today))
+        {
+            return TypedResults.NoContent();
+        }
+
+        var token = await userManager.GeneratePasswordResetTokenAsync(user);
+        var link = $"{appUrl}#reset-password?email={Uri.EscapeDataString(user.Email ?? request.Email)}&token={Uri.EscapeDataString(token)}";
+        var minutes = policy.Value.PasswordResetMinutes;
+        // The message queue sends in the background and keeps nothing: the link is never stored.
+        var queued = queue.TryEnqueue(new OutgoingMessage(
+            MessageChannel.Email, user.Email ?? request.Email, PasswordResetEmail.Subject, PasswordResetEmail.Body(link, minutes), $"pwreset-{user.Id:N}"));
+        if (!queued)
+        {
+            logger.LogWarning("Password reset email could not be queued (the message queue is full).");
+        }
+
+        return TypedResults.NoContent();
+    }
+
+    private static async Task<Results<NoContent, ProblemHttpResult, ValidationProblem>> ResetPasswordAsync(
+        ResetPasswordRequest request,
+        UserManager<ApplicationUser> userManager,
+        ITokenService tokenService,
+        ILoggerFactory loggerFactory,
+        CancellationToken cancellationToken)
+    {
+        var invalid = TypedResults.Problem(
+            detail: "This reset link is not valid or has expired. Ask for a new one.",
+            statusCode: StatusCodes.Status400BadRequest,
+            extensions: new Dictionary<string, object?> { ["errorCode"] = AccessErrors.ResetLinkInvalid });
+        var user = await userManager.FindByEmailAsync(request.Email.Trim());
+        if (user is null || !user.IsActive)
+        {
+            return invalid;
+        }
+
+        var result = await userManager.ResetPasswordAsync(user, request.Token, request.NewPassword);
+        if (!result.Succeeded)
+        {
+            if (result.Errors.Any(e => e.Code == "InvalidToken"))
+            {
+                return invalid;
+            }
+
+            return TypedResults.ValidationProblem(new Dictionary<string, string[]>
+            {
+                [nameof(request.NewPassword)] = result.Errors.Select(e => e.Description).ToArray(),
+            });
+        }
+
+        // Proving the mailbox is enough to lift a lockout; every session (also on other devices) ends.
+        var wasRequired = user.MustChangePassword;
+        user.MustChangePassword = false;
+        await userManager.UpdateAsync(user);
+        await userManager.SetLockoutEndDateAsync(user, null);
+        await userManager.ResetAccessFailedCountAsync(user);
+        await tokenService.RevokeAllAsync(user.Id, cancellationToken);
+        SecurityEvents.PasswordChanged(loggerFactory.CreateLogger(SecurityEvents.Category), user.Id, wasRequired);
+        return TypedResults.NoContent();
+    }
+
+    /// <summary>The app address without any query or fragment, when its origin is one of Api:AllowedOrigins; otherwise null.</summary>
+    private static string? AllowedAppUrl(string appUrl, IConfiguration configuration)
+    {
+        if (!Uri.TryCreate(appUrl, UriKind.Absolute, out var uri) || (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))
+        {
+            return null;
+        }
+
+        var origins = configuration.GetSection("Api:AllowedOrigins").Get<string[]>() ?? [];
+        var origin = uri.GetLeftPart(UriPartial.Authority);
+        return origins.Any(o => string.Equals(o.TrimEnd('/'), origin, StringComparison.OrdinalIgnoreCase)) ? uri.GetLeftPart(UriPartial.Path) : null;
+    }
 
     private static async Task<Results<Ok<AuthResponse>, UnauthorizedHttpResult>> RefreshAsync(
         RefreshRequest request,

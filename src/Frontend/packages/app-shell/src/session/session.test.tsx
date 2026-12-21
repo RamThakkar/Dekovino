@@ -322,3 +322,85 @@ describe('change password from the account menu', () => {
     expect(onClose).toHaveBeenCalled();
   });
 });
+
+describe('forgot and reset password', () => {
+  const strong = (length: number) => 'Aa1!' + 'x'.repeat(length - 4);
+
+  it('asks for the email, sends it with the app address and says "check your email" for any address', async () => {
+    backend();
+    let sent: { email: string; appUrl: string } | undefined;
+    server.use(http.post(`${api}/api/auth/forgot-password`, async ({ request }) => { sent = (await request.json()) as typeof sent; return new HttpResponse(null, { status: 204 }); }));
+    const { user } = renderInApp(<Workspace />, { signIn });
+
+    await user.click(screen.getByRole('button', { name: 'Forgot password?' }));
+    await user.type(screen.getByLabelText('Email'), 'nobody@example.com');
+    await user.click(screen.getByRole('button', { name: 'Send reset link' }));
+
+    expect(await screen.findByRole('heading', { name: 'Check your email' })).toBeInTheDocument();
+    expect(screen.getByText(/If an account exists for/)).toHaveTextContent('nobody@example.com');
+    expect(sent?.email).toBe('nobody@example.com');
+    expect(sent?.appUrl).toBe(window.location.origin + window.location.pathname);
+  });
+
+  it('refuses an email that is not an email without calling the server', async () => {
+    backend();
+    const { user } = renderInApp(<Workspace />, { signIn });
+    await user.click(screen.getByRole('button', { name: 'Forgot password?' }));
+    await user.type(screen.getByLabelText('Email'), 'not-an-email');
+    await user.click(screen.getByRole('button', { name: 'Send reset link' }));
+    expect(screen.getByRole('alert')).toHaveTextContent('Enter a valid email address');
+  });
+
+  describe('the emailed link', () => {
+    function openLink() {
+      window.history.replaceState(null, '', '/#reset-password?email=admin%40dekovino.com&token=abc%2Bdef%2F123');
+    }
+    async function fill(user: ReturnType<typeof renderInApp>['user'], next: string, confirm = next) {
+      await user.click(await screen.findByLabelText('New password'));
+      fireEvent.change(screen.getByLabelText('New password'), { target: { value: next } });
+      fireEvent.change(screen.getByLabelText('Confirm the new password'), { target: { value: confirm } });
+      await user.click(screen.getByRole('button', { name: 'Save password' }));
+    }
+
+    it('sets the new password with the link\'s email and token (128 characters ok), then offers sign-in', async () => {
+      backend();
+      openLink();
+      let body: { email: string; token: string; newPassword: string } | undefined;
+      server.use(http.post(`${api}/api/auth/reset-password`, async ({ request }) => { body = (await request.json()) as typeof body; return new HttpResponse(null, { status: 204 }); }));
+      const { user } = renderInApp(<Workspace />, { signIn });
+
+      expect(await screen.findByRole('heading', { name: 'Choose a new password' })).toBeInTheDocument();
+      await fill(user, strong(128));
+
+      expect(await screen.findByRole('heading', { name: 'Password changed' })).toBeInTheDocument();
+      expect(body).toMatchObject({ email: 'admin@dekovino.com', token: 'abc+def/123' });
+      expect(body?.newPassword).toHaveLength(128);
+      expect(window.location.hash).toBe('');
+      await user.click(screen.getByRole('button', { name: 'Go to sign in' }));
+      expect(screen.getByRole('heading', { name: 'Sign in' })).toBeInTheDocument();
+    });
+
+    it('refuses 129 characters and a mismatch before calling the server', async () => {
+      backend();
+      openLink();
+      const { user } = renderInApp(<Workspace />, { signIn });
+      await fill(user, strong(129));
+      expect(screen.getByRole('alert')).toHaveTextContent('Use 12 to 128 characters');
+      await fill(user, strong(20), strong(21));
+      expect(screen.getByRole('alert')).toHaveTextContent('The new passwords do not match.');
+    });
+
+    it('says the link has expired when the server says so, and offers a new one', async () => {
+      backend();
+      openLink();
+      server.use(http.post(`${api}/api/auth/reset-password`, () =>
+        HttpResponse.json({ status: 400, title: 'Bad Request', detail: 'This reset link is not valid or has expired. Ask for a new one.', errorCode: 'auth.reset_link_invalid' },
+          { status: 400, headers: { 'Content-Type': 'application/problem+json' } })));
+      const { user } = renderInApp(<Workspace />, { signIn });
+      await fill(user, strong(20));
+      expect(await screen.findByRole('heading', { name: 'This link has expired' })).toBeInTheDocument();
+      await user.click(screen.getByRole('button', { name: 'Send a new link' }));
+      expect(screen.getByLabelText('Email')).toHaveValue('admin@dekovino.com');
+    });
+  });
+});

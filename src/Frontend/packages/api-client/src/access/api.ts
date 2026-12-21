@@ -31,6 +31,14 @@ export function createAuthApi(http: HttpClient) {
     async me(): Promise<CurrentUser> {
       return currentUserSchema.parse(await http.get<unknown>('/api/auth/me'));
     },
+    /** Emails a link to choose a new password. The answer is the same whether or not the email has an account. */
+    async forgotPassword(email: string, appUrl: string): Promise<void> {
+      await http.post<void>('/api/auth/forgot-password', { email, appUrl });
+    },
+    /** Sets a new password with the token from the emailed link; every session ends. */
+    async resetPassword(email: string, token: string, newPassword: string): Promise<void> {
+      await http.post<void>('/api/auth/reset-password', { email, token, newPassword });
+    },
     /** Returns a new token pair; the old session ends. */
     async changePassword(currentPassword: string, newPassword: string): Promise<AuthResponse> {
       const data = await http.post<unknown>('/api/auth/change-password', { currentPassword, newPassword });

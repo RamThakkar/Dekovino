@@ -20,6 +20,12 @@ public sealed record AuthResponse(
 /// <summary>Replace the current password (required on a dealer's first sign-in).</summary>
 public sealed record ChangePasswordRequest(string CurrentPassword, string NewPassword);
 
+/// <summary>Ask for a reset link by email. <see cref="AppUrl"/> is the address of the app the person is on; the link is sent only if its origin is an allowed one.</summary>
+public sealed record ForgotPasswordRequest(string Email, string AppUrl);
+
+/// <summary>Choose a new password with the token from the reset link.</summary>
+public sealed record ResetPasswordRequest(string Email, string Token, string NewPassword);
+
 public sealed record CurrentUserResponse(
     Guid Id,
     string? Email,

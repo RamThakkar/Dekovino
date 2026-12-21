@@ -39,6 +39,10 @@ public static class MessagingServiceCollectionExtensions
         {
             services.AddSingleton<SmtpEmailSender>();
             return sp => sp.GetRequiredService<SmtpEmailSender>();
+        }), (MessagingProviders.File, () =>
+        {
+            services.AddSingleton<FileEmailSender>();
+            return sp => sp.GetRequiredService<FileEmailSender>();
         }));
         Register(services, MessageChannel.Sms, options.Sms.Provider, (MessagingProviders.Sns, () =>
         {
@@ -128,6 +132,11 @@ internal sealed class MessagingOptionsValidator : IValidateOptions<MessagingOpti
         if (Is(options.Email.Provider, MessagingProviders.Ses) && string.IsNullOrWhiteSpace(options.Email.FromAddress))
         {
             failures.Add("Messaging:Email:FromAddress is required for the Ses provider.");
+        }
+
+        if (Is(options.Email.Provider, MessagingProviders.File) && (!options.Email.File.Allow || string.IsNullOrWhiteSpace(options.Email.File.Folder)))
+        {
+            failures.Add("Messaging:Email:Provider File is for development and tests only: set Messaging:Email:File:Allow to true and a Folder to use it.");
         }
 
         if (Is(options.Email.Provider, MessagingProviders.Smtp)
