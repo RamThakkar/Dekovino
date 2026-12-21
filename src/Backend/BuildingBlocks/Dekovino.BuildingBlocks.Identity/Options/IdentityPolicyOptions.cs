@@ -34,4 +34,8 @@ public sealed class IdentityPolicyOptions
 
     [Range(1, 1440)]
     public int LockoutMinutes { get; set; } = 15;
+
+    /// <summary>How long a "forgot password" link works (it also works only once).</summary>
+    [Range(5, 1440)]
+    public int PasswordResetMinutes { get; set; } = 30;
 }

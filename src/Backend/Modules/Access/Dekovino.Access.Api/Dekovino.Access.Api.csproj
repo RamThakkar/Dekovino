@@ -27,6 +27,7 @@
     <ProjectReference Include="..\..\..\BuildingBlocks\Dekovino.BuildingBlocks.Api\Dekovino.BuildingBlocks.Api.csproj" />
     <ProjectReference Include="..\..\..\BuildingBlocks\Dekovino.BuildingBlocks.Identity\Dekovino.BuildingBlocks.Identity.csproj" />
     <ProjectReference Include="..\..\..\BuildingBlocks\Dekovino.BuildingBlocks.Security\Dekovino.BuildingBlocks.Security.csproj" />
+    <ProjectReference Include="..\..\..\BuildingBlocks\Dekovino.BuildingBlocks.Messaging\Dekovino.BuildingBlocks.Messaging.csproj" />
     <ProjectReference Include="..\..\..\BuildingBlocks\Dekovino.BuildingBlocks.Contracts\Dekovino.BuildingBlocks.Contracts.csproj" />
   </ItemGroup>
 

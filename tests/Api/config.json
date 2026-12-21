@@ -11,6 +11,7 @@
   "samplePassword": "ChangeMe!Dev12345",
   "newPassword": "QaSuite!Pass2026",
   "customerOtpCode": "123456",
+  "outboxFolder": "",
   "fakeGatewaySecret": "dev-only-fake-gateway-secret",
   "businessUtcOffsetMinutes": 330,
   "allowedOrigin": "http://localhost:5173",
@@ -36,6 +37,8 @@
   "publicOperations": [
     "POST /api/auth/login",
     "POST /api/auth/refresh",
+    "POST /api/auth/forgot-password",
+    "POST /api/auth/reset-password",
     "POST /api/client-logs",
     "POST /api/payments/webhook",
     "POST /api/customer/auth/code",
