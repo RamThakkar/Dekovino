@@ -1,7 +1,7 @@
-import { describe, expect, it, http, HttpResponse, fireEvent, screen, setupMockServer, waitFor } from '@dekovino/testing';
+import { describe, expect, it, vi, http, HttpResponse, fireEvent, screen, setupMockServer, waitFor } from '@dekovino/testing';
 import { fixtures, renderInApp, testApiBaseUrl as api, testSessionKey } from '../testing';
 import { useSession } from './SessionProvider';
-import { useSignIn } from './SessionScreens';
+import { ChangePasswordDialog, useSignIn } from './SessionScreens';
 import type { SignInOptions } from './RequireSignIn';
 
 const signIn: SignInOptions = {
@@ -98,6 +98,25 @@ describe('sign-in gate', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('The email or password is incorrect.');
     expect(screen.getByRole('heading', { name: 'Sign in' })).toBeInTheDocument();
+  });
+
+  it('tells a locked-out person to wait instead of repeating "incorrect"', async () => {
+    backend();
+    server.use(
+      http.post(`${api}/api/auth/login`, () =>
+        HttpResponse.json(
+          { status: 423, title: 'Locked', detail: 'Too many failed sign-in attempts. Try again in 15 minutes.', errorCode: 'auth.locked_out' },
+          { status: 423, headers: { 'Content-Type': 'application/problem+json' } },
+        ),
+      ),
+    );
+    const { user } = renderInApp(<Workspace />, { signIn });
+
+    await user.type(screen.getByLabelText('Email'), 'admin@dekovino.local');
+    await user.type(screen.getByLabelText('Password'), 'Whatever!Pass123');
+    await user.click(screen.getByRole('button', { name: 'Sign in' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Too many failed sign-in attempts. Try again in 15 minutes.');
   });
 
   it('signs in, loads the user with the new token and keeps the session for this tab', async () => {
@@ -253,5 +272,53 @@ describe('sign-out', () => {
     renderInApp(<Workspace />, { signIn, accessToken: fixtures.tokens().accessToken });
 
     await waitFor(() => expect(screen.getByRole('heading', { name: 'Sign in' })).toBeInTheDocument());
+  });
+});
+
+describe('change password from the account menu', () => {
+  function dialogOver(onClose = () => undefined) {
+    backend();
+    return renderInApp(<ChangePasswordDialog onClose={onClose} />, { signIn, accessToken: fixtures.tokens().accessToken });
+  }
+  const strong = (length: number) => 'Aa1!' + 'x'.repeat(length - 4);
+
+  async function fill(user: ReturnType<typeof renderInApp>['user'], next: string) {
+    await user.type(await screen.findByLabelText('Current password'), 'Old!Pass12345');
+    fireEvent.change(screen.getByLabelText('New password'), { target: { value: next } });
+    fireEvent.change(screen.getByLabelText('Confirm the new password'), { target: { value: next } });
+    await user.click(screen.getByRole('button', { name: 'Save password' }));
+  }
+
+  it('accepts a 128-character password', async () => {
+    let sent = '';
+    const onClose = vi.fn();
+    backend();
+    server.use(
+      http.post(`${api}/api/auth/change-password`, async ({ request }) => {
+        sent = ((await request.json()) as { newPassword: string }).newPassword;
+        return HttpResponse.json(fixtures.tokens());
+      }),
+    );
+    const { user } = renderInApp(<ChangePasswordDialog onClose={onClose} />, { signIn, accessToken: fixtures.tokens().accessToken });
+    await fill(user, strong(128));
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(sent).toHaveLength(128);
+  });
+
+  it('refuses 129 characters with the rules, and sends nothing (no silent cut to 128)', async () => {
+    let called = false;
+    backend();
+    server.use(http.post(`${api}/api/auth/change-password`, () => { called = true; return HttpResponse.json(fixtures.tokens()); }));
+    const { user } = renderInApp(<ChangePasswordDialog onClose={() => undefined} />, { signIn, accessToken: fixtures.tokens().accessToken });
+    await fill(user, strong(129));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Use 12 to 128 characters');
+    expect(called).toBe(false);
+  });
+
+  it('closes on Cancel', async () => {
+    const onClose = vi.fn();
+    const { user } = dialogOver(onClose);
+    await user.click(await screen.findByRole('button', { name: 'Cancel' }));
+    expect(onClose).toHaveBeenCalled();
   });
 });

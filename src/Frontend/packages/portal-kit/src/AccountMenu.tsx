@@ -3,12 +3,14 @@ import './account-menu.css'
 
 const previewNote = 'Changes are saved in this browser. Notifications, authentication and fulfilment actions are demonstrations; no live messages, payments or deliveries are created.'
 
-export function AccountMenu({ name, role, Icon, onSignOut, onResetPassword, note = previewNote }: {
+export function AccountMenu({ name, role, Icon, onSignOut, onResetPassword, onChangePassword, note = previewNote }: {
   name: string
   role: string
   Icon: ComponentType<{ name: string; size?: number }>
   onSignOut: () => void
   onResetPassword?: () => void
+  /** Shows "Change password" (the signed-in person picks a new password). */
+  onChangePassword?: () => void
   /** "About this preview" text; null hides it (apps wired to the API). */
   note?: ReactNode
 }) {
@@ -25,6 +27,7 @@ export function AccountMenu({ name, role, Icon, onSignOut, onResetPassword, note
     <div className="account-menu-panel">
       <div className="account-menu-identity"><span><Icon name="UserRound" size={20} /></span><div><strong>{name}</strong><small>{role}</small></div></div>
       {note !== null && <details className="account-preview-info"><summary>About this preview</summary><p>{note}</p></details>}
+      {onChangePassword && <button type="button" className="account-signout" onClick={() => { root.current?.removeAttribute('open'); onChangePassword() }}><Icon name="KeyRound" size={18} /><span>Change password</span></button>}
       {onResetPassword && <button type="button" className="account-signout" onClick={() => {root.current?.removeAttribute("open");onResetPassword()}}><Icon name="KeyRound" size={18}/><span>Reset password</span></button>}
       <button type="button" className="account-signout" onClick={() => { root.current?.removeAttribute('open'); onSignOut() }}><Icon name="LogOut" size={18} /><span>Sign out</span></button>
     </div>

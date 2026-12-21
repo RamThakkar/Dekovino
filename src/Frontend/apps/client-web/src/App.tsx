@@ -1,5 +1,5 @@
 import { useClientUnreadNotifications, useClientProfile, useOverview } from "@dekovino/api-client"
-import { ErrorPage, useNoticeToasts, useApi, useSession, useTheme, useUnknownPage } from "@dekovino/app-shell"
+import { ChangePasswordDialog, ErrorPage, useNoticeToasts, useApi, useSession, useTheme, useUnknownPage } from "@dekovino/app-shell"
 import { AccountMenu } from "@dekovino/portal-kit/AccountMenu"
 import { appLinks } from "@dekovino/portal-kit/app-links"
 import { LocalIcon } from "@dekovino/portal-kit/LocalIcon"
@@ -28,6 +28,7 @@ export default function App() {
   const unknownPage = useUnknownPage(id => sections.some(item => item.id === id))
   const [selected, setSelected] = useState<string | null>(recordFromHash)
   const [mobileNav, setMobileNav] = useState(false)
+  const [changingPassword, setChangingPassword] = useState(false)
   const [showRequest, setShowRequest] = useState(false)
   const overview = useOverview(api.overview, "client")
   const profile = useClientProfile(api.client)
@@ -53,7 +54,7 @@ export default function App() {
     {mobileNav && <button className="backdrop" aria-label="Close navigation" onClick={() => setMobileNav(false)} />}
     <div className="main-column">
       <header className="topbar"><div className="topbar-title"><button className="icon-button menu-button" aria-label="Open navigation" onClick={() => setMobileNav(true)}><LocalIcon name="Menu" size={20} /></button><div><small>{company.toUpperCase()}</small><strong>{sections.find(item => item.id === section)?.label}</strong></div></div>
-        <div className="topbar-actions"><button className="icon-button" aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`} onClick={() => setTheme(theme === "dark" ? "light" : "dark")}><LocalIcon name={theme === "dark" ? "Sun" : "Moon"} size={19} /></button><button className="icon-button" aria-label={`Notifications, ${unread} unread`} onClick={() => go("notices")}><LocalIcon name="Bell" size={19} />{unread ? <i>{unread}</i> : null}</button><AccountMenu name={user?.fullName || user?.email || company} role={company} Icon={LocalIcon} note={null} onResetPassword={() => setShowRequest(true)} onSignOut={() => void signOut()} /></div></header>
+        <div className="topbar-actions"><button className="icon-button" aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`} onClick={() => setTheme(theme === "dark" ? "light" : "dark")}><LocalIcon name={theme === "dark" ? "Sun" : "Moon"} size={19} /></button><button className="icon-button" aria-label={`Notifications, ${unread} unread`} onClick={() => go("notices")}><LocalIcon name="Bell" size={19} />{unread ? <i>{unread}</i> : null}</button><AccountMenu onChangePassword={() => setChangingPassword(true)} name={user?.fullName || user?.email || company} role={company} Icon={LocalIcon} note={null} onResetPassword={() => setShowRequest(true)} onSignOut={() => void signOut()} />{changingPassword && <ChangePasswordDialog onClose={() => setChangingPassword(false)} />}</div></header>
       <main id="main" tabIndex={-1}>
         {showRequest && <RequestToAdmin onClose={() => setShowRequest(false)} />}
         {unknownPage && <ErrorPage code={404} home="#overview" primary={{ label: "Back to Dashboard", href: "#overview" }} secondary={{ label: "Go to the Storefront", href: appLinks.customer }} />}

@@ -1,5 +1,5 @@
 import { vi } from "vitest"
-import { afterEach, beforeEach, delay, describe, expect, it, http, HttpResponse, screen, setupMockServer, waitFor, within } from "@dekovino/testing"
+import { afterEach, beforeEach, delay, describe, expect, it, http, HttpResponse, fireEvent, screen, setupMockServer, waitFor, within } from "@dekovino/testing"
 import { fixtures, renderInApp, testApiBaseUrl as api } from "@dekovino/app-shell/testing"
 import { ThemeProvider } from "@dekovino/app-shell"
 import type { Cart, CustomerOrder, CustomerProfile, DesignLook, DesignRequest, StoreProduct } from "@dekovino/api-client"
@@ -595,6 +595,22 @@ describe("Customer storefront", () => {
     await user.click(within(sheet).getByRole("button", { name: /Send enquiry/ }))
     await waitFor(() => expect(calls).toContain(`enquiry ${JSON.stringify({ productId: product.id, question: "Short question: is it available in 1 mm?", contactConsent: true })}`))
     expect(await screen.findByText(/Enquiry ENQ-0007 sent/)).toBeInTheDocument()
+  })
+
+  it("keeps an enquiry to 2000 characters and says so", async () => {
+    const calls = backend()
+    const { user } = open(`#product/${product.id}`, true)
+
+    await user.click(await screen.findByRole("button", { name: /Ask about this product/ }))
+    const sheet = await screen.findByRole("dialog", { name: "Enquire about Woodgrain Oak" })
+    const box = within(sheet).getByLabelText("Your question") as HTMLTextAreaElement
+    fireEvent.change(box, { target: { value: "a".repeat(2001) } })
+    expect(box.value).toHaveLength(2000)
+    expect(within(sheet).getByText(/Trimmed to the 2000-character limit/)).toBeInTheDocument()
+    expect(within(sheet).getByText(/2000 \/ 2000/)).toBeInTheDocument()
+    await user.click(within(sheet).getByRole("checkbox", { name: /contacted/ }))
+    await user.click(within(sheet).getByRole("button", { name: /Send enquiry/ }))
+    await waitFor(() => expect(calls).toContain(`enquiry ${JSON.stringify({ productId: product.id, question: "a".repeat(2000), contactConsent: true })}`))
   })
 
   it("shows the designer's published room to a guest first, with the pick painted, suggested and all designs", async () => {

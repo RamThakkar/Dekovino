@@ -11,7 +11,7 @@ export { QueryState, type QueryStateProps } from './components/QueryState';
 // Session
 export { useSession, type Session, type SessionStatus } from './session/SessionProvider';
 export { RequireSignIn, type SignInOptions } from './session/RequireSignIn';
-export { useSignIn } from './session/SessionScreens';
+export { ChangePasswordDialog, useSignIn } from './session/SessionScreens';
 
 // Errors, notices and logging
 export { describeError, fieldError, formError, type ErrorDescription } from './errors/describeError';

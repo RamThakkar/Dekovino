@@ -1,11 +1,13 @@
 using System.Security.Claims;
 using Dekovino.Access.Api.Contracts;
+using Dekovino.Access.Domain;
 using Dekovino.BuildingBlocks.Abstractions.Time;
 using Dekovino.BuildingBlocks.Abstractions.Values;
 using Dekovino.BuildingBlocks.Api.DependencyInjection;
 using Dekovino.BuildingBlocks.Api.Routing;
 using Dekovino.BuildingBlocks.Api.Validation;
 using Dekovino.BuildingBlocks.Identity.Entities;
+using Dekovino.BuildingBlocks.Identity.Options;
 using Dekovino.BuildingBlocks.Identity.Services;
 using Dekovino.BuildingBlocks.Security.Permissions;
 using Microsoft.AspNetCore.Builder;
@@ -14,6 +16,7 @@ using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 
 namespace Dekovino.Access.Api.Endpoints;
 
@@ -31,8 +34,8 @@ public static class AuthEndpoints
         // Sign-in and refresh are anonymous, so they get the strict per-IP limit.
         group.MapPost("/login", LoginAsync).AllowAnonymous()
             .RequireRateLimiting(RateLimitPolicies.Auth)
-            .WithValidation<LoginRequest>().ProducesProblem(StatusCodes.Status401Unauthorized).WithName("Login")
-            .WithSummary("Sign in with email or mobile and password; returns an access token and a refresh token.");
+            .WithValidation<LoginRequest>().ProducesProblem(StatusCodes.Status401Unauthorized).ProducesProblem(StatusCodes.Status423Locked).WithName("Login")
+            .WithSummary("Sign in with email or mobile and password; returns an access token and a refresh token. 423 (auth.locked_out) once repeated wrong passwords have locked the account.");
         group.MapPost("/refresh", RefreshAsync).AllowAnonymous()
             .RequireRateLimiting(RateLimitPolicies.Auth)
             .WithValidation<RefreshRequest>().ProducesProblem(StatusCodes.Status401Unauthorized).WithName("Refresh")
@@ -51,11 +54,12 @@ public static class AuthEndpoints
         return app;
     }
 
-    private static async Task<Results<Ok<AuthResponse>, UnauthorizedHttpResult>> LoginAsync(
+    private static async Task<Results<Ok<AuthResponse>, UnauthorizedHttpResult, ProblemHttpResult>> LoginAsync(
         LoginRequest request,
         UserManager<ApplicationUser> userManager,
         ITokenService tokenService,
         IBusinessCalendar calendar,
+        IOptions<IdentityPolicyOptions> policy,
         ILoggerFactory loggerFactory,
         CancellationToken cancellationToken)
     {
@@ -87,7 +91,7 @@ public static class AuthEndpoints
         if (await userManager.IsLockedOutAsync(user))
         {
             SecurityEvents.SignInFailed(logger, SecurityEvents.SignInFailure.LockedOut, user.Id);
-            return TypedResults.Unauthorized();
+            return LockedOut(policy.Value.LockoutMinutes);
         }
 
         if (!await userManager.CheckPasswordAsync(user, request.Password))
@@ -97,6 +101,7 @@ public static class AuthEndpoints
             if (await userManager.IsLockedOutAsync(user))
             {
                 SecurityEvents.AccountLockedOut(logger, user.Id);
+                return LockedOut(policy.Value.LockoutMinutes);
             }
 
             return TypedResults.Unauthorized();
@@ -110,6 +115,15 @@ public static class AuthEndpoints
         SecurityEvents.SignInSucceeded(logger, user.Id);
         return TypedResults.Ok(ToResponse(pair));
     }
+
+    /// <summary>
+    /// Said only after the account has been locked by repeated wrong passwords (never for an unknown email),
+    /// so a person is told to wait instead of retrying a password that would be refused anyway.
+    /// </summary>
+    private static ProblemHttpResult LockedOut(int minutes) => TypedResults.Problem(
+        detail: $"Too many failed sign-in attempts. Try again in {minutes} minutes.",
+        statusCode: StatusCodes.Status423Locked,
+        extensions: new Dictionary<string, object?> { ["errorCode"] = AccessErrors.SignInLockedOut });
 
     private static async Task<Results<Ok<AuthResponse>, UnauthorizedHttpResult>> RefreshAsync(
         RefreshRequest request,
