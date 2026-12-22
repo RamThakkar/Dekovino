@@ -56,7 +56,7 @@
   margin: 0 0 20px;
 }
 .feedback-console .feedback-grid select,
-.feedback-console .feedback-grid input,
+.feedback-console .feedback-grid input:not([type=checkbox], [type=radio]),
 .feedback-console .feedback-grid textarea {
   width: 100%;
   min-height: 48px;
@@ -187,6 +187,8 @@
 /* Help text may add height to a field, but must not stretch its neighbours. */
 .feedback-console .feedback-grid { align-items: start; }
 .feedback-console .feedback-grid label { align-content: start; }
+/* A label that holds a tick-box or radio reads as one row: box on the left, text beside it. */
+.feedback-console .feedback-grid label:has(> input:is([type=checkbox], [type=radio])) { display: flex; align-items: center; gap: 10px; min-height: 32px; font-weight: 500; }
 
 .partner-directory-search { display:grid; gap:8px; margin:0 0 24px; font-weight:600; font-size:13px; }
 .partner-directory-search input { width:100%; min-height:48px; }

@@ -85,6 +85,7 @@ describe("Brand Management", () => {
     await user.click(screen.getByRole("button", { name: "Save Brand" }))
     expect(await screen.findByRole("alert")).toHaveTextContent("Choose at least one product category.")
 
+    await user.click(await screen.findByRole("button", { name: "Choose product categories" }))
     await user.click(await screen.findByRole("checkbox", { name: "Decorative Laminates" }))
     await user.upload(screen.getByLabelText("Thumbnail Image"), png())
     await user.click(screen.getByRole("button", { name: "Save Brand" }))

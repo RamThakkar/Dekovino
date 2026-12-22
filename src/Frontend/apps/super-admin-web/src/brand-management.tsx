@@ -9,6 +9,7 @@ import {
 } from "@dekovino/api-client"
 import { can, useClientBrands } from "@dekovino/admin-console"
 import { FILE_RULES, QueryState, fileProblem, formError, useApi, useListPage, useNotify, useSession, useTransient, useClearOnChange } from "@dekovino/app-shell"
+import { CheckboxDropdown } from "@dekovino/portal-kit/CheckboxDropdown"
 import { Pagination } from "@dekovino/portal-kit/Pagination"
 import { LocalIcon } from "@dekovino/portal-kit/LocalIcon"
 import { ModuleTitle } from "@dekovino/portal-kit/ModuleTitle"
@@ -54,6 +55,7 @@ export function BrandManagement() {
   const [renewId, setRenewId] = useState("")
   const [renewDate, setRenewDate] = useState("")
   const [thumbnail, setThumbnail] = useState<File | null>(null)
+  const [chosenCategories, setChosenCategories] = useState<string[]>([])
 
   // One search box and pager: the clients, or the chosen client's brands.
   const listPage = useListPage({ resetOn: [path.clientId] })
@@ -97,7 +99,7 @@ export function BrandManagement() {
     setPath({ clientId, brandId }); setAdding(false); setThumbnail(null); setRenewId(""); if (!brandId) listPage.setQuery(""); setError("")
   }
 
-  function closeAdd() { setAdding(false); setThumbnail(null); setError("") }
+  function closeAdd() { setAdding(false); setThumbnail(null); setChosenCategories([]); setError("") }
 
   async function addBrand(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -161,13 +163,16 @@ export function BrandManagement() {
       <form noValidate data-validate onSubmit={event => void addBrand(event)}>
         <div className="brand-form-grid">
           <label>Brand Name *<Input name="name" required maxLength={100} /></label>
+          <div className="brand-categories" role="group" aria-labelledby="brand-categories-label"><span id="brand-categories-label">Product Category *</span>
+            <QueryState query={categories} label="the categories">{items => items.length
+              ? <CheckboxDropdown Icon={LocalIcon} placeholder="Choose product categories" summary={items.filter(category => chosenCategories.includes(category.id)).map(category => category.name).join(", ")}>
+                {items.map(category => <label key={category.id}><input type="checkbox" name="categoryIds" value={category.id} checked={chosenCategories.includes(category.id)}
+                  onChange={event => setChosenCategories(list => event.target.checked ? [...list, category.id] : list.filter(id => id !== category.id))} /><span>{category.name}</span></label>)}
+              </CheckboxDropdown>
+              : <p>No product categories exist yet.</p>}</QueryState>
+          </div>
           <label>Onboard Date *<Input name="onboarded" type="date" min={today()} defaultValue={today()} required /></label>
           <label>Brand Access Validity Date *<Input name="validTill" type="date" min={tomorrow()} defaultValue={defaultEndDate()} required /></label>
-          <fieldset className="brand-categories"><legend>Product Categories *</legend>
-            <QueryState query={categories} label="the categories">{items => items.length
-              ? <div className="brand-category-choices">{items.map(category => <label key={category.id}><input type="checkbox" name="categoryIds" value={category.id} /> {category.name}</label>)}</div>
-              : <p>No product categories exist yet.</p>}</QueryState>
-          </fieldset>
           <div className="brand-image-field"><label htmlFor="brand-thumbnail-upload">Thumbnail Image</label><div className="upload-control"><LocalIcon name="Paperclip" size={20} /><span className="upload-copy"><strong>{thumbnail?.name ?? "Attach an image"}</strong><small>{thumbnail ? "Choose a different image" : "PNG, JPG or WebP · up to 5 MB"}</small></span><span className="upload-browse">Browse</span><Input id="brand-thumbnail-upload" type="file" accept="image/png,image/jpeg,image/webp" onChange={event => setThumbnail(event.target.files?.[0] ?? null)} /></div></div>
         </div>
         {error && <p className="brand-error" role="alert">{error}</p>}

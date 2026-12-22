@@ -11,6 +11,7 @@ import {
   type PublicationStatus,
 } from "@dekovino/api-client"
 import { FILE_RULES, QueryState, fileProblem, isMoney, useApi, useSession } from "@dekovino/app-shell"
+import { CheckboxDropdown } from "@dekovino/portal-kit/CheckboxDropdown"
 import { FileUpload } from "@dekovino/portal-kit/FileUpload"
 import { ModuleTitle } from "@dekovino/portal-kit/ModuleTitle"
 import { SelectControl } from "@dekovino/portal-kit/SelectControl"
@@ -172,8 +173,26 @@ function ProductForm({ Icon, clientId, editing, busy, onSubmit, onError, onCance
   // A brand is offered under the categories it is registered for; an e-catalogue under its category and brand.
   const brandChoices = (brands.data?.items ?? []).filter(brand => !categoryId || brand.categories.some(category => category.id === categoryId))
   const brandName = brands.data?.items.find(brand => brand.id === brandId)?.name ?? ""
-  const [finishPickerOpen, setFinishPickerOpen] = useState(false)
+  const [addingFinish, setAddingFinish] = useState(false)
+  const [newFinish, setNewFinish] = useState("")
+  const [finishProblem, setFinishProblem] = useState("")
   const finishOptions = [...FINISH_CHOICES, ...finishes.filter(finish => !FINISH_CHOICES.includes(finish))]
+
+  /** "Add new finish": adds a name to the list and ticks it for this product. */
+  function addFinish() {
+    const name = newFinish.trim().replace(/\s+/g, " ")
+    if (!name) { setFinishProblem("Type the finish name."); return }
+    if (name.length > 50) { setFinishProblem("A finish name is at most 50 characters."); return }
+    const existing = finishOptions.find(option => option.toLowerCase() === name.toLowerCase())
+    if (existing) {
+      setFinishes(list => list.includes(existing) ? list : [...list, existing])
+      setNewFinish(""); setFinishProblem(""); setAddingFinish(false)
+      return
+    }
+    if (finishes.length >= 20) { setFinishProblem("Choose at most 20 finishes."); return }
+    setFinishes(list => [...list, name])
+    setNewFinish(""); setFinishProblem(""); setAddingFinish(false)
+  }
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -230,11 +249,22 @@ function ProductForm({ Icon, clientId, editing, busy, onSubmit, onError, onCance
       <datalist id="product-groups">{groups.data?.map(group => <option key={group} value={group} />)}</datalist></label>
     <label>Dimensions<input name="dimensions" maxLength={100} placeholder="Leave blank when unconfirmed" defaultValue={current?.dimensions ?? ""} /></label>
     <fieldset className="product-finishes"><legend>Finishes</legend>
-      <div className={`product-finish-box${finishPickerOpen ? " open" : ""}`}>
-        <button type="button" className="product-finish-toggle" aria-expanded={finishPickerOpen} onClick={() => setFinishPickerOpen(value => !value)}><span>{finishes.length ? finishes.join(", ") : "Choose finishes"}</span><Icon name="ChevronDown" size={16} /></button>
-        {finishPickerOpen && <div className="product-finish-options">{finishOptions.map(finish => <label key={finish}><input type="checkbox" checked={finishes.includes(finish)}
-          onChange={event => setFinishes(list => event.target.checked ? [...list, finish] : list.filter(item => item !== finish))} /><span>{finish}{FINISH_CODES[finish] ? ` (${FINISH_CODES[finish]})` : ""}</span></label>)}</div>}
-      </div></fieldset>
+      <CheckboxDropdown Icon={Icon} placeholder="Choose finishes" summary={finishes.join(", ")}>
+        {finishOptions.map(finish => <label key={finish}><input type="checkbox" checked={finishes.includes(finish)}
+          onChange={event => setFinishes(list => event.target.checked ? [...list, finish] : list.filter(item => item !== finish))} /><span>{finish}{FINISH_CODES[finish] ? ` (${FINISH_CODES[finish]})` : ""}</span></label>)}
+        <div className="checkbox-dropdown-add">
+          {addingFinish
+            ? <div className="checkbox-dropdown-add-row">
+              <input aria-label="New finish name" maxLength={50} placeholder="New finish name" value={newFinish} autoFocus
+                onChange={event => { setNewFinish(event.target.value); setFinishProblem("") }}
+                onKeyDown={event => { if (event.key === "Enter") { event.preventDefault(); addFinish() } }} />
+              <button type="button" className="checkbox-dropdown-add-button" onClick={addFinish}>Add</button>
+              <button type="button" className="checkbox-dropdown-add-cancel" onClick={() => { setAddingFinish(false); setNewFinish(""); setFinishProblem("") }}>Cancel</button>
+            </div>
+            : <button type="button" className="checkbox-dropdown-add-button" onClick={() => setAddingFinish(true)}><Icon name="Plus" size={18} />Add new finish</button>}
+          {finishProblem && <p role="alert" className="checkbox-dropdown-problem">{finishProblem}</p>}
+        </div>
+      </CheckboxDropdown></fieldset>
     <label className="full">Description<textarea name="description" maxLength={2000} rows={3} defaultValue={current?.description ?? ""} /></label>
     <label>Thumbnail (optional)<FileUpload Icon={Icon} aria-label="Thumbnail" accept="image/jpeg,image/png,image/webp" placeholder={current?.thumbnailUrl ? "Keep the current thumbnail" : "Attach a thumbnail"}
       helper="Shown in lists" onChange={event => setThumbnail(event.target.files?.[0] ?? null)} /></label>
