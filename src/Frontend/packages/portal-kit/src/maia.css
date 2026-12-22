@@ -32,6 +32,18 @@ html.maia[data-theme=dark],html.maia.dark {--ds-color-page:#0a0a0a;--ds-color-su
 .maia body :is(input,select,textarea):focus-visible{outline:1px solid var(--ds-focus-ring);outline-offset:0;box-shadow:0 0 0 3px color-mix(in oklch,var(--ds-focus-ring) 50%,transparent)}
 .maia body input::placeholder,.maia body textarea::placeholder{color:var(--ds-color-muted);opacity:1}
 .maia body :is(input[type=checkbox],input[type=radio]){accent-color:var(--ds-color-brand)}
+/* One tick-box size and look everywhere (as in the approved design): 20px, brand green when ticked (forms must not stretch them). */
+.maia body input[type=checkbox]{appearance:none;-webkit-appearance:none;box-sizing:border-box;display:inline-grid;place-content:center;flex:none;width:20px;min-width:20px;max-width:20px;height:20px;min-height:20px;max-height:20px;margin:0;padding:0;border:1px solid color-mix(in oklch,var(--ds-color-text) 55%,transparent);border-radius:4px;background:var(--ds-color-surface,#fff);cursor:pointer;transition:background-color .12s,border-color .12s}
+.maia body input[type=checkbox]:hover:not(:disabled){border-color:var(--ds-color-brand)}
+.maia body input[type=checkbox]:checked{background:var(--ds-color-brand);border-color:var(--ds-color-brand)}
+.maia body input[type=checkbox]:checked::after{content:"";width:6px;height:10px;margin-top:-2px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}
+.maia body input[type=checkbox]:disabled{opacity:.5;cursor:not-allowed}
+.maia body input[type=radio]{box-sizing:border-box;flex:none;width:20px;min-width:20px;max-width:20px;height:20px;min-height:20px;max-height:20px;margin:0;padding:0}
+/* Long unbroken text wraps inside its box instead of spilling out (real words also get a hyphen when the page language allows). */
+.maia body :is(td,th,p,li,dd,dt,h1,h2,h3,h4,h5,h6,label,legend,summary,figcaption,small,strong,em,span,a,button,code){overflow-wrap:anywhere;hyphens:auto}
+/* In tables a long value wraps inside a bounded cell, so it cannot squeeze the date, code and status columns beside it. */
+.maia body :is(td,th){hyphens:manual;max-width:36ch}
+.maia body .shared-catalogue .catalogue-material-tabs > button{max-width:280px;white-space:normal;text-align:left;line-height:1.3}
 .maia body :is(.upload-control,.proof-preview,.brand-form-preview){border-color:var(--ds-color-border);border-radius:16px}
 .maia body :is([data-slot=button],.button,.btn,.btn-outline,.catalogue-button,.brand-button,.feedback-actions>button,.catalogue-actions>button,.record-actions>button,.record-toolbar-actions>button,.form-actions>button,.proof-actions>button,.choice-options>button){gap:var(--ds-space-icon-label);min-height:44px;box-shadow:none;border-radius:32px;font-size:14px;font-weight:500}
 .maia body :is(.record-toolbar-actions>button,.record-toolbar .upload-control-compact){height:var(--ds-field-height);min-height:var(--ds-field-height);border-radius:32px}
@@ -97,7 +109,10 @@ html.maia[data-theme=dark],html.maia.dark {--ds-color-page:#0a0a0a;--ds-color-su
 .maia body .split-card .feedback-table-wrap { border: 0; border-radius: 0; box-shadow: none; background: transparent; }
 .maia body .split-card .feedback-table-heading { display: none; }
 .maia body .split-card .feedback-table { table-layout: auto; }
-.maia body .split-card .feedback-table :is(th, td) { overflow-wrap: normal; word-break: normal; }
+.maia body .split-card .feedback-table :is(th, td) { overflow-wrap: anywhere; word-break: normal; }
 .maia body .split-card .feedback-table td { min-width: 0; }
 .maia body .split-card .feedback-table td:nth-child(5) { overflow-wrap: anywhere; min-width: 190px; }
 .maia body .split-card .feedback-table td:first-child { min-width: 120px; }
+
+/* A card that holds a floating tick-box list must not clip it. */
+.maia body [data-slot=card]:has(.checkbox-dropdown){overflow:visible}

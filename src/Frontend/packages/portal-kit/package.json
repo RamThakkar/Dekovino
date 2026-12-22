@@ -13,6 +13,11 @@
       "default": "./src/account-menu.css"
     },
     "./AccountMenu": "./src/AccountMenu.tsx",
+    "./CheckboxDropdown": "./src/CheckboxDropdown.tsx",
+    "./checkbox-dropdown.css": {
+      "style": "./src/checkbox-dropdown.css",
+      "default": "./src/checkbox-dropdown.css"
+    },
     "./maia.css": {
       "style": "./src/maia.css",
       "default": "./src/maia.css"

@@ -1,0 +1,36 @@
+.checkbox-dropdown { position: relative; display: block; width: 100%; min-width: 0; }
+.maia body .checkbox-dropdown .checkbox-dropdown-toggle {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 48px; padding: 0 14px;
+  border: 1px solid var(--ds-color-control-border, #d9dcd7); border-radius: var(--ds-radius-control, 999px);
+  background: color-mix(in oklch, var(--ds-color-control-border, #d9dcd7) 30%, transparent); color: var(--ds-color-text, inherit);
+  font: inherit; font-size: 14px; font-weight: 400; text-align: left; cursor: pointer; box-shadow: none; height: auto;
+}
+.maia body .checkbox-dropdown .checkbox-dropdown-toggle > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.maia body .checkbox-dropdown .checkbox-dropdown-toggle > span.placeholder { color: var(--ds-color-text, inherit); }
+.checkbox-dropdown-toggle > .local-icon { flex: none; color: var(--ds-color-muted, #53665c); transition: transform .12s; }
+.checkbox-dropdown.open .checkbox-dropdown-toggle > .local-icon { transform: rotate(180deg); }
+.checkbox-dropdown-toggle:focus-visible { outline: 1px solid var(--ds-focus-ring, #1b6b4a); box-shadow: 0 0 0 3px color-mix(in oklch, var(--ds-focus-ring, #1b6b4a) 50%, transparent); }
+/* Floats over the fields below it, as in the approved design. */
+.checkbox-dropdown-panel {
+  position: absolute; z-index: 30; inset-inline: 0; top: calc(100% + 6px); max-height: 420px; overflow: auto; padding: 8px;
+  border: 1px solid var(--ds-color-border, #e3e5e0); border-radius: 16px; background: var(--ds-color-surface, #fff);
+  box-shadow: 0 14px 34px rgb(0 0 0 / .14);
+}
+.checkbox-dropdown-panel[hidden] { display: none; }
+.maia body .checkbox-dropdown .checkbox-dropdown-panel > label, .maia body .checkbox-dropdown .checkbox-dropdown-panel > p {
+  display: flex !important; align-items: center; gap: 12px; min-height: 56px; margin: 0; padding: 0 12px; border-radius: 10px;
+  font-size: 13px; font-weight: 600; cursor: pointer;
+}
+.maia body .checkbox-dropdown .checkbox-dropdown-panel > label:hover { background: var(--ds-color-surface-secondary, #f4f5f2); }
+
+/* "Add new finish": the design's pill button under the list, opening a one-line name field. */
+.checkbox-dropdown-add { padding: 6px 4px 4px; }
+.maia body .checkbox-dropdown .checkbox-dropdown-add-button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 18px; border: 1px solid var(--ds-color-border, #d9dcd7);
+  border-radius: 999px; background: var(--ds-color-surface, #fff); color: var(--ds-color-text, inherit); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
+}
+.maia body .checkbox-dropdown .checkbox-dropdown-add-button:hover { background: var(--ds-color-surface-secondary, #f4f5f2); }
+.maia body .checkbox-dropdown .checkbox-dropdown-add-cancel { min-height: 44px; padding: 0 12px; border: 0; background: none; color: var(--ds-color-muted, #53665c); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.checkbox-dropdown-add-row { display: flex; align-items: center; gap: 8px; }
+.maia body .checkbox-dropdown .checkbox-dropdown-add-row > input { flex: 1; min-width: 0; min-height: 44px; }
+.checkbox-dropdown-problem { margin: 6px 4px 0; color: var(--ds-color-danger, #c62828); font-size: 12px; font-weight: 600; }
