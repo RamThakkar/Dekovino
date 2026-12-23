@@ -146,8 +146,13 @@ test("ADM-PRT-006 Brand Management registers a brand with a thumbnail and activa
   await page.getByRole("button", { name: "Add New Brand" }).click()
   await page.getByLabel("Brand Name *").fill(brandName)
   await page.getByLabel("Brand Access Validity Date *").fill(nextYear)
-  await page.getByRole("button", { name: "Choose product categories" }).click()
-  await page.locator(".checkbox-dropdown-panel input[type=checkbox]").first().check()
+  await page.getByRole("button", { name: "Choose the product category" }).click()
+  // A single choice: radio buttons, and the list closes once one is picked.
+  await expect(page.locator(".checkbox-dropdown-panel input[type=checkbox]")).toHaveCount(0)
+  await page.locator(".checkbox-dropdown-panel input[type=radio]").first().check()
+  await expect(page.locator(".checkbox-dropdown-panel")).toBeHidden()
+  // The chosen category's shared picture, separate from the brand thumbnail.
+  await page.locator("#category-thumbnail-upload").setInputFiles({ name: "category.png", mimeType: "image/png", buffer: tinyPng })
   await page.getByLabel("Thumbnail Image").setInputFiles({ name: "thumb.png", mimeType: "image/png", buffer: tinyPng })
   await page.getByRole("button", { name: "Save Brand" }).click()
   await expect(page.getByText(new RegExp(`${brandName} added \\(BRD-`))).toBeVisible()
@@ -161,6 +166,8 @@ test("ADM-PRT-006 Brand Management registers a brand with a thumbnail and activa
   const brands = await json<Paged<{ name: string; status: string; accessValidTill: string; thumbnailUrl: string | null }>>(`/api/catalogue/clients/${clientId}/brands`)
   expect(brands.items.find(b => b.name === brandName)).toMatchObject({ status: "Active", accessValidTill: nextYear })
   expect(brands.items.find(b => b.name === brandName)?.thumbnailUrl).not.toBeNull()
+  const pictured = (await json<{ thumbnailUrl?: string | null }[]>("/api/catalogue/categories")).filter(category => category.thumbnailUrl)
+  expect(pictured.length, "the category picture was saved").toBeGreaterThan(0)
 })
 
 test("ADM-PRT-007 Add dealer saves a dealer with the client's brand", async () => {

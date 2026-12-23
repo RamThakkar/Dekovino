@@ -372,7 +372,7 @@ h1 { font-size: clamp(28px, 2.4vw, 34px); }
 .user-list-toolbar label { flex: none; color: var(--muted-foreground); font-size: 13px; font-weight: 700; }
 .user-list-toolbar [data-slot=input] { max-width: 330px; }
 .user-table { min-width: 1250px; }
-.user-table td { overflow-wrap: anywhere; }
+.user-table td { overflow-wrap: break-word; }
 .user-table td:last-child, .user-table th:last-child { width: auto; text-align: left; }
 .user-table strong { font-weight: 700; }
 .user-table tbody tr { cursor: pointer; }
@@ -515,3 +515,7 @@ h1 { font-size: clamp(28px, 2.4vw, 34px); }
 :root { --card-outline: rgb(0 0 0 / 0.16); }
 .dark { --card-outline: rgb(255 255 255 / 0.2); }
 html.maia body [data-slot=card] { box-shadow: 0 0 0 1px var(--card-outline), var(--ds-shadow-card); }
+.brand-form-grid .category-thumbnails { grid-column: 1 / -1; display: grid; gap: 12px; }
+.category-thumbnail-row { display: flex; align-items: flex-start; gap: 16px; }
+.category-thumbnail-row > img { width: 72px; height: 72px; flex: none; border-radius: 12px; object-fit: cover; border: 1px solid var(--border); }
+.category-thumbnail-row .brand-image-field { flex: 1; min-width: 0; }

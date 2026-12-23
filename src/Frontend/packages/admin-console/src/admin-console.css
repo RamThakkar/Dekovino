@@ -193,3 +193,11 @@ input[aria-invalid="true"], select[aria-invalid="true"], textarea[aria-invalid="
 .designer-skin .split-placeholder-icon { display:grid; width:40px; height:40px; place-items:center; color:var(--ink); }
 .designer-skin .split-placeholder-body strong { font-size:18px; }
 .designer-skin .split-placeholder-body small { max-width:34ch; font-size:14px; line-height:1.5; color:var(--ink); }
+.product-import code { hyphens: manual; overflow-wrap: break-word; }
+.product-import .import-columns { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0; }
+.product-import .import-notes { margin: 0; padding-left: 20px; list-style: disc; display: grid; gap: 4px; font-size: 14px; line-height: 1.5; }
+
+/* The template button sits clear of the notes above it and the file pickers below, as in the design. */
+.product-import .feedback-actions { margin: 24px 0 28px; }
+.product-import .feedback-actions > button { padding-inline: 24px; font-weight: 500; }
+.product-import .import-notes { margin-bottom: 0; }

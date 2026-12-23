@@ -40,9 +40,11 @@ html.maia[data-theme=dark],html.maia.dark {--ds-color-page:#0a0a0a;--ds-color-su
 .maia body input[type=checkbox]:disabled{opacity:.5;cursor:not-allowed}
 .maia body input[type=radio]{box-sizing:border-box;flex:none;width:20px;min-width:20px;max-width:20px;height:20px;min-height:20px;max-height:20px;margin:0;padding:0}
 /* Long unbroken text wraps inside its box instead of spilling out (real words also get a hyphen when the page language allows). */
-.maia body :is(td,th,p,li,dd,dt,h1,h2,h3,h4,h5,h6,label,legend,summary,figcaption,small,strong,em,span,a,button,code){overflow-wrap:anywhere;hyphens:auto}
-/* In tables a long value wraps inside a bounded cell, so it cannot squeeze the date, code and status columns beside it. */
-.maia body :is(td,th){hyphens:manual;max-width:36ch}
+.maia body :is(p,li,dd,dt,h1,h2,h3,h4,h5,h6,label,legend,summary,figcaption,small,strong,em,span,a,button,code){overflow-wrap:anywhere;hyphens:auto}
+/* In tables a long value wraps inside a bounded cell, so it cannot squeeze the date, code and status columns beside it.
+   break-word (not anywhere) keeps each column as wide as its longest real word, so headers never turn into one letter per line. */
+.maia body :is(td,th){overflow-wrap:break-word;hyphens:manual;max-width:36ch}
+.maia body th, .maia body th :is(button,span,strong,small){overflow-wrap:normal;word-break:normal;hyphens:manual}
 .maia body .shared-catalogue .catalogue-material-tabs > button{max-width:280px;white-space:normal;text-align:left;line-height:1.3}
 .maia body :is(.upload-control,.proof-preview,.brand-form-preview){border-color:var(--ds-color-border);border-radius:16px}
 .maia body :is([data-slot=button],.button,.btn,.btn-outline,.catalogue-button,.brand-button,.feedback-actions>button,.catalogue-actions>button,.record-actions>button,.record-toolbar-actions>button,.form-actions>button,.proof-actions>button,.choice-options>button){gap:var(--ds-space-icon-label);min-height:44px;box-shadow:none;border-radius:32px;font-size:14px;font-weight:500}
@@ -109,7 +111,8 @@ html.maia[data-theme=dark],html.maia.dark {--ds-color-page:#0a0a0a;--ds-color-su
 .maia body .split-card .feedback-table-wrap { border: 0; border-radius: 0; box-shadow: none; background: transparent; }
 .maia body .split-card .feedback-table-heading { display: none; }
 .maia body .split-card .feedback-table { table-layout: auto; }
-.maia body .split-card .feedback-table :is(th, td) { overflow-wrap: anywhere; word-break: normal; }
+.maia body .split-card .feedback-table td { overflow-wrap: break-word; word-break: normal; }
+.maia body .split-card .feedback-table th { overflow-wrap: normal; word-break: normal; }
 .maia body .split-card .feedback-table td { min-width: 0; }
 .maia body .split-card .feedback-table td:nth-child(5) { overflow-wrap: anywhere; min-width: 190px; }
 .maia body .split-card .feedback-table td:first-child { min-width: 120px; }

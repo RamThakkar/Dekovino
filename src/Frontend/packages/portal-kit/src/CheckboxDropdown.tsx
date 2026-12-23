@@ -10,13 +10,15 @@ type Props = {
   /** The tick-box rows: <label><input type="checkbox" /> <span>Name</span></label>. Always rendered, so a form still submits them while the list is closed. */
   children: ReactNode;
   "aria-label"?: string;
+  /** Close the list as soon as a row is chosen: for a single choice (radio rows). */
+  closeOnChange?: boolean;
 };
 
 /**
- * A dropdown field that opens a floating list of tick boxes (the approved design's "Choose finishes" / category picker).
+ * A dropdown field that opens a floating list of tick boxes (or radio buttons for a single choice, with closeOnChange) (the approved design's "Choose finishes" / category picker).
  * Closes on Escape or a click outside.
  */
-export function CheckboxDropdown({ Icon, placeholder, summary, children, "aria-label": ariaLabel }: Props) {
+export function CheckboxDropdown({ Icon, placeholder, summary, children, "aria-label": ariaLabel, closeOnChange = false }: Props) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -33,7 +35,7 @@ export function CheckboxDropdown({ Icon, placeholder, summary, children, "aria-l
         <span className={summary ? undefined : "placeholder"}>{summary || placeholder}</span>
         <Icon name="ChevronDown" size={18} />
       </button>
-      <div className="checkbox-dropdown-panel" hidden={!open}>{children}</div>
+      <div className="checkbox-dropdown-panel" hidden={!open} onChange={closeOnChange ? () => setOpen(false) : undefined}>{children}</div>
     </div>
   );
 }

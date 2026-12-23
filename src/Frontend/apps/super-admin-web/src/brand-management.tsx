@@ -6,6 +6,7 @@ import {
   useClient,
   useClients,
   type Brand,
+  type Category,
 } from "@dekovino/api-client"
 import { can, useClientBrands } from "@dekovino/admin-console"
 import { FILE_RULES, QueryState, fileProblem, formError, useApi, useListPage, useNotify, useSession, useTransient, useClearOnChange } from "@dekovino/app-shell"
@@ -55,7 +56,8 @@ export function BrandManagement() {
   const [renewId, setRenewId] = useState("")
   const [renewDate, setRenewDate] = useState("")
   const [thumbnail, setThumbnail] = useState<File | null>(null)
-  const [chosenCategories, setChosenCategories] = useState<string[]>([])
+  const [chosenCategory, setChosenCategory] = useState("")
+  const [categoryImage, setCategoryImage] = useState<File | null>(null)
 
   // One search box and pager: the clients, or the chosen client's brands.
   const listPage = useListPage({ resetOn: [path.clientId] })
@@ -69,11 +71,16 @@ export function BrandManagement() {
   const catalogues = useBrandCatalogues(api.catalogue, path.brandId || undefined)
   const categories = useCategories(api.catalogue)
 
-  const register = useCatalogueMutation(async (form: FormData) => {
+  const register = useCatalogueMutation(async ({ form, category }: { form: FormData; category?: Category }) => {
+    // The category's shared picture is saved on the category first, so it is there when the brand shows up on the storefront.
+    if (category && categoryImage) {
+      const key = await api.files.upload("category-thumbnail", categoryImage)
+      await api.catalogue.updateCategory(category.id, { name: category.name, sortOrder: category.sortOrder, isActive: category.isActive, thumbnailUploadKey: key })
+    }
     const thumbnailUploadKey = thumbnail ? await api.files.upload("brand-thumbnail", thumbnail) : null
     return api.catalogue.registerBrand(path.clientId, {
       name: String(form.get("name") ?? "").trim(),
-      categoryIds: form.getAll("categoryIds").map(String),
+      categoryIds: [String(form.get("categoryIds") ?? "")],
       onboardedOn: String(form.get("onboarded") ?? ""),
       accessValidTill: String(form.get("validTill") ?? ""),
       thumbnailUploadKey,
@@ -99,7 +106,7 @@ export function BrandManagement() {
     setPath({ clientId, brandId }); setAdding(false); setThumbnail(null); setRenewId(""); if (!brandId) listPage.setQuery(""); setError("")
   }
 
-  function closeAdd() { setAdding(false); setThumbnail(null); setChosenCategories([]); setError("") }
+  function closeAdd() { setAdding(false); setThumbnail(null); setChosenCategory(""); setCategoryImage(null); setError("") }
 
   async function addBrand(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -110,14 +117,14 @@ export function BrandManagement() {
     if (!name) { setError("Enter the brand name."); return }
     if (!onboarded) { setError("Choose the onboard date."); return }
     if (!validTill) { setError("Choose the access validity date."); return }
-    if (!form.getAll("categoryIds").length) { setError("Choose at least one product category."); return }
+    if (!form.get("categoryIds")) { setError("Choose the product category."); return }
     if (onboarded < today()) { setError("The onboard date cannot be in the past."); return }
     if (validTill < onboarded) { setError("Access validity must be on or after the onboard date."); return }
-    const badFile = thumbnail && fileProblem(thumbnail, FILE_RULES.thumbnail)
+    const badFile = (thumbnail && fileProblem(thumbnail, FILE_RULES.thumbnail)) || (categoryImage && fileProblem(categoryImage, FILE_RULES.thumbnail))
     if (badFile) { setError(badFile); return }
     setError("")
     try {
-      const created = await register.mutateAsync(form)
+      const created = await register.mutateAsync({ form, category: categories.data?.find(item => item.id === chosenCategory) })
       setAdding(false)
       setThumbnail(null)
       notify.success(`${created.name} added (${created.code}). Activate access when ready.`)
@@ -165,12 +172,23 @@ export function BrandManagement() {
           <label>Brand Name *<Input name="name" required maxLength={100} /></label>
           <div className="brand-categories" role="group" aria-labelledby="brand-categories-label"><span id="brand-categories-label">Product Category *</span>
             <QueryState query={categories} label="the categories">{items => items.length
-              ? <CheckboxDropdown Icon={LocalIcon} placeholder="Choose product categories" summary={items.filter(category => chosenCategories.includes(category.id)).map(category => category.name).join(", ")}>
-                {items.map(category => <label key={category.id}><input type="checkbox" name="categoryIds" value={category.id} checked={chosenCategories.includes(category.id)}
-                  onChange={event => setChosenCategories(list => event.target.checked ? [...list, category.id] : list.filter(id => id !== category.id))} /><span>{category.name}</span></label>)}
+              ? <CheckboxDropdown Icon={LocalIcon} closeOnChange placeholder="Choose the product category" summary={items.find(category => category.id === chosenCategory)?.name ?? ""}>
+                {items.map(category => <label key={category.id}><input type="radio" name="categoryIds" value={category.id} checked={chosenCategory === category.id}
+                  onChange={() => { setChosenCategory(category.id); setCategoryImage(null) }} /><span>{category.name}</span></label>)}
               </CheckboxDropdown>
               : <p>No product categories exist yet.</p>}</QueryState>
           </div>
+          {(() => {
+            const picked = categories.data?.find(category => category.id === chosenCategory)
+            return picked ? <div className="category-thumbnails"><div className="category-thumbnail-row">
+              {picked.thumbnailUrl && !categoryImage && <img src={picked.thumbnailUrl} alt={`${picked.name} category thumbnail`} />}
+              <div className="brand-image-field"><label htmlFor="category-thumbnail-upload">{picked.name} · Category thumbnail</label>
+                <div className="upload-control"><LocalIcon name="Paperclip" size={20} /><span className="upload-copy"><strong>{categoryImage?.name ?? (picked.thumbnailUrl ? "Replace the category image" : "Attach category image")}</strong>
+                  <small>{categoryImage ? "Choose a different image" : "Separate from the brand thumbnail · PNG, JPG or WebP · up to 5 MB"}</small></span><span className="upload-browse">Browse</span>
+                  <Input id="category-thumbnail-upload" type="file" accept="image/png,image/jpeg,image/webp" onChange={event => setCategoryImage(event.target.files?.[0] ?? null)} /></div>
+                <small>Shared category image, shown on the storefront's category cards.</small></div>
+            </div></div> : null
+          })()}
           <label>Onboard Date *<Input name="onboarded" type="date" min={today()} defaultValue={today()} required /></label>
           <label>Brand Access Validity Date *<Input name="validTill" type="date" min={tomorrow()} defaultValue={defaultEndDate()} required /></label>
           <div className="brand-image-field"><label htmlFor="brand-thumbnail-upload">Thumbnail Image</label><div className="upload-control"><LocalIcon name="Paperclip" size={20} /><span className="upload-copy"><strong>{thumbnail?.name ?? "Attach an image"}</strong><small>{thumbnail ? "Choose a different image" : "PNG, JPG or WebP · up to 5 MB"}</small></span><span className="upload-browse">Browse</span><Input id="brand-thumbnail-upload" type="file" accept="image/png,image/jpeg,image/webp" onChange={event => setThumbnail(event.target.files?.[0] ?? null)} /></div></div>

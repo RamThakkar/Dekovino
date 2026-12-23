@@ -17,6 +17,28 @@ import { day, Empty, FormError, go, Icon, LoadError, Loading, money, Sheet, Titl
 const enquiryStatus: Record<Enquiry["status"], string> = { AwaitingClient: "Waiting for an answer", InReview: "Waiting for an answer", Answered: "Answered", Closed: "Closed" }
 const designStatus: Record<DesignRequest["status"], string> = { New: "Received", Assigned: "Designer assigned", InProgress: "In progress", Delivered: "Delivered", Cancelled: "Cancelled" }
 
+/** The "Account & support" card: on the account page and on Account details, so the same links are always at hand. */
+function AccountSupport({ place }: { place?: Place }) {
+  const customer = useCustomer()
+  const [feedback, setFeedback] = useState(place?.query.get("feedback") === "1")
+  const [rating, setRating] = useState(false)
+  return <>
+    <section className="space-section" aria-labelledby="space-support-title"><h2 id="space-support-title">Account & support</h2>
+      <div className="space-support-links">
+        {[["UserRound", "Account details", "#account-details"], ["History", "Recently viewed", "#recent"]].map(([icon, name, href]) => <a key={name} href={href}><Icon name={icon!} size={18} />{name}</a>)}
+        <button type="button" className="space-feedback" onClick={() => customer.whenSignedIn(() => setRating(true))}><Icon name="Star" size={18} /> Rate your experience</button>
+        {[["Bell", "Notifications", "#notifications"], ["CircleHelp", "Help", "#help"], ["ShieldCheck", "Data protection", "#help"]].map(([icon, name, href]) => <a key={name} href={href}><Icon name={icon!} size={18} />{name}</a>)}
+        <button type="button" className="space-feedback" onClick={() => customer.whenSignedIn(() => setFeedback(true))}><Icon name="MessageSquare" size={18} /> Feedback</button>
+      </div>
+      {customer.signedIn
+        ? <p><button type="button" className="btn-outline" onClick={() => void customer.signOut()}><Icon name="LogOut" size={16} /> Sign out</button></p>
+        : <p><button type="button" className="text-link" onClick={customer.openSignIn}>Register or sign in</button> to continue with enquiries and orders.</p>}
+    </section>
+    {rating && customer.signedIn && <RatingSheet onClose={() => setRating(false)} />}
+    {feedback && customer.signedIn && <FeedbackSheet onClose={() => { setFeedback(false); if (place?.query.has("feedback")) go("#account") }} />}
+  </>
+}
+
 export function Account({ place }: { place: Place }) {
   const api = useApi()
   const customer = useCustomer()
@@ -24,8 +46,6 @@ export function Account({ place }: { place: Place }) {
   const orders = useCustomerOrders(api.customer, customer.signedIn)
   const enquiries = useCustomerEnquiries(api.customer, customer.signedIn)
   const designs = useCustomerDesignRequests(api.customer, customer.signedIn)
-  const [feedback, setFeedback] = useState(place.query.get("feedback") === "1")
-  const [rating, setRating] = useState(false)
   const visuals = readVisuals()
   const roomLookup = useRoomLookup()
   const saved = wishlist.data ?? []
@@ -54,19 +74,7 @@ export function Account({ place }: { place: Place }) {
       {activity("Enquiries", "#enquiries", "MessageCircle", enquiries.data?.length, latestEnquiry ? `Latest enquiry ${latestEnquiry.code} · ${enquiryStatus[latestEnquiry.status]}` : "No enquiries yet. Ask a question from a product page.")}
       {activity("Custom designs", "#custom", "Palette", designs.data?.length, latestDesign ? `Latest request ${latestDesign.code} · ${designStatus[latestDesign.status]}` : "Get a designer to plan your room with our surfaces.")}
     </div></section>
-    <section className="space-section" aria-labelledby="space-support-title"><h2 id="space-support-title">Account & support</h2>
-      <div className="space-support-links">
-        {[["UserRound", "Account details", "#account-details"], ["History", "Recently viewed", "#recent"]].map(([icon, name, href]) => <a key={name} href={href}><Icon name={icon!} size={18} />{name}</a>)}
-        <button type="button" className="space-feedback" onClick={() => customer.whenSignedIn(() => setRating(true))}><Icon name="Star" size={18} /> Rate your experience</button>
-        {[["Bell", "Notifications", "#notifications"], ["CircleHelp", "Help", "#help"], ["ShieldCheck", "Data protection", "#help"]].map(([icon, name, href]) => <a key={name} href={href}><Icon name={icon!} size={18} />{name}</a>)}
-        <button type="button" className="space-feedback" onClick={() => customer.whenSignedIn(() => setFeedback(true))}><Icon name="MessageSquare" size={18} /> Feedback</button>
-      </div>
-      {customer.signedIn
-        ? <p><button type="button" className="btn-outline" onClick={() => void customer.signOut()}><Icon name="LogOut" size={16} /> Sign out</button></p>
-        : <p><button type="button" className="text-link" onClick={customer.openSignIn}>Register or sign in</button> to continue with enquiries and orders.</p>}
-    </section>
-    {rating && customer.signedIn && <RatingSheet onClose={() => setRating(false)} />}
-    {feedback && customer.signedIn && <FeedbackSheet onClose={() => { setFeedback(false); if (place.query.has("feedback")) go("#account") }} />}
+    <AccountSupport place={place} />
   </section>
 }
 
@@ -141,7 +149,7 @@ export function AccountDetails() {
   const remove = useCustomerMutation((id: string) => api.customer.removeAddress(id))
   const request = useCustomerMutation(({ kind, note }: { kind: "Copy" | "Delete"; note: string | null }) => api.customer.requestData(kind, note))
 
-  if (!customer.signedIn) return <section className="wrap section account-details-page"><Title back="#account" previous={false}>Account details</Title><div className="panel account-profile"><h2>Keep your plans together.</h2><p>Register or sign in to continue with enquiries and orders.</p><button type="button" className="btn" onClick={customer.openSignIn}>Register or sign in</button></div></section>
+  if (!customer.signedIn) return <section className="wrap section account-details-page"><Title back="#account" previous={false}>Account details</Title><div className="panel account-profile"><h2>Keep your plans together.</h2><p>Register or sign in to continue with enquiries and orders.</p><button type="button" className="btn" onClick={customer.openSignIn}>Register or sign in</button></div><AccountSupport /></section>
   if (!profile) return <section className="wrap section"><Loading label="your account" /></section>
 
   async function saveProfile(event: FormEvent<HTMLFormElement>) {
@@ -210,6 +218,7 @@ export function AccountDetails() {
       </div>
       <p className="privacy-note">Your request goes to our team, who confirm with you before anything is removed.</p>
     </div>
+    <div style={{ maxWidth: 820, marginTop: 20 }}><AccountSupport /></div>
     {editing && <AddressSheet address={editing === "new" ? undefined : editing} onClose={() => setEditing(null)} />}
     {dataRequest && <Sheet title={dataRequest === "Copy" ? "Request a copy of your data" : "Request account deletion"} onClose={() => { setDataRequest(null); setConfirmText("") }}>
       <form className="form" onSubmit={event => void sendDataRequest(event)}>

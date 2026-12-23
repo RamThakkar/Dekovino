@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 /** CategoryDto. */
-export const categorySchema = z.object({ id: z.guid(), slug: z.string(), name: z.string(), sortOrder: z.number(), isActive: z.boolean() });
+export const categorySchema = z.object({ id: z.guid(), slug: z.string(), name: z.string(), sortOrder: z.number(), isActive: z.boolean(), thumbnailUrl: z.string().nullish() });
 export type Category = z.infer<typeof categorySchema>;
 
 /** ECatalogueDto: an uploaded catalogue PDF. */
@@ -136,9 +136,12 @@ export interface CreateCategoryInput {
   name: string;
   slug: string | null;
   sortOrder: number;
+  thumbnailUploadKey?: string | null;
 }
 export interface UpdateCategoryInput {
   name: string;
   sortOrder: number;
   isActive: boolean;
+  /** A new picture for the category; leave out to keep the current one. */
+  thumbnailUploadKey?: string | null;
 }

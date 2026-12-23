@@ -301,6 +301,10 @@ namespace Dekovino.Catalogue.Infrastructure.Persistence.Migrations
                     b.Property<int>("SortOrder")
                         .HasColumnType("integer");
 
+                    b.Property<string>("ThumbnailKey")
+                        .HasMaxLength(512)
+                        .HasColumnType("citext");
+
                     b.HasKey("Id");
 
                     b.HasIndex("Name")

@@ -98,4 +98,6 @@ body:not(#refresh-skin) .form-field .field-hint { display: block; margin-top: 6p
 body:not(#refresh-skin) .form-field .field-hint.is-limit { color: #b42318; }
 
 /* Long unbroken text wraps inside its box instead of spilling out. */
-:is(td, th, p, li, dd, dt, h1, h2, h3, h4, h5, h6, label, legend, summary, figcaption, small, strong, em, span, a, code) { overflow-wrap: anywhere; hyphens: auto; }
+:is(p, li, dd, dt, h1, h2, h3, h4, h5, h6, label, legend, summary, figcaption, small, strong, em, span, a, code) { overflow-wrap: anywhere; hyphens: auto; }
+
+td, th { overflow-wrap: break-word; }

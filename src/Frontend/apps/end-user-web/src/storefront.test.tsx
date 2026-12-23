@@ -238,6 +238,23 @@ describe("Customer storefront", () => {
     expect(window.location.hash).toBe("#account")
   })
 
+  it("Account details carries the Account & support card, signed in or not, and Rate your experience opens from it", async () => {
+    backend()
+    const view = open("#account-details", true)
+    expect(await screen.findByRole("heading", { name: "Account & support" })).toBeInTheDocument()
+    expect(document.querySelector(".space-support-links a[href=\"#recent\"]")).not.toBeNull()
+    await view.user.click(screen.getByRole("button", { name: /Rate your experience/ }))
+    expect(await screen.findByRole("dialog")).toBeInTheDocument()
+  })
+
+  it("Account details shows the Account & support card to a guest too", async () => {
+    backend()
+    open("#account-details")
+    expect(await screen.findByRole("heading", { name: "Account & support" })).toBeInTheDocument()
+    expect(document.querySelector(".space-support-links a[href=\"#recent\"]")).not.toBeNull()
+    expect(screen.getByRole("button", { name: /Rate your experience/ })).toBeInTheDocument()
+  })
+
   it("shows the spinner only on the address being removed", async () => {
     backend()
     const second = { ...address, id: id(21), label: "Office", isDefault: false }

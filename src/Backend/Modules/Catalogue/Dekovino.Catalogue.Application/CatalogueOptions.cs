@@ -11,6 +11,10 @@ public sealed class CatalogueOptions
     [Required]
     public string BrandThumbnailPurpose { get; set; } = "brand-thumbnail";
 
+    /// <summary>Upload purpose for the shared category picture.</summary>
+    [Required]
+    public string CategoryThumbnailPurpose { get; set; } = "category-thumbnail";
+
     [Required]
     public string ProductImagePurpose { get; set; } = "product-image";
 

@@ -284,3 +284,6 @@
 .brand-popover small {
   color: var(--ds-color-muted);
 }
+
+/* A wide table (nine columns or more, such as Users) uses tighter cell padding so it fits beside the sidebar without a sideways scroll. */
+.feedback-table:has(thead th:nth-child(9)) :is(th, td) { padding-inline: 8px; }

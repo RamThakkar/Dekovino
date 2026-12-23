@@ -83,10 +83,10 @@ describe("Brand Management", () => {
     await user.type(screen.getByLabelText("Brand Name *"), "Alpha Matt")
     fireEvent.change(screen.getByLabelText("Brand Access Validity Date *"), { target: { value: "2099-12-31" } })
     await user.click(screen.getByRole("button", { name: "Save Brand" }))
-    expect(await screen.findByRole("alert")).toHaveTextContent("Choose at least one product category.")
+    expect(await screen.findByRole("alert")).toHaveTextContent("Choose the product category.")
 
-    await user.click(await screen.findByRole("button", { name: "Choose product categories" }))
-    await user.click(await screen.findByRole("checkbox", { name: "Decorative Laminates" }))
+    await user.click(await screen.findByRole("button", { name: "Choose the product category" }))
+    await user.click(await screen.findByRole("radio", { name: "Decorative Laminates" }))
     await user.upload(screen.getByLabelText("Thumbnail Image"), png())
     await user.click(screen.getByRole("button", { name: "Save Brand" }))
 

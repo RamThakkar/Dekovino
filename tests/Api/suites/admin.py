@@ -381,6 +381,41 @@ def _(t):
     t.check(cid in [c["id"] for c in t.status(t.get("/api/catalogue/categories?includeInactive=true", "admin"), 200).json], "listed when asked")
 
 
+@S.case("A category picture is saved with the category and shown on the storefront", priority=P1, needs=("tokens",),
+        expected="Created with a picture: the admin list and the storefront carry a thumbnailUrl; a second upload replaces it; an update without a key keeps it")
+def _(t):
+    slug = f"qa-picture-{RUN}"
+    first = upload_png(t, "admin", "category-thumbnail", "qa-category.png")
+    r = t.status(t.post("/api/catalogue/categories", "admin", {"name": f"QA Picture {RUN}", "slug": slug, "sortOrder": 97, "thumbnailUploadKey": first}), 201)
+    cid = r.field("id")
+    t.check(r.field("thumbnailUrl"), "the created category has a picture link", r.json)
+    listed = next(c for c in t.status(t.get("/api/catalogue/categories", "admin"), 200).json if c["id"] == cid)
+    t.check(listed.get("thumbnailUrl"), "listed with a picture link", listed)
+    stored = next((c for c in t.status(t.get("/api/store/categories"), 200).json if c["slug"] == slug), None)
+    t.check(stored and stored.get("thumbnailUrl"), "the storefront category card carries the picture", stored)
+    second = upload_png(t, "admin", "category-thumbnail", "qa-category-2.png")
+    r = t.status(t.put(f"/api/catalogue/categories/{cid}", "admin", {"name": f"QA Picture {RUN}", "sortOrder": 97, "isActive": True, "thumbnailUploadKey": second}), 200)
+    t.check(r.field("thumbnailUrl") and r.field("thumbnailUrl") != listed["thumbnailUrl"], "a second upload replaces the picture", r.json)
+    r = t.status(t.put(f"/api/catalogue/categories/{cid}", "admin", {"name": f"QA Picture {RUN} renamed", "sortOrder": 97, "isActive": True}), 200)
+    t.check(r.field("thumbnailUrl"), "an update without a key keeps the picture", r.json)
+    t.status(t.put(f"/api/catalogue/categories/{cid}", "admin", {"name": f"QA Picture {RUN} renamed", "sortOrder": 97, "isActive": False}), 200)
+
+
+@S.case("A category without a picture has no picture link", priority=P3, needs=("tokens",), expected="thumbnailUrl is empty for a category made without one")
+def _(t):
+    r = t.status(t.post("/api/catalogue/categories", "admin", {"name": f"QA Plain {RUN}", "slug": f"qa-plain-{RUN}", "sortOrder": 96}), 201)
+    t.check(not r.field("thumbnailUrl"), "no picture link", r.json)
+    t.status(t.put(f"/api/catalogue/categories/{r.field('id')}", "admin", {"name": f"QA Plain {RUN}", "sortOrder": 96, "isActive": False}), 200)
+
+
+@S.case("A category picture must be an image under 5 MB, and only a category editor may upload one", kind=VALIDATION, priority=P2, needs=("tokens",),
+        expected="400 for a 6 MB file and for a PDF; 403 for a customer asking for an upload ticket")
+def _(t):
+    t.status(t.post("/api/files/uploads", "admin", ticket("category-thumbnail", "big.png", "image/png", 6 * 1024 * 1024)), 400)
+    t.status(t.post("/api/files/uploads", "admin", ticket("category-thumbnail", "x.pdf", "application/pdf", 100)), 400)
+    t.status(t.post("/api/files/uploads", "customer", ticket("category-thumbnail", "c.png", "image/png", 100)), 403)
+
+
 @S.case("A slug must be lower-case words and dashes", kind=VALIDATION, priority=P3, needs=("tokens",), expected="400")
 def _(t):
     t.status(t.post("/api/catalogue/categories", "admin", {"name": "QA Bad Slug", "slug": "Not A Slug!", "sortOrder": 1}), 400)
