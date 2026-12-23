@@ -4,7 +4,6 @@ import {
   useCategories,
   useClient,
   useProduct,
-  useProductGroups,
   type DiscountType,
   type Product,
   type ProductInput,
@@ -37,7 +36,7 @@ type ProductFiles = { image: File | null; thumbnail: File | null; fullSheet: Fil
 
 /**
  * Products on the API, as in the approved design: choose a client, a category and a brand, then
- * browse the brand's designs (surface groups, search, status, sort, gallery or list), add one
+ * browse the brand's designs (search, status, sort, gallery or list), add one
  * with its image, import many from a CSV, edit or remove one. Shared by the Super Admin and
  * designer apps; what a user may do follows SuperAdmin.Products.*.
  */
@@ -127,7 +126,7 @@ export function ProductConsole({ Icon, area = "Admin" }: ProductConsoleProps) {
           <Facts label="Product details" facts={[
             ["Product ID", detail.code], ["Design code", detail.designCode], ["Status", detail.status],
             ["Category", detail.category?.name ?? "Not set"], ["Brand", detail.brand ? `${detail.brand.name} (${detail.brand.code})` : "Not set"],
-            ["E-catalogue", detail.catalogue?.name ?? "None"], ["Surface group", detail.group], ["Dimensions", detail.dimensions ?? "Not provided"],
+            ["E-catalogue", detail.catalogue?.name ?? "None"], ["Dimensions", detail.dimensions ?? "Not provided"],
             ["Finishes", detail.finishes.join(", ") || "Not provided"], ["Quantity", detail.quantity === null ? "Not provided" : String(detail.quantity)],
             ["Discount", detail.discountType ? (detail.discountType === "Percentage" ? `${detail.discountValue}%` : `₹${detail.discountValue}`) : "None"],
             ["Description", detail.description ?? "Not provided"], ["Updated", formatDate(detail.updatedAtUtc)],
@@ -169,7 +168,6 @@ function ProductForm({ Icon, clientId, editing, busy, onSubmit, onError, onCance
   const placed = !current && !!initialCategory && !!initialBrand
   const brands = useBrands(api.catalogue, clientId)
   const client = useClient(api.partners, clientId || undefined)
-  const groups = useProductGroups(api.catalogue, clientId)
   // A brand is offered under the categories it is registered for; an e-catalogue under its category and brand.
   const brandChoices = (brands.data?.items ?? []).filter(brand => !categoryId || brand.categories.some(category => category.id === categoryId))
   const brandName = brands.data?.items.find(brand => brand.id === brandId)?.name ?? ""
@@ -213,7 +211,7 @@ function ProductForm({ Icon, clientId, editing, busy, onSubmit, onError, onCance
       onError("")
       onSubmit({
         categoryId, brandId, catalogueId: current?.catalogue?.id ?? null, // the e-catalogue is no longer chosen here; keep an existing link
-        name: text(form, "name"), designCode: text(form, "designCode"), group: optional(text(form, "group")),
+        name: text(form, "name"), designCode: text(form, "designCode"), group: current?.group ?? null,
         description: optional(text(form, "description")), dimensions: optional(text(form, "dimensions")),
         finishes, quantity: quantity ? Number(quantity) : null,
         discountType: discountType || null, discountValue: discountType ? Number(discountValue) : null,
@@ -245,8 +243,6 @@ function ProductForm({ Icon, clientId, editing, busy, onSubmit, onError, onCance
       <option value="Percentage">%</option><option value="Amount">Amount (₹)</option>
     </SelectControl></label>
     <label>Discount value<input name="discountValue" inputMode="decimal" disabled={!applicable} required={applicable} defaultValue={current?.discountValue ?? ""} /></label>
-    <label>Surface group<input name="group" list="product-groups" maxLength={100} placeholder="Supplied samples" defaultValue={current?.group ?? ""} />
-      <datalist id="product-groups">{groups.data?.map(group => <option key={group} value={group} />)}</datalist></label>
     <label>Dimensions<input name="dimensions" maxLength={100} placeholder="Leave blank when unconfirmed" defaultValue={current?.dimensions ?? ""} /></label>
     <fieldset className="product-finishes"><legend>Finishes</legend>
       <CheckboxDropdown Icon={Icon} placeholder="Choose finishes" summary={finishes.join(", ")}>

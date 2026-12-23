@@ -13,6 +13,7 @@ internal sealed class CategoryConfiguration : IEntityTypeConfiguration<Category>
         builder.Property(c => c.Id).ValueGeneratedNever();
         builder.Property(c => c.Slug).HasMaxLength(Category.SlugMaxLength).IsUnicode(false).IsRequired();
         builder.Property(c => c.Name).HasMaxLength(Category.NameMaxLength).IsRequired();
+        builder.Property(c => c.ThumbnailKey).HasMaxLength(Category.FileKeyMaxLength);
         builder.Property(c => c.CreatedBy).HasMaxLength(256);
         builder.Property(c => c.ModifiedBy).HasMaxLength(256);
 

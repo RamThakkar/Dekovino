@@ -91,7 +91,7 @@ const png = () => new File([new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10])], 
 const inTenDays = () => { const date = new Date(); date.setDate(date.getDate() + 10); return date.toLocaleDateString("en-CA") }
 
 describe("Products", () => {
-  it("goes client > category > brand, then lists the brand's products with surface groups, filters and sort", async () => {
+  it("goes client > category > brand, then lists the brand's products with filters and sort", async () => {
     const calls = backend()
     const { user } = renderInApp(<ProductConsole Icon={Icon} />, signedIn)
 
@@ -106,7 +106,7 @@ describe("Products", () => {
     const library = await screen.findByRole("region", { name: "Products" })
     expect(within(library).getByRole("button", { name: "Open Woodgrain Oak" })).toBeInTheDocument()
     expect(screen.getByText("surfaces in your catalogue")).toBeInTheDocument()
-    expect(await screen.findByRole("button", { name: /Woodgrains/ })).toBeInTheDocument()
+    expect(screen.queryByLabelText("Filter by surface group")).not.toBeInTheDocument()
 
     await user.selectOptions(screen.getByLabelText("Filter by status"), "Draft")
     await user.selectOptions(screen.getByLabelText("Sort products"), "Name A–Z")
@@ -193,7 +193,8 @@ describe("Products", () => {
     history.replaceState(null, "", `#products?client=${clientId}&record=${oak.id}`)
     const { user } = renderInApp(<ProductConsole Icon={Icon} />, signedIn)
 
-    expect(within(await screen.findByLabelText("Product details")).getByText("Woodgrains")).toBeInTheDocument()
+    expect(within(await screen.findByLabelText("Product details")).getByText("Dimensions")).toBeInTheDocument()
+    expect(screen.queryByText("Surface group")).not.toBeInTheDocument()
     expect(screen.getByRole("img", { name: "Woodgrain Oak design" })).toHaveAttribute("src", oak.imageUrl)
     await user.click(screen.getByRole("button", { name: "Remove product" }))
     await user.click(screen.getByRole("button", { name: "Confirm removal" }))

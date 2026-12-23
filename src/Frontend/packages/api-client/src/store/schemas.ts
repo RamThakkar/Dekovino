@@ -5,7 +5,7 @@ import { packageSchema } from '../billing/schemas';
 const namedRefSchema = z.object({ id: z.guid(), name: z.string() });
 
 /** The public storefront (no sign-in): categories, brands, catalogues, products, banners, offers, packages. */
-export const storeCategorySchema = z.object({ id: z.guid(), slug: z.string(), name: z.string(), brandCount: z.number(), productCount: z.number() });
+export const storeCategorySchema = z.object({ id: z.guid(), slug: z.string(), name: z.string(), brandCount: z.number(), productCount: z.number(), thumbnailUrl: z.string().nullish() });
 export type StoreCategory = z.infer<typeof storeCategorySchema>;
 
 export const storeBrandSchema = z.object({

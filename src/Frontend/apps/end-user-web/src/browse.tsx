@@ -75,7 +75,7 @@ export function ProductCard({ product, back }: { product: StoreProduct; back?: s
     void customer.setCartLine(product.id, next, finish, product.name).finally(() => setBusy(false))
   })
   return <article className="product-card">
-    <a className="product-image" href={href}><img src={product.thumbnailUrl} alt={`${product.name} · ${product.designCode}`} loading="lazy" /></a>
+    <a className="product-image" href={href}><img src={product.imageUrl} alt={`${product.name} · ${product.designCode}`} loading="lazy" /></a>
     <button type="button" className="icon-button card-heart" aria-label={`${saved ? "Remove" : "Save"} ${product.name} ${saved ? "from" : "to"} wishlist`} aria-pressed={saved} onClick={() => customer.toggleSaved(product.id, product.name)}><Icon name="Heart" /></button>
     <div className="product-body">
       <span className="tag">{product.brand.name} · {product.designCode}</span>{offer && <> <span className="tag offer-tag">{offer}</span></>}
@@ -216,7 +216,7 @@ export function Categories({ place }: { place: Place }) {
     <div className="directory-heading"><div><div className="eyebrow">Browse by material</div><Title back="#home">Explore Products</Title><p>Choose a category to see its available brands and products.</p><a className="text-link" href="#designs">Browse all designs</a></div></div>
     {categories.isPending ? <Loading label="categories" /> : categories.isError ? <LoadError error={categories.error} retry={() => void categories.refetch()} />
       : <><div className="category-directory">{paging.slice(categories.data).map(category => <a key={category.id} className="category-directory-card" href={`#category/${category.slug}`}>
-        <span className="category-directory-photo"><img src={categoryImage(category.slug)} alt={`${category.name} range preview`} loading="lazy" onError={event => { event.currentTarget.src = "./assets/materials/607.jpg" }} /></span>
+        <span className="category-directory-photo"><img src={category.thumbnailUrl ?? categoryImage(category.slug)} alt={`${category.name} range preview`} loading="lazy" onError={event => { event.currentTarget.src = "./assets/materials/607.jpg" }} /></span>
         <span className="category-directory-copy"><strong>{category.name}</strong><small>{category.brandCount ? `${plural(category.brandCount, "available brand")}` : "No brands yet"}</small></span>
         <Icon name="ArrowRight" />
       </a>)}</div><Pager place={place} total={categories.data.length} label="categories" /></>}
@@ -396,7 +396,7 @@ export function EnquirySheet({ product, onClose }: { product: StoreProduct; onCl
     }
   }
   return <Sheet title={`Enquire about ${product.name}`} onClose={onClose}>
-    <div className="pdp-enquiry-product"><img src={product.thumbnailUrl} alt="" /><span><strong>{product.name}</strong><small>{product.brand.name} · {product.designCode}</small></span></div>
+    <div className="pdp-enquiry-product"><img src={product.imageUrl} alt="" /><span><strong>{product.name}</strong><small>{product.brand.name} · {product.designCode}</small></span></div>
     <form className="form pdp-enquiry-form" noValidate onSubmit={event => void submit(event)}>
       <div className="form-field"><label htmlFor="enquiry-question">Your question</label><textarea id="enquiry-question" name="question" value={draft} onChange={event => { const value = event.target.value; setTrimmed(value.length > ENQUIRY_MAX); setDraft(value.slice(0, ENQUIRY_MAX)) }} aria-describedby="enquiry-count" placeholder="Ask about sizes, finishes, stock or anything else." />
         <small id="enquiry-count" className={trimmed ? "field-hint is-limit" : "field-hint"} aria-live="polite">{trimmed ? `Trimmed to the ${ENQUIRY_MAX}-character limit. ` : ""}{draft.length} / {ENQUIRY_MAX}</small></div>

@@ -59,14 +59,22 @@ public sealed class StorefrontService : IStoreCatalogue
         var scope = await ScopeAsync(cancellationToken).ConfigureAwait(false);
         var placements = await PlacementsAsync(scope, null, null, cancellationToken).ConfigureAwait(false);
         var catalogues = await _catalogues.ListAsync(new StoreCataloguesSpec(scope.BrandIds), cancellationToken).ConfigureAwait(false);
-        // A brand counts under a category only when something can be browsed there (a published product or an e-catalogue).
-        return scope.Categories
-            .Select(c => new StoreCategoryDto(
+        var pictures = (await _categories.ListAsync(new CategoryThumbnailsSpec(scope.Categories.Select(c => c.Id).ToList()), cancellationToken).ConfigureAwait(false))
+            .Where(k => k.ThumbnailKey is not null)
+            .ToDictionary(k => k.Id, k => k.ThumbnailKey!);
+        var result = new List<StoreCategoryDto>(scope.Categories.Count);
+        foreach (var c in scope.Categories)
+        {
+            // A brand counts under a category only when something can be browsed there (a published product or an e-catalogue).
+            result.Add(new StoreCategoryDto(
                 c.Id, c.Slug, c.Name,
                 scope.Brands.Count(b => b.CategoryIds.Contains(c.Id)
                     && (placements.Any(p => p.CategoryId == c.Id && p.BrandId == b.Id) || catalogues.Any(k => k.CategoryId == c.Id && k.BrandId == b.Id))),
-                placements.Count(p => p.CategoryId == c.Id)))
-            .ToList();
+                placements.Count(p => p.CategoryId == c.Id),
+                pictures.TryGetValue(c.Id, out var key) ? await _files.GetDownloadUrlAsync(key).ConfigureAwait(false) : null));
+        }
+
+        return result;
     }
 
     public async Task<IReadOnlyList<StoreBrandDto>> BrandsAsync(
@@ -192,7 +200,7 @@ public sealed class StorefrontService : IStoreCatalogue
         {
             result.Add(new StoreProductRef(
                 r.Id, r.ClientId, r.Name, r.DesignCode, r.CategoryId, r.BrandId, names.GetValueOrDefault(r.BrandId, string.Empty), r.Finishes,
-                await _files.GetDownloadUrlAsync(r.ThumbnailKey ?? r.ImageKey).ConfigureAwait(false),
+                await _files.GetDownloadUrlAsync(r.ImageKey).ConfigureAwait(false),
                 available.Contains(r.Id)));
         }
 

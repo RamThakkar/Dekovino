@@ -173,7 +173,7 @@ and is removed again at the end, also when a case fails.
 | ADM-PRT-003 | Edit details saves the change |
 | ADM-PRT-004 | Revoke, restore and renew change the client's access (the API confirms) |
 | ADM-PRT-005 | A weak password is refused with the API's reason; a strong one signs in |
-| ADM-PRT-006 | Brand Management registers a brand with a category and a thumbnail, and activates it |
+| ADM-PRT-006 | Brand Management registers a brand with one category (radio), the category picture and a thumbnail, and activates it |
 | ADM-PRT-007 | Add dealer saves a dealer with the client's brand and service pincodes |
 | ADM-PRT-008 | Import clients CSV creates every row |
 | ADM-PRT-009 | A client with dealers can't be removed; after removing its dealer, it can |
@@ -203,7 +203,8 @@ e-catalogues can't be deleted (the API has no delete), so they carry the run num
 | ADM-CAT-007 | Banners: an outside link is refused; a banner with an image is saved and removed |
 | ADM-CAT-008 | Upload e-catalogue saves the PDF under the client's category and brand |
 | ADM-CAT-009 | The catalogue screens show no "Sample data" note; offers still do |
-| ADM-CAT-010 | The API logged no unexpected errors |
+| ADM-CAT-010 | Import CSV: the template has every Add product field; a filled CSV creates the products with discount, finishes, thumbnail and full sheet |
+| ADM-CAT-011 | The API logged no unexpected errors |
 
 Unit tests: `packages/admin-console/src/catalogue.test.tsx` (client directory and filters, add
 with the image upload, the design-code conflict, remove, no permission, banner link check

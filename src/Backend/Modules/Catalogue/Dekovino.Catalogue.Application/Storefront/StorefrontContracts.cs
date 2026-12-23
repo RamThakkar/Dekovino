@@ -9,7 +9,7 @@ namespace Dekovino.Catalogue.Application.Storefront;
 public sealed record StoreNamedRef(Guid Id, string Name);
 
 /// <summary>A category tile: how many brands and products can be browsed in it.</summary>
-public sealed record StoreCategoryDto(Guid Id, string Slug, string Name, int BrandCount, int ProductCount);
+public sealed record StoreCategoryDto(Guid Id, string Slug, string Name, int BrandCount, int ProductCount, Uri? ThumbnailUrl = null);
 
 /// <summary>Featured: brands with an e-catalogue first, then A to Z. Name: A to Z.</summary>
 public enum StoreBrandSort

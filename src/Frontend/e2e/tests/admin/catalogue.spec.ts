@@ -211,6 +211,38 @@ test("ADM-CAT-009 The catalogue screens no longer say sample data", async () => 
   }
 })
 
-test("ADM-CAT-010 The session left no unexpected errors in the API log", async () => {
+test("ADM-CAT-010 Import CSV: the template has every Add product field, and a filled one creates the products", async () => {
+  const category = brand.categories.find(item => item.isActive)!
+  await open(`products?client=${client.id}&category=${category.id}&brand=${brand.id}`)
+  await page.getByRole("button", { name: "Import CSV" }).click()
+  const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Download CSV template" }).click()])
+  const stream = await download.createReadStream()
+  const chunks: Buffer[] = []
+  for await (const chunk of stream) chunks.push(chunk as Buffer)
+  expect(Buffer.concat(chunks).toString("utf8").split(/\r?\n/)[0]).toBe(
+    '"name","designCode","quantity","discountApplicable","discountType","discountValue","dimensions","finishes","description","thumbnail","image","fullSheet","status"')
+
+  const names = [`${run} import oak`, `${run} import marble`]
+  const csv = [
+    "name,designCode,quantity,discountApplicable,discountType,discountValue,dimensions,finishes,description,thumbnail,image,fullSheet,status",
+    `${names[0]},${run}-IM1,25,No,,,8 x 4 ft,Matt;Suede,Imported oak,oak-close.png,oak.png,oak-full.png,Draft`,
+    `${names[1]},${run}-IM2,,Yes,Percentage,15,,Gloss,,,marble.png,,Published`,
+  ].join("\n")
+  await page.getByLabel("Products CSV").setInputFiles({ name: "products.csv", mimeType: "text/csv", buffer: Buffer.from(csv) })
+  await page.getByLabel("Product images").setInputFiles(["oak", "oak-close", "oak-full", "marble"].map(name => ({ name: `${name}.png`, mimeType: "image/png", buffer: tinyPng })))
+  await page.getByRole("button", { name: "Import products" }).click()
+  await expect(page.getByText("2 of 2 products imported.")).toBeVisible()
+
+  const found = await json<Paged<{ id: string; name: string }>>(`/api/catalogue/clients/${client.id}/products?search=${encodeURIComponent(`${run} import`)}&pageSize=10`)
+  expect(found.totalCount).toBe(2)
+  const oak = await json<{ quantity: number; finishes: string[]; status: string; discount: unknown; thumbnailUrl: string | null; fullSheetUrl: string | null }>(`/api/catalogue/products/${found.items.find(item => item.name === names[0])!.id}`)
+  expect(oak).toMatchObject({ quantity: 25, finishes: ["Matt", "Suede"], status: "Draft" })
+  expect(oak.thumbnailUrl).toBeTruthy()
+  expect(oak.fullSheetUrl).toBeTruthy()
+  const marble = await json<{ discountType: string; discountValue: number; status: string }>(`/api/catalogue/products/${found.items.find(item => item.name === names[1])!.id}`)
+  expect(marble).toMatchObject({ discountType: "Percentage", discountValue: 15, status: "Published" })
+})
+
+test("ADM-CAT-011 The session left no unexpected errors in the API log", async () => {
   expect(unexpectedServerErrors()).toEqual([])
 })

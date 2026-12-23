@@ -24,6 +24,23 @@ internal sealed class CategoriesSpec : Specification<Category, CategoryDto>
     }
 }
 
+/// <summary>A category with its picture's storage key, for the places that turn it into a link.</summary>
+internal sealed record CategoryThumbnailRow(Guid Id, string? ThumbnailKey);
+
+internal sealed class CategoryThumbnailsSpec : Specification<Category, CategoryThumbnailRow>
+{
+    public CategoryThumbnailsSpec(IReadOnlyCollection<Guid>? ids = null)
+    {
+        if (ids is not null)
+        {
+            AddCriteria(c => ids.Contains(c.Id));
+        }
+
+        ApplySelector(c => new CategoryThumbnailRow(c.Id, c.ThumbnailKey));
+        ApplyNoTracking();
+    }
+}
+
 internal sealed class CategoryClashSpec : Specification<Category>
 {
     public CategoryClashSpec(string? slug, string name, Guid? exceptId)

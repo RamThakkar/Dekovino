@@ -14,6 +14,7 @@ public sealed partial class Category : AuditableAggregate
 {
     public const int SlugMaxLength = 64;
     public const int NameMaxLength = 100;
+    public const int FileKeyMaxLength = 512;
 
     private Category()
     {
@@ -28,6 +29,17 @@ public sealed partial class Category : AuditableAggregate
     public int SortOrder { get; private set; }
 
     public bool IsActive { get; private set; }
+
+    /// <summary>The shared category picture (storage key), shown on the storefront's category cards.</summary>
+    public string? ThumbnailKey { get; private set; }
+
+    /// <summary>Replaces the thumbnail; returns the previous key so the caller can delete that file.</summary>
+    public string? ReplaceThumbnail(string? key)
+    {
+        var previous = ThumbnailKey;
+        ThumbnailKey = key is null ? null : Text.Required(key, FileKeyMaxLength, "Thumbnail");
+        return previous;
+    }
 
     /// <param name="slug">Optional; derived from the name when empty.</param>
     /// <param name="name">Display name.</param>
