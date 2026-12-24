@@ -1,8 +1,9 @@
 import { ApiError, useCart, useCustomerMutation, useCustomerProfile, useWishlist, type CustomerProfile, type CustomerSignIn } from "@dekovino/api-client"
 import { fieldError, formError, isEmail, isPincode, useApi, useNotify, useSession, useTransient } from "@dekovino/app-shell"
-import { createContext, use, useCallback, useMemo, useState, type FormEvent, type ReactNode } from "react"
+import { createContext, use, useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react"
 import { FormError, go, Icon, Sheet } from "./ui"
 
+const RESEND_SECONDS = 30
 const PIN_KEY = "dk2-pin"
 const WELCOME_KEY = "dk2-welcome-seen"
 
@@ -114,6 +115,13 @@ function SignInSheet({ pin, onPin, onClose, onSignedIn }: { pin: string; onPin: 
   const [step, setStep] = useState<"form" | "code">("form")
   const [details, setDetails] = useState<Details>({ mobile: "", pincode: pin, name: "", email: "", address: "" })
   const [sentTo, setSentTo] = useState("")
+  const [wait, setWait] = useState(0)
+  const [resent, setResent] = useState(false)
+  useEffect(() => {
+    if (wait <= 0) return
+    const timer = window.setTimeout(() => setWait(seconds => seconds - 1), 1000)
+    return () => window.clearTimeout(timer)
+  }, [wait])
   const [error, setError] = useTransient("", 10000)
   const [busy, setBusy] = useState(false)
   // Mobile, pincode and name are mandatory: an empty or wrong one is outlined in red with its message.
@@ -162,7 +170,17 @@ function SignInSheet({ pin, onPin, onClose, onSignedIn }: { pin: string; onPin: 
     void run(async () => {
       const sent = await api.customer.requestCode(`+91${digits}`, tab === "signin")
       setSentTo(sent.mobile)
+      setWait(sent.resendAfterSeconds || RESEND_SECONDS); setResent(false)
       setStep("code")
+    })
+  }
+
+  /** Asks for a new code for the same number (the server allows one every 30 seconds, 5 an hour). */
+  function resend() {
+    void run(async () => {
+      const sent = await api.customer.requestCode(`+91${digits}`, tab === "signin")
+      setSentTo(sent.mobile)
+      setWait(sent.resendAfterSeconds || RESEND_SECONDS); setResent(true)
     })
   }
 
@@ -246,11 +264,13 @@ function SignInSheet({ pin, onPin, onClose, onSignedIn }: { pin: string; onPin: 
       <p className="auth-switch">{tab === "signin" ? <>New here? <a className="text-link" href="#register" onClick={event => { event.preventDefault(); choose("register") }}>Register</a></> : <>Already registered? <a className="text-link" href="#signin" onClick={event => { event.preventDefault(); choose("signin") }}>Sign in</a></>}</p>
     </form>}
     {step === "code" && <form className="form auth-form" noValidate onSubmit={verify}>
-      <p className="auth-intro">We sent a code to <strong>{sentTo}</strong>. Enter it to {tab === "signin" ? "sign in" : "finish registering"}.</p>
+      <p className="auth-intro">We sent a code to <strong>{sentTo}</strong>. Enter it to {tab === "signin" ? "sign in" : "finish registering"}. The code is valid for 5 minutes.</p>
       <div className="form-field"><label htmlFor="auth-code">Code</label><input id="auth-code" name="code" data-digits="otp" inputMode="numeric" pattern="[0-9]*" autoComplete="one-time-code" maxLength={6} /></div>
       <FormError message={error} />
+      {resent && !error && <p className="auth-intro" role="status">A new code is on its way.</p>}
       <button className="btn auth-submit" type="submit" disabled={busy} aria-busy={busy}>{busy ? "Checking…" : "Continue"} <Icon name="ArrowRight" /></button>
-      <button className="btn-outline auth-guest" type="button" disabled={busy} aria-busy={busy} onClick={() => { setStep("form"); setError("") }}>Change the number or send a new code</button>
+      <button className="btn-outline auth-guest" type="button" disabled={busy || wait > 0} onClick={resend}>{wait > 0 ? `Resend code in ${wait}s` : "Resend code"}</button>
+      <button className="btn-outline auth-guest" type="button" disabled={busy} aria-busy={busy} onClick={() => { setStep("form"); setError("") }}>Change the number</button>
     </form>}
   </Sheet>
 }
