@@ -59,7 +59,7 @@ describe("System health", () => {
     const messages = await screen.findByRole("table", { name: "Messages" })
     expect(within(messages).getByText("SMTP: mailbox unavailable")).toBeInTheDocument()
     expect(within(messages).getByText("asha@example.com")).toBeInTheDocument()
-    expect(calls[0]).toContain("state=Failed")
+    expect(calls[0]).not.toContain("state=")
     expect(screen.queryByRole("button", { name: /^Retry/ })).not.toBeInTheDocument()
   })
 

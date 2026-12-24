@@ -7,7 +7,7 @@ namespace Dekovino.Api.SystemStatus;
 public sealed record SystemEventDto(long Id, string Kind, string Severity, int? EventId, string Message, string? Source, DateTimeOffset OccurredAtUtc);
 
 /// <summary>One change made in the admin or portals: who, what, when, and which fields.</summary>
-public sealed record ActivityDto(long Id, string Area, string UserId, string Action, string Entity, string? EntityId, DateTimeOffset OccurredAtUtc, IReadOnlyList<string> Changed, string? CorrelationId, string? UserName = null, string? UserRole = null, string? UserContact = null);
+public sealed record ActivityDto(long Id, string Area, string UserId, string Action, string Entity, string? EntityId, DateTimeOffset OccurredAtUtc, IReadOnlyList<string> Changed, string? CorrelationId, string? UserName = null, string? UserRole = null, string? UserContact = null, string? EntityLabel = null);
 
 public sealed record PageOf<T>(IReadOnlyList<T> Items, int TotalCount, int PageNumber, int PageSize)
 {
@@ -248,6 +248,7 @@ public sealed class SystemStatusData
                 reader.IsDBNull(5) ? null : reader.GetString(5), reader.GetFieldValue<DateTimeOffset>(6), changed, reader.IsDBNull(9) ? null : reader.GetString(9)));
         }
 
+        items = await WithEntityLabelsAsync(items, cancellationToken).ConfigureAwait(false);
         return new PageOf<ActivityDto>(await WithPeopleAsync(items, cancellationToken).ConfigureAwait(false), total, pageNumber, pageSize);
     }
 
@@ -300,6 +301,44 @@ public sealed class SystemStatusData
         catch (Exception exception) when (exception is NpgsqlException or InvalidOperationException)
         {
             return [text];
+        }
+    }
+
+    /// <summary>Adds a readable name for each changed record (taken from the Name/Title the audit trail itself recorded for it) so the log does not show only an id. Never fails the list.</summary>
+    private async Task<List<ActivityDto>> WithEntityLabelsAsync(List<ActivityDto> items, CancellationToken cancellationToken)
+    {
+        var ids = items.Where(item => !string.IsNullOrEmpty(item.EntityId)).Select(item => item.EntityId!).Distinct().ToArray();
+        if (ids.Length == 0)
+        {
+            return items;
+        }
+
+        try
+        {
+            var labels = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            await using var lookup = new NpgsqlConnection(_platform);
+            await lookup.OpenAsync(cancellationToken).ConfigureAwait(false);
+            await using var command = lookup.CreateCommand();
+            command.CommandText = """
+                SELECT DISTINCT ON ("EntityName","EntityId") "EntityName","EntityId",
+                       COALESCE(n->>'Name', n->>'Title', n->>'DisplayName', n->>'FullName', n->>'OrderNumber', n->>'Code', o->>'Name', o->>'Title', o->>'DisplayName', o->>'FullName', o->>'OrderNumber', o->>'Code') AS label
+                FROM (SELECT "EntityName","EntityId","OccurredAtUtc","Id","NewValues"::jsonb AS n,"OldValues"::jsonb AS o
+                      FROM audit."AuditEntries" WHERE "EntityId" = ANY(@ids)) t
+                WHERE COALESCE(n->>'Name', n->>'Title', n->>'DisplayName', n->>'FullName', n->>'OrderNumber', n->>'Code', o->>'Name', o->>'Title', o->>'DisplayName', o->>'FullName', o->>'OrderNumber', o->>'Code') IS NOT NULL
+                ORDER BY "EntityName","EntityId","OccurredAtUtc" DESC,"Id" DESC
+                """;
+            command.Parameters.Add(new NpgsqlParameter("ids", NpgsqlTypes.NpgsqlDbType.Array | NpgsqlTypes.NpgsqlDbType.Varchar) { Value = ids });
+            await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+            while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+            {
+                labels[reader.GetString(0) + "|" + reader.GetString(1)] = reader.GetString(2);
+            }
+
+            return items.Select(item => item.EntityId is not null && labels.TryGetValue(item.Entity + "|" + item.EntityId, out var label) ? item with { EntityLabel = label } : item).ToList();
+        }
+        catch (Exception exception) when (exception is NpgsqlException or InvalidOperationException)
+        {
+            return items;
         }
     }
 
