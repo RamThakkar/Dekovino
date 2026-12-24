@@ -20,6 +20,11 @@ on:
         required: false
         default: ""
         type: string
+      preview_only:
+        description: "Preview only: show what the deploy would change in AWS, change nothing (type PREVIEW). Leave empty for a normal deploy."
+        required: false
+        default: ""
+        type: string
 
 permissions:
   id-token: write # OIDC: assume the AWS deploy role without stored keys
@@ -55,19 +60,32 @@ jobs:
       - name: Terraform apply
         env:
           TFVARS: ${{ secrets.TFVARS }}
+          PREVIEW_INPUT: ${{ inputs.preview_only }}
         run: |
           if [ -z "$TFVARS" ]; then echo "::error::Set the TFVARS secret of the starter environment."; exit 1; fi
           printf '%s\n' "$TFVARS" > "$TF_DIR/starter.tfvars"
           terraform -chdir="$TF_DIR" init -input=false \
             -backend-config="bucket=dekovino-tfstate-starter" -backend-config="region=$AWS_REGION"
+          # "PREVIEW" in the run form only shows the planned changes (read the "Plan:" line and any
+          # "must be replaced"), then stops: nothing is applied, built or deployed.
+          case "${PREVIEW_INPUT:-}" in
+            "") ;;
+            PREVIEW)
+              terraform -chdir="$TF_DIR" plan -input=false -lock=false -no-color -var-file=starter.tfvars
+              echo "::notice::Preview only: nothing was changed. Run again with the box empty to deploy."
+              exit 0 ;;
+            *) echo "::error::For a preview, type PREVIEW (in capitals); leave it empty for a normal deploy."; exit 1 ;;
+          esac
           terraform -chdir="$TF_DIR" apply -input=false -auto-approve -var-file=starter.tfvars
           terraform -chdir="$TF_DIR" output -json > "$RUNNER_TEMP/outputs.json"
 
       - name: ECR sign-in
+        if: ${{ inputs.preview_only == '' }}
         id: ecr
         uses: aws-actions/amazon-ecr-login@v2
 
       - name: Build and push the API and worker images
+        if: ${{ inputs.preview_only == '' }}
         env:
           REGISTRY: ${{ steps.ecr.outputs.registry }}
         run: |
@@ -82,15 +100,18 @@ jobs:
           done
 
       - uses: pnpm/action-setup@v6
+        if: ${{ inputs.preview_only == '' }}
         with:
           package_json_file: src/Frontend/package.json
       - uses: actions/setup-node@v6
+        if: ${{ inputs.preview_only == '' }}
         with:
           node-version-file: .nvmrc
           cache: pnpm
           cache-dependency-path: src/Frontend/pnpm-lock.yaml
 
       - name: Build and upload the web apps
+        if: ${{ inputs.preview_only == '' }}
         working-directory: src/Frontend
         run: |
           pnpm install --frozen-lockfile
@@ -100,6 +121,7 @@ jobs:
           aws s3 sync dist-demo "s3://$bucket/site/$IMAGE_TAG/" --delete --only-show-errors
 
       - name: Deploy on the server
+        if: ${{ inputs.preview_only == '' }}
         env:
           RESET_INPUT: ${{ inputs.reset_staging_data }}
         run: |
@@ -143,6 +165,7 @@ jobs:
           [ "$status" = "Success" ] || { echo "::error::The deploy on the server ended with $status."; exit 1; }
 
       - name: Check the site
+        if: ${{ inputs.preview_only == '' }}
         run: |
           site=$(jq -r '.site_url.value' "$RUNNER_TEMP/outputs.json")
           # The first deploy waits for the Let's Encrypt certificate.
