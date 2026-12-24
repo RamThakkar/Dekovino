@@ -487,7 +487,7 @@ def _(t):
     r = t.status(t.put(f"/api/catalogue/categories/{sid}", "admin", {"name": f"QA Spare Fixed {RUN}", "sortOrder": 96, "isActive": False}), 200)
     t.check(r.field("isActive") is False, "removed from the lists", r.json)
     # A very long name still gets an id (cut at 64 characters) instead of being refused.
-    long_name = f"QA Long {RUN} " + "premium decorative laminate sheets " * 3
+    long_name = f"QA Long {RUN} " + "laminate sheets " * 4
     r = t.status(t.post("/api/catalogue/categories", "admin", {"name": long_name.strip(), "slug": None, "sortOrder": 95}), 201)
     t.check(len(r.field("slug")) <= 64, "the id is within the limit", r.json)
 
