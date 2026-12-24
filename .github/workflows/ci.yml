@@ -117,6 +117,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/start-api
+        env:
+          # The browser tests sign in many times a minute from one address; the sign-in limit itself is tested by the API suite.
+          Api__RateLimit__AuthPermitPerMinute: "1000"
       - uses: pnpm/action-setup@v6
         with:
           package_json_file: src/Frontend/package.json
