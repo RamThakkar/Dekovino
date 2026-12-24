@@ -1,5 +1,7 @@
 using Dekovino.BuildingBlocks.Abstractions.Specifications;
+using Dekovino.Catalogue.Domain.Brands;
 using Dekovino.Catalogue.Domain.Categories;
+using Dekovino.Catalogue.Domain.Products;
 
 namespace Dekovino.Catalogue.Application.Categories;
 
@@ -52,4 +54,16 @@ internal sealed class CategoryClashSpec : Specification<Category>
             AddCriteria(c => c.Id != id);
         }
     }
+}
+
+/// <summary>Brands that list the category.</summary>
+internal sealed class BrandsInCategorySpec : Specification<Brand>
+{
+    public BrandsInCategorySpec(Guid categoryId) => AddCriteria(b => b.Categories.Any(c => c.CategoryId == categoryId));
+}
+
+/// <summary>Products placed in the category.</summary>
+internal sealed class ProductsInCategorySpec : Specification<Product>
+{
+    public ProductsInCategorySpec(Guid categoryId) => AddCriteria(p => p.CategoryId == categoryId);
 }

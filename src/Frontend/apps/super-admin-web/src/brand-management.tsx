@@ -60,6 +60,9 @@ export function BrandManagement() {
   const [categoryImage, setCategoryImage] = useState<File | null>(null)
   // "Add new category" inside the Product Category list, as in the design.
   const [newCategory, setNewCategory] = useState<string | null>(null)
+  // Edit (rename) or remove a category from the same list: one row at a time.
+  const [editing, setEditing] = useState<{ id: string; name: string } | null>(null)
+  const [removing, setRemoving] = useState<string | null>(null)
 
   // One search box and pager: the clients, or the chosen client's brands.
   const listPage = useListPage({ resetOn: [path.clientId] })
@@ -79,6 +82,17 @@ export function BrandManagement() {
     if (!name) { setError("Enter the category name."); return }
     createCategory.mutate(name, { onSuccess: created => { setChosenCategory(created.id); setCategoryImage(null); setNewCategory(null); setError("") }, onError: problem => setError(problem instanceof Error ? problem.message : "The category could not be added.") })
   }
+  const changeCategory = useCatalogueMutation(({ category, name, isActive }: { category: Category; name: string; isActive: boolean }) =>
+    api.catalogue.updateCategory(category.id, { name, sortOrder: category.sortOrder, isActive }))
+  const saveCategoryName = (category: Category) => {
+    const name = (editing?.name ?? "").trim()
+    if (!name) { setError("Enter the category name."); return }
+    changeCategory.mutate({ category, name, isActive: true }, { onSuccess: updated => { setEditing(null); setError(""); notify.success(`Category renamed to ${updated.name}.`) }, onError: problem => setError(formError(problem)) })
+  }
+  const removeCategory = (category: Category) => changeCategory.mutate({ category, name: category.name, isActive: false }, {
+    onSuccess: () => { setRemoving(null); setError(""); notify.success(`${category.name} is removed.`); if (chosenCategory === category.id) { setChosenCategory(""); setCategoryImage(null) } },
+    onError: problem => { setRemoving(null); setError(formError(problem)) },
+  })
   const register = useCatalogueMutation(async ({ form, category }: { form: FormData; category?: Category }) => {
     // The category's shared picture is saved on the category first, so it is there when the brand shows up on the storefront.
     if (category && categoryImage) {
@@ -181,8 +195,28 @@ export function BrandManagement() {
           <div className="brand-categories" role="group" aria-labelledby="brand-categories-label"><span id="brand-categories-label">Product Category *</span>
             <QueryState query={categories} label="the categories">{items =>
               <CheckboxDropdown Icon={LocalIcon} closeOnChange placeholder="Choose product category *" summary={items.find(category => category.id === chosenCategory)?.name ?? ""}>
-                {items.map(category => <label key={category.id}><input type="radio" name="categoryIds" value={category.id} checked={chosenCategory === category.id}
-                  onChange={() => { setChosenCategory(category.id); setCategoryImage(null) }} /><span>{category.name}</span></label>)}
+                {items.map(category => editing?.id === category.id
+                  ? <div key={category.id} className="brand-category-row brand-category-edit">
+                    <Input aria-label={`Rename ${category.name}`} value={editing.name} maxLength={100} autoFocus
+                      onChange={event => { event.stopPropagation(); setEditing({ id: category.id, name: event.target.value }) }}
+                      onKeyDown={event => { if (event.key === "Enter") { event.preventDefault(); saveCategoryName(category) } }} />
+                    <Button type="button" onClick={() => saveCategoryName(category)} disabled={changeCategory.isPending}>Save</Button>
+                    <Button type="button" variant="outline" onClick={() => setEditing(null)}>Cancel</Button>
+                  </div>
+                  : removing === category.id
+                    ? <div key={category.id} className="brand-category-row brand-category-confirm" role="alertdialog" aria-label={`Remove ${category.name}`}>
+                      <span>Remove "{category.name}"? It is removed from every list.</span>
+                      <Button type="button" variant="destructive" onClick={() => removeCategory(category)} disabled={changeCategory.isPending}>Remove</Button>
+                      <Button type="button" variant="outline" onClick={() => setRemoving(null)}>Cancel</Button>
+                    </div>
+                    : <div key={category.id} className="brand-category-row">
+                      <label title={category.name}><input type="radio" name="categoryIds" value={category.id} checked={chosenCategory === category.id}
+                        onChange={() => { setChosenCategory(category.id); setCategoryImage(null) }} /><span>{category.name}</span></label>
+                      <span className="brand-category-actions">
+                        <button type="button" className="brand-category-icon" aria-label={`Edit ${category.name}`} onClick={() => { setRemoving(null); setEditing({ id: category.id, name: category.name }) }}><LocalIcon name="Pencil" size={16} /></button>
+                        <button type="button" className="brand-category-icon" aria-label={`Delete ${category.name}`} onClick={() => { setEditing(null); setRemoving(category.id) }}><LocalIcon name="Trash2" size={16} /></button>
+                      </span>
+                    </div>)}
                 {newCategory === null
                   ? <button type="button" className="brand-category-add" onClick={() => setNewCategory("")}><LocalIcon name="Plus" size={18} />Add new category</button>
                   : <div className="brand-category-new">

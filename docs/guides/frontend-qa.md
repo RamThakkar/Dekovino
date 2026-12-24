@@ -199,7 +199,7 @@ e-catalogues can't be deleted (the API has no delete), so they carry the run num
 | ADM-CAT-003 | Edit product publishes it |
 | ADM-CAT-004 | A design code already in use is refused with the API's message |
 | ADM-CAT-005 | Remove product takes it out of the client's catalogue |
-| ADM-CAT-006 | No Product categories tab; a category is added from the Brand form's Product Category list |
+| ADM-CAT-006 | No Product categories tab; a category is added, renamed (pencil) and removed (bin, refused while in use) from the Brand form's Product Category list |
 | ADM-CAT-007 | Banners: an outside link is refused; a banner with an image is saved and removed |
 | ADM-CAT-008 | Upload e-catalogue saves the PDF under the client's category and brand |
 | ADM-CAT-009 | The catalogue screens show no "Sample data" note; offers still do |

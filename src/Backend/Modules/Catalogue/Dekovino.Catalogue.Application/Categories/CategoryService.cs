@@ -3,7 +3,9 @@ using Dekovino.BuildingBlocks.Abstractions.Persistence;
 using Dekovino.BuildingBlocks.Abstractions.Security;
 using Dekovino.BuildingBlocks.Abstractions.Storage;
 using Dekovino.Catalogue.Domain;
+using Dekovino.Catalogue.Domain.Brands;
 using Dekovino.Catalogue.Domain.Categories;
+using Dekovino.Catalogue.Domain.Products;
 using Microsoft.Extensions.Options;
 
 namespace Dekovino.Catalogue.Application.Categories;
@@ -12,15 +14,19 @@ namespace Dekovino.Catalogue.Application.Categories;
 public sealed class CategoryService
 {
     private readonly IRepository<Category> _categories;
+    private readonly IRepository<Brand> _brands;
+    private readonly IRepository<Product> _products;
     private readonly ICatalogueUnitOfWork _unitOfWork;
     private readonly IFileStorageService _files;
     private readonly ICurrentUser _currentUser;
     private readonly CatalogueOptions _options;
 
     public CategoryService(
-        IRepository<Category> categories, ICatalogueUnitOfWork unitOfWork, IFileStorageService files, ICurrentUser currentUser, IOptions<CatalogueOptions> options)
+        IRepository<Category> categories, IRepository<Brand> brands, IRepository<Product> products, ICatalogueUnitOfWork unitOfWork, IFileStorageService files, ICurrentUser currentUser, IOptions<CatalogueOptions> options)
     {
         _categories = categories;
+        _brands = brands;
+        _products = products;
         _unitOfWork = unitOfWork;
         _files = files;
         _currentUser = currentUser;
@@ -75,6 +81,16 @@ public sealed class CategoryService
         var category = await _categories.GetByIdAsync(id, cancellationToken).ConfigureAwait(false)
             ?? throw new NotFoundException($"Category {id} was not found.", CatalogueErrors.CategoryNotFound);
         await EnsureUniqueAsync(null, request.Name, id, cancellationToken).ConfigureAwait(false);
+
+        if (category.IsActive && !request.IsActive)
+        {
+            // Switching a category off (the Admin's "Delete") is refused while a brand or product still uses it.
+            if (await _brands.AnyAsync(new BrandsInCategorySpec(id), cancellationToken).ConfigureAwait(false)
+                || await _products.AnyAsync(new ProductsInCategorySpec(id), cancellationToken).ConfigureAwait(false))
+            {
+                throw new ConflictException($"'{category.Name}' is used by a brand or product, so it can't be removed.", CatalogueErrors.CategoryInUse);
+            }
+        }
 
         category.Update(request.Name, request.SortOrder, request.IsActive);
         var thumbnail = await CommitAsync(request.ThumbnailUploadKey, cancellationToken).ConfigureAwait(false);

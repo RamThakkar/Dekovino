@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, fireEvent, it, http, HttpResponse, screen, setupMockServer, within } from "@dekovino/testing"
+import { vi, afterEach, describe, expect, fireEvent, it, http, HttpResponse, screen, setupMockServer, within } from "@dekovino/testing"
 import { fixtures, renderInApp, testApiBaseUrl as api } from "@dekovino/app-shell/testing"
 import type { Brand } from "@dekovino/api-client"
 import { BrandManagement } from "./brand-management"
@@ -92,6 +92,54 @@ describe("Brand Management", () => {
     await user.click(screen.getByRole("button", { name: "Add item" }))
     expect(await screen.findByRole("button", { name: "Test category" })).toBeInTheDocument()
     expect(screen.getByText(/Category thumbnail/)).toBeInTheDocument()
+  })
+
+  it("renames a category from the list, and removes one that is not in use", async () => {
+    backend()
+    const writes: string[] = []
+    let list = [category]
+    server.use(
+      http.get(`${api}/api/catalogue/categories`, () => HttpResponse.json(list)),
+      http.put(`${api}/api/catalogue/categories/:id`, async ({ request }) => {
+        const body = await request.json() as { name: string; isActive: boolean }
+        writes.push(JSON.stringify(body))
+        list = body.isActive ? list.map(item => ({ ...item, name: body.name })) : []
+        return HttpResponse.json({ ...category, ...body })
+      }),
+    )
+    history.replaceState(null, "", `#brand-management?client=${clientId}`)
+    const { user } = renderInApp(<BrandManagement />, signedIn)
+
+    await user.click(await screen.findByRole("button", { name: "Add New Brand" }))
+    await user.click(await screen.findByRole("button", { name: "Choose product category *" }))
+    await user.click(screen.getByRole("button", { name: `Edit ${category.name}` }))
+    const box = screen.getByLabelText(`Rename ${category.name}`)
+    await user.clear(box)
+    await user.type(box, "Decorative Laminate")
+    await user.click(screen.getByRole("button", { name: /^Save$/ }))
+    expect(await screen.findByRole("radio", { name: "Decorative Laminate" })).toBeInTheDocument()
+
+    await user.click(screen.getByRole("button", { name: "Delete Decorative Laminate" }))
+    await user.click(screen.getByRole("button", { name: /^Remove$/ }))
+    await vi.waitFor(() => expect(screen.queryByRole("radio", { name: "Decorative Laminate" })).not.toBeInTheDocument())
+    expect(writes).toEqual([
+      expect.stringContaining('"name":"Decorative Laminate"'),
+      expect.stringContaining('"isActive":false'),
+    ])
+  })
+
+  it("shows the API's reason when a category in use can't be removed", async () => {
+    backend()
+    server.use(http.put(`${api}/api/catalogue/categories/:id`, () => HttpResponse.json(
+      { title: "Conflict", status: 409, detail: "'Decorative Laminates' is used by a brand or product, so it can't be removed.", code: "catalogue.category_in_use" }, { status: 409 })))
+    history.replaceState(null, "", `#brand-management?client=${clientId}`)
+    const { user } = renderInApp(<BrandManagement />, signedIn)
+
+    await user.click(await screen.findByRole("button", { name: "Add New Brand" }))
+    await user.click(await screen.findByRole("button", { name: "Choose product category *" }))
+    await user.click(screen.getByRole("button", { name: `Delete ${category.name}` }))
+    await user.click(screen.getByRole("button", { name: /^Remove$/ }))
+    expect(await screen.findByRole("alert")).toHaveTextContent("is used by a brand or product")
   })
 
   it("registers a brand with categories and an uploaded thumbnail", async () => {

@@ -8,6 +8,7 @@ public static class CatalogueErrors
     public const string InvalidSlug = "catalogue.invalid_slug";
     public const string CategoryNotFound = "catalogue.category_not_found";
     public const string CategoryTaken = "catalogue.category_taken";
+    public const string CategoryInUse = "catalogue.category_in_use";
     public const string UnknownCategory = "catalogue.unknown_category";
     public const string BrandNotFound = "catalogue.brand_not_found";
     public const string BrandNameTaken = "catalogue.brand_name_taken";

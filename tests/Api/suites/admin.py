@@ -474,6 +474,24 @@ def _(t):
     t.check(r.field("status") == "Active", "restored", r.json)
 
 
+@S.case("A category in use by a brand can't be removed; an unused one can be renamed and removed", priority=P1, needs=("qa_brand", "laminates", "tokens"),
+        expected="Renaming 200; switching off a category a brand uses 409; switching off an unused category 200")
+def _(t):
+    used = next(c for c in t.status(t.get("/api/catalogue/categories", "admin"), 200).json if c["id"] == t.ctx.laminates["id"])
+    r = t.status(t.put(f"/api/catalogue/categories/{used['id']}", "admin", {"name": used["name"], "sortOrder": used["sortOrder"], "isActive": False}), 409)
+    t.check("used by a brand or product" in str(r.json), "the reason is given", r.json)
+    spare = t.status(t.post("/api/catalogue/categories", "admin", {"name": f"QA Spare {RUN}", "slug": f"qa-spare-{RUN}", "sortOrder": 96}), 201)
+    sid = spare.field("id")
+    r = t.status(t.put(f"/api/catalogue/categories/{sid}", "admin", {"name": f"QA Spare Fixed {RUN}", "sortOrder": 96, "isActive": True}), 200)
+    t.check(r.field("name") == f"QA Spare Fixed {RUN}", "renamed", r.json)
+    r = t.status(t.put(f"/api/catalogue/categories/{sid}", "admin", {"name": f"QA Spare Fixed {RUN}", "sortOrder": 96, "isActive": False}), 200)
+    t.check(r.field("isActive") is False, "removed from the lists", r.json)
+    # A very long name still gets an id (cut at 64 characters) instead of being refused.
+    long_name = f"QA Long {RUN} " + "premium decorative laminate sheets " * 3
+    r = t.status(t.post("/api/catalogue/categories", "admin", {"name": long_name.strip(), "slug": None, "sortOrder": 95}), 201)
+    t.check(len(r.field("slug")) <= 64, "the id is within the limit", r.json)
+
+
 @S.case("Upload an e-catalogue for the brand", priority=P1, needs=("qa_brand",),
         expected="201; detail 200; listed for the brand and the client")
 def _(t):
