@@ -10,7 +10,7 @@ internal static class UserRules
     {
         var keys = options.PortalModules.Select(m => m.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
         rule.NotNull()
-            .Must(m => m is null || m.Any(x => x.View || x.Add || x.Edit)).WithMessage("Select at least one module.")
+            // A user may have no modules at all: new users start without access and an Admin assigns it afterwards.
             .Must(m => m is null || m.All(x => keys.Contains(x.Key))).WithMessage("One or more modules are unknown.")
             .Must(m => m is null || m.All(x => x.View || !(x.Add || x.Edit))).WithMessage("Edit and Add need View.")
             .Must(m => m is null || m.GroupBy(x => x.Key, StringComparer.OrdinalIgnoreCase).All(g => g.Count() == 1))

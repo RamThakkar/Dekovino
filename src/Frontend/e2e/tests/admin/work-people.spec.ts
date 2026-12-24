@@ -9,7 +9,6 @@ test.describe.configure({ mode: "serial" })
 
 const run = Date.now().toString().slice(-8)
 const nextYear = `${new Date().getFullYear() + 1}-12-31`
-const pincode = `5${run.slice(-5)}`
 
 type Paged<T> = { items: T[]; totalCount: number }
 let page: Page
@@ -59,7 +58,6 @@ test.afterAll(async () => {
   test.setTimeout(180_000)
   if (made.designerId) await admin.delete(`/api/access/designers/${made.designerId}`)
   if (made.grantId) await admin.delete(`/api/access/dashboard-access/${made.grantId}`)
-  await admin.delete(`/api/serviceability/pincodes/${pincode}`)
   await admin.dispose()
   await page.close()
   // Sign-in and refresh share 10 a minute per address; leave the next suite a full window.
@@ -107,14 +105,14 @@ test("ADM-OPS-002 Payment needs a quote first; with the quote the order moves to
   expect(saved.history.at(-1)).toMatchObject({ to: "PaymentDone", note: "QA payment" })
 })
 
-test("ADM-OPS-003 Enquiries: the platform answers a customer's question", async () => {
+test("ADM-OPS-003 Enquiries: the platform can read an enquiry but not answer it", async () => {
   await open(`enquiries?record=${made.enquiryId}`)
   await expect(page.getByLabel("Enquiry details")).toContainText("Is this laminate fire rated?")
-  await page.getByLabel("Answer for the customer").fill("Yes, this laminate is rated class B1 for fire safety.")
-  await page.getByRole("button", { name: "Save answer" }).click()
-
-  await expect(page.getByLabel("Enquiry details")).toContainText("class B1")
-  expect(await json<{ status: string; answer: string }>(`/api/engagement/enquiries/${made.enquiryId}`)).toMatchObject({ status: "Answered" })
+  await expect(page.getByText("The client replies to this enquiry and updates its status.")).toBeVisible()
+  await expect(page.getByLabel("Answer for the customer")).toHaveCount(0)
+  await expect(page.getByRole("button", { name: "Save answer" })).toHaveCount(0)
+  await expect(page.getByRole("button", { name: "Close enquiry" })).toHaveCount(0)
+  expect(await json<{ status: string }>(`/api/engagement/enquiries/${made.enquiryId}`)).not.toMatchObject({ status: "Answered" })
 })
 
 test("ADM-OPS-004 Custom designs: a new request is assigned to the sample designer", async () => {
@@ -144,28 +142,43 @@ test("ADM-PPL-001 Designer access: add a designer with a work area, then revoke 
   expect(found.items.find(item => item.id === made.designerId)).toMatchObject({ status: "Revoked" })
 })
 
-test("ADM-PPL-002 User Management: create a user with module access", async () => {
-  await open("users")
-  await page.getByRole("button", { name: "Add User" }).click()
-  await page.getByLabel("Name", { exact: true }).fill(`QA User ${run}`)
+test("ADM-PPL-002 User Management: add a user (no modules), then give module access in Manage Access", async () => {
+  await open("users?section=add")
+  await page.getByLabel(/^Name/).fill(`QA User ${run}`)
   await dropdown(/^User Role/).selectOption({ label: "Employee" })
-  await page.getByLabel("Employee ID").fill(`QA-U-${run}`)
-  await page.getByLabel("Email").fill(`qa.user.${run}@sample.dekovino.local`)
-  await page.getByLabel("Mobile Number (WhatsApp)").fill(`+9196${run}`)
-  await page.getByLabel("Password", { exact: true }).fill(`Qa-User-${run}!`)
-  await page.getByLabel("Confirm password").fill(`Qa-User-${run}!`)
-  // The first module that has an Add right; ticking Add also ticks View.
+  await page.getByLabel(/^Employee ID/).fill(`QA-U-${run}`)
+  await page.getByLabel(/^Email/).fill(`qa.user.${run}@sample.dekovino.local`)
+  await page.getByLabel(/^Mobile Number/).fill(`+9196${run}`)
+  await page.getByLabel(/^Password/).fill(`Qa-User-${run}!`)
+  await expect(page.getByText(/New users start without module access/)).toBeVisible()
+  await page.getByRole("button", { name: "Create User" }).click()
+  await expect(page.getByText(`User QA User ${run} created.`)).toBeVisible()
+
+  const email = `qa.user.${run}@sample.dekovino.local`
+  const find = async () => (await json<Paged<{ email: string; modules: { key: string; view: boolean; add: boolean }[] }>>(`/api/access/user-management?search=${run}`)).items.find(item => item.email === email)
+  expect((await find())?.modules, "a new user starts with no modules").toEqual([])
+
+  // Manage Access: the detail opens on its own after saving; add a module with an Add right (ticking Add also ticks View).
   const options = await json<{ modules: { key: string; label: string; canAdd: boolean }[] }>("/api/access/user-management/options")
   const module = options.modules.find(item => item.canAdd)!
+  await page.getByRole("button", { name: /Manage module access/ }).click()
+  await dropdown(/^Add module/).selectOption({ value: module.key })
   await page.getByLabel(`${module.label}: add`).check()
-  await page.getByRole("button", { name: "Create user" }).click()
+  await expect(page.getByLabel(`${module.label}: view`)).toBeChecked()
+  await page.getByRole("button", { name: "Save changes" }).click()
+  await expect(page.getByText(/Module access for QA User .* is saved\./)).toBeVisible()
+  expect((await find())!.modules.find(item => item.key === module.key)).toMatchObject({ view: true, add: true })
+})
 
-  await expect(page.getByText(`User QA User ${run} created.`)).toBeVisible()
-  const found = await json<Paged<{ email: string; modules: { key: string; view: boolean; add: boolean }[] }>>(`/api/access/user-management?search=${run}`)
-  // The search also finds this run's designer (designers are users too), so pick by email.
-  const created = found.items.find(item => item.email === `qa.user.${run}@sample.dekovino.local`)
-  expect(created, "the new user").toBeDefined()
-  expect(created!.modules.find(item => item.key === module.key)).toMatchObject({ view: true, add: true })
+test("ADM-PPL-009 Users: the three sections of the design are there; Account Recovery offers a reset link and reactivation", async () => {
+  await open("users")
+  const sections = page.getByRole("group", { name: "User sections" })
+  for (const name of ["Add User", "Manage Access", "Account Recovery & Reactivation"]) await expect(sections.getByRole("button", { name })).toBeVisible()
+  await sections.getByRole("button", { name: "Account Recovery & Reactivation" }).click()
+  const names = await dropdown(/^Select user/).locator("option").allInnerTexts()
+  await dropdown(/^Select user/).selectOption({ label: names.find(text => text.includes(`QA User ${run}`))! })
+  await expect(page.getByRole("button", { name: "Reset Password" })).toBeEnabled()
+  await expect(page.getByRole("button", { name: "Reactivate Account" })).toBeDisabled()
 })
 
 test("ADM-PPL-003 Dashboard access: grant the sample company a dashboard until next year", async () => {
@@ -189,53 +202,14 @@ test("ADM-PPL-003 Dashboard access: grant the sample company a dashboard until n
   expect(saved.items.find(item => item.id === made.grantId)).toMatchObject({ validTill: nextYear, status: "Active" })
 })
 
-test("ADM-PPL-004 Pincodes: register one, then switch delivery off", async () => {
+test("ADM-PPL-004 Pincodes is not a Platform tab, and its old address shows the Page not found screen", async () => {
+  await open("catalogues")
+  const tabs = page.getByRole("navigation", { name: "Platform pages" })
+  await expect(tabs.getByRole("link", { name: "Products", exact: true })).toBeVisible()
+  await expect(tabs.getByRole("link", { name: "Pincodes" })).toHaveCount(0)
   await open("pincodes")
-  await page.getByRole("button", { name: "Add pincode" }).click()
-  await page.getByRole("textbox", { name: "Pincode", exact: true }).fill(pincode)
-  await page.getByLabel("Region").fill(`QA region ${run}`)
-  await page.getByRole("button", { name: "Save pincode" }).click()
-  await expect(page.getByText(`Pincode ${pincode} created.`)).toBeVisible()
-
-  await page.getByLabel("Search pincodes").fill(pincode)
-  await page.getByRole("row", { name: new RegExp(pincode) }).getByRole("button", { name: "Switch off" }).click()
-  await expect(page.getByText(`Pincode ${pincode} is switched off.`)).toBeVisible()
-  expect(await json<{ isServiceable: boolean }>(`/api/serviceability/pincodes/${pincode}`)).toMatchObject({ isServiceable: false })
-})
-
-test("ADM-PPL-005 Lists page through the server's rows and search as the user types", async () => {
-  // Enough rows for four pages of 12 (the run's own, so the test never depends on sample data).
-  const base = 600000 + Number(run.slice(-4)) * 10
-  for (let i = 0; i < 45; i++) {
-    const response = await admin.post("/api/serviceability/pincodes", { data: { code: String(base + i), region: `QA paging ${run}`, isServiceable: true } })
-    expect([201, 409], await response.text()).toContain(response.status())
-  }
-  await open("overview")
-  await open("pincodes")
-  const total = (await json<Paged<unknown>>("/api/serviceability/pincodes?pageSize=1")).totalCount
-  const pages = page.getByRole("navigation", { name: "pincodes pages" })
-  await expect(pages).toContainText(`1–12 of ${total.toLocaleString("en-IN")}`)
-  await pages.getByRole("button", { name: "Next page" }).click()
-  await expect(pages).toContainText(`13–24 of ${total.toLocaleString("en-IN")}`)
-  await expect(pages.getByRole("button", { name: "Page 2" })).toHaveAttribute("aria-current", "page")
-
-  // Typing sends one request once typing pauses (not one per letter), back on page 1.
-  const searches: string[] = []
-  page.on("request", request => {
-    const url = new URL(request.url())
-    if (url.pathname.endsWith("/api/serviceability/pincodes") && url.searchParams.get("search")) searches.push(url.search)
-  })
-  const region = `QA paging ${run}`
-  await page.getByLabel("Search pincodes").pressSequentially(region, { delay: 40 })
-  const table = page.getByRole("region", { name: "Pincodes", exact: true })
-  await expect(table).toContainText("45 records")
-  await expect(pages).toContainText("1–12 of 45")
-  expect(searches, searches.join("\n")).toHaveLength(1)
-  expect(searches[0]).toContain("pageNumber=1")
-
-  await pages.getByRole("button", { name: "Page 4" }).click()
-  await expect(pages).toContainText("37–45 of 45")
-  await expect(table.getByRole("row")).toHaveCount(10)
+  // The client's 404 page is shown inside the app (an iframe of /errors/404-*.html).
+  await expect.poll(() => page.frames().some(frame => /errors\/404-/.test(frame.url()))).toBe(true)
 })
 
 test("ADM-PAY-001 Payments lists the orders with their payment status and invoice, and the online payments", async () => {

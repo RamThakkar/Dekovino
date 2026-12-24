@@ -14,7 +14,6 @@ public static class OrderingModule
     {
         services.AddOrderingApplication(configuration);
         services.AddOrderingInfrastructure(configuration);
-        services.AddHostedService<ConfirmationExpiryBackgroundService>();
         return services;
     }
 

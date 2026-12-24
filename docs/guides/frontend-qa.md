@@ -199,7 +199,7 @@ e-catalogues can't be deleted (the API has no delete), so they carry the run num
 | ADM-CAT-003 | Edit product publishes it |
 | ADM-CAT-004 | A design code already in use is refused with the API's message |
 | ADM-CAT-005 | Remove product takes it out of the client's catalogue |
-| ADM-CAT-006 | Product categories: add one, then switch it off (hidden from the active list) |
+| ADM-CAT-006 | No Product categories tab; a category is added from the Brand form's Product Category list |
 | ADM-CAT-007 | Banners: an outside link is refused; a banner with an image is saved and removed |
 | ADM-CAT-008 | Upload e-catalogue saves the PDF under the client's category and brand |
 | ADM-CAT-009 | The catalogue screens show no "Sample data" note; offers still do |
@@ -254,8 +254,7 @@ run number; the designer, dashboard grant and pincode are removed at the end.
 | ADM-PPL-001 | Designer access: add a designer with a work area, then revoke access |
 | ADM-PPL-002 | User Management: create a user with module access (Add switches View on) |
 | ADM-PPL-003 | Dashboard access: grant the sample company a dashboard until next year |
-| ADM-PPL-004 | Pincodes: register one, then switch delivery off |
-| ADM-PPL-005 | Lists page through the server's rows (Showing 1–20 of N, next, page 3) and search as you type with one request |
+| ADM-PPL-004 | Pincodes is not a Platform tab (not in the approved design); its old address shows the Page not found screen |
 | ADM-PPL-006 | No screen says sample data any more |
 | ADM-PPL-007 | The API logged no unexpected errors |
 

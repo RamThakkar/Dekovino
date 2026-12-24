@@ -43,7 +43,7 @@ const order = (overrides: Partial<CustomerOrder> = {}): CustomerOrder => ({
   id: id(40), code: "ORD-0042", status: "Placed", awaiting: "Dealer", route: "Dealer", productId: product.id, productName: product.name, designCode: product.designCode, brandName: "Alpha Gloss",
   finish: "Matt", quantity: 3, confirmedQuantity: null, deliveryDays: null, total: null, promoCode: null, discountAmount: null, amountPaid: null, currency: "INR",
   recipientName: "Asha Patel", recipientMobile: "9820011001", deliveryAddress: "12 MG Road, Ahmedabad", deliveryPincode: "380009",
-  placedAtUtc: "2026-10-01T09:00:00Z", statusChangedAtUtc: "2026-10-01T09:00:00Z", history: [], challanUrl: null, needsReconfirmation: false, confirmationExpiresAtUtc: null, ...overrides,
+  placedAtUtc: "2026-10-01T09:00:00Z", statusChangedAtUtc: "2026-10-01T09:00:00Z", history: [], challanUrl: null, needsReconfirmation: false, ...overrides,
 })
 const customerUser = fixtures.user({ email: "", fullName: "Asha Patel", roles: ["EndUser"], permissions: [] })
 
@@ -528,9 +528,9 @@ describe("Customer storefront", () => {
   })
 
   it("tells the customer how long the confirmed stock is kept", async () => {
-    backend({ current: order({ status: "Confirmed", awaiting: "Customer", confirmedQuantity: 3, deliveryDays: 5, total: 9000, confirmationExpiresAtUtc: "2026-10-08T09:00:00Z" }) })
+    backend({ current: order({ status: "Confirmed", awaiting: "Customer", confirmedQuantity: 3, deliveryDays: 5, total: 9000 }) })
     open(`#order/${id(40)}`, true)
-    expect(await screen.findByText(/kept for you until/)).toBeInTheDocument()
+    expect(await screen.findByText(/Payment pending: pay below/)).toBeInTheDocument()
   })
 
   it("shows the design's offers as cards that apply and remove the code", async () => {

@@ -82,7 +82,6 @@ export const customerOrderSchema = z.object({
   history: z.array(z.object({ from: orderStatusSchema, to: orderStatusSchema, atUtc: z.string(), by: z.string().nullable(), note: z.string().nullable() })),
   challanUrl: z.string().nullable(),
   needsReconfirmation: z.boolean().default(false),
-  confirmationExpiresAtUtc: z.string().nullable().default(null),
 });
 export type CustomerOrder = z.infer<typeof customerOrderSchema>;
 export const pagedCustomerOrdersSchema = pagedSchema(customerOrderSchema);

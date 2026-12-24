@@ -32,7 +32,7 @@ const stepIndex = (status: OrderStatus) => steps.findIndex(step => step.status =
 export function orderStatusLabel(order: Pick<CustomerOrder, "status" | "awaiting"> & { needsReconfirmation?: boolean }) {
   if (order.status === "Placed" && order.needsReconfirmation) return "Waiting for fresh confirmation"
   if (order.status === "Placed") return "Waiting for dealer confirmation"
-  if (order.status === "Confirmed") return order.awaiting === "Customer" ? "Confirmed · ready to pay" : "Confirmed"
+  if (order.status === "Confirmed") return order.awaiting === "Customer" ? "Payment pending" : "Confirmed"
   return steps[stepIndex(order.status)]?.label ?? order.status
 }
 
@@ -304,7 +304,7 @@ export function OrderPage({ place }: { place: Place }) {
         <h2>Next step</h2>
         {o.status === "Placed" && o.needsReconfirmation && <p>The stock may have changed since the last confirmation, so we asked {o.route === "Dealer" ? "the dealer" : "the company"} to confirm again. We'll notify you, and you can pay here once it is confirmed.</p>}
         {o.status === "Placed" && !o.needsReconfirmation && <p>The dealer confirms the available quantity and delivery days. We'll notify you, and you can pay here.</p>}
-        {o.status === "Confirmed" && o.awaiting === "Customer" && o.confirmationExpiresAtUtc && <p className="tiny muted">The confirmed stock is kept for you until {day(o.confirmationExpiresAtUtc)}. After that the dealer confirms again.</p>}
+        {o.status === "Confirmed" && o.awaiting === "Customer" && <p className="tiny muted">Payment pending: pay below to complete this order.</p>}
         {o.status === "Confirmed" && o.awaiting === "Customer" && <PayPanel order={o} />}
         {o.status === "Confirmed" && o.awaiting !== "Customer" && <p>Your order is confirmed and being prepared.</p>}
         {(o.status === "PaymentDone" || o.status === "OutForDelivery") && <p>Paid {money(o.amountPaid ?? o.total, o.currency)}{o.promoCode ? ` with code ${o.promoCode}` : ""}. {o.status === "PaymentDone" ? "The dealer will dispatch it soon." : "It's on the way."}</p>}

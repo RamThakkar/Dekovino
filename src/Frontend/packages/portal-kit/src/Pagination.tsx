@@ -41,8 +41,8 @@ export type PaginationProps = {
 
 /**
  * Server-side paging controls under a list, as in the approved design: "13–24 of 134",
- * "Per page", Previous, the page numbers and Next. Lists with a page-size choice always show
- * it (even a single page); others hide it when everything fits on one page.
+ * "Per page", Previous, the page numbers and Next. Shown only when there are more records than
+ * the smallest page size, so a short list has no pager.
  */
 export function Pagination({ label, pageNumber, pageSize, totalCount, onPage, onPageSize, pageSizes = PAGE_SIZES, busy, always }: PaginationProps) {
   const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
@@ -54,7 +54,7 @@ export function Pagination({ label, pageNumber, pageSize, totalCount, onPage, on
   const sizes = pageSizes.includes(pageSize) ? pageSizes : [...pageSizes, pageSize].sort((a, b) => a - b);
   // Nothing to page through: everything fits even at the smallest page size, so the controls
   // would only be noise (the list already says how many rows it holds).
-  if (totalCount === 0 || (!always && ((!onPageSize && totalPages === 1) || totalCount <= sizes[0]!))) return null;
+  if ((!always && totalCount === 0) || (!always && ((!onPageSize && totalPages === 1) || totalCount <= sizes[0]!))) return null;
 
   const from = totalCount === 0 ? 0 : (page - 1) * pageSize + 1;
   const to = Math.min(page * pageSize, totalCount);
@@ -75,8 +75,9 @@ export function Pagination({ label, pageNumber, pageSize, totalCount, onPage, on
             </select>
           </label>
         )}
+        <div className="list-pagination-nav">
         <button type="button" className="list-pagination-step" onClick={() => go(page - 1)} disabled={page <= 1} aria-label="Previous page">
-          <span aria-hidden="true">‹</span> Previous
+          <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m15 18-6-6 6-6" /></svg> Previous
         </button>
         <ol className="list-pagination-pages">
           {pageItems(page, totalPages).map((item, i) => item === "gap"
@@ -88,8 +89,9 @@ export function Pagination({ label, pageNumber, pageSize, totalCount, onPage, on
               </li>)}
         </ol>
         <button type="button" className="list-pagination-step" onClick={() => go(page + 1)} disabled={page >= totalPages} aria-label="Next page">
-          Next <span aria-hidden="true">›</span>
+          Next <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m9 18 6-6-6-6" /></svg>
         </button>
+        </div>
       </div>
     </nav>
   );

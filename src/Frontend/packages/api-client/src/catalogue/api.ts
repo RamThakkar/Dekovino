@@ -70,6 +70,9 @@ export function createCatalogueApi(http: HttpClient) {
 
     eCatalogues: async (clientId: string, params: { search?: string; categoryId?: string; brandId?: string } & PageParams = {}) =>
       pagedCatalogues.parse(await http.get<unknown>(client(clientId, 'e-catalogues'), { query: { ...params } })),
+    /** Every uploaded e-catalogue (all clients, or one with clientId), newest first. */
+    allECatalogues: async (params: { clientId?: string; search?: string } & PageParams = {}) =>
+      pagedCatalogues.parse(await http.get<unknown>('/api/catalogue/e-catalogues', { query: { ...params } })),
     uploadECatalogue: async (clientId: string, input: ECatalogueInput): Promise<ECatalogue> =>
       eCatalogueSchema.parse(await http.post<unknown>(client(clientId, 'e-catalogues'), input)),
   };

@@ -1,7 +1,7 @@
 import { appLinks } from "@dekovino/portal-kit/app-links"
 import {
-  BannerConsole, CategoryConsole, DashboardAccessConsole, DesignRequestConsole, DesignerConsole, ECatalogueConsole, EnquiryConsole, OrderConsole,
-  NotificationConsole, PackageConsole, SystemHealthConsole, PartnerConsole, PaymentConsole, PincodeConsole, ProductConsole, PromotionConsole, UserConsole,
+  BannerConsole, DashboardAccessConsole, DesignRequestConsole, DesignerConsole, ECatalogueConsole, EnquiryConsole, OrderConsole,
+  NotificationConsole, PackageConsole, SystemHealthConsole, PartnerConsole, PaymentConsole, ProductConsole, PromotionConsole, UserConsole,
 } from "@dekovino/admin-console"
 import { AccountMenu } from "@dekovino/portal-kit/AccountMenu"
 import { ModuleTitle } from "@dekovino/portal-kit/ModuleTitle"
@@ -48,7 +48,7 @@ function App() {
   const { theme, setTheme } = useTheme()
   const unknownPage = useUnknownPage(id => modules.some(item => item.id === id))
   const module = modules.find(item => item.id === section) || modules[0]
-  const secondaryPages = modules.filter(item => item.group === module.group && (module.group === "Platform" || module.group === "Clients" || module.group === "Users"))
+  const secondaryPages = modules.filter(item => item.group === module.group && (module.group === "Platform" || module.group === "Clients" || (module.group === "Users" && module.id !== "users")))
 
   useEffect(() => { localStorage.setItem("dk-admin-sidebar-collapsed", String(sidebarCollapsed)) }, [sidebarCollapsed])
   // A new screen opens at the top of the page (the page's own smooth scrolling would animate it, so jump).
@@ -117,7 +117,6 @@ function ApiScreen({ section }: { section: ModuleId }) {
     case "dealers": return <PartnerConsole key={section} kind={section} Icon={LocalIcon} />
     case "brand-management": return <BrandManagement />
     case "products": return <ProductConsole Icon={LocalIcon} />
-    case "categories": return <CategoryConsole Icon={LocalIcon} />
     case "banners": return <BannerConsole Icon={LocalIcon} />
     case "catalogues": return <ECatalogueConsole Icon={LocalIcon} />
     case "offers": return <PromotionConsole key="offers" kind="promo-codes" Icon={LocalIcon} />
@@ -129,7 +128,6 @@ function ApiScreen({ section }: { section: ModuleId }) {
     case "users": return <UserConsole Icon={LocalIcon} />
     case "designers": return <DesignerConsole Icon={LocalIcon} />
     case "access": return <DashboardAccessConsole Icon={LocalIcon} />
-    case "pincodes": return <PincodeConsole Icon={LocalIcon} />
     case "payments": return <PaymentConsole Icon={LocalIcon} />
     case "notifications": return <NotificationConsole Icon={LocalIcon} />
     case "system": return <SystemHealthConsole Icon={LocalIcon} />

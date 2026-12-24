@@ -274,26 +274,6 @@ public sealed class Order : AuditableAggregate, ITenantOwned
         ChangeStatus(OrderStatus.Delivered, now, by, "Delivery challan uploaded.");
     }
 
-    /// <summary>
-    /// A confirmation the customer did not pay within the allowed time no longer holds (the stock may be gone): the
-    /// order goes back to Placed so the fulfiller confirms again. The price stays; the confirmed quantity and delivery
-    /// days are cleared. This is the only way an order moves back.
-    /// </summary>
-    public void ExpireConfirmation(DateTimeOffset now, string? by, int validityDays)
-    {
-        if (Status != OrderStatus.Confirmed)
-        {
-            throw new DomainException("Only an unpaid, confirmed order can need confirming again.", OrderingErrors.NotPayable);
-        }
-
-        _history.Add(new OrderStatusChange(Status, OrderStatus.Placed, now, by,
-            $"Not paid within {validityDays} days. The {(Route == OrderRoute.Dealer ? "dealer" : "company")} must confirm the stock again."));
-        Status = OrderStatus.Placed;
-        ConfirmedQuantity = null;
-        DeliveryDays = null;
-        StatusChangedAtUtc = now;
-    }
-
     /// <summary>True when the order was confirmed, not paid in time, and is waiting to be confirmed again.</summary>
     public bool NeedsReconfirmation =>
         Status == OrderStatus.Placed && _history.Any(h => h.From == OrderStatus.Confirmed && h.To == OrderStatus.Placed);

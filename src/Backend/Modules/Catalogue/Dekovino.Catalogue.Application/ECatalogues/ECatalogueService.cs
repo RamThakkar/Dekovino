@@ -57,6 +57,29 @@ public sealed class ECatalogueService
         return new PagedResult<ECatalogueDto>(items, page.TotalCount, page.PageNumber, page.PageSize);
     }
 
+    /// <summary>Every uploaded catalogue, newest first, optionally for one client.</summary>
+    public async Task<PagedResult<ECatalogueDto>> SearchAllAsync(SearchAllECataloguesQuery query, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(query);
+        if (query.ClientId is { } clientId)
+        {
+            await _lookup.EnsureClientAsync(clientId, cancellationToken).ConfigureAwait(false);
+        }
+
+        var page = await _catalogues.PageAsync(new SearchAllECataloguesSpec(query), query.PageNumber, query.PageSize, cancellationToken)
+            .ConfigureAwait(false);
+        var byId = new Dictionary<Guid, ECatalogueDto>();
+        foreach (var group in page.Items.GroupBy(c => c.ClientId))
+        {
+            foreach (var dto in await ToDtosAsync(group.Key, group.ToList(), cancellationToken).ConfigureAwait(false))
+            {
+                byId[dto.Id] = dto;
+            }
+        }
+
+        return new PagedResult<ECatalogueDto>(page.Items.Select(c => byId[c.Id]).ToList(), page.TotalCount, page.PageNumber, page.PageSize);
+    }
+
     /// <summary>Brand Management → a brand's catalogs (Catalog ID, name, category, designs).</summary>
     public async Task<IReadOnlyList<ECatalogueDto>> ListForBrandAsync(Guid brandId, CancellationToken cancellationToken = default)
     {

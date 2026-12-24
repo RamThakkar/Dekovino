@@ -86,7 +86,7 @@ export function PromotionConsole({ kind, Icon, area = "Admin", section }: Promot
       <div>
         <p className="eyebrow">{area} / Promotions</p>
         <ModuleTitle Icon={Icon} onBack={back} label={place.record ? `Back to ${labels.title.toLowerCase()}` : "Back to dashboard"}>{labels.title}</ModuleTitle>
-        <p>Manage product eligibility, discounts and expiry dates. Checkout doesn't apply promotions yet.</p>
+        <p>Manage product eligibility, discounts and expiry dates.</p>
       </div>
       {!place.record && !editing && canAdd && <button type="button" className="catalogue-button" onClick={() => { setEditing("new"); setError("") }}><Icon name="Plus" size={18} />{kind === "discounted-ranges" ? "Add range" : `Add ${labels.one}`}</button>}
     </header>
@@ -186,24 +186,26 @@ function PromotionForm({ kind, Icon, editing, busy, onSubmit, onError, onCancel 
     </SelectControl></label>
 
   return <form className="feedback-panel feedback-grid" noValidate onSubmit={submit}>
-    <h2 className="full">{current ? `Edit ${current.name}` : `Add ${copy[kind].one}`}</h2>
     <label>Offer name<input name="name" required maxLength={150} defaultValue={current?.name ?? ""} /></label>
     <label>Discount type<SelectControl Icon={Icon} value={discountType} onChange={event => setDiscountType(event.target.value as DiscountType)}>
       <option value="Percentage">Percentage</option><option value="Amount">Amount (₹)</option>
     </SelectControl></label>
     <label>Discount value<input name="discountValue" inputMode="decimal" required defaultValue={current?.discountValue ?? ""} /></label>
     <label>Expiry Date<input name="validTill" type="date" required min={endDateMin(current?.validTill)} defaultValue={current?.validTill ?? defaultEndDate()} /></label>
-    <fieldset className="full feedback-grid"><legend>Applies to</legend>
+    <fieldset className="full feedback-grid eligibility-group"><legend>Applies to</legend>
       {select("Client", "clientId", clients.data?.items ?? [], "Choose a client", !!current)}
       {select("Product Category", "categoryId", categories.data ?? [], scope.clientId ? "Choose a category" : "Choose the client first", !scope.clientId)}
       {select("Brand", "brandId", brandChoices.map(brand => ({ id: brand.id, name: `${brand.name} (${brand.code})` })), scope.categoryId ? (brandChoices.length ? "Choose a brand" : "No brand in this category") : "Choose the category first", !scope.categoryId)}
-      {select("Product", "productId", (products.data?.items ?? []).map(item => ({ id: item.id, name: `${item.name} (${item.designCode})` })), scope.brandId ? "Choose a product" : "Choose the brand first", !scope.brandId)}
-      {select(range ? "Catalogue" : "Catalogue (optional)", "catalogueId", catalogueChoices, scope.brandId ? (catalogueChoices.length ? (range ? "Choose the e-catalogue" : "None") : "No e-catalogue for this brand") : "Choose the brand first", !scope.brandId)}
-      {current && <p className="full">A {copy[kind].one} stays with its client; add a new one for another client.</p>}
+      <label>Catalogue<SelectControl Icon={Icon} required={range} value={scope.catalogueId} disabled={!scope.brandId} onChange={event => choose("catalogueId", event.target.value)}>
+        <option value="">{scope.brandId ? (catalogueChoices.length ? (range ? "Choose the e-catalogue" : "Choose catalogue") : "No e-catalogue for this brand") : "Choose the brand first"}</option>
+        {catalogueChoices.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+      </SelectControl><small>Choose a catalogue for the selected client, category and brand.</small></label>
     </fieldset>
-    <label className="full">Eligibility conditions<textarea name="condition" maxLength={500} rows={3} defaultValue={current?.condition ?? ""} /></label>
+    {select("Product", "productId", (products.data?.items ?? []).map(item => ({ id: item.id, name: `${item.name} (${item.designCode})` })), scope.brandId ? "Choose a product" : "Choose the brand first", !scope.brandId)}
+    <p className="full promotion-scope-note">Select Client → Product Category → Brand, then Catalogue and Product.{current ? ` A ${copy[kind].one} stays with its client; add a new one for another client.` : ""}</p>
+    <label>Eligibility conditions<textarea name="condition" maxLength={500} rows={2} defaultValue={current?.condition ?? ""} /></label>
     <div className="full feedback-actions">
-      <button type="submit" className="catalogue-button" disabled={busy} aria-busy={busy}><Icon name="Save" size={18} />{busy ? "Saving…" : "Save changes"}</button>
+      <button type="submit" className="catalogue-button" disabled={busy} aria-busy={busy}>{busy ? "Saving…" : "Save changes"}</button>
       <button type="button" onClick={onCancel}>Cancel</button>
     </div>
   </form>

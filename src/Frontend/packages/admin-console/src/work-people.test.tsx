@@ -69,6 +69,7 @@ function backend() {
     http.post(`${api}/api/access/designers/:id/revoke`, async ({ request }) => { await log(request); return new HttpResponse(null, { status: 204 }) }),
     http.get(`${api}/api/access/user-management/options`, () => HttpResponse.json({ roles: [{ name: "Operations", kind: "Employee" }], modules: [{ key: "overview", label: "Overview", canAdd: false, canEdit: false }, { key: "orders", label: "Orders", canAdd: true, canEdit: true }] })),
     http.get(`${api}/api/access/user-management`, () => HttpResponse.json(paged([alphaUser]))),
+    http.put(`${api}/api/access/user-management/:id`, async ({ request }) => { await log(request); return HttpResponse.json(alphaUser) }),
     http.post(`${api}/api/access/user-management`, async ({ request }) => { await log(request); return HttpResponse.json({ ...alphaUser, id: id(51), name: "Asha Rao" }, { status: 201 }) }),
     http.get(`${api}/api/access/dashboard-access/dashboards`, () => HttpResponse.json([{ key: "sales", label: "Sales overview" }])),
     http.get(`${api}/api/access/dashboard-access`, () => HttpResponse.json(paged([]))),
@@ -101,7 +102,7 @@ describe("Order console", () => {
     expect(screen.getByText("Select a row")).toBeInTheDocument()
     await user.click(within(list).getByRole("button", { name: /ORD-0001/ }))
     const detail = await screen.findByRole("region", { name: "Order ORD-0001" })
-    expect(await within(detail).findByText(/Placed → Confirmed/)).toBeInTheDocument()
+    expect(await within(detail).findByText(/Placed → Payment pending/)).toBeInTheDocument()
     expect(within(list).getByRole("button", { name: /ORD-0001/ })).toHaveAttribute("aria-current", "true")
 
     await user.selectOptions(screen.getByLabelText("Current Order Status"), "Payment Done")
@@ -152,17 +153,17 @@ describe("Enquiries and custom designs", () => {
     await waitFor(() => expect(seen.some(search => search.includes("awaiting=Client"))).toBe(true))
   })
 
-  it("answers an enquiry for the customer", async () => {
+  it("shows an enquiry read-only: the client answers it, not the platform", async () => {
     const calls = backend()
     history.replaceState(null, "", `#enquiries?record=${enquiry.id}`)
-    const { user } = renderInApp(<EnquiryConsole Icon={Icon} />, signedIn)
+    renderInApp(<EnquiryConsole Icon={Icon} />, signedIn)
 
     expect(within(await screen.findByLabelText("Enquiry details")).getByText("Is it fire rated?")).toBeInTheDocument()
-    await user.type(screen.getByLabelText("Answer for the customer"), "Yes, class B1.")
-    await user.click(screen.getByRole("button", { name: "Save answer" }))
-    expect(await screen.findByText("The answer to ENQ-0001 is saved.")).toBeInTheDocument()
-    expect(writes(calls)).toEqual([`POST /api/engagement/enquiries/${enquiry.id}/reply {"answer":"Yes, class B1."}`])
-    expect((screen.getByLabelText("Answer for the customer") as HTMLTextAreaElement).value).toBe("")
+    expect(screen.getByText("The client replies to this enquiry and updates its status.")).toBeInTheDocument()
+    expect(screen.queryByLabelText("Answer for the customer")).not.toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: "Save answer" })).not.toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: "Close enquiry" })).not.toBeInTheDocument()
+    expect(writes(calls)).toEqual([])
   })
 
   it("assigns a designer to a new design request", async () => {
@@ -178,29 +179,40 @@ describe("Enquiries and custom designs", () => {
 })
 
 describe("People", () => {
-  it("creates a user with module access; Add switches View on", async () => {
+  it("adds a user without modules, then assigns module access in Manage Access; Add switches View on", async () => {
     const calls = backend()
+    history.replaceState(null, "", "#users?section=add")
     const { user } = renderInApp(<UserConsole Icon={Icon} />, signedIn)
 
-    await user.click(await screen.findByRole("button", { name: "Add User" }))
-    await user.type(await screen.findByLabelText("Name"), "Asha Rao")
-    await user.selectOptions(screen.getByLabelText("User Role"), "Operations")
-    await user.type(screen.getByLabelText("Employee ID"), "EMP-12")
-    await user.type(screen.getByLabelText("Email ID"), "asha@sample.dekovino.local")
-    await user.type(screen.getByLabelText("Mobile Number (WhatsApp)"), "+919800000099")
-    await user.type(screen.getByLabelText("Password"), "Sample-Pass-2026!")
-    await user.type(screen.getByLabelText("Confirm password"), "Sample-Pass-2026!")
-    await user.click(screen.getByRole("button", { name: "Create user" }))
-    expect(await screen.findByRole("alert")).toHaveTextContent("Select at least one module.")
-
-    expect(screen.queryByLabelText("Overview: add")).not.toBeInTheDocument()
-    await user.click(screen.getByLabelText("Orders: add"))
-    expect(screen.getByLabelText("Orders: view")).toBeChecked()
-    await user.click(screen.getByRole("button", { name: "Create user" }))
+    await user.type(await screen.findByLabelText(/^Name/), "Asha Rao")
+    await user.selectOptions(screen.getByLabelText(/^User Role/), "Operations")
+    await user.type(screen.getByLabelText(/^Employee ID/), "EMP-12")
+    await user.type(screen.getByLabelText(/^Email ID/), "asha@sample.dekovino.local")
+    await user.type(screen.getByLabelText(/^Mobile Number/), "+919800000099")
+    await user.type(screen.getByLabelText(/^Password/), "Sample-Pass-2026!")
+    expect(screen.getByText(/New users start without module access/)).toBeInTheDocument()
+    await user.click(screen.getByRole("button", { name: "Create User" }))
     expect(await screen.findByText("User Asha Rao created.")).toBeInTheDocument()
     expect(writes(calls)).toEqual([`POST /api/access/user-management ${JSON.stringify({
-      name: "Asha Rao", role: "Operations", referenceId: "EMP-12", email: "asha@sample.dekovino.local", whatsApp: "+919800000099",
-      modules: [{ key: "orders", view: true, add: true, edit: false }], password: "Sample-Pass-2026!",
+      name: "Asha Rao", role: "Operations", referenceId: "EMP-12", email: "asha@sample.dekovino.local", whatsApp: "+919800000099", modules: [], password: "Sample-Pass-2026!",
+    })}`])
+  })
+
+  it("manages a user's module access: add a module, tick Add (View follows), save", async () => {
+    const calls = backend()
+    history.replaceState(null, "", `#users?section=access&record=${alphaUser.id}`)
+    const { user } = renderInApp(<UserConsole Icon={Icon} />, signedIn)
+
+    await user.click(await screen.findByRole("button", { name: /Manage module access/ }))
+    expect(await screen.findByText("Manage access for Alpha Admin")).toBeInTheDocument()
+    await user.selectOptions(screen.getByLabelText("Add module"), "Orders")
+    await user.click(screen.getByLabelText("Orders: add"))
+    expect(screen.getByLabelText("Orders: view")).toBeChecked()
+    await user.click(screen.getByRole("button", { name: "Save changes" }))
+    expect(await screen.findByText("Module access for Alpha Admin is saved.")).toBeInTheDocument()
+    expect(writes(calls)).toEqual([`PUT /api/access/user-management/${alphaUser.id} ${JSON.stringify({
+      name: "Alpha Admin", role: "Client", referenceId: "CLI-0001", email: "alpha@sample.dekovino.local", whatsApp: "",
+      modules: [{ key: "orders", view: true, add: true, edit: false }],
     })}`])
   })
 

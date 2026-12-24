@@ -74,6 +74,26 @@ describe("Brand Management", () => {
     expect(within(row).getByText("Pending activation")).toBeInTheDocument()
   })
 
+  it("adds a new product category from the Product Category list and selects it", async () => {
+    backend()
+    const created = { ...category, id: "1a2b3c4d-5e6f-0718-293a-4b5c6d7e8f99", name: "Test category" }
+    let list = [category]
+    server.use(
+      http.get(`${api}/api/catalogue/categories`, () => HttpResponse.json(list)),
+      http.post(`${api}/api/catalogue/categories`, () => { list = [...list, created]; return HttpResponse.json(created, { status: 201 }) }),
+    )
+    history.replaceState(null, "", `#brand-management?client=${clientId}`)
+    const { user } = renderInApp(<BrandManagement />, signedIn)
+
+    await user.click(await screen.findByRole("button", { name: "Add New Brand" }))
+    await user.click(await screen.findByRole("button", { name: "Choose product category *" }))
+    await user.click(screen.getByRole("button", { name: "Add new category" }))
+    await user.type(screen.getByLabelText("New category name"), "Test category")
+    await user.click(screen.getByRole("button", { name: "Add item" }))
+    expect(await screen.findByRole("button", { name: "Test category" })).toBeInTheDocument()
+    expect(screen.getByText(/Category thumbnail/)).toBeInTheDocument()
+  })
+
   it("registers a brand with categories and an uploaded thumbnail", async () => {
     const calls = backend()
     history.replaceState(null, "", `#brand-management?client=${clientId}`)
@@ -85,7 +105,7 @@ describe("Brand Management", () => {
     await user.click(screen.getByRole("button", { name: "Save Brand" }))
     expect(await screen.findByRole("alert")).toHaveTextContent("Choose the product category.")
 
-    await user.click(await screen.findByRole("button", { name: "Choose the product category" }))
+    await user.click(await screen.findByRole("button", { name: "Choose product category *" }))
     await user.click(await screen.findByRole("radio", { name: "Decorative Laminates" }))
     await user.upload(screen.getByLabelText("Thumbnail Image"), png())
     await user.click(screen.getByRole("button", { name: "Save Brand" }))

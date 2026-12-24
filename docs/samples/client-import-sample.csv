@@ -1,0 +1,5 @@
+name,email,gst,enquiryMobile,salesMobile,onboarded,validTill
+Sample Surfaces,sample.surfaces@example.com,24AAACC1206D1ZM,+91 90000 12001,+91 90000 12002,01-01-2026,31-12-2026
+Demo Laminates,demo.laminates@example.com,27AAACD2345E1Z3,+91 90000 12003,+91 90000 12004,01-01-2026,31-12-2026
+Test Veneers,test.veneers@example.com,29AAACT3456F1ZB,+91 90000 12005,+91 90000 12006,01-01-2026,31-12-2026
+Sample Plywood Co,sample.plywood@example.com,33AAACS4567G1ZF,+91 90000 12007,+91 90000 12008,01-01-2026,31-12-2026

@@ -155,13 +155,7 @@ public sealed class CustomerOrderService
                 OrderingErrors.NotPayable);
         }
 
-        // A confirmation the customer left unpaid for too long no longer holds: the stock may be gone.
-        if (order.StatusChangedAtUtc.AddDays(_options.ConfirmationValidityDays) < _clock.UtcNow)
-        {
-            throw new ConflictException(
-                $"This confirmation is more than {_options.ConfirmationValidityDays} days old. The {(order.Route == OrderRoute.Dealer ? "dealer" : "company")} will confirm the stock again; we'll let you know.",
-                OrderingErrors.ConfirmationExpired);
-        }
+        // A confirmed order stays payable until it is paid or the dealer/company confirms it again: it shows as "Payment pending".
 
         // Orders confirmed by a plain status change have no confirmed quantity: the ordered quantity applies.
         var quantity = order.ConfirmedQuantity ?? order.Item.Quantity;
@@ -194,8 +188,7 @@ public sealed class CustomerOrderService
                 o.Customer.Name, o.Customer.Mobile, o.Customer.DeliveryAddress, o.Customer.DeliveryPincode, o.PlacedAtUtc, o.StatusChangedAtUtc,
                 o.History.OrderBy(h => h.AtUtc).Select(h => new OrderHistoryDto(h.From, h.To, h.AtUtc, h.By, h.Note)).ToList(),
                 o.ChallanKey is null ? null : await _files.GetDownloadUrlAsync(o.ChallanKey).ConfigureAwait(false),
-                o.NeedsReconfirmation,
-                o.Status == OrderStatus.Confirmed && o.Total is not null ? o.StatusChangedAtUtc.AddDays(_options.ConfirmationValidityDays) : null));
+                o.NeedsReconfirmation));
         }
 
         return result;

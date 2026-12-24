@@ -347,8 +347,8 @@ def _(t):
     t.check(o.field("status") == "Confirmed" and o.field("awaiting") == "Customer" and o.field("confirmedQuantity") == 10
             and o.field("deliveryDays") == 4 and o.field("total") == 6000, "confirmed quantity, days and total", o.json)
     t.check("order-confirmed" in notice_kinds(t, "customer", oid), "the customer is told")
-    t.check(o.field("needsReconfirmation") is False and bool(o.field("confirmationExpiresAtUtc")),
-            "a fresh confirmation shows until when the stock is kept and is not waiting to be confirmed again", o.json)
+    t.check(o.field("needsReconfirmation") is False,
+            "a fresh confirmation is not waiting to be confirmed again", o.json)
     t.ctx.dealer_order_confirmed = True
 
 

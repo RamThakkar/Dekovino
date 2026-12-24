@@ -146,7 +146,7 @@ test("ADM-PRT-006 Brand Management registers a brand with a thumbnail and activa
   await page.getByRole("button", { name: "Add New Brand" }).click()
   await page.getByLabel("Brand Name *").fill(brandName)
   await page.getByLabel("Brand Access Validity Date *").fill(nextYear)
-  await page.getByRole("button", { name: "Choose the product category" }).click()
+  await page.getByRole("button", { name: "Choose product category *" }).click()
   // A single choice: radio buttons, and the list closes once one is picked.
   await expect(page.locator(".checkbox-dropdown-panel input[type=checkbox]")).toHaveCount(0)
   await page.locator(".checkbox-dropdown-panel input[type=radio]").first().check()

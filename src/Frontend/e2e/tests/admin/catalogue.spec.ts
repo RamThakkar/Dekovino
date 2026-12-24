@@ -145,24 +145,25 @@ test("ADM-CAT-005 Remove product takes it out of the client's catalogue", async 
   expect(found.totalCount).toBe(0)
 })
 
-test("ADM-CAT-006 Product categories: add one, then switch it off", async () => {
-  await open("categories")
-  await page.getByRole("button", { name: "Add category" }).click()
-  await page.getByLabel("Category name").fill(categoryName)
-  await page.getByRole("button", { name: "Save category" }).click()
-  await expect(page.getByText(`Category ${categoryName} created.`)).toBeVisible()
+test("ADM-CAT-006 Product categories: there is no Platform tab; a category is added from the Brand form's Product Category list", async () => {
+  await open("products")
+  await expect(page.getByRole("navigation", { name: "Platform pages" }).getByRole("link", { name: "Product categories" })).toHaveCount(0)
 
-  await page.getByRole("button", { name: `View details for ${categoryName}` }).click()
-  await page.getByLabel("Active").uncheck()
-  const updated = page.waitForResponse(r => r.request().method() === "PUT" && r.url().includes("/api/catalogue/categories/"))
-  await page.getByRole("button", { name: "Save category" }).click()
-  expect((await updated).status()).toBe(200)
-  await expect(page.getByRole("region", { name: "Categories", exact: true }).getByRole("row", { name: new RegExp(categoryName) })).toContainText("Inactive")
+  await open(`brand-management?client=${client.id}`)
+  await page.getByRole("button", { name: "Add New Brand" }).click()
+  await page.getByRole("button", { name: /^Choose product category/ }).click()
+  await page.getByRole("button", { name: "Add new category" }).click()
+  await page.getByLabel("New category name").fill(categoryName)
+  await page.getByRole("button", { name: "Add item" }).click()
+  await expect(page.locator(".checkbox-dropdown-toggle")).toHaveText(categoryName)
+  await expect(page.getByText(`${categoryName} · Category thumbnail`)).toBeVisible()
 
   const all = await json<{ name: string; isActive: boolean }[]>("/api/catalogue/categories?includeInactive=true")
-  expect(all.find(item => item.name === categoryName)).toMatchObject({ isActive: false })
-  const active = await json<{ name: string }[]>("/api/catalogue/categories")
-  expect(active.map(item => item.name)).not.toContain(categoryName)
+  const created = all.find(item => item.name === categoryName) as { id: string; name: string; sortOrder: number; isActive: boolean } | undefined
+  expect(created).toMatchObject({ isActive: true })
+  // Leave the shared catalogue as it was: switch the QA category off again, through the API.
+  const off = await admin.put(`/api/catalogue/categories/${created!.id}`, { data: { name: created!.name, sortOrder: created!.sortOrder, isActive: false } })
+  expect(off.status()).toBe(200)
 })
 
 test("ADM-CAT-007 Banners: an outside link is refused; a banner with an image is saved, then removed", async () => {
@@ -172,11 +173,11 @@ test("ADM-CAT-007 Banners: an outside link is refused; a banner with an image is
   await page.getByLabel("Display order").fill("9")
   await page.getByLabel("Destination", { exact: true }).fill("https://example.com")
   await page.getByLabel("Banner image").setInputFiles({ name: "banner.png", mimeType: "image/png", buffer: tinyPng })
-  await page.getByRole("button", { name: "Save banner" }).click()
+  await page.getByRole("button", { name: "Save changes" }).click()
   await expect(page.getByRole("alert")).toContainText("Use an internal storefront link")
 
   await page.getByLabel("Destination", { exact: true }).fill("#catalogue")
-  await page.getByRole("button", { name: "Save banner" }).click()
+  await page.getByRole("button", { name: "Save changes" }).click()
   await expect(page.getByText(`Banner ${bannerName} created.`)).toBeVisible()
   const saved = await json<Paged<{ name: string; sequence: number; link: string; status: string }>>(`/api/catalogue/banners?search=${run}`)
   expect(saved.items[0]).toMatchObject({ name: bannerName, sequence: 9, link: "#catalogue", status: "Draft" })
@@ -190,22 +191,26 @@ test("ADM-CAT-007 Banners: an outside link is refused; a banner with an image is
 
 test("ADM-CAT-008 Upload e-catalogue saves the PDF for the client's brand", async () => {
   const category = brand.categories.find(item => item.isActive)!
-  await open(`catalogues?client=${client.id}`)
+  await open("catalogues")
+  await page.getByRole("combobox", { name: /^Client/ }).selectOption({ value: client.id })
   await page.getByLabel("Product Category").selectOption({ label: category.name })
   await page.getByRole("combobox", { name: /^Brand/ }).selectOption({ label: `${brand.name} (${brand.code})` })
-  await page.getByLabel("Catalogue name (optional)").fill(catalogueName)
   const pdf = Buffer.from("%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj 2 0 obj<</Type/Pages/Kids[]/Count 0>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n")
-  await page.getByLabel("Upload File").setInputFiles({ name: "qa.pdf", mimeType: "application/pdf", buffer: pdf })
+  await page.getByLabel("Upload File").setInputFiles({ name: `${catalogueName}.pdf`, mimeType: "application/pdf", buffer: pdf })
   await page.getByRole("button", { name: "Upload e-catalogue" }).click()
 
-  await expect(page.getByText(new RegExp(`${catalogueName} uploaded \\(`))).toBeVisible()
-  const listed = await json<Paged<{ name: string; brand: Ref; category: Ref }>>(`/api/catalogue/clients/${client.id}/e-catalogues?search=${encodeURIComponent(catalogueName)}`)
-  expect(listed.items[0]).toMatchObject({ name: catalogueName, brand: { id: brand.id }, category: { id: category.id } })
-  await expect(page.getByRole("region", { name: "E-catalogues", exact: true })).toContainText(catalogueName)
+  const message = page.getByText(/ uploaded \(CAT-/)
+  await expect(message).toBeVisible()
+  const code = /\((CAT-[^)]+)\)/.exec((await message.textContent()) ?? "")![1]!
+  const listed = await json<Paged<{ code: string; name: string; brand: Ref; category: Ref }>>(`/api/catalogue/clients/${client.id}/e-catalogues?pageSize=100`)
+  const saved = listed.items.find(item => item.code === code)
+  expect(saved).toMatchObject({ brand: { id: brand.id }, category: { id: category.id } })
+  // Every uploaded catalogue is listed below the form, with its client.
+  await expect(page.getByRole("region", { name: "E-catalogues", exact: true })).toContainText(saved!.name)
 })
 
 test("ADM-CAT-009 The catalogue screens no longer say sample data", async () => {
-  for (const section of ["products", "categories", "banners", "catalogues"]) {
+  for (const section of ["products", "banners", "catalogues"]) {
     await open(section)
     await expect(page.getByRole("note")).toHaveCount(0)
   }

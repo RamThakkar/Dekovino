@@ -13,6 +13,7 @@ import {
   type DealerImportRow,
   type DealerSummary,
   type PartnerStatus,
+  ApiError,
   trackActivity,
 } from "@dekovino/api-client"
 import type { UseQueryResult } from "@tanstack/react-query"
@@ -66,6 +67,44 @@ function readText(file: Blob): Promise<string> {
 
 /** A chosen file from a form field (an empty file input gives an empty File, or nothing). */
 const chosenFile = (value: FormDataEntryValue | null): File | null => value && typeof value !== "string" && value.size ? value : null
+
+/** What the import file calls each field, for the error messages. */
+const importFieldNames: Record<string, string> = {
+  name: "Name", email: "Email", gst: "GST number", enquirymobile: "Enquiry mobile", salesmobile: "Sales mobile", mobile: "Mobile", onboardedon: "Onboarded date", accessvalidtill: "Valid till date",
+  brands: "Brand", servicepincodes: "Service pincodes", referencecode: "Dealer code", address: "Address",
+}
+
+/**
+ * The API reports an import problem as "rows[1].gst: Enter the GST number."; the person who made the file
+ * needs "Row 3 (Acme): GST number must be a valid 15-character GSTIN, for example 24AAACC1206D1ZM." instead.
+ * Row numbers count the header as row 1, as in a spreadsheet.
+ */
+function importProblems(error: unknown, rows: Record<string, string>[]): never {
+  if (!(error instanceof ApiError) || !error.validationErrors) throw error
+  const lines: string[] = []
+  for (const [key, messages] of Object.entries(error.validationErrors)) {
+    const match = /^rows\[(\d+)\]\.(\w+)$/i.exec(key)
+    if (!match) {
+      for (const message of messages) {
+        if (/email may appear only once/i.test(message)) {
+          const seen = new Map<string, number[]>()
+          rows.forEach((row, index) => { const email = row.email?.toLowerCase(); if (email) seen.set(email, [...(seen.get(email) ?? []), index + 2]) })
+          for (const [email, at] of seen) if (at.length > 1) lines.push(`The email ${email} is used in rows ${at.join(" and ")}. Each email may appear only once in the file.`)
+        } else lines.push(message)
+      }
+      continue
+    }
+    const index = Number(match[1])
+    const field = match[2]!.toLowerCase()
+    const who = `Row ${index + 2} (${rows[index]?.name || "no name"})`
+    for (const message of messages) {
+      lines.push(field === "gst"
+        ? `${who}: GST number must be a valid 15-character GSTIN, for example 24AAACC1206D1ZM.`
+        : `${who}: ${importFieldNames[field] ?? match[2]}: ${message}`)
+    }
+  }
+  throw new InputError(lines.length ? lines.join(" ") : formError(error))
+}
 
 function readSheet(text: string, columns: string[]): Record<string, string>[] {
   const [headers, ...rows] = parseCSV(text)
@@ -187,12 +226,12 @@ export function PartnerConsole({ kind, Icon, area = "Admin", onboard = false }: 
     if (kind === "clients") {
       return trackActivity(label, () => api.partners.importClients(rows.map((row, index): ClientImportRow => ({
         name: row.name, email: row.email, gst: optional(row.gst), enquiryMobile: optional(row.enquiryMobile), salesMobile: optional(row.salesMobile), ...dates(row, index),
-      }))))
+      }))).catch(error => importProblems(error, rows)))
     }
     return trackActivity(label, () => api.partners.importDealers(clientId, rows.map((row, index): DealerImportRow => ({
       name: row.name, brands: list(row.brand, /[;,]/), mobile: row.mobile, email: optional(row.email), referenceCode: optional(row.code),
       address: optional(row.address), gst: optional(row.gst), servicePincodes: list(row.pincodes, /[\s,;]+/), ...dates(row, index),
-    }))))
+    }))).catch(error => importProblems(error, rows)))
   })
   const busy = save.isPending || renew.isPending || access.isPending || setPassword.isPending || remove.isPending || importRows.isPending
 

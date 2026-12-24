@@ -6,7 +6,7 @@ import { SelectControl } from "@dekovino/portal-kit/SelectControl"
 import "@dekovino/portal-kit/catalogue-console.css"
 import "@dekovino/portal-kit/feedback.css"
 import "@dekovino/portal-kit/record-toolbar.css"
-import { useState, type FormEvent } from "react"
+import { useEffect, useState, type FormEvent } from "react"
 import "./admin-console.css"
 import { can } from "./permissions"
 import { AccessRestricted, ConfirmRemove, formatDate, InputError, ListPager, optional, text, today, endDateMin, defaultEndDate, useClearOnChange, useHashPlace, useRun, type IconType, savedText, deletedText } from "./shared"
@@ -142,19 +142,30 @@ function BannerForm({ Icon, editing, busy, onSubmit, onError, onCancel }: {
     }
   }
 
-  return <form className="feedback-panel feedback-grid" noValidate onSubmit={submit}>
-    <h2 className="full">{current ? `Edit ${current.name}` : "Add banner"}</h2>
+  // The picked file (or, when editing, the saved image) is shown under the field, as in the design.
+  const [pickedUrl, setPickedUrl] = useState<string | null>(null)
+  useEffect(() => {
+    if (!image) { setPickedUrl(null); return }
+    const url = URL.createObjectURL(image)
+    setPickedUrl(url)
+    return () => URL.revokeObjectURL(url)
+  }, [image])
+  const previewUrl = pickedUrl ?? current?.imageUrl ?? null
+
+  return <form className="catalogue-editor" noValidate onSubmit={submit}>
+    <h2>{current ? `Edit ${current.name}` : "Add banner"}</h2>
     <label>Name<input name="name" required maxLength={150} defaultValue={current?.name ?? ""} /></label>
-    <label className="full">Description<textarea name="description" maxLength={500} rows={2} defaultValue={current?.description ?? ""} /></label>
-    <label className="full">Image<FileUpload Icon={Icon} aria-label="Banner image" accept="image/jpeg,image/png,image/webp" placeholder={current ? "Keep the current image" : "Attach the image"}
-      helper="JPG, PNG or WebP · up to 12 MB · wide, about 3:1" onChange={event => setImage(event.target.files?.[0] ?? null)} /></label>
+    <label>Description<textarea name="description" maxLength={500} rows={4} defaultValue={current?.description ?? ""} /></label>
+    <label>Image (JPG, PNG or WebP)<FileUpload Icon={Icon} aria-label="Banner image" accept="image/jpeg,image/png,image/webp" placeholder={current ? "Keep the current image" : "Attach an image"}
+      helper="JPG, PNG or WebP · maximum 12 MB" onChange={event => setImage(event.target.files?.[0] ?? null)} /></label>
+    {previewUrl && <img className="banner-preview" src={previewUrl} alt={image ? "Preview of the chosen banner image" : `${current?.name ?? "Banner"} image`} />}
     <label>Status<SelectControl Icon={Icon} name="status" defaultValue={current && current.status !== "Draft" ? "Published" : "Draft"}><option>Draft</option><option>Published</option></SelectControl></label>
     <label>Display order<input name="sequence" inputMode="numeric" required defaultValue={current?.sequence ?? 1} /></label>
     <label>Expiry date<input name="expiresOn" type="date" min={endDateMin(current?.expiresOn)} defaultValue={current ? current.expiresOn ?? "" : defaultEndDate()} /></label>
-    <label>Destination<input name="link" maxLength={300} placeholder="#catalogue" defaultValue={current?.link ?? ""} /></label>
-    <label>Button label<input name="actionLabel" maxLength={50} placeholder="Explore" defaultValue={current?.actionLabel ?? ""} /></label>
-    <div className="full feedback-actions">
-      <button type="submit" className="catalogue-button" disabled={busy} aria-busy={busy}><Icon name="Save" size={18} />{busy ? "Saving…" : "Save banner"}</button>
+    <label>Destination<input name="link" maxLength={300} placeholder="#designs" defaultValue={current ? current.link ?? "" : "#designs"} /></label>
+    <label>Button label<input name="actionLabel" maxLength={50} placeholder="Explore" defaultValue={current ? current.actionLabel ?? "" : "Explore"} /></label>
+    <div className="catalogue-actions">
+      <button type="submit" className="catalogue-button" disabled={busy} aria-busy={busy}><Icon name="Save" size={18} />{busy ? "Saving…" : "Save changes"}</button>
       <button type="button" onClick={onCancel}>Cancel</button>
     </div>
   </form>

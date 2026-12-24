@@ -58,6 +58,8 @@ export function BrandManagement() {
   const [thumbnail, setThumbnail] = useState<File | null>(null)
   const [chosenCategory, setChosenCategory] = useState("")
   const [categoryImage, setCategoryImage] = useState<File | null>(null)
+  // "Add new category" inside the Product Category list, as in the design.
+  const [newCategory, setNewCategory] = useState<string | null>(null)
 
   // One search box and pager: the clients, or the chosen client's brands.
   const listPage = useListPage({ resetOn: [path.clientId] })
@@ -71,6 +73,12 @@ export function BrandManagement() {
   const catalogues = useBrandCatalogues(api.catalogue, path.brandId || undefined)
   const categories = useCategories(api.catalogue)
 
+  const createCategory = useCatalogueMutation((name: string) => api.catalogue.createCategory({ name, slug: null, sortOrder: (categories.data?.length ?? 0) + 1 }))
+  const addCategory = () => {
+    const name = (newCategory ?? "").trim()
+    if (!name) { setError("Enter the category name."); return }
+    createCategory.mutate(name, { onSuccess: created => { setChosenCategory(created.id); setCategoryImage(null); setNewCategory(null); setError("") }, onError: problem => setError(problem instanceof Error ? problem.message : "The category could not be added.") })
+  }
   const register = useCatalogueMutation(async ({ form, category }: { form: FormData; category?: Category }) => {
     // The category's shared picture is saved on the category first, so it is there when the brand shows up on the storefront.
     if (category && categoryImage) {
@@ -171,12 +179,20 @@ export function BrandManagement() {
         <div className="brand-form-grid">
           <label>Brand Name *<Input name="name" required maxLength={100} /></label>
           <div className="brand-categories" role="group" aria-labelledby="brand-categories-label"><span id="brand-categories-label">Product Category *</span>
-            <QueryState query={categories} label="the categories">{items => items.length
-              ? <CheckboxDropdown Icon={LocalIcon} closeOnChange placeholder="Choose the product category" summary={items.find(category => category.id === chosenCategory)?.name ?? ""}>
+            <QueryState query={categories} label="the categories">{items =>
+              <CheckboxDropdown Icon={LocalIcon} closeOnChange placeholder="Choose product category *" summary={items.find(category => category.id === chosenCategory)?.name ?? ""}>
                 {items.map(category => <label key={category.id}><input type="radio" name="categoryIds" value={category.id} checked={chosenCategory === category.id}
                   onChange={() => { setChosenCategory(category.id); setCategoryImage(null) }} /><span>{category.name}</span></label>)}
-              </CheckboxDropdown>
-              : <p>No product categories exist yet.</p>}</QueryState>
+                {newCategory === null
+                  ? <button type="button" className="brand-category-add" onClick={() => setNewCategory("")}><LocalIcon name="Plus" size={18} />Add new category</button>
+                  : <div className="brand-category-new">
+                    <Input aria-label="New category name" placeholder="New category name" value={newCategory} maxLength={100} autoFocus
+                      onChange={event => { event.stopPropagation(); setNewCategory(event.target.value) }}
+                      onKeyDown={event => { if (event.key === "Enter") { event.preventDefault(); addCategory() } }} />
+                    <Button type="button" onClick={addCategory} disabled={createCategory.isPending}>Add item</Button>
+                    <Button type="button" variant="outline" onClick={() => setNewCategory(null)}>Cancel</Button>
+                  </div>}
+              </CheckboxDropdown>}</QueryState>
           </div>
           {(() => {
             const picked = categories.data?.find(category => category.id === chosenCategory)
