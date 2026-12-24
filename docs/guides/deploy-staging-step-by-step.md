@@ -447,7 +447,7 @@ record it gives at the DNS provider.
 
 Changing settings:
 - **Passwords** → Secrets Manager (Part E), then deploy.
-- **Anything in TFVARS** → Dad updates the secret, then deploy.
+- **Anything in TFVARS** → Dad updates the secret, then runs the deploy workflow once with `PREVIEW` typed in the box. It only lists what would change in AWS (read the `Plan:` line and look for "must be replaced") and changes nothing. If it looks right, run it again with the box empty to deploy.
 
 ## Looking inside (useful and good to learn)
 
