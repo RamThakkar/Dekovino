@@ -287,3 +287,13 @@
 
 /* A wide table (nine columns or more, such as Users) uses tighter cell padding so it fits beside the sidebar without a sideways scroll. */
 .feedback-table:has(thead th:nth-child(9)) :is(th, td) { padding-inline: 8px; }
+
+/* Columns that hold addresses and IDs get room, so they never break one character to a line. */
+.feedback-table col[data-column="email"] { width:19%; }
+.feedback-table col[data-column="code"] { width:9%; }
+.feedback-table col[data-column="count"] { width:8%; }
+.feedback-table col[data-column="status"] { width:12%; }
+
+/* The pager sits inside the table's card, under the last row, as in the design. */
+.maia .feedback-table-wrap:has(+ .list-pagination), .feedback-table-wrap:has(+ .list-pagination) { border-bottom:0 !important; border-bottom-left-radius:0 !important; border-bottom-right-radius:0 !important; }
+.maia .feedback-table-wrap + .list-pagination, .feedback-table-wrap + .list-pagination { margin-top:0; border:1px solid var(--ds-color-border); border-top:1px solid var(--ds-color-border); border-radius:0 0 12px 12px; }

@@ -55,6 +55,12 @@ export const useProduct = (api: CatalogueApi, id: string | undefined) =>
   useQuery({ queryKey: catalogueKeys.product(id ?? ''), queryFn: () => api.getProduct(id ?? ''), enabled: !!id });
 export const useBanners = (api: CatalogueApi, params: { search?: string; status?: BannerState } & PageParams = {}) =>
   useQuery({ queryKey: catalogueKeys.banners(params), queryFn: () => api.banners({ pageSize: 100, ...params }), placeholderData: (prev) => prev });
+export const useAllECatalogues = (api: CatalogueApi, clientId: string | undefined, search = '', page: PageParams = {}) =>
+  useQuery({
+    queryKey: [...catalogueKeys.all, 'e-catalogues', 'all', clientId ?? '', search, page] as const,
+    queryFn: () => api.allECatalogues({ ...(clientId ? { clientId } : {}), ...(search ? { search } : {}), ...page }),
+    placeholderData: (prev) => prev,
+  });
 export const useECatalogues = (api: CatalogueApi, clientId: string | undefined, search = '', page: PageParams = {}) =>
   useQuery({
     queryKey: catalogueKeys.eCatalogues(clientId ?? '', search, page),

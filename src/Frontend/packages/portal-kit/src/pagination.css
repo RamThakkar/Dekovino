@@ -60,3 +60,6 @@
   .list-pagination-controls { flex-wrap: wrap; justify-content: center; }
   .list-pagination-size { width: 100%; justify-content: center; margin: 0; }
 }
+
+/* The three groups (count, per page, steps) sit on one row, spread evenly. */
+.list-pagination-nav { display: flex; align-items: center; gap: 4px; }

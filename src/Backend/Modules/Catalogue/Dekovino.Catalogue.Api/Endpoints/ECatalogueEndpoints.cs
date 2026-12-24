@@ -25,8 +25,10 @@ public static class ECatalogueEndpoints
         byClient.MapPost("/", UploadAsync).RequireAuthorization(Permissions.SuperAdmin.CataloguesAdd).WithValidation<UploadECatalogueRequest>().WithName("UploadECatalogue")
             .WithSummary("Save an uploaded PDF (purpose e-catalogue) under a category and brand.");
 
-        app.MapApiGroup(Path, "E-catalogues").RequireAuthorization(Permissions.SuperAdmin.CataloguesView)
-            .MapGet("/{id:guid}", GetAsync).WithName("GetECatalogue")
+        var all = app.MapApiGroup(Path, "E-catalogues").RequireAuthorization(Permissions.SuperAdmin.CataloguesView);
+        all.MapGet("/", SearchAllAsync).WithName("SearchAllECatalogues")
+            .WithSummary("Search every uploaded e-catalogue (all clients, or one with clientId), newest first.");
+        all.MapGet("/{id:guid}", GetAsync).WithName("GetECatalogue")
             .WithSummary("Get an e-catalogue.");
 
         app.MapApiGroup("catalogue/brands", "Brands").RequireAuthorization(Permissions.SuperAdmin.BrandsView)
@@ -41,6 +43,11 @@ public static class ECatalogueEndpoints
         CancellationToken cancellationToken) =>
         TypedResults.Ok((await service.SearchAsync(
             new SearchECataloguesQuery(clientId, categoryId, brandId, search, page.PageNumber, page.PageSize), cancellationToken)).ToResponse());
+
+    private static async Task<Ok<PagedResponse<ECatalogueDto>>> SearchAllAsync(
+        ECatalogueService service, [AsParameters] PageRequest page, Guid? clientId, string? search, CancellationToken cancellationToken) =>
+        TypedResults.Ok((await service.SearchAllAsync(
+            new SearchAllECataloguesQuery(clientId, search, page.PageNumber, page.PageSize), cancellationToken)).ToResponse());
 
     private static async Task<Created<ECatalogueDto>> UploadAsync(
         ECatalogueService service, Guid clientId, UploadECatalogueRequest request, CancellationToken cancellationToken)

@@ -108,7 +108,7 @@ describe("Payments & subscriptions", () => {
     expect(within(table).getByText("Neha Joshi")).toBeInTheDocument()
     for (const heading of ["Order / Customer", "Amount", "Payment status", "Invoice", "Order"]) expect(within(table).getAllByRole("columnheader", { name: new RegExp(`^${heading}`) }).length).toBeGreaterThan(0)
     expect(within(table).getAllByText("Quote pending").length).toBeGreaterThan(0)
-    expect(await within(table).findByText("Not generated")).toBeInTheDocument()
+    expect(await within(table).findByRole("button", { name: /View invoice/ })).toBeInTheDocument()
     await waitFor(() => expect(calls.some(call => call.startsWith("invoices") && call.includes(`relatedIds=${id(9)}`))).toBe(true))
     expect(within(table).getByRole("button", { name: /^Open/ })).toBeInTheDocument()
 

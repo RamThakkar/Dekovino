@@ -43,6 +43,22 @@ def _(t):
     t.ctx.employee, t.ctx.employee_body = r.json, body
 
 
+@S.case("A user can be created with no modules, then given access", priority=P1, needs=("role_ids",),
+        expected="201 with an empty module list and a USR code; PUT adds a module; two such users get different codes")
+def _(t):
+    def make(tag, mobile):
+        body = {"name": f"QA NoModules{tag} {RUN}", "role": "Employee", "referenceId": f"EMP-N{tag}{RUN}",
+                "email": f"qa.nomod{tag}.{RUN}@example.com", "whatsApp": data.mobile(mobile), "password": t.config["newPassword"], "modules": []}
+        return body, t.status(t.post("/api/access/user-management", "admin", body), 201)
+    body, a = make("A", "+9192")
+    _, b = make("B", "+9191")
+    t.check(a.field("modules") == [], "no modules at first", a.json)
+    t.check(a.field("code") != b.field("code") or a.field("code") is None, "each user has its own code", (a.json, b.json))
+    body["modules"] = [{"key": "overview", "view": True, "add": False, "edit": False}]
+    r = t.status(t.put(f"/api/access/user-management/{a.field('id')}", "admin", {k: v for k, v in body.items() if k != "password"}), 200)
+    t.check([m["key"] for m in r.field("modules")] == ["overview"], "the module is saved", r.json)
+
+
 @S.case("Deactivate, reactivate and delete a user", priority=P1, needs=("role_ids",),
         expected="Deactivate 200 and sign-in is refused; delete while active 422; reactivate 200 and sign-in works; deactivate then delete 204 and the user is gone; own account refused")
 def _(t):
@@ -469,6 +485,13 @@ def _(t):
     t.check(r.field("id") in [c["id"] for c in t.status(t.get(f"/api/catalogue/brands/{t.ctx.qa_brand['id']}/catalogues", "admin"), 200).json],
             "listed for the brand")
     t.ctx.qa_catalogue = r.json
+    # The Admin list shows every client's catalogues, and can be narrowed to one client.
+    everything = t.status(t.get("/api/catalogue/e-catalogues?pageSize=100", "admin"), 200).json
+    items = everything["items"] if isinstance(everything, dict) else everything
+    t.check(r.field("id") in [c["id"] for c in items], "listed in the all-clients e-catalogue list", everything)
+    mine = t.status(t.get(f"/api/catalogue/e-catalogues?clientId={t.ctx.qa_client['id']}&pageSize=100", "admin"), 200).json
+    mine = mine["items"] if isinstance(mine, dict) else mine
+    t.check(r.field("id") in [c["id"] for c in mine], "listed when narrowed to its client", mine)
 
 
 def product_body(t, code, status="Draft", discount=(None, None)):

@@ -8,7 +8,7 @@ import { can } from "./permissions"
 import { AccessRestricted, Filters, Heading, ListPager, Status, formatDate, money, today, words, type IconType } from "./shared"
 
 // The prototype's three tabs first (Payments per order, Invoices, Subscriptions); the gateway's own payment rows stay as an extra.
-const tabs = [{ key: "orders", label: "Payments" }, { key: "invoices", label: "Invoices" }, { key: "subscriptions", label: "Subscriptions" }, { key: "payments", label: "Online payments" }] as const
+const tabs = [{ key: "orders", label: "Payments", icon: "CreditCard" }, { key: "invoices", label: "Invoices", icon: "FileText" }, { key: "subscriptions", label: "Subscriptions", icon: "CalendarClock" }, { key: "payments", label: "Online payments", icon: "Landmark" }] as const
 /** The Payments table's status filter, as in the prototype; the last three have no orders behind them yet. */
 const paymentStatuses: [BillingQueueFilter, string][] = [["Paid", "Paid"], ["AwaitingPayment", "Awaiting payment"], ["QuotesPending", "Quote pending"], ["DueOnDelivery", "Due on delivery"], ["Failed", "Failed"], ["Cancelled", "Cancelled"]]
 const orderPaymentLabel = (order: OrderSummary) => (order.isPaid ? "Paid" : order.isQuotePending ? "Quote pending" : order.status === "Confirmed" ? "Awaiting payment" : "Not started")
@@ -48,16 +48,17 @@ export function PaymentConsole({ Icon }: { Icon: IconType }) {
   return <section className="shared-catalogue feedback-console">
     <Heading Icon={Icon} eyebrow="Admin / Payments & subscriptions" title="Payments & subscriptions"
       description="Review orders before payment, payments collected online, their tax invoices and package prices."
-      back={() => { location.hash = "overview" }} backLabel="Back to dashboard"
-      action={<button type="button" onClick={() => { location.hash = "orders" }}><Icon name="ShoppingBag" size={18} />Open buy orders</button>} />
+      back={() => { location.hash = "overview" }} backLabel="Back to dashboard" />
     <div className="billing-summary" aria-label="Payment summary">
       <div><span>Collected online</span><strong>{money(summary.data?.collected ?? 0, summary.data?.currency)}</strong><small>{summary.data?.paidCount ?? 0} paid payments</small></div>
       <div><span>Quotes pending</span><strong>{String(quotes.data?.totalCount ?? 0).padStart(2, "0")}</strong><small>Amount not confirmed yet</small></div>
       <div><span>Package prices</span><strong>{String(packages.data?.totalCount ?? 0).padStart(2, "0")}</strong><small><a href="#packages">Configured under Platform</a></small></div>
     </div>
-    <div className="feedback-tabs" role="tablist" aria-label="Payment views">{tabs.map(item =>
-      <button key={item.key} type="button" role="tab" aria-selected={tab === item.key} onClick={() => setTab(item.key)}>{item.label}</button>)}</div>
-    {tab === "orders" ? <>
+    <div className="billing-tabs" role="tablist" aria-label="Payment views">{tabs.map(item =>
+      <button key={item.key} type="button" role="tab" aria-selected={tab === item.key} onClick={() => setTab(item.key)}><Icon name={item.icon} size={18} />{item.label}</button>)}</div>
+    {tab === "orders" ? <div className="billing-orders">
+        <div className="billing-card-head"><div><h2>Payments</h2><p>Review payment status across customer checkouts and buy orders.</p></div>
+          <button type="button" onClick={() => { location.hash = "orders" }}>Open buy orders <Icon name="ArrowUpRight" size={16} /></button></div>
         <Filters label="Payment filters">
           <label>Search payments<input {...queueList.searchProps} placeholder="Order, customer or design code" /></label>
           <label>Status<SelectControl Icon={Icon} value={filter === "All" ? "" : filter} onChange={event => setFilter((event.target.value || "All") as BillingQueueFilter)}>
@@ -69,11 +70,11 @@ export function PaymentConsole({ Icon }: { Icon: IconType }) {
             { key: "order", label: "Order / Customer", value: row => `${row.code} ${row.customerName ?? ""}`, render: row => <span><strong className="table-record-name">{row.code}</strong><small className="table-sub"> {row.customerName ?? "Customer"}</small><small className="table-sub"> {row.productName}</small></span> },
             { key: "amount", label: "Amount", value: row => String(row.total ?? 0).padStart(12, "0"), render: row => (row.total === null ? "Quote pending" : money(row.total, row.currency)) },
             { key: "status", label: "Payment status", value: row => orderPaymentLabel(row), render: row => <Status value={orderPaymentLabel(row)} /> },
-            { key: "invoice", label: "Invoice", value: row => invoiceOf.get(row.id)?.number ?? "", render: row => invoiceOf.get(row.id)?.number ?? "Not generated" },
+            { key: "invoice", label: "Invoice", value: row => invoiceOf.get(row.id)?.number ?? "", render: row => invoiceOf.get(row.id) ? <button type="button" className="billing-link" onClick={event => { event.stopPropagation(); setTab("invoices") }}>View invoice <Icon name="ArrowUpRight" size={16} /></button> : <span className="billing-muted">Not generated</span> },
             { key: "open", label: "Order", value: row => row.code, render: row => <button type="button" className="billing-link" onClick={event => { event.stopPropagation(); location.hash = `orders?record=${row.id}` }}>Open <Icon name="ArrowUpRight" size={16} /></button> },
           ]} />
           <ListPager list={queueList} total={page.totalCount} label="payments" busy={queue.isPlaceholderData} /></>}</QueryState>
-      </>
+      </div>
       : tab === "invoices" ? <InvoiceList Icon={Icon} />
       : tab === "subscriptions" ? <div className="billing-bottom-grid">
       <section className="billing-panel billing-subscriptions" aria-labelledby="billing-subscriptions-title">
@@ -110,7 +111,7 @@ export function PaymentConsole({ Icon }: { Icon: IconType }) {
     <div className="billing-bottom-grid">
       <section className="billing-panel" aria-labelledby="billing-packages-title">
         <div className="billing-panel-head"><div><h2 id="billing-packages-title">Custom design packages</h2><p>Prices and validity set in Platform management.</p></div>
-          <button type="button" className="billing-link" onClick={() => { location.hash = "packages" }}>Manage prices <Icon name="ArrowRight" size={16} /></button></div>
+          <button type="button" onClick={() => { location.hash = "packages" }}>Manage prices <Icon name="ArrowRight" size={16} /></button></div>
         <div className="billing-package-list">{(packages.data?.items ?? []).map(plan => <div key={plan.id}>
           <span className="billing-package-symbol"><Icon name="Layers3" size={19} /></span>
           <div><strong>{plan.name}</strong><small>{plan.validityDays ? `${plan.validityDays} days validity` : "Validity not set"}</small></div>

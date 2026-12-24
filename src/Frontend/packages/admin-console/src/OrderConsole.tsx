@@ -7,10 +7,11 @@ import { AccessRestricted, formatDate, Heading, InputError, ListPager, money, op
 import { InfoList, Pill, RecordRows, SplitDetail, SplitLayout, SplitList, SplitPlaceholder } from "./split"
 
 const statuses: OrderStatus[] = ["Placed", "Confirmed", "PaymentDone", "OutForDelivery", "Delivered"]
-const statusLabel = (status: OrderStatus) => (status === "PaymentDone" ? "Payment done" : words(status))
+/** A confirmed order is waiting for the customer to pay, so that is what it is called ("Payment pending"). */
+const statusLabel = (status: OrderStatus) => (status === "PaymentDone" ? "Payment done" : status === "Confirmed" ? "Payment pending" : words(status))
 const routes: OrderRoute[] = ["Dealer", "Direct"]
 /** The order's progress in the design's words ("Order placed", "Payment Done"…). */
-const stepLabel: Record<OrderStatus, string> = { Placed: "Order placed", Confirmed: "Order confirmed", PaymentDone: "Payment Done", OutForDelivery: "Out for Delivery", Delivered: "Delivered" }
+const stepLabel: Record<OrderStatus, string> = { Placed: "Order placed", Confirmed: "Payment pending", PaymentDone: "Payment Done", OutForDelivery: "Out for Delivery", Delivered: "Delivered" }
 const paymentLabel = (order: OrderDetail["summary"]) => (order.isPaid ? "Paid" : order.isQuotePending ? "Quote pending" : "Not started")
 const tatLabel = (order: OrderDetail["summary"]) => (order.status === "Delivered" ? "Completed" : order.isOverdue ? "Overdue" : "On time")
 

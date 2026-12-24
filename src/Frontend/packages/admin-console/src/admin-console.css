@@ -1,5 +1,5 @@
 /* Small additions for the API-wired admin screens; the rest comes from portal-kit's console styles. */
-.partner-directory-search { display:grid; gap:6px; max-width:420px; margin-bottom:16px; font-weight:600; }
+.partner-directory-search { display:grid; gap:6px; max-width:none; margin-bottom:24px; font-weight:600; }
 .partner-brand-choices { display:flex; flex-wrap:wrap; gap:10px 20px; }
 .partner-brand-choices label { display:inline-flex; align-items:center; gap:8px; font-weight:500; }
 .partner-brand-choices small { color:var(--muted,var(--muted-foreground)); }
@@ -73,15 +73,17 @@
 .split-action .action-row { display:flex; flex-wrap:wrap; gap:8px; }
 .split-action textarea { min-height:96px; }
 .split-note { margin:0; color:var(--muted,var(--muted-foreground)); font-size:13px; line-height:1.5; }
-.split-detail-footer .action-stack { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+.split-detail-footer .action-stack { display:grid; gap:12px; }
 .split-detail-footer .action-stack > button { width:100%; justify-content:center; min-height:44px; }
-.split-detail-footer .action-stack > :first-child:not(:only-child) { grid-column:1/-1; }
 .split-detail-footer .action-stack > .feedback-confirm { grid-column:1/-1; }
+/* Custom designs: the actions sit side by side at their own width, as in the design. */
+.split-detail-footer .action-stack-inline { display:flex; flex-wrap:wrap; }
+.split-detail-footer .action-stack-inline > button { width:auto; }
 .split-detail-footer .feedback-confirm { margin:0; width:100%; }
 .split-filters > .split-filters-wide { grid-column:1/-1; }
 .split-table { display:grid; gap:12px; min-width:0; }
 .split-card:has(> .split-detail-footer) { padding-bottom:0; }
-.split-card > .split-detail-footer { padding:20px; border-top:1px solid var(--line,var(--border)); border-radius:0 0 12px 12px; background:color-mix(in srgb,var(--foreground,#1f2a24) 3%,transparent); }
+.split-card > .split-detail-footer { padding:20px 20px 24px; border-top:0; border-radius:0 0 12px 12px; background:transparent; }
 .banner-filters { display:grid; grid-template-columns:minmax(0,360px) 200px; gap:16px; } @media(max-width:640px) { .banner-filters { grid-template-columns:1fr; } }
 .record-count { margin:0 0 12px; color:var(--muted,var(--muted-foreground)); font-size:13px; }
 .notice-filters { grid-template-columns:minmax(0,1fr) 180px 180px; }
@@ -201,3 +203,28 @@ input[aria-invalid="true"], select[aria-invalid="true"], textarea[aria-invalid="
 .product-import .feedback-actions { margin: 24px 0 28px; }
 .product-import .feedback-actions > button { padding-inline: 24px; font-weight: 500; }
 .product-import .import-notes { margin-bottom: 0; }
+
+.feedback-tabs > button { padding:0 12px; }
+/* Users > Manage module access: one row per assigned module, as in the design. */
+.user-module-row { display:flex; flex-wrap:wrap; align-items:center; gap:20px; margin:0 0 12px; padding:16px 20px; border:1px solid var(--line,var(--border)); border-radius:12px; background:var(--muted,#f4f4f4); }
+.user-module-row legend { padding:0 6px; font-weight:600; }
+.user-module-check { display:inline-flex; align-items:center; gap:8px; margin:0; }
+.user-module-remove { margin-left:auto; display:inline-flex; align-items:center; gap:6px; border:0; background:transparent; }
+.feedback-console .feedback-tabs.user-sections > button[aria-pressed="true"] { background:var(--primary-action-bg,var(--ds-color-brand,var(--green))); border-color:var(--primary-action-border,var(--ds-color-brand,var(--green))); color:var(--primary-action-text,#fff); }
+/* Users cards: small serif title, muted description, 14px medium labels, as in the design. */
+.user-panel > h2, .user-panel > h3 { margin:0; font-size:16px; font-weight:500; line-height:1.3; }
+.user-panel > h3 { margin-top:12px; }
+.user-panel > p { margin:0; color:var(--muted,var(--muted-foreground)); font-size:14px; }
+.user-panel label { font-size:14px; font-weight:500; }
+.user-panel.feedback-grid > p.full:last-of-type, .user-panel.feedback-grid > p.full { color:inherit; }
+/* Payments & subscriptions, as in the design: ghost tabs with icons over a rule, a card head with "Open buy orders", plain "Open" links. */
+.billing-tabs { display:flex; gap:8px; margin:0 0 20px; padding-bottom:16px; border-bottom:1px solid var(--line,var(--border)); }
+.billing-tabs > button { display:inline-flex; align-items:center; gap:8px; height:44px; padding:0 20px; border:0; border-radius:32px; background:transparent; color:var(--muted,var(--muted-foreground)); font-weight:500; box-shadow:none; }
+.billing-tabs > button[aria-selected="true"] { background:var(--primary-action-bg,var(--ds-color-brand,var(--green))); color:var(--primary-action-text,#fff); }
+.billing-card-head { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; margin-bottom:12px; }
+.billing-card-head h2 { margin:0; font-size:18px; font-weight:500; }
+.billing-card-head p { margin:4px 0 0; color:var(--muted,var(--muted-foreground)); font-size:14px; }
+.billing-card-head > button { display:inline-flex; align-items:center; gap:8px; white-space:nowrap; }
+.billing-orders .feedback-table-heading { display:none; }
+.feedback-console button.billing-link { height:auto; min-height:0; padding:4px 0; border:0; background:none; box-shadow:none; color:var(--primary,var(--green)); font-weight:500; }
+.billing-muted { color:var(--muted,var(--muted-foreground)); }

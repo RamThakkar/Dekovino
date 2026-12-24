@@ -1,12 +1,10 @@
 // The admin app's screens and navigation. Every screen reads and saves through the API.
-export type ModuleId = "overview" | "catalogues" | "products" | "categories" | "pincodes" | "banners" | "offers" | "ranges" | "designs" | "packages" | "users" | "designers" | "onboard-clients" | "clients" | "brand-management" | "enquiries" | "access" | "dealers" | "orders" | "payments" | "notifications" | "system"
+export type ModuleId = "overview" | "catalogues" | "products" | "banners" | "offers" | "ranges" | "designs" | "packages" | "users" | "designers" | "onboard-clients" | "clients" | "brand-management" | "enquiries" | "access" | "dealers" | "orders" | "payments" | "notifications" | "system"
 
 export const modules: { id: ModuleId; label: string; icon: string; group: string; description: string }[] = [
   { id: "overview", label: "Overview", icon: "LayoutDashboard", group: "Workspace", description: "Review orders, enquiries and design requests that need attention." },
   { id: "catalogues", label: "Upload e-catalogue", icon: "FileUp", group: "Platform", description: "Upload a client catalogue PDF." },
   { id: "products", label: "Products", icon: "PanelsTopLeft", group: "Platform", description: "Add and update product designs, finishes, images and catalogue details." },
-  { id: "categories", label: "Product categories", icon: "FolderTree", group: "Platform", description: "Add, rename, reorder and switch off product categories." },
-  { id: "pincodes", label: "Pincodes", icon: "MapPin", group: "Platform", description: "Choose where the storefront delivers." },
   { id: "banners", label: "Banners", icon: "Image", group: "Platform", description: "Set banner images, display order and expiry dates." },
   { id: "offers", label: "Promo codes", icon: "BadgePercent", group: "Platform", description: "Set offer types, eligible products, dates and terms." },
   { id: "ranges", label: "Discounted range", icon: "Tags", group: "Platform", description: "Choose which products and catalogues belong in the discounted range." },

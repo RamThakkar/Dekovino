@@ -85,11 +85,12 @@
   display: grid;
   gap: 12px;
 }
-.feedback-console .feedback-records > button {
+.feedback-console .feedback-records > :is(button, a) {
   justify-content: space-between;
   text-align: left;
   padding: 20px;
   background: var(--surface, var(--card));
+  border-radius: 32px;
 }
 .feedback-console .feedback-records span {
   display: grid;
@@ -166,7 +167,7 @@
   .feedback-console .feedback-panel {
     padding: 16px;
   }
-  .feedback-console .feedback-records > button {
+  .feedback-console .feedback-records > :is(button, a) {
     padding: 14px;
   }
   .feedback-console .catalogue-heading {

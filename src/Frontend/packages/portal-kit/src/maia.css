@@ -47,9 +47,9 @@ html.maia[data-theme=dark],html.maia.dark {--ds-color-page:#0a0a0a;--ds-color-su
 .maia body th, .maia body th :is(button,span,strong,small){overflow-wrap:normal;word-break:normal;hyphens:manual}
 .maia body .shared-catalogue .catalogue-material-tabs > button{max-width:280px;white-space:normal;text-align:left;line-height:1.3}
 .maia body :is(.upload-control,.proof-preview,.brand-form-preview){border-color:var(--ds-color-border);border-radius:16px}
-.maia body :is([data-slot=button],.button,.btn,.btn-outline,.catalogue-button,.brand-button,.feedback-actions>button,.catalogue-actions>button,.record-actions>button,.record-toolbar-actions>button,.form-actions>button,.proof-actions>button,.choice-options>button){gap:var(--ds-space-icon-label);min-height:44px;box-shadow:none;border-radius:32px;font-size:14px;font-weight:500}
+.maia body :is([data-slot=button],.button,.btn,.btn-outline,.catalogue-button,.brand-button,.feedback-tabs>button,.action-row>button,.action-stack>button,.split-detail-footer button,.feedback-confirm>button,.feedback-actions>button,.catalogue-actions>button,.record-actions>button,.record-toolbar-actions>button,.form-actions>button,.proof-actions>button,.choice-options>button){gap:var(--ds-space-icon-label);min-height:44px;box-shadow:none;border-radius:32px;font-size:14px;font-weight:500}
 .maia body :is(.record-toolbar-actions>button,.record-toolbar .upload-control-compact){height:var(--ds-field-height);min-height:var(--ds-field-height);border-radius:32px}
-.maia body :is(.button-quiet,.button.quiet,.btn-outline,.brand-button.outline,[data-slot=button][data-variant=outline],.feedback-actions>button:not(.catalogue-button),.catalogue-actions>button:not(.catalogue-button),.record-actions>button:not(.catalogue-button)){background:color-mix(in oklch,var(--ds-color-control-border) 30%,transparent);color:var(--ds-color-text);border:1px solid var(--ds-color-border)}
+.maia body :is(.button-quiet,.button.quiet,.btn-outline,.brand-button.outline,[data-slot=button][data-variant=outline],.feedback-tabs>button:not(.catalogue-button),.action-row>button:not(.catalogue-button),.action-stack>button:not(.catalogue-button),.split-detail-footer button:not(.catalogue-button),.feedback-confirm>button:not(.catalogue-button),.feedback-actions>button:not(.catalogue-button),.catalogue-actions>button:not(.catalogue-button),.record-actions>button:not(.catalogue-button)){background:color-mix(in oklch,var(--ds-color-control-border) 30%,transparent);color:var(--ds-color-text);border:1px solid var(--ds-color-border)}
 .maia body :is(.button-primary,.button.primary,.btn,.catalogue-button,.brand-button.primary,[data-slot=button][data-variant=default]){background:var(--primary-action-bg,var(--ds-color-brand));border-color:var(--primary-action-border,var(--ds-color-brand));color:var(--primary-action-text,var(--ds-color-on-brand))}
 .maia body :is(.button-primary,.button.primary,.btn,.catalogue-button,.brand-button.primary,[data-slot=button][data-variant=default]):hover{background:var(--primary-action-hover,var(--ds-color-brand-hover));border-color:var(--primary-action-border,var(--ds-color-brand-hover))}
 .maia body :is(.choice-options,.record-actions-menu,.persona-menu,.persona-switch>div,.account-dropdown,.account-menu-popover,.user-module-options){background:var(--ds-color-surface);color:var(--ds-color-text);border-color:var(--ds-color-border);border-radius:16px}
@@ -97,10 +97,12 @@ html.maia[data-theme=dark],html.maia.dark {--ds-color-page:#0a0a0a;--ds-color-su
 
 /* Paging under lists: same look as the approved design's record pager (summary, "Per page", round page buttons). */
 .maia body .list-pagination { padding: 16px; border-top: 1px solid var(--ds-color-border); background: var(--ds-color-surface); color: var(--ds-color-muted); font-size: 13px; gap: 12px; justify-content: space-between; }
-.maia body .list-pagination-controls { flex: 1 1 auto; justify-content: flex-start; flex-wrap: nowrap; gap: 4px; min-width: 0; }
+.maia body .list-pagination { justify-content: space-between; }
+.maia body .list-pagination-controls { display: contents; }
+.maia body .list-pagination-nav { gap: 4px; flex: none; }
 .maia body .list-pagination-summary strong { color: inherit; font-weight: 400; }
-.maia body .list-pagination-size { margin: 0 8px 0 0; gap: 8px; }
-.maia body .list-pagination-size select { height: 44px; min-height: 44px; appearance: none; padding: 8px 48px 8px 16px; border: 1px solid var(--ds-color-control-border); border-radius: var(--ds-radius-control); background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23707070' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='m6 9 6 6 6-6'/></svg>"); background-repeat: no-repeat; background-position: right 14px center; background-color: color-mix(in oklch, var(--ds-color-control-border) 30%, transparent); color: var(--ds-color-text); font-size: 14px; font-weight: 400; }
+.maia body .list-pagination-size { margin: 0; gap: 8px; }
+.maia body .list-pagination-size select { width: 96px; height: 44px; min-height: 44px; appearance: none; padding: 8px 48px 8px 16px; border: 1px solid var(--ds-color-control-border); border-radius: var(--ds-radius-control); background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23707070' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='m6 9 6 6 6-6'/></svg>"); background-repeat: no-repeat; background-position: right 14px center; background-color: color-mix(in oklch, var(--ds-color-control-border) 30%, transparent); color: var(--ds-color-text); font-size: 14px; font-weight: 400; }
 .maia body .list-pagination button { min-width: 44px; height: 44px; border: 1px solid transparent; border-radius: 32px; background: transparent; color: var(--ds-color-text); font-size: 14px; font-weight: 500; }
 .maia body .list-pagination button:hover:not(:disabled) { background: var(--ds-color-surface-secondary); border-color: transparent; }
 .maia body .list-pagination button[aria-current="page"] { background: var(--ds-color-surface); border-color: var(--ds-color-control-border); color: var(--ds-color-text); font-weight: 600; }
@@ -119,3 +121,8 @@ html.maia[data-theme=dark],html.maia.dark {--ds-color-page:#0a0a0a;--ds-color-su
 
 /* A card that holds a floating tick-box list must not clip it. */
 .maia body [data-slot=card]:has(.checkbox-dropdown){overflow:visible}
+
+/* Product Category list on the brand form: "Add new category" sits at the bottom of the list, as in the design. */
+.brand-categories .checkbox-dropdown-panel .brand-category-add { display: inline-flex; align-items: center; gap: 8px; margin: 8px 12px; min-height: 40px; padding: 0 16px; border: 1px solid var(--border, #e4e4e7); border-radius: 32px; background: transparent; font: inherit; font-weight: 500; cursor: pointer; }
+.brand-categories .checkbox-dropdown-panel .brand-category-new { display: flex; gap: 8px; align-items: center; padding: 8px 12px; }
+.brand-categories .checkbox-dropdown-panel .brand-category-new input { flex: 1; }

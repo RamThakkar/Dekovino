@@ -68,6 +68,7 @@ function backend(user = admin) {
     http.get(`${api}/api/catalogue/clients/:id/products/groups`, () => HttpResponse.json(["Woodgrains"])),
     http.get(`${api}/api/catalogue/products/:id`, () => HttpResponse.json(oak)),
     http.get(`${api}/api/catalogue/clients/:id/e-catalogues`, () => HttpResponse.json(paged([pdf]))),
+    http.get(`${api}/api/catalogue/e-catalogues`, () => HttpResponse.json(paged([pdf]))),
     http.get(`${api}/api/catalogue/banners`, () => HttpResponse.json(paged([hero]))),
     http.post(`${api}/api/files/uploads`, async ({ request }) => {
       const ticket = await request.json() as { purpose: string }
@@ -219,19 +220,20 @@ describe("Banners", () => {
     expect(within(await screen.findByRole("region", { name: "Banners" })).getByText("Monsoon offer")).toBeInTheDocument()
     await user.click(screen.getByRole("button", { name: "Add banner" }))
     await user.type(screen.getByLabelText("Name"), "Festive range")
+    await user.clear(screen.getByLabelText("Destination"))
     await user.type(screen.getByLabelText("Destination"), "https://example.com")
     await user.upload(screen.getByLabelText("Banner image"), png())
-    await user.click(screen.getByRole("button", { name: "Save banner" }))
+    await user.click(screen.getByRole("button", { name: "Save changes" }))
     expect(await screen.findByRole("alert")).toHaveTextContent("Use an internal storefront link such as #catalogue.")
 
     await user.clear(screen.getByLabelText("Destination"))
     await user.type(screen.getByLabelText("Destination"), "#offers")
-    await user.click(screen.getByRole("button", { name: "Save banner" }))
+    await user.click(screen.getByRole("button", { name: "Save changes" }))
 
     expect(await screen.findByText("Banner Festive range created.")).toBeInTheDocument()
     expect(calls.filter(call => !call.startsWith("GET"))).toEqual([
       "upload banner-image",
-      `POST /api/catalogue/banners ${JSON.stringify({ name: "Festive range", description: null, actionLabel: null, link: "#offers", sequence: 1, expiresOn: inTenDays(), status: "Draft", imageUploadKey: "tmp/banner-image" })}`,
+      `POST /api/catalogue/banners ${JSON.stringify({ name: "Festive range", description: null, actionLabel: "Explore", link: "#offers", sequence: 1, expiresOn: inTenDays(), status: "Draft", imageUploadKey: "tmp/banner-image" })}`,
     ])
   })
 
@@ -244,42 +246,32 @@ describe("Banners", () => {
     await user.click(await screen.findByRole("button", { name: "Add banner" }))
     await user.type(screen.getByLabelText("Name"), "Old offer")
     await user.upload(screen.getByLabelText("Banner image"), png())
-    await user.click(screen.getByRole("button", { name: "Save banner" }))
+    await user.click(screen.getByRole("button", { name: "Save changes" }))
     expect(await screen.findByRole("alert")).toHaveTextContent("The expiry date cannot be in the past.")
   })
 })
 
 describe("E-catalogues", () => {
-  it("lists a client's catalogue PDFs and uploads a new one for a category and brand", async () => {
+  it("lists every uploaded catalogue below the form and uploads a new one for a client, category and brand", async () => {
     const calls = backend()
-    history.replaceState(null, "", `#catalogues?client=${clientId}`)
     const { user } = renderInApp(<ECatalogueConsole Icon={Icon} />, signedIn)
 
-    const table = await screen.findByRole("region", { name: "E-catalogues" })
-    const open = within(table).getByRole("button", { name: /Open PDF · 2.4 MB/ })
-    await user.click(open)
-    const viewer = await screen.findByRole("dialog", { name: pdf.name })
-    expect(await within(viewer).findByText(`Pages of ${pdf.name}`)).toBeInTheDocument()
-    expect(within(viewer).getByText(`${pdf.brand!.name} · ${pdf.category!.name}`)).toBeInTheDocument()
-    expect(within(viewer).getByRole("link", { name: "Download PDF" })).toHaveAttribute("href", pdf.downloadUrl)
-    expect(within(viewer).getByRole("button", { name: "Close" })).toHaveFocus()
-    await user.keyboard("{Escape}")
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
-    expect(open).toHaveFocus()
+    // All catalogues are listed at once, before any client is chosen; each downloads its PDF.
+    const list = await screen.findByRole("region", { name: "E-catalogues" })
+    expect(await within(list).findByRole("button", { name: new RegExp(`${pdf.name}.*Download PDF`) })).toBeInTheDocument()
 
     await user.click(screen.getByRole("button", { name: "Upload e-catalogue" }))
-    expect(await screen.findByText("Product Category is required.")).toBeInTheDocument()
-    expect(screen.getByText("Brand is required.")).toBeInTheDocument()
+    expect(await screen.findByRole("alert")).toHaveTextContent("Client is required.")
+    await user.selectOptions(screen.getByLabelText("Client"), screen.getByRole("option", { name: /Alpha/ }))
     await user.selectOptions(screen.getByLabelText("Product Category"), "Decorative Laminates")
     await user.selectOptions(await screen.findByLabelText("Brand"), "Alpha Gloss (BRD-001)")
-    await user.type(screen.getByLabelText("Catalogue name (optional)"), "Matt 2027")
     await user.upload(screen.getByLabelText("Upload File"), new File(["%PDF-1.4"], "matt.pdf", { type: "application/pdf" }))
     await user.click(screen.getByRole("button", { name: "Upload e-catalogue" }))
 
-    expect(await screen.findByText("Matt 2027 uploaded (CAT-002).")).toBeInTheDocument()
+    expect(await screen.findByText(/uploaded \(CAT-002\)\./)).toBeInTheDocument()
     expect(calls.filter(call => !call.startsWith("GET"))).toEqual([
       "upload e-catalogue",
-      `POST /api/catalogue/clients/${clientId}/e-catalogues ${JSON.stringify({ categoryId: decorative.id, brandId: gloss.id, name: "Matt 2027", uploadKey: "tmp/e-catalogue" })}`,
+      `POST /api/catalogue/clients/${clientId}/e-catalogues ${JSON.stringify({ categoryId: decorative.id, brandId: gloss.id, name: null, uploadKey: "tmp/e-catalogue" })}`,
     ])
   })
 })

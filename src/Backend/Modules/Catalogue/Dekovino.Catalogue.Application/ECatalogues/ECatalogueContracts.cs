@@ -21,5 +21,8 @@ public sealed record ECatalogueDto(
 
 public sealed record SearchECataloguesQuery(Guid ClientId, Guid? CategoryId, Guid? BrandId, string? Search, int PageNumber, int PageSize);
 
+/// <summary>"Upload e-catalogue" lists every uploaded catalogue, optionally for one client (the design shows them all below the form).</summary>
+public sealed record SearchAllECataloguesQuery(Guid? ClientId, string? Search, int PageNumber, int PageSize);
+
 /// <summary>"Upload e-catalogue": the PDF's upload key (purpose <c>e-catalogue</c>); the name defaults to the file name.</summary>
 public sealed record UploadECatalogueRequest(Guid CategoryId, Guid BrandId, string UploadKey, string? Name);

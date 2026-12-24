@@ -40,7 +40,6 @@ public static class OrderingApplicationServiceCollectionExtensions
         services.AddScoped<OrderService>();
         services.AddScoped<CustomerOrderService>();
         services.AddScoped<CartService>();
-        services.AddScoped<ConfirmationExpiryService>();
         services.AddScoped<IPaymentTarget, OrderPaymentTarget>();
         services.AddScoped<Dekovino.BuildingBlocks.Abstractions.Overview.IOverviewProvider, OrderingOverviewProvider>();
         return services;

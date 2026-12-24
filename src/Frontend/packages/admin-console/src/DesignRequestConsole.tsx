@@ -70,8 +70,8 @@ export function DesignRequestConsole({ Icon }: { Icon: IconType }) {
               </SelectControl></label>
               <div className="action-row"><button type="submit" className="catalogue-button" disabled={assign.isPending} aria-busy={assign.isPending}>Save designer</button></div>
             </form>
-            <div className="action-stack">
-              {detail.designer && <button type="button" disabled={remind.isPending} aria-busy={remind.isPending} onClick={() => void run(() => remind.mutateAsync(detail.id), () => `${detail.designer?.name || "The designer"} was reminded about ${detail.code}.`)}><Icon name="BellRing" size={18} />Remind designer</button>}
+            <div className="action-stack action-stack-inline">
+              {detail.designer && <button type="button" className="catalogue-button" disabled={remind.isPending} aria-busy={remind.isPending} onClick={() => void run(() => remind.mutateAsync(detail.id), () => `${detail.designer?.name || "The designer"} was reminded about ${detail.code}.`)}><Icon name="BellRing" size={18} />Log designer reminder</button>}
               <button type="button" disabled={cancel.isPending} aria-busy={cancel.isPending} onClick={() => void run(() => cancel.mutateAsync(detail.id), result => `${result.code} is cancelled.`)}><Icon name="Ban" size={18} />Cancel request</button>
             </div>
           </> : undefined}>
