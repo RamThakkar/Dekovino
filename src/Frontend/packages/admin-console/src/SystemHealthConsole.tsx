@@ -40,7 +40,7 @@ export function SystemHealthConsole({ Icon }: { Icon: IconType }) {
   const { run } = useRun()
   const [tab, setTab] = useState<TabId>("status")
   const platformStaff = !!user?.permissions.includes("SuperAdmin.Tenants.AccessAll")
-  const [show, setShow] = useState<"Failed" | "Overdue" | "All">("Failed")
+  const [show, setShow] = useState<"Failed" | "Overdue" | "All">("All")
   const [channel, setChannel] = useState("")
   const listPage = useListPage({ pageSize: 10, resetOn: [show, channel] })
   const health = useSystemHealth(api.notifications)

@@ -149,5 +149,6 @@
   font-weight: 600;
   text-decoration: underline;
   text-underline-offset: 3px;
+  white-space: nowrap; /* "PDF · 82 KB" stays on one line in a narrow table column */
   cursor: pointer;
 }
