@@ -126,3 +126,18 @@ html.maia[data-theme=dark],html.maia.dark {--ds-color-page:#0a0a0a;--ds-color-su
 .brand-categories .checkbox-dropdown-panel .brand-category-add { display: inline-flex; align-items: center; gap: 8px; margin: 8px 12px; min-height: 40px; padding: 0 16px; border: 1px solid var(--border, #e4e4e7); border-radius: 32px; background: transparent; font: inherit; font-weight: 500; cursor: pointer; }
 .brand-categories .checkbox-dropdown-panel .brand-category-new { display: flex; gap: 8px; align-items: center; padding: 8px 12px; }
 .brand-categories .checkbox-dropdown-panel .brand-category-new input { flex: 1; }
+
+/* Edit and Delete on each Product Category row of the brand form. */
+.brand-categories .checkbox-dropdown-panel .brand-category-row { display: flex; align-items: center; gap: 8px; padding: 0 12px 0 0; }
+.brand-categories .checkbox-dropdown-panel .brand-category-row > label { flex: 1; min-width: 0; }
+.brand-categories .checkbox-dropdown-panel .brand-category-actions { display: inline-flex; gap: 6px; }
+.brand-categories .checkbox-dropdown-panel .brand-category-icon { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border: 1px solid var(--border, #e4e4e7); border-radius: 32px; background: #fff; color: inherit; cursor: pointer; }
+.brand-categories .checkbox-dropdown-panel .brand-category-icon:hover { background: #f4f4f5; }
+.brand-categories .checkbox-dropdown-panel .brand-category-edit, .brand-categories .checkbox-dropdown-panel .brand-category-confirm { padding: 8px 12px; }
+.brand-categories .checkbox-dropdown-panel .brand-category-edit input { flex: 1; }
+.brand-categories .checkbox-dropdown-panel .brand-category-confirm { margin: 4px 12px; border: 1px solid #fecaca; border-radius: 12px; background: #fef2f2; }
+.brand-categories .checkbox-dropdown-panel .brand-category-confirm span { flex: 1; color: #991b1b; font-weight: 500; }
+.maia body .brand-categories .checkbox-dropdown-panel .brand-category-row > label { display: flex !important; align-items: center; gap: 12px; min-height: 56px; padding: 0 12px; border-radius: 10px; font-size: 13px; font-weight: 600; cursor: pointer; }
+.maia body .brand-categories .checkbox-dropdown-panel .brand-category-row > label:hover { background: var(--ds-color-surface-secondary, #f4f5f2); }
+.maia body .brand-categories .checkbox-dropdown-panel .brand-category-confirm > button:nth-of-type(1) { background: #b91c1c; color: #fff; border-color: #b91c1c; }
+.maia body .brand-categories .checkbox-dropdown-panel .brand-category-row > label span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }

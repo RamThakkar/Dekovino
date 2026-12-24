@@ -202,6 +202,16 @@ test("DSG-UI-013 Scene library: a new room is drawn, published for every visitor
   const store = async () => (await (await guest.get("/api/store/scenes")).json()) as { name: string; hotspots: { name: string; surfaceType: string | null }[] }[]
   expect((await store()).find(scene => scene.name === name)?.hotspots).toEqual([expect.objectContaining({ name: "Upper cabinet 1", surfaceType: "Upper cabinet" })])
 
+  // HSP-027: renaming an area of a published room replaces it on the storefront; the old name does not stay beside the new one.
+  await editor.getByLabel("Name").fill("Upper cabinet renamed")
+  // Wait for the save itself: the first publish's message may still be on screen.
+  const saved = page.waitForResponse(response => response.url().includes("/api/designer/scenes/") && response.request().method() === "POST" && response.url().endsWith("/publish"))
+  await editor.getByRole("button", { name: "Save and keep published" }).click()
+  expect((await saved).ok()).toBe(true)
+  expect((await store()).find(scene => scene.name === name)?.hotspots.map(item => item.name)).toEqual(["Upper cabinet renamed"])
+  await page.reload()
+  await expect(page.getByRole("region", { name: "Room hotspots" }).getByRole("list", { name: "Hotspots" }).getByRole("listitem")).toHaveCount(1)
+
   await page.getByRole("button", { name: "Unpublish" }).click()
   await expect(page.getByText(`${name} is no longer on the storefront.`)).toBeVisible()
   expect((await store()).some(scene => scene.name === name)).toBe(false)

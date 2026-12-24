@@ -76,7 +76,9 @@ public sealed partial class Category : AuditableAggregate
             }
         }
 
-        return builder.ToString().Trim('-');
+        // A long name still gets an id: cut at the limit (an id typed by hand is checked as it is).
+        var slug = builder.ToString();
+        return (slug.Length > SlugMaxLength ? slug[..SlugMaxLength] : slug).Trim('-');
     }
 
     private static string NormalizeSlug(string slug)

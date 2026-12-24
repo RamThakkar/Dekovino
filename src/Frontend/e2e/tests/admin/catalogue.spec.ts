@@ -145,7 +145,7 @@ test("ADM-CAT-005 Remove product takes it out of the client's catalogue", async 
   expect(found.totalCount).toBe(0)
 })
 
-test("ADM-CAT-006 Product categories: there is no Platform tab; a category is added from the Brand form's Product Category list", async () => {
+test("ADM-CAT-006 Product categories: no Platform tab; a category is added, renamed and removed from the Brand form's Product Category list", async () => {
   await open("products")
   await expect(page.getByRole("navigation", { name: "Platform pages" }).getByRole("link", { name: "Product categories" })).toHaveCount(0)
 
@@ -158,12 +158,27 @@ test("ADM-CAT-006 Product categories: there is no Platform tab; a category is ad
   await expect(page.locator(".checkbox-dropdown-toggle")).toHaveText(categoryName)
   await expect(page.getByText(`${categoryName} · Category thumbnail`)).toBeVisible()
 
-  const all = await json<{ name: string; isActive: boolean }[]>("/api/catalogue/categories?includeInactive=true")
-  const created = all.find(item => item.name === categoryName) as { id: string; name: string; sortOrder: number; isActive: boolean } | undefined
-  expect(created).toMatchObject({ isActive: true })
-  // Leave the shared catalogue as it was: switch the QA category off again, through the API.
-  const off = await admin.put(`/api/catalogue/categories/${created!.id}`, { data: { name: created!.name, sortOrder: created!.sortOrder, isActive: false } })
-  expect(off.status()).toBe(200)
+  const all = await json<{ id: string; name: string; isActive: boolean }[]>("/api/catalogue/categories?includeInactive=true")
+  expect(all.find(item => item.name === categoryName)).toMatchObject({ isActive: true })
+
+  // A spelling mistake is fixed with the pencil, in the same list.
+  const fixed = `${categoryName} fixed`
+  await page.getByRole("button", { name: `Edit ${categoryName}` }).click()
+  await page.getByLabel(`Rename ${categoryName}`).fill(fixed)
+  await page.getByRole("button", { name: "Save", exact: true }).click()
+  await expect(page.getByRole("radio", { name: fixed })).toBeVisible()
+  expect((await json<{ name: string }[]>("/api/catalogue/categories")).map(item => item.name)).toContain(fixed)
+
+  // A category in use is refused with the reason; an unused one is removed from the list with the bin.
+  const used = all.find(item => item.isActive && item.name === "Laminates")!
+  await page.getByRole("button", { name: `Delete ${used.name}` }).click()
+  await page.getByRole("button", { name: "Remove", exact: true }).click()
+  await expect(page.getByText(/is used by a brand or product/)).toBeVisible()
+  await page.getByRole("button", { name: `Delete ${fixed}` }).click()
+  await page.getByRole("button", { name: "Remove", exact: true }).click()
+  await expect(page.getByText(`${fixed} is removed.`)).toBeVisible()
+  await expect(page.getByRole("radio", { name: fixed })).toHaveCount(0)
+  expect((await json<{ name: string }[]>("/api/catalogue/categories")).map(item => item.name)).not.toContain(fixed)
 })
 
 test("ADM-CAT-007 Banners: an outside link is refused; a banner with an image is saved, then removed", async () => {
