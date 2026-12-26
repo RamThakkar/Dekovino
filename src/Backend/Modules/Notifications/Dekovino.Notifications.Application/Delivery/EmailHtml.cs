@@ -46,7 +46,7 @@ public sealed record EmailParts(string Label, string Subject, string Recipient, 
 
 /// <summary>
 /// Fills the HTML email of a request kind (embedded in this assembly, <c>EmailTemplates/&lt;name&gt;.html</c>).
-/// Values typed by people are HTML-escaped; the note box and the button are left out when empty.
+/// Values typed by people are HTML-escaped; the note box and the button are left out when empty, and the logo picture is replaced by the word DEKOVINO when no logo address is set.
 /// </summary>
 public sealed partial class EmailHtml
 {
@@ -78,9 +78,11 @@ public sealed partial class EmailHtml
         }
 
         var action = SafeUrl(parts.ActionUrl);
+        var logo = SafeUrl(_options.LogoUrl);
         var page = Block("note", template, !string.IsNullOrWhiteSpace(parts.Note));
         page = Block("action", page, action.Length > 0);
-        var logo = SafeUrl(_options.LogoUrl);
+        page = Block("logo", page, logo.Length > 0); // the picture; without an address the word DEKOVINO stands in
+        page = Block("nologo", page, logo.Length == 0);
         return PlaceholderRegex().Replace(page, match => match.Groups[1].Value switch
         {
             "label" => Encode(parts.Label),

@@ -73,6 +73,18 @@ internal sealed class PdfPage
         _content.Append(") Tj ET\n");
     }
 
+    /// <summary>The Dekovino logo with its top-left corner at (<paramref name="x"/>, <paramref name="y"/>); nothing is drawn if the picture is missing.</summary>
+    public void Logo(float x, float y, float height)
+    {
+        if (PdfLogo.Load() is not { } image)
+        {
+            return;
+        }
+
+        var width = height * image.Width / image.Height;
+        _content.Append(CultureInfo.InvariantCulture, $"q {N(width)} 0 0 {N(height)} {N(x)} {N(Height - y - height)} cm /Im1 Do Q\n");
+    }
+
     public void Line(float x1, float y1, float x2, float y2, float width = 0.5f, float gray = 0.75f) =>
         _content.Append(CultureInfo.InvariantCulture, $"{N(width)} w {N(gray)} G {N(x1)} {N(Height - y1)} m {N(x2)} {N(Height - y2)} l S\n");
 
@@ -190,51 +202,143 @@ internal sealed class PdfPage
     private static string N(float value) => Math.Round(value, 2).ToString("0.##", CultureInfo.InvariantCulture);
 }
 
-/// <summary>Writes pages into a PDF 1.4 file (uncompressed: an invoice is a few kilobytes).</summary>
+/// <summary>The logo as a PDF picture: the PNG's own compressed pixels (8-bit RGB, not interlaced), copied as they are.</summary>
+internal sealed record PdfImage(int Width, int Height, byte[] Data);
+
+internal static class PdfLogo
+{
+    private static readonly Lazy<PdfImage?> Picture = new(Read);
+
+    public static PdfImage? Load() => Picture.Value;
+
+    private static PdfImage? Read()
+    {
+        try
+        {
+            var assembly = typeof(PdfLogo).Assembly;
+            var name = Array.Find(assembly.GetManifestResourceNames(), n => n.EndsWith(".Invoices.Pdf.logo.png", StringComparison.OrdinalIgnoreCase));
+            if (name is null)
+            {
+                return null;
+            }
+
+            using var stream = assembly.GetManifestResourceStream(name);
+            if (stream is null)
+            {
+                return null;
+            }
+
+            using var memory = new MemoryStream();
+            stream.CopyTo(memory);
+            var png = memory.ToArray();
+            if (png.Length < 33 || png[1] != (byte)'P' || png[2] != (byte)'N' || png[3] != (byte)'G')
+            {
+                return null;
+            }
+
+            int width = 0, height = 0;
+            var valid = false;
+            using var pixels = new MemoryStream();
+            for (var position = 8; position + 8 <= png.Length;)
+            {
+                var length = (png[position] << 24) | (png[position + 1] << 16) | (png[position + 2] << 8) | png[position + 3];
+                var type = Encoding.ASCII.GetString(png, position + 4, 4);
+                var data = position + 8;
+                if (length < 0 || data + length > png.Length)
+                {
+                    return null;
+                }
+
+                if (type == "IHDR")
+                {
+                    width = (png[data] << 24) | (png[data + 1] << 16) | (png[data + 2] << 8) | png[data + 3];
+                    height = (png[data + 4] << 24) | (png[data + 5] << 16) | (png[data + 6] << 8) | png[data + 7];
+                    // 8 bits per channel, colour type 2 (RGB, no transparency), no interlacing.
+                    valid = png[data + 8] == 8 && png[data + 9] == 2 && png[data + 12] == 0;
+                }
+                else if (type == "IDAT")
+                {
+                    pixels.Write(png, data, length);
+                }
+                else if (type == "IEND")
+                {
+                    break;
+                }
+
+                position = data + length + 4;
+            }
+
+            return valid && width > 0 && height > 0 && pixels.Length > 0 ? new PdfImage(width, height, pixels.ToArray()) : null;
+        }
+        catch (Exception ex) when (ex is IOException or InvalidOperationException or ArgumentException)
+        {
+            return null; // an invoice is never held back by its picture
+        }
+    }
+}
+
+/// <summary>Writes pages into a PDF 1.4 file (text uncompressed: an invoice is a few kilobytes; the logo keeps the PNG's compression).</summary>
 internal static class PdfFile
 {
     public static byte[] Write(IReadOnlyList<PdfPage> pages, string title)
     {
         ArgumentNullException.ThrowIfNull(pages);
-        var objects = new List<string>
+        var logo = PdfLogo.Load();
+        var objects = new List<byte[]>
         {
-            "<< /Type /Catalog /Pages 2 0 R >>",
-            string.Empty, // the page tree, filled in below
-            "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>",
-            "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>",
-            $"<< /Title ({Escape(title)}) /Producer (Dekovino) >>",
+            Ascii("<< /Type /Catalog /Pages 2 0 R >>"),
+            Array.Empty<byte>(), // the page tree, filled in below
+            Ascii("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>"),
+            Ascii("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>"),
+            Ascii($"<< /Title ({Escape(title)}) /Producer (Dekovino) >>"),
         };
+        var resources = "/Font << /F1 3 0 R /F2 4 0 R >>";
+        if (logo is not null)
+        {
+            var header = Ascii(string.Create(CultureInfo.InvariantCulture,
+                $"<< /Type /XObject /Subtype /Image /Width {logo.Width} /Height {logo.Height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /FlateDecode /DecodeParms << /Predictor 15 /Colors 3 /BitsPerComponent 8 /Columns {logo.Width} >> /Length {logo.Data.Length} >>\nstream\n"));
+            objects.Add([.. header, .. logo.Data, .. Ascii("\nendstream")]);
+            resources += $" /XObject << /Im1 {objects.Count} 0 R >>";
+        }
+
         var kids = new List<string>();
         foreach (var page in pages)
         {
             var content = page.Content;
-            objects.Add(string.Create(CultureInfo.InvariantCulture, $"<< /Length {Encoding.ASCII.GetByteCount(content)} >>\nstream\n{content}endstream"));
+            objects.Add(Ascii(string.Create(CultureInfo.InvariantCulture, $"<< /Length {Encoding.ASCII.GetByteCount(content)} >>\nstream\n{content}endstream")));
             var contentId = objects.Count;
-            objects.Add(string.Create(CultureInfo.InvariantCulture,
-                $"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 {PdfPage.Width:0.##} {PdfPage.Height:0.##}] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents {contentId} 0 R >>"));
+            objects.Add(Ascii(string.Create(CultureInfo.InvariantCulture,
+                $"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 {PdfPage.Width:0.##} {PdfPage.Height:0.##}] /Resources << {resources} >> /Contents {contentId} 0 R >>")));
             kids.Add(string.Create(CultureInfo.InvariantCulture, $"{objects.Count} 0 R"));
         }
 
-        objects[1] = string.Create(CultureInfo.InvariantCulture, $"<< /Type /Pages /Kids [{string.Join(' ', kids)}] /Count {kids.Count} >>");
+        objects[1] = Ascii(string.Create(CultureInfo.InvariantCulture, $"<< /Type /Pages /Kids [{string.Join(' ', kids)}] /Count {kids.Count} >>"));
 
-        var output = new StringBuilder("%PDF-1.4\n");
-        var offsets = new List<int>();
+        using var output = new MemoryStream();
+        Write(output, "%PDF-1.4\n");
+        var offsets = new List<long>();
         for (var i = 0; i < objects.Count; i++)
         {
-            offsets.Add(Encoding.ASCII.GetByteCount(output.ToString()));
-            output.Append(CultureInfo.InvariantCulture, $"{i + 1} 0 obj\n{objects[i]}\nendobj\n");
+            offsets.Add(output.Position);
+            Write(output, string.Create(CultureInfo.InvariantCulture, $"{i + 1} 0 obj\n"));
+            output.Write(objects[i]);
+            Write(output, "\nendobj\n");
         }
 
-        var xref = Encoding.ASCII.GetByteCount(output.ToString());
-        output.Append(CultureInfo.InvariantCulture, $"xref\n0 {objects.Count + 1}\n0000000000 65535 f \n");
+        var xref = output.Position;
+        Write(output, string.Create(CultureInfo.InvariantCulture, $"xref\n0 {objects.Count + 1}\n0000000000 65535 f \n"));
         foreach (var offset in offsets)
         {
-            output.Append(CultureInfo.InvariantCulture, $"{offset:D10} 00000 n \n");
+            Write(output, string.Create(CultureInfo.InvariantCulture, $"{offset:D10} 00000 n \n"));
         }
 
-        output.Append(CultureInfo.InvariantCulture, $"trailer\n<< /Size {objects.Count + 1} /Root 1 0 R /Info 5 0 R >>\nstartxref\n{xref}\n%%EOF\n");
-        return Encoding.ASCII.GetBytes(output.ToString());
+        Write(output, string.Create(CultureInfo.InvariantCulture, $"trailer\n<< /Size {objects.Count + 1} /Root 1 0 R /Info 5 0 R >>\nstartxref\n{xref}\n%%EOF\n"));
+        return output.ToArray();
     }
+
+    private static byte[] Ascii(string text) => Encoding.ASCII.GetBytes(text);
+
+    private static void Write(MemoryStream stream, string text) => stream.Write(Encoding.ASCII.GetBytes(text));
 
     private static string Escape(string text) =>
         PdfPage.Clean(text).Replace("\\", "\\\\", StringComparison.Ordinal).Replace("(", "\\(", StringComparison.Ordinal)

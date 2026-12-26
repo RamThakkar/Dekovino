@@ -19,6 +19,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- The logo printed at the top of every invoice (RGB, white background), so a PDF never depends on a web address. -->
+    <EmbeddedResource Include="Invoices\Pdf\logo.png" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\Dekovino.Billing.Domain\Dekovino.Billing.Domain.csproj" />
     <ProjectReference Include="..\Dekovino.Billing.Contracts\Dekovino.Billing.Contracts.csproj" />
     <ProjectReference Include="..\..\Customers\Dekovino.Customers.Contracts\Dekovino.Customers.Contracts.csproj" />

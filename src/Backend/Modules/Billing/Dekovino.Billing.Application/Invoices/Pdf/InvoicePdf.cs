@@ -53,12 +53,13 @@ internal static class InvoicePdf
 
         // Heading
         page.Fill(0, 0, PdfPage.Width, 6, 0.25f);
-        page.Text(Left, 52, "TAX INVOICE", 20, bold: true);
+        page.Logo(Left, 14, 22);
+        page.Text(Left, 62, "TAX INVOICE", 20, bold: true);
         page.Text(Right, 40, "Original for recipient", 8, align: TextAlign.Right, gray: 0.4f);
         page.Text(Right, 54, sheet.Business ? "B2B - GST invoice" : "B2C", 8, align: TextAlign.Right, gray: 0.4f);
 
         // Seller (left) and invoice details (right)
-        var y = 84f;
+        var y = 92f;
         page.Text(Left, y, sheet.SellerName, 12, bold: true);
         y += 14;
         if (!string.IsNullOrWhiteSpace(sheet.SellerTradeName))
@@ -87,7 +88,7 @@ internal static class InvoicePdf
             ("Payment", string.IsNullOrWhiteSpace(sheet.PaymentMethod) ? $"{sheet.PaymentCode} (online)" : $"{sheet.PaymentCode} ({sheet.PaymentMethod})"),
             ("Reverse charge", "No"),
         };
-        var dy = 84f;
+        var dy = 92f;
         foreach (var (label, value) in details)
         {
             page.Text(Middle, dy, label, 9, gray: 0.4f);
