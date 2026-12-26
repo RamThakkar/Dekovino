@@ -60,7 +60,7 @@ always reads the latest refresh token after rotation.
 
 The dealer and customer apps follow the same pattern. Mobile-specific sign-in
 (customer OTP, dealer mobile number, device sessions, push registration) is still
-to be built; see `docs/reports/backend-audit.md` (P1). Implement this in the mobile
+to be built. Implement this in the mobile
 HTTP client:
 
 1. Store the refresh token in the **OS secure store** (iOS Keychain / Android

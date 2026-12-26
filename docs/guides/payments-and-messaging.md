@@ -1,6 +1,6 @@
-# Payments (Razorpay) and messages (Gmail, MSG91, Gupshup, WhatsApp)
+# Payments (Razorpay) and messages (Gmail, MSG91, WhatsApp)
 
-How to switch on the client's Razorpay account, Gmail for email, MSG91 or Gupshup for SMS,
+How to switch on the client's Razorpay account, Gmail for email, MSG91 for SMS,
 and WhatsApp through MSG91 (or Meta). Each is a setting; nothing in the code changes. **Keys
 and passwords never go into `appsettings*.json` or Git**: put them in environment variables
 on a server, or on AWS in the Secrets Manager secret `dekovino-<env>/providers`, which the
@@ -73,7 +73,7 @@ Customers pay in the storefront (`end-user-web`): an order once the dealer confi
 Gmail allows about **500 emails a day** (2,000 on Google Workspace). That suits the start;
 for more volume, switch `Provider` to `Ses` (AWS) later without code changes.
 
-## SMS through MSG91 or Gupshup
+## SMS through MSG91
 
 Indian SMS must use templates registered on the **DLT** portal (TRAI rules). The client (or
 the SMS provider) registers the sender ID and each template; the message text must match the
@@ -98,17 +98,6 @@ Messages.
 A flow's variables are filled in order as `var1`, `var2`, ... In the MSG91 flow, name the
 variables `var1`, `var2`, ... (a message without variables fills `var1` with its text).
 
-**Gupshup** (Enterprise SMS):
-
-| Setting | Value |
-|---|---|
-| `Messaging__Sms__Provider` | `Gupshup` |
-| `Messaging__Sms__Gupshup__UserId` | the account user id |
-| `Messaging__Sms__Gupshup__Password` | the account password (secret) |
-| `Messaging__Sms__SenderId` | the DLT sender id (6 letters) |
-| `Messaging__Sms__DltEntityId` | the DLT principal entity id |
-| `Messaging__Sms__DltTemplateId` | the DLT template id |
-
 Numbers are sent with the country code (`91...`); a 10-digit number gets `91` added.
 
 **The sign-in code (OTP) template.** The customer's code goes by SMS with the code as the
@@ -118,8 +107,7 @@ first variable and the minutes as the second. Register this DLT template (the te
 > `##var1## is your Dekovino verification code. It expires in ##var2## minutes. Do not share it.`
 
 The flow id is `Messaging__Sms__Msg91__FlowId` (or `Customers__Otp__SmsTemplate` when the
-default flow is a different template). With Gupshup, `Customers__Otp__SmsTemplate` is the
-DLT template id. With a real SMS provider the fixed development code (`123456`) no longer
+default flow is a different template).  With a real SMS provider the fixed development code (`123456`) no longer
 works; keep test environments on `Log`. Production refuses to start with a fixed code.
 
 ## WhatsApp
@@ -144,8 +132,6 @@ approved authentication template whose one variable is the code.
 **Meta Cloud API** (when the number is directly on the client's Meta Business account):
 `Messaging__WhatsApp__Provider` = `Meta`, with `PhoneNumberId` and `AccessToken` (secret).
 
-Gupshup's WhatsApp API isn't supported; with Gupshup for SMS, use MSG91 or Meta for WhatsApp.
-
 ## App notifications later
 
 App (push) notifications will move to **Firebase Cloud Messaging** when the mobile apps
@@ -161,7 +147,7 @@ doesn't match DLT). **Log a request** sends a test notice to a client, dealer or
 
 - Razorpay: `src/Backend/BuildingBlocks/Dekovino.BuildingBlocks.Payments/Providers/RazorpayGateway.cs`
 - Gmail: `src/Backend/BuildingBlocks/Dekovino.BuildingBlocks.Messaging/Providers/SmtpEmailSender.cs`
-- MSG91 and Gupshup SMS: `src/Backend/BuildingBlocks/Dekovino.BuildingBlocks.Messaging/Providers/IndiaSmsSenders.cs`
+- MSG91 SMS: `src/Backend/BuildingBlocks/Dekovino.BuildingBlocks.Messaging/Providers/IndiaSmsSenders.cs`
 - WhatsApp (MSG91, Meta): `src/Backend/BuildingBlocks/Dekovino.BuildingBlocks.Messaging/Providers/HttpSenders.cs`
 - AWS secrets and settings: `infra/modules/app-config/`
 - Settings: `src/Backend/Hosts/Dekovino.Api/appsettings.json` (`Payments`, `Messaging`)

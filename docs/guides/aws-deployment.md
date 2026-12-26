@@ -1,7 +1,7 @@
 # Deploying to AWS
 
 The step-by-step runbook to put Dekovino on AWS: the infrastructure (Terraform), the
-provider credentials (Razorpay, Gmail, MSG91 or Gupshup, WhatsApp), the first deploy and
+provider credentials (Razorpay, Gmail, MSG91, WhatsApp), the first deploy and
 every deploy after it. Region: **Mumbai (`ap-south-1`)**.
 
 ## Which setup
@@ -46,7 +46,7 @@ values are in. Replace the placeholders (step 6) before anyone uses the site.
 - A domain in **Route 53** (recommended; Razorpay's webhook and the apps need stable
   HTTPS addresses). Without one, see [Without a domain](#without-a-domain).
 - From the client: Razorpay keys, the Gmail/Workspace account and app password, the MSG91
-  (or Gupshup) account with **DLT-approved** sender ID and templates, the WhatsApp business
+  account with **DLT-approved** sender ID and templates, the WhatsApp business
   number and approved templates. The [credential checklist](#credential-checklist) lists them.
 
 ## 1. State bucket (once per environment)
@@ -140,7 +140,6 @@ rm provider-secrets.json
 | `RazorpayWebhookSecret` | `Payments__Razorpay__WebhookSecret` | the secret you type when adding the webhook (step 7) |
 | `SmtpUserName`, `SmtpPassword` | `Messaging__Email__Smtp__UserName`, `Password` | the Google account and its 16-letter app password |
 | `Msg91AuthKey` | `Messaging__Sms__Msg91__AuthKey` and `Messaging__WhatsApp__Msg91__AuthKey` | MSG91 → API → Auth key |
-| `GupshupUserId`, `GupshupPassword` | `Messaging__Sms__Gupshup__UserId`, `Password` | only if SMS goes through Gupshup |
 | `MetaWhatsAppAccessToken` | `Messaging__WhatsApp__AccessToken` | only if WhatsApp uses the Meta Cloud API |
 | `SeedAdminPassword` | `IdentityTokens__SeedAdminPassword` | choose a long password |
 

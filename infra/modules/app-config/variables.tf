@@ -29,7 +29,7 @@ variable "settings" {
     Non-secret provider settings (plain task environment). Every field has a placeholder
     default; set the real values in <env>.tfvars (see the tfvars example and
     docs/guides/aws-deployment.md). Providers: payments Razorpay or None; email Smtp, Ses,
-    Log or None; SMS Msg91, Gupshup, Sns, Log or None; WhatsApp Msg91, Meta, Log or None.
+    Log or None; SMS Msg91, Sns, Log or None; WhatsApp Msg91, Meta, Log or None.
     Secrets go in the "<prefix>/providers" secret instead.
   EOT
   type = object({

@@ -35,4 +35,3 @@ Copy `.env.example` to `.env.local`.
 - Sign-in is required (company accounts with `Client.Overview.View`). Every screen uses the API: overview, dealers, enquiries, dealer and direct orders, notifications, and requests to the platform admin (account menu). See `docs/guides/frontend-qa.md`.
 - Shared components and demo state come from `@dekovino/portal-kit`.
 - Start-up, error handling, logging to the server, notices and the theme come from `@dekovino/app-shell` (`src/main.tsx` is one `startApp` call).
-- Original client notes for this app: `docs/design/delivery-notes/apps/client-web.md`.

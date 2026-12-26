@@ -267,7 +267,7 @@ billing queue against the API; ADM-NTF-001 logs a request on screen and finds th
 its deliveries. Unit tests: `packages/admin-console/src/payments-notifications.test.tsx`.
 
 **Admin app status:** every screen uses the API; no screen runs on sample data any more.
-Razorpay, Gmail and MSG91 or Gupshup are switched on by settings:
+Razorpay, Gmail and MSG91 are switched on by settings:
 [payments-and-messaging.md](payments-and-messaging.md). Every other screen shows a "Sample data" note until its step
 wires it.
 

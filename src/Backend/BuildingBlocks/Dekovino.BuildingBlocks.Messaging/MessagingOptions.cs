@@ -29,9 +29,6 @@ public static class MessagingProviders
     /// <summary>SMS through MSG91 (India, DLT flow templates); also WhatsApp through MSG91's WhatsApp API.</summary>
     public const string Msg91 = "Msg91";
 
-    /// <summary>SMS through Gupshup Enterprise (India, DLT templates).</summary>
-    public const string Gupshup = "Gupshup";
-
     /// <summary>
     /// Email written to text files in a folder instead of being sent, for local runs and automated tests (so a
     /// reset link can be read without a mailbox). Refused at start-up unless <c>Messaging:Email:File:Allow</c> is true.
@@ -125,7 +122,7 @@ public sealed class SmtpOptions
 
 public sealed class SmsOptions
 {
-    /// <summary><c>None</c>, <c>Log</c>, <c>Sns</c>, <c>Msg91</c> or <c>Gupshup</c>.</summary>
+    /// <summary><c>None</c>, <c>Log</c>, <c>Sns</c> or <c>Msg91</c>.</summary>
     public string Provider { get; set; } = MessagingProviders.Log;
 
     /// <summary>Sender ID shown on the handset (where the country allows it).</summary>
@@ -139,9 +136,6 @@ public sealed class SmsOptions
 
     /// <summary>The <c>Msg91</c> provider's account.</summary>
     public Msg91Options Msg91 { get; set; } = new();
-
-    /// <summary>The <c>Gupshup</c> provider's account.</summary>
-    public GupshupOptions Gupshup { get; set; } = new();
 }
 
 /// <summary>MSG91 Flow API. A message's template name (or <see cref="FlowId"/>) names the approved flow.</summary>
@@ -160,17 +154,6 @@ public sealed class Msg91Options
     /// a template name not listed here is taken as the flow id itself.
     /// </summary>
     public Dictionary<string, string> Flows { get; set; } = new(StringComparer.OrdinalIgnoreCase);
-}
-
-/// <summary>Gupshup Enterprise SMS gateway (HTTP API v1.1).</summary>
-public sealed class GupshupOptions
-{
-    public string BaseUrl { get; set; } = "https://enterprise.smsgupshup.com/GatewayAPI/rest";
-
-    public string UserId { get; set; } = string.Empty;
-
-    /// <summary>The account password. From the secret store.</summary>
-    public string Password { get; set; } = string.Empty;
 }
 
 public sealed class WhatsAppOptions

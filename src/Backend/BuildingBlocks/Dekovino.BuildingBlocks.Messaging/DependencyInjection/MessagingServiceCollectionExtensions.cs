@@ -53,10 +53,6 @@ public static class MessagingServiceCollectionExtensions
         {
             services.AddHttpClient<Msg91SmsSender>(Msg91SmsSender.HttpClientName, c => c.Timeout = timeout);
             return sp => sp.GetRequiredService<Msg91SmsSender>();
-        }), (MessagingProviders.Gupshup, () =>
-        {
-            services.AddHttpClient<GupshupSmsSender>(GupshupSmsSender.HttpClientName, c => c.Timeout = timeout);
-            return sp => sp.GetRequiredService<GupshupSmsSender>();
         }));
         Register(services, MessageChannel.WhatsApp, options.WhatsApp.Provider, (MessagingProviders.Meta, () =>
         {
@@ -151,13 +147,6 @@ internal sealed class MessagingOptionsValidator : IValidateOptions<MessagingOpti
             && (string.IsNullOrWhiteSpace(options.Sms.Msg91.AuthKey) || !Uri.TryCreate(options.Sms.Msg91.BaseUrl, UriKind.Absolute, out _)))
         {
             failures.Add("Messaging:Sms:Msg91:AuthKey and an absolute BaseUrl are required for the Msg91 provider.");
-        }
-
-        if (Is(options.Sms.Provider, MessagingProviders.Gupshup)
-            && (string.IsNullOrWhiteSpace(options.Sms.Gupshup.UserId) || string.IsNullOrWhiteSpace(options.Sms.Gupshup.Password)
-                || !Uri.TryCreate(options.Sms.Gupshup.BaseUrl, UriKind.Absolute, out _)))
-        {
-            failures.Add("Messaging:Sms:Gupshup:UserId, Password and an absolute BaseUrl are required for the Gupshup provider.");
         }
 
         if (Is(options.WhatsApp.Provider, MessagingProviders.Meta)
