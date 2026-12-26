@@ -20,7 +20,7 @@
 
     <!-- Single source of truth for the EF Core / Extensions line. -->
     <EfCoreVersion>10.0.16</EfCoreVersion>
-    <ExtensionsVersion>10.0.16</ExtensionsVersion>
+    <ExtensionsVersion>11.0.1</ExtensionsVersion>
     <AspNetCoreVersion>10.0.16</AspNetCoreVersion>
     <!-- Core OpenTelemetry packages (released together); instrumentation packages version on their own. -->
     <OpenTelemetryVersion>1.15.3</OpenTelemetryVersion>
