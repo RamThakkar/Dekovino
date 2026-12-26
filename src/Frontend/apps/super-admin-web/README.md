@@ -36,4 +36,3 @@ Copy `.env.example` to `.env.local`.
 - Sign-in is required (staff with a `SuperAdmin.*` permission). Wired to the API: Overview. The other screens still use browser-local demo data until their step lands (see `docs/guides/frontend-qa.md`).
 - Shared components and demo state come from `@dekovino/portal-kit`.
 - Start-up, error handling, logging to the server, notices and the theme come from `@dekovino/app-shell` (`src/main.tsx` is one `startApp` call).
-- Original client notes for this app: `docs/design/delivery-notes/apps/super-admin-web.md`.

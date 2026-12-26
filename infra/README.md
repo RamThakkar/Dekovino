@@ -51,7 +51,7 @@ All three environments compose the same modules; they differ only in variable va
   never reads it. The tasks receive it as `Database__Password`, and the app adds it
   to every connection string. `<prefix>/generated` holds the JWT signing key and the
   Redis connection string (Terraform-generated). `<prefix>/providers` holds Razorpay,
-  SMTP, MSG91/Gupshup and WhatsApp credentials and the first admin's password: created
+  SMTP, MSG91 and WhatsApp credentials and the first admin's password: created
   with dummy values, then set out of band (`scripts/aws/set-provider-secrets.sh`);
   Terraform never overwrites them.
 - **WAF** on the ALB (managed common, bad-input and SQL-injection rules, per-IP rate

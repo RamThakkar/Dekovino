@@ -6,8 +6,7 @@ libraries, background processing, and Docker and Terraform/AWS infrastructure.
 
 > **Status:** the backend and the four web apps are complete and connected for every role
 > (Super Admin, client, designer, customer; dealers use the mobile app), on PostgreSQL 17.
-> The latest full test run is [`docs/reports/test-report.md`](docs/reports/test-report.md):
-> 1,002 API tests, 113 unit tests, 85 browser tests and load tests, all passing. Deploying:
+> Tests run on every pull request (API, unit, browser). Deploying:
 > [`docs/guides/aws-deployment.md`](docs/guides/aws-deployment.md) (a low-cost starter
 > setup of about $50-60 a month, or ECS).
 
@@ -104,7 +103,6 @@ Run the apps with `cd src/Frontend && pnpm dev`.
 - Setup, reset and troubleshooting: [`docs/guides/getting-started.md`](docs/guides/getting-started.md)
 - Testing the API: [`docs/guides/testing-with-swagger.md`](docs/guides/testing-with-swagger.md)
 - Deploying to AWS (the low-cost starter or ECS; Terraform, the deploy workflows, real credentials, go-live checks): [`docs/guides/aws-deployment.md`](docs/guides/aws-deployment.md)
-- A staging server on one Windows machine (one deploy script, load tests): [`docs/guides/windows-staging.md`](docs/guides/windows-staging.md)
 - Contributing: [`CONTRIBUTING.md`](CONTRIBUTING.md). Security: [`SECURITY.md`](SECURITY.md).
 
 ## The five applications
@@ -179,7 +177,5 @@ Start at [`docs/README.md`](docs/README.md). Key pages:
 - [`docs/architecture/overview.md`](docs/architecture/overview.md) — layers, patterns, request flow, cross-cutting concerns
 - [`docs/architecture/authentication.md`](docs/architecture/authentication.md) — JWT + refresh-token flow (web silent refresh, mobile contract)
 - [`docs/design/client-ui-adoption.md`](docs/design/client-ui-adoption.md) — the approved client UI: mapping, known gaps, phase 2
-- [`docs/reports/test-report.md`](docs/reports/test-report.md) — the latest full test run (backend, frontend, load, infrastructure)
-- [`docs/reports/verification.md`](docs/reports/verification.md) — what's verified vs. what to run
 - [`infra/README.md`](infra/README.md) — Terraform modules & environments
 - [`src/Frontend/README.md`](src/Frontend/README.md) — frontend workspace

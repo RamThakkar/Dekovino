@@ -48,7 +48,7 @@ dotnet_diagnostic.CA2007.severity = none      # ConfigureAwait not needed in ASP
 dotnet_diagnostic.CA1848.severity = none      # LoggerMessage source-gen is optional
 dotnet_diagnostic.CA1000.severity = none      # static factory methods on generic result types are intended
 
-# ---- Quality profile (reviewed against AnalysisLevel=latest-all; see docs/reports/code-quality.md) ----
+# ---- Quality profile (reviewed against AnalysisLevel=latest-all) ----
 # Rules switched off because they contradict a deliberate design decision:
 dotnet_diagnostic.CA1812.severity = none      # internal types created by DI, EF Core or minimal APIs look "never instantiated"
 dotnet_diagnostic.CA1515.severity = none      # module types are public so the host and other layers can compose them

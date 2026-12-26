@@ -2,8 +2,7 @@
 
 The five web apps use the **client-approved design** (React 19, Vite 8, TypeScript 6,
 Tailwind v4, shadcn/Radix). The design is the source of truth for visuals and flows.
-The client's design notes are in [`DESIGN_SYSTEM.md`](DESIGN_SYSTEM.md) and
-[`delivery-notes/`](delivery-notes).
+The client's design notes are in [`DESIGN_SYSTEM.md`](DESIGN_SYSTEM.md).
 
 > Status: **phase 1 = the approved UI, imported as delivered.** It runs on the client's
 > local demo data. Connecting it to the .NET API is phase 2.

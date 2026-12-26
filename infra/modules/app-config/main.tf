@@ -1,7 +1,7 @@
 #
 # The application's configuration on AWS:
 #
-# - "<prefix>/providers": the provider credentials (Razorpay, Gmail SMTP, MSG91 / Gupshup,
+# - "<prefix>/providers": the provider credentials (Razorpay, Gmail SMTP, MSG91,
 #   WhatsApp) and the first admin's password. Terraform creates it with DUMMY values so the
 #   stack starts; put the real values in with scripts/aws/set-provider-secrets.sh (or the
 #   console). Terraform never overwrites them afterwards (ignore_changes).
@@ -34,8 +34,6 @@ locals {
     SmtpUserName            = ["Messaging__Email__Smtp__UserName"]
     SmtpPassword            = ["Messaging__Email__Smtp__Password"]
     Msg91AuthKey            = ["Messaging__Sms__Msg91__AuthKey", "Messaging__WhatsApp__Msg91__AuthKey"]
-    GupshupUserId           = ["Messaging__Sms__Gupshup__UserId"]
-    GupshupPassword         = ["Messaging__Sms__Gupshup__Password"]
     MetaWhatsAppAccessToken = ["Messaging__WhatsApp__AccessToken"]
     SeedAdminPassword       = ["IdentityTokens__SeedAdminPassword"]
   }
@@ -48,8 +46,6 @@ locals {
     SmtpUserName            = "no-reply@dekovino.example"
     SmtpPassword            = "dummy-gmail-app-password"
     Msg91AuthKey            = "dummy-msg91-auth-key"
-    GupshupUserId           = "2000000000"
-    GupshupPassword         = "dummy-gupshup-password"
     MetaWhatsAppAccessToken = "dummy-meta-access-token"
     SeedAdminPassword       = "Change-Me-Now-2026!"
   }
@@ -63,7 +59,7 @@ locals {
 resource "aws_secretsmanager_secret" "providers" {
   name                    = "${var.name_prefix}/providers"
   recovery_window_in_days = var.secret_recovery_days
-  description             = "Provider credentials (Razorpay, SMTP, MSG91/Gupshup, WhatsApp) and the first admin's password. Values set out of band."
+  description             = "Provider credentials (Razorpay, SMTP, MSG91, WhatsApp) and the first admin's password. Values set out of band."
   kms_key_id              = var.kms_key_arn
   tags                    = var.tags
 }
